@@ -2408,6 +2408,10 @@ public class LibraryService : ILibraryService
                     // recorded join matches the active one.
                     await ApplyArtistCreditJoinAsync();
 
+                    // Discord (Riri 12-15): credits stored split from a "keep together" name
+                    // ("Leo, need" from a slash-split ID3v2.3 frame, "AC, DC") are re-read once.
+                    await RejoinProtectedNamesAsync();
+
                     // GitHub #178: songs indexed before the album-artist source was recorded,
                     // in albums that are split today, are re-read once so the grouping pass
                     // knows which album artists are real tags.
@@ -5013,91 +5017,9 @@ public class LibraryService : ILibraryService
             bool HasStaleJoin(string? value) =>
                 !string.IsNullOrEmpty(value) && stale.Any(j => value.Contains(j, StringComparison.Ordinal));
 
-            var snapshot = _tracks.ToList();
-            var changed = new List<Track>();
-            var movedTracks = new List<(Guid TrackId, Guid From, Guid To)>();
-
-            // Same shape as the merge-featured un-merge pass: only Artist / AlbumArtist are
-            // taken from the re-read, so favorites, play counts, ratings and lyrics stay.
-            // Server-backed sources have no readable file; their next sync rebuilds them.
-            await Task.Run(() =>
-            {
-                var candidates = snapshot
-                    .Where(t => t.SourceType is SourceType.Local or SourceType.Smb &&
-                                (HasStaleJoin(t.Artist) || HasStaleJoin(t.AlbumArtist)))
-                    .ToList();
-                if (candidates.Count == 0) return;
-
-                try
-                {
-                    Parallel.ForEach(
-                        candidates,
-                        new ParallelOptions
-                        {
-                            MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2),
-                            CancellationToken = token
-                        },
-                        track =>
-                        {
-                            try
-                            {
-                                var refreshed = _metadata.ReadTrackMetadata(track.FilePath);
-                                if (refreshed == null) return;
-                                var artistChanged = !string.Equals(refreshed.Artist, track.Artist, StringComparison.Ordinal);
-                                var albumArtistChanged = !string.Equals(refreshed.AlbumArtist, track.AlbumArtist, StringComparison.Ordinal);
-                                if (!artistChanged && !albumArtistChanged) return;
-
-                                lock (changed)
-                                {
-                                    if (artistChanged)
-                                    {
-                                        track.Artist = refreshed.Artist;
-                                        track.ArtistAsTagged = refreshed.ArtistAsTagged;
-                                    }
-                                    if (albumArtistChanged)
-                                    {
-                                        var oldAlbumId = track.AlbumId;
-                                        track.AlbumArtist = refreshed.AlbumArtist;
-                                        track.AlbumArtistFromTag = refreshed.AlbumArtistFromTag;
-                                        track.AlbumId = Track.ComputeAlbumId(track.AlbumArtist, track.Album);
-                                        if (track.AlbumId != oldAlbumId)
-                                            movedTracks.Add((track.Id, oldAlbumId, track.AlbumId));
-                                    }
-                                    changed.Add(track);
-                                }
-                            }
-                            catch
-                            {
-                                // Non-fatal: keep the stored credit for unreadable files.
-                            }
-                        });
-                }
-                catch (OperationCanceledException) { }
-            }, CancellationToken.None);
-
-            // The album artist is part of the album's key: carry its cached cover (and the
-            // animated ones) over, as the metadata editor does when an edit re-keys an album.
-            // Copied, not moved — tracks of the album that kept the old key still use it.
-            // The loop copies no song can show any more go (GitHub #287), as after a regroup.
-            // Runs even when cancelled: the re-keyed tracks are no longer candidates.
-            if (movedTracks.Count > 0)
-                CarryAlbumKeyedFiles(_persistence,
-                    movedTracks.Select(m => new AlbumGrouping.Move(m.TrackId, m.From, m.To)).ToList(), snapshot);
-
-            // Superseded by shutdown: skip persistence like the merge-featured pass; the
-            // exit flush saves the JSON, and the join stays unrecorded so the next start
-            // finishes the pass.
-            if (token.IsCancellationRequested)
-                return changed.Count;
-
-            if (changed.Count > 0)
-            {
-                await RebuildIndexesAsync();
-                await SaveAsync();
-                try { await _sqliteIndex.UpsertTracksAsync(changed); }
-                catch { /* JSON save above is authoritative; SQLite catches up on the next full sync */ }
-                LibraryUpdated?.Invoke(this, EventArgs.Empty);
-            }
+            var (changedCount, cancelled) = await RereadArtistCreditsAsync(t => HasStaleJoin(t.Artist) || HasStaleJoin(t.AlbumArtist), token);
+            if (cancelled)
+                return changedCount;
 
             try
             {
@@ -5108,12 +5030,131 @@ public class LibraryService : ILibraryService
                 // Non-fatal: the next start repeats the (idempotent) pass.
             }
 
-            return changed.Count;
+            return changedCount;
         }
         finally
         {
             _artistJoinGate.Release();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RejoinProtectedNamesAsync(CancellationToken ct = default)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, ct);
+        var token = cts.Token;
+        try { await _artistJoinGate.WaitAsync(token); }
+        catch (OperationCanceledException) { return 0; }
+
+        try
+        {
+            // A credit that splits into a kept name's pieces in a row can only have come from a
+            // multi-value tag (or a slash-split ID3v2.3 frame) read before the name was kept;
+            // re-reading joins it back. Once joined it no longer matches, so this pass reads no
+            // file at the next start.
+            return (await RereadArtistCreditsAsync(
+                t => ArtistCredit.HasSplitProtectedName(t.Artist) || ArtistCredit.HasSplitProtectedName(t.AlbumArtist), token)).Changed;
+        }
+        finally
+        {
+            _artistJoinGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Re-reads the artist tags of the local songs <paramref name="isCandidate"/> picks and takes
+    /// only Artist / AlbumArtist (and the album key) from the file, then regroups and saves.
+    /// Shared by the GitHub #117 join pass and the "keep together" pass; the caller holds
+    /// <see cref="_artistJoinGate"/>. Cancelled (shutdown or superseded): nothing is saved.
+    /// </summary>
+    private async Task<(int Changed, bool Cancelled)> RereadArtistCreditsAsync(Func<Track, bool> isCandidate, CancellationToken token)
+    {
+        var snapshot = _tracks.ToList();
+        var changed = new List<Track>();
+        var movedTracks = new List<(Guid TrackId, Guid From, Guid To)>();
+
+        // Same shape as the merge-featured un-merge pass: only Artist / AlbumArtist are
+        // taken from the re-read, so favorites, play counts, ratings and lyrics stay.
+        // Server-backed sources have no readable file; their next sync rebuilds them.
+        await Task.Run(() =>
+        {
+            var candidates = snapshot
+                .Where(t => t.SourceType is SourceType.Local or SourceType.Smb && isCandidate(t))
+                .ToList();
+            if (candidates.Count == 0) return;
+
+            try
+            {
+                Parallel.ForEach(
+                    candidates,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2),
+                        CancellationToken = token
+                    },
+                    track =>
+                    {
+                        try
+                        {
+                            var refreshed = _metadata.ReadTrackMetadata(track.FilePath);
+                            if (refreshed == null) return;
+                            var artistChanged = !string.Equals(refreshed.Artist, track.Artist, StringComparison.Ordinal);
+                            var albumArtistChanged = !string.Equals(refreshed.AlbumArtist, track.AlbumArtist, StringComparison.Ordinal);
+                            if (!artistChanged && !albumArtistChanged) return;
+
+                            lock (changed)
+                            {
+                                if (artistChanged)
+                                {
+                                    track.Artist = refreshed.Artist;
+                                    track.ArtistAsTagged = refreshed.ArtistAsTagged;
+                                }
+                                if (albumArtistChanged)
+                                {
+                                    var oldAlbumId = track.AlbumId;
+                                    track.AlbumArtist = refreshed.AlbumArtist;
+                                    track.AlbumArtistFromTag = refreshed.AlbumArtistFromTag;
+                                    track.AlbumId = Track.ComputeAlbumId(track.AlbumArtist, track.Album);
+                                    if (track.AlbumId != oldAlbumId)
+                                        movedTracks.Add((track.Id, oldAlbumId, track.AlbumId));
+                                }
+                                changed.Add(track);
+                            }
+                        }
+                        catch
+                        {
+                            // Non-fatal: keep the stored credit for unreadable files.
+                        }
+                    });
+            }
+            catch (OperationCanceledException) { }
+        }, CancellationToken.None);
+
+        // The album artist is part of the album's key: carry its cached cover (and the
+        // animated ones) over, as the metadata editor does when an edit re-keys an album.
+        // Copied, not moved — tracks of the album that kept the old key still use it.
+        // The loop copies no song can show any more go (GitHub #287), as after a regroup.
+        // Runs even when cancelled: the re-keyed tracks are no longer candidates.
+        if (movedTracks.Count > 0)
+            CarryAlbumKeyedFiles(_persistence,
+                movedTracks.Select(m => new AlbumGrouping.Move(m.TrackId, m.From, m.To)).ToList(), snapshot);
+
+        // Superseded by shutdown: skip persistence like the merge-featured pass; the
+        // exit flush saves the JSON, and the join stays unrecorded so the next start
+        // finishes the pass.
+        if (token.IsCancellationRequested)
+            return (changed.Count, true);
+
+        if (changed.Count > 0)
+        {
+            await RebuildIndexesAsync();
+            await SaveAsync();
+            try { await _sqliteIndex.UpsertTracksAsync(changed); }
+            catch { /* JSON save above is authoritative; SQLite catches up on the next full sync */ }
+            LibraryUpdated?.Invoke(this, EventArgs.Empty);
+        }
+
+        return (changed.Count, false);
     }
 
     /// <summary>GitHub #187: a song indexed before <see cref="Track.ArtistAsTagged"/> existed

@@ -125,12 +125,21 @@ public sealed partial class ArtistSeparatorsViewModel : ObservableObject
         // text may no longer split; that pass re-reads them and raises LibraryUpdated itself.
         if (!string.Equals(joinBefore, ArtistCredit.JoinText, StringComparison.Ordinal))
             _ = ApplyJoinAsync(library);
+        // New separators can cut a "keep together" name into pieces a multi-value tag holds
+        // apart; that pass joins them back from the files (Discord, Riri 12-15).
+        _ = RejoinAsync(library);
     }
 
     private static async Task ApplyJoinAsync(ILibraryService library)
     {
         try { await library.ApplyArtistCreditJoinAsync(); }
         catch (Exception ex) { DebugLog.Write("Settings", $"Artist credit join pass failed: {ex.Message}"); }
+    }
+
+    private static async Task RejoinAsync(ILibraryService library)
+    {
+        try { await library.RejoinProtectedNamesAsync(); }
+        catch (Exception ex) { DebugLog.Write("Settings", $"Keep-together pass failed: {ex.Message}"); }
     }
 
     /// <summary>One update (load-modify-save in one step) of this field only, chained so quick

@@ -412,16 +412,22 @@ public class MetadataService : IMetadataService
         if (localPath != null)
             ApplyCountedMp3Length(localPath, ext, ref bitrate, ref duration);
 
-        // Preserve all credited performers so featured artists show in track rows.
-        var artist = FirstNonEmpty(JoinTagValues(tag.Performers), tag.FirstPerformer, tag.FirstAlbumArtist, "Unknown Artist");
+        // Preserve all credited performers so featured artists show in track rows. Values that
+        // make up a "keep together" name are joined back first: TagLib# splits ID3v2.3 artist
+        // frames at "/", so "Leo/need" arrived as "Leo" + "need" (Discord, Riri 12-15).
+        var performers = ArtistCredit.MergeProtectedNames(tag.Performers);
+        var albumArtists = ArtistCredit.MergeProtectedNames(tag.AlbumArtists);
+        var firstPerformer = performers.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        var firstAlbumArtist = albumArtists.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        var artist = FirstNonEmpty(JoinTagValues(performers), firstPerformer, firstAlbumArtist, "Unknown Artist");
         // Resolve the album-artist used for grouping/display. A compilation with no
         // explicit album-artist tag is filed under "Various Artists" so the release
         // stays as one album instead of fragmenting into one album per performer.
         var isCompilation = ExtendedTagIO.ReadIsCompilation(file);
-        var explicitAlbumArtist = JoinTagValues(tag.AlbumArtists);
+        var explicitAlbumArtist = JoinTagValues(albumArtists);
         if (string.IsNullOrWhiteSpace(explicitAlbumArtist))
-            explicitAlbumArtist = tag.FirstAlbumArtist ?? string.Empty;
-        var albumArtist = Track.ResolveAlbumArtist(explicitAlbumArtist, tag.FirstPerformer, isCompilation);
+            explicitAlbumArtist = firstAlbumArtist ?? string.Empty;
+        var albumArtist = Track.ResolveAlbumArtist(explicitAlbumArtist, firstPerformer, isCompilation);
         var albumArtistFromTag = !string.IsNullOrWhiteSpace(explicitAlbumArtist);
         var riff = ReadRiffInfoFallback(file);
         var album = FirstNonEmpty(tag.Album, riff.Album, "Unknown Album");
@@ -528,8 +534,8 @@ public class MetadataService : IMetadataService
             var fileInfo = new FileInfo(filePath);
             // The ID3 chunk taggers write wins over DIIN (the mastering title/artist).
             var id3 = ParseDsdiffId3(info.Id3);
-            var artist = FirstNonBlank(id3?.JoinedPerformers, info.Artist) ?? "Unknown Artist";
-            var albumArtist = FirstNonBlank(id3?.JoinedAlbumArtists) ?? artist;
+            var artist = FirstNonBlank(JoinTagValues(ArtistCredit.MergeProtectedNames(id3?.Performers)), info.Artist) ?? "Unknown Artist";
+            var albumArtist = FirstNonBlank(JoinTagValues(ArtistCredit.MergeProtectedNames(id3?.AlbumArtists))) ?? artist;
             var album = FirstNonBlank(id3?.Album) ?? "Unknown Album";
             var title = FirstNonBlank(id3?.Title, info.Title) ?? Path.GetFileNameWithoutExtension(filePath);
 
@@ -539,7 +545,7 @@ public class MetadataService : IMetadataService
                 Title = title,
                 Artist = artist,
                 AlbumArtist = albumArtist,
-                AlbumArtistFromTag = FirstNonBlank(id3?.JoinedAlbumArtists) != null,
+                AlbumArtistFromTag = FirstNonBlank(id3?.AlbumArtists ?? Array.Empty<string>()) != null,
                 Album = album,
                 Duration = info.Duration,
                 AlbumId = Track.ComputeAlbumId(albumArtist, album),
