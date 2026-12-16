@@ -23,6 +23,7 @@ namespace Noctis.Tests;
 /// app (App.Initialize, ConfigureServices, MainWindow, real LibraryService) over a synthetic
 /// library written to the run's throw-away data root (NOCTIS_PERF_TRACKS songs, default 10000,
 /// 12 a album, skewed albums per artist, a 600 px cover per album unless NOCTIS_PERF_COVERS=0,
+/// 20 genres unless NOCTIS_PERF_GENRES asks for more (the Genres page scrolls from ~25),
 /// 30 playlists, one of 3000 songs). For each page: time from Navigate to the last change of
 /// its visual tree (first and second visit), visuals on the page, then a wheel glide (40 px a
 /// frame), a flick (600 px a frame) and jumps through its main scroller: UI-thread ms per frame
@@ -41,6 +42,7 @@ public class PageScrollBench
 
     private static bool Enabled => Environment.GetEnvironmentVariable("NOCTIS_PERF_HARNESS") == "1";
     private static int TrackCount => int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_PERF_TRACKS"), out var n) && n > 0 ? n : 10000;
+    private static int GenreCount => int.TryParse(Environment.GetEnvironmentVariable("NOCTIS_PERF_GENRES"), out var n) && n > 0 ? n : 0;
 
     private void Log(string line)
     {
@@ -105,6 +107,9 @@ public class PageScrollBench
             var albumId = Track.ComputeAlbumId(artist, album);
             var year = 1965 + rnd.Next(60);
             var genre = Genres[rnd.Next(Genres.Length)];
+            // NOCTIS_PERF_GENRES=N: N genres (each base genre in N/20 numbered kinds), so the
+            // Genres page has more than a screen of rows (the owner's library: 50-100).
+            if (GenreCount > Genres.Length) genre += $" {a % (GenreCount / Genres.Length) + 1}";
             var count = Math.Min(12, trackCount - tracks.Count);
             var added = now.AddDays(-rnd.Next(1500));
             for (var t = 0; t < count; t++)
