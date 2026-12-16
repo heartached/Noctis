@@ -101,13 +101,54 @@ public partial class MusicVideoPickerViewModel : ObservableObject
 
     /// <summary>The user picked something for this song (a video, or no video).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasUserVideo))]
+    [NotifyPropertyChangedFor(nameof(HasUserVideo), nameof(IsAutomaticMode), nameof(IsChosenMode))]
     private bool _hasUserChoice;
 
     /// <summary>The user said "Don't use a video for this song" (its button shows it on).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasUserVideo))]
+    [NotifyPropertyChangedFor(nameof(HasUserVideo), nameof(IsChosenMode), nameof(IsOffMode))]
     private bool _isNoVideo;
+
+    // ── "Video for this song": Automatic | Your pick | Off (12-16, owner: the "No video" pill and
+    // "Back to automatic" were confusing). One choice, always showing what the song plays; picking
+    // a segment does it at once and the dialog stays open on the new state.
+
+    /// <summary>Nothing chosen by the user: the automatic match decides (with Find music videos
+    /// automatically on). Picked, the user's choice (and its saved copy) is forgotten.</summary>
+    public bool IsAutomaticMode
+    {
+        get => !HasUserChoice;
+        set
+        {
+            if (!value || !HasUserChoice) return;
+            _service.ClearChoice(_track);
+            RefreshCurrent();
+            OnSavedChanged();
+        }
+    }
+
+    /// <summary>The user's own video plays (shown only then: it is picked from the list or a link).</summary>
+    public bool IsChosenMode
+    {
+        get => HasUserVideo;
+        set { }
+    }
+
+    /// <summary>No video for this song.</summary>
+    public bool IsOffMode
+    {
+        get => IsNoVideo;
+        set
+        {
+            if (!value || IsNoVideo) return;
+            _service.SetNoVideo(_track);
+            RefreshCurrent();
+            OnSavedChanged();
+        }
+    }
+
+    /// <summary>The Automatic segment's tooltip: it names the Settings switch it depends on.</summary>
+    public string AutomaticModeTip => Loc.T("MusicVideo.ModeAutomaticTip", Loc.T("Settings.MusicVideoAutoFind"));
 
     /// <summary>The user picked a video themselves: offers "Back to automatic" (owner 12-12; while
     /// "No video" is on, pressing it again is the way back).</summary>

@@ -9939,9 +9939,9 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>藉助瀏覽器的登入資訊通過 YouTube 的機器人檢查。Firefox 最可靠，Chrome、Edge 或 Brave 必須完全關閉。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>瀏覽器</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>現在只播放已儲存的影片。儲存此影片即可觀看。</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>儲存此影片</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>儲存到電腦</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>將此影片保存在電腦上，並從電腦播放，與歌曲同步，不需串流。</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>移除已儲存的影片</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>從電腦中移除</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>正在儲存影片…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>已儲存。現在從你的電腦播放。</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>只播放已儲存的影片</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -9963,12 +9963,24 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="MusicVideo.Download" xml:space="preserve"><value>下載</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>儲存為這首歌的歌詞背景影片</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>搜尋結果</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
-  <data name="MusicVideo.SegResults" xml:space="preserve"><value>結果</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>連結</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>搜尋結果</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>貼上連結</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>使用</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>目前</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>正在播放</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>這首歌不使用影片</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>不用影片</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>音樂影片已與歌曲對齊</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>無法播放音樂影片</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube 只向已登入的成年人顯示此影片。</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>此影片已從 YouTube 移除、設為私人，或在你所在的國家/地區無法觀看。</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>影片已中斷，無法重新載入。</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>此歌曲的影片</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>自動</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>在設定中開啟「{0}」時，Noctis 會自行從 YouTube 選擇影片</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>你的選擇</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>你從結果或連結中選擇的影片會隨此歌曲播放</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>關閉</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>隨歌曲播放此影片</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>恢復自動</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>忘記你的選擇，交給自動配對決定</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>尚未選擇：由自動配對決定。</value><comment>Music video dialog: the song has no choice yet</comment></data>

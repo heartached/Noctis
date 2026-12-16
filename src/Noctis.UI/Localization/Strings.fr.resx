@@ -4847,9 +4847,9 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>Utilise la connexion de votre navigateur pour passer la vérification anti-robot de YouTube. Firefox marche le mieux, et Chrome, Edge ou Brave doivent être complètement fermés.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>Navigateur</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>Seules les vidéos enregistrées sont lues pour le moment. Enregistrez celle-ci pour la voir.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Enregistrer cette vidéo</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Enregistrer sur l'ordinateur</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>Garde cette vidéo sur votre ordinateur et la lit depuis celui-ci, synchronisée avec le morceau, sans streaming.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Supprimer la vidéo enregistrée</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Retirer de l'ordinateur</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>Enregistrement de la vidéo…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>Enregistrée. Elle est lue depuis votre ordinateur désormais.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>Lire uniquement les vidéos enregistrées</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -4872,11 +4872,23 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>L'enregistrer comme vidéo d'arrière-plan des paroles de ce morceau</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>Résultats de recherche</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
   <data name="MusicVideo.SegResults" xml:space="preserve"><value>Résultats</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Lien</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Coller un lien</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>Utiliser</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>Actuel</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>En cours</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>Pas de vidéo pour ce morceau</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>Pas de vidéo</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>Clip calé sur la chanson</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>Impossible de lire le clip</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube ne montre cette vidéo qu'aux adultes connectés.</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>Cette vidéo a été retirée de YouTube, est privée ou n'est pas disponible dans votre pays.</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>La vidéo s'est arrêtée et n'a pas pu être rechargée.</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>Vidéo de cette chanson</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>Automatique</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>Noctis choisit lui-même la vidéo sur YouTube tant que « {0} » est activé dans les Réglages</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>Votre choix</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>La vidéo choisie dans les résultats ou par un lien est lue avec cette chanson</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>Lire cette vidéo avec la chanson</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>Revenir à l'automatique</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>Oublier votre choix et laisser la correspondance automatique décider</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>Rien de choisi pour l'instant : la correspondance automatique décide.</value><comment>Music video dialog: the song has no choice yet</comment></data>
