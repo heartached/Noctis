@@ -1,0 +1,613 @@
+{
+    "name": "George Michael",
+    "mbid_id": "ccb8f30e-4d71-40c4-8b1d-846dafe73e2c",
+    "artistbackground": [
+        {
+            "id": "133650",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-53fae0ad73cd2.jpg",
+            "likes": "4"
+        },
+        {
+            "id": "133620",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-53fa4e3829cd2.jpg",
+            "likes": "4"
+        },
+        {
+            "id": "132464",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-53ebc1bf86867.jpg",
+            "likes": "2"
+        },
+        {
+            "id": "133609",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-53fa397c60e72.jpg",
+            "likes": "2"
+        },
+        {
+            "id": "56551",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-507b2e09486a6.jpg",
+            "likes": "2"
+        },
+        {
+            "id": "249390",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-5bc030d90c313.jpg",
+            "likes": "1"
+        },
+        {
+            "id": "133613",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-53fa3e5cd616b.jpg",
+            "likes": "1"
+        },
+        {
+            "id": "133610",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistbackground/michael-george-53fa39b82f032.jpg",
+            "likes": "1"
+        }
+    ],
+    "albums": {
+        "5739e5ac-a4fd-3719-bc30-ce143c2217b7": {
+            "albumcover": [
+                {
+                    "id": "15636",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/ladies--gentlemen-the-best-of-george-michael-4ee3a41b8e3c9.jpg",
+                    "likes": "3"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "44345",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/ladies--gentlemen-the-best-of-george-michael-500d9c576c6a0.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                },
+                {
+                    "id": "44346",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/ladies--gentlemen-the-best-of-george-michael-500d9c6b83e44.png",
+                    "likes": "1",
+                    "disc": "2",
+                    "size": "1000"
+                }
+            ]
+        },
+        "4e61585f-f341-3174-85cf-afad8df46fbe": {
+            "albumcover": [
+                {
+                    "id": "145769",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/faith-54a52d85ede1f.jpg",
+                    "likes": "3"
+                },
+                {
+                    "id": "27631",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/faith-4f89cce151c52.jpg",
+                    "likes": "1"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "44001",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-500b1af9538ff.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                },
+                {
+                    "id": "178010",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-55efb1da4dda7.png",
+                    "likes": "1",
+                    "disc": "2",
+                    "size": "1000"
+                },
+                {
+                    "id": "178009",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-55efb1a7c8edd.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                },
+                {
+                    "id": "417434",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-65211503a421e.png",
+                    "likes": "0",
+                    "disc": "2",
+                    "size": "1000"
+                },
+                {
+                    "id": "417433",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-652114ebf3d44.png",
+                    "likes": "0",
+                    "disc": "1",
+                    "size": "1000"
+                },
+                {
+                    "id": "417432",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-652113ebcd01e.png",
+                    "likes": "0",
+                    "disc": "1",
+                    "size": "1000"
+                },
+                {
+                    "id": "418454",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/faith-65395c4e49af8.png",
+                    "likes": "0",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "9f7e0b52-f856-3b25-9339-cfd051c11ad5": {
+            "albumcover": [
+                {
+                    "id": "193119",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/twenty-five-57038f820d33d.jpg",
+                    "likes": "2"
+                },
+                {
+                    "id": "328273",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/twenty-five-602cd141ddadd.jpg",
+                    "likes": "1"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "117930",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/twenty-five-53467a659c7e6.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                },
+                {
+                    "id": "117931",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/twenty-five-disc-2-for-loving-53467a65ad4ae.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "72382a4e-206c-4ca5-9d4e-b58afcca7f90": {
+            "albumcover": [
+                {
+                    "id": "133676",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/white-light-53fb0a4b7769f.jpg",
+                    "likes": "2"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "178012",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/white-light-55efb4057e75d.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "3aeeb6ae-31eb-4f30-83bb-897cf137e8d1": {
+            "albumcover": [
+                {
+                    "id": "328251",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/december-song-i-dreamed-of-christmas-602cd0e5a5c13.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "f86df777-cdd4-3d9e-a90b-5b90af39176a": {
+            "albumcover": [
+                {
+                    "id": "328276",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/patience-602cd19081c06.jpg",
+                    "likes": "1"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "417445",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/patience-652140f33aaff.png",
+                    "likes": "0",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "a0467615-94c3-3268-a425-9285273adb24": {
+            "albumcover": [
+                {
+                    "id": "244342",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/listen-without-prejudice-volume-1-5b51a80e8fe78.jpg",
+                    "likes": "1"
+                },
+                {
+                    "id": "244343",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/listen-without-prejudice-volume-1-5b51aa2ea1993.jpg",
+                    "likes": "1"
+                },
+                {
+                    "id": "388752",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/listen-without-prejudice-volume-1-6321bdcb8f331.jpg",
+                    "likes": "1"
+                },
+                {
+                    "id": "349208",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/listen-without-prejudice-volume-1-6103c28c31c4e.jpg",
+                    "likes": "0"
+                },
+                {
+                    "id": "349207",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/listen-without-prejudice-volume-1-6103c26ded836.jpg",
+                    "likes": "0"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "44004",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/listen-without-prejudice-volume-1-500b1df6537e2.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "c37b5163-b66c-39f8-b6e5-a051eaeeb3cb": {
+            "albumcover": [
+                {
+                    "id": "326339",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/freedom-601703b8ace90.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "654e89c4-94b7-4eb9-9642-80336f02ba44": {
+            "albumcover": [
+                {
+                    "id": "328249",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/amazing-602cd0e586c67.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "89338838-bdd9-3c30-984c-cc31e2ded473": {
+            "albumcover": [
+                {
+                    "id": "328250",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/as-602cd0e596481.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "eb149b39-37d2-3f08-8779-bd51a52604d9": {
+            "albumcover": [
+                {
+                    "id": "328275",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/you-have-been-loved-602cd14208341.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "3edc522b-be97-4ad9-a2bc-2c90b88a0d4a": {
+            "albumcover": [
+                {
+                    "id": "328274",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/upper-602cd141ed00e.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "3fe2a32a-074f-3905-9af6-c59799022cd6": {
+            "albumcover": [
+                {
+                    "id": "328270",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/shoot-the-dog-602cd111e5a95.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "a3a09d64-1580-3873-8c99-98aca26afcd3": {
+            "albumcover": [
+                {
+                    "id": "328252",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/faith-602cd0e5b53bb.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "1f41e186-59f6-334f-93b9-65cc45cba80d": {
+            "albumcover": [
+                {
+                    "id": "328253",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/fastlove-602cd0e5c4b63.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "aaadfaeb-2a19-335a-bdfc-6bf77b89e640": {
+            "albumcover": [
+                {
+                    "id": "328277",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/songs-from-the-last-century-602cd1a284ad9.jpg",
+                    "likes": "1"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "417454",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/songs-from-the-last-century-6521599b1e9f5.png",
+                    "likes": "0",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "9f6a6aff-ef09-3b0f-8f0f-8b3fac43977c": {
+            "albumcover": [
+                {
+                    "id": "328265",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/flawless-602cd111985ec.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "c7813bc4-4d6f-3f4d-9bd7-4ec9f62a381f": {
+            "albumcover": [
+                {
+                    "id": "328266",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/freeek-602cd111a7b6a.jpg",
+                    "likes": "1"
+                },
+                {
+                    "id": "359269",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/freeek-6176e4f4914fb.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "d6d64603-ade4-38a0-921d-c934c0262c18": {
+            "albumcover": [
+                {
+                    "id": "328267",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/jesus-to-a-child-602cd111b77aa.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "7d2dc105-b063-4c7a-adac-32dad35d089e": {
+            "albumcover": [
+                {
+                    "id": "328272",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/too-funky-602cd141ce7da.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "ab25ab02-e587-3c8d-ad5a-391c4f5ccb42": {
+            "albumcover": [
+                {
+                    "id": "328268",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/older-602cd111c7223.jpg",
+                    "likes": "1"
+                },
+                {
+                    "id": "390655",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/older-633a104b8c762.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "cb32004d-3c47-382a-900f-94e6096a8e99": {
+            "albumcover": [
+                {
+                    "id": "328271",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/spinning-the-wheel-602cd141bf0b0.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "f9862065-9884-3d5f-a43f-d5146fe45a91": {
+            "albumcover": [
+                {
+                    "id": "328269",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/outside-602cd111d65fe.jpg",
+                    "likes": "1"
+                }
+            ]
+        },
+        "52ce8bfe-8a09-4d2c-a684-053af1c74b89": {
+            "albumcover": [
+                {
+                    "id": "186693",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/monkey-56981f2ca44a5.jpg",
+                    "likes": "1"
+                },
+                {
+                    "id": "351419",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/monkey-611fe74ae153f.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "c49554db-2046-3853-99b5-9527e31d359f": {
+            "cdart": [
+                {
+                    "id": "44005",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/older-500b1f6f101d8.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ],
+            "albumcover": [
+                {
+                    "id": "375933",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/older-62583c23d4e60.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "94886902-3831-474b-82a4-f8c4081b43c3": {
+            "albumcover": [
+                {
+                    "id": "111827",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/symphonica-52f7e2ba6c018.jpg",
+                    "likes": "1"
+                }
+            ],
+            "cdart": [
+                {
+                    "id": "117932",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/symphonica-53467be3bc23a.png",
+                    "likes": "1",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        },
+        "91d9ccb1-0c30-3413-8b66-9c2e9a2d86a8": {
+            "albumcover": [
+                {
+                    "id": "394804",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/careless-whisper-636e3b356b02f.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "04e02e64-0f49-3b79-9a81-71e16c363d0e": {
+            "albumcover": [
+                {
+                    "id": "381330",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/star-people-97-62a37ba57e586.jpg",
+                    "likes": "0"
+                },
+                {
+                    "id": "381325",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/star-people-97-62a37b8eadc0f.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "7933abca-a67d-36d1-b0b2-b155359e3b48": {
+            "albumcover": [
+                {
+                    "id": "379455",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/i-want-your-sex-628ab447307ae.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "c268d041-05a7-36af-9c58-b7aab0b8ea98": {
+            "albumcover": [
+                {
+                    "id": "376267",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/dont-let-the-sun-go-down-on-me-625c61b7a36bc.JPG",
+                    "likes": "0"
+                }
+            ]
+        },
+        "9f67f168-d5ac-47b0-b97f-98f517d52285": {
+            "albumcover": [
+                {
+                    "id": "244344",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/albumcover/fantasy-5b51c66471c9e.jpg",
+                    "likes": "0"
+                }
+            ]
+        },
+        "34d53721-ff13-3fb6-8ce8-b0d344d49245": {
+            "cdart": [
+                {
+                    "id": "178011",
+                    "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/cdart/five-live-55efb2f45eda2.png",
+                    "likes": "0",
+                    "disc": "1",
+                    "size": "1000"
+                }
+            ]
+        }
+    },
+    "artistthumb": [
+        {
+            "id": "127821",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-53a80c5806869.jpg",
+            "likes": "3"
+        },
+        {
+            "id": "35755",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-4fd46dcdf354d.jpg",
+            "likes": "3"
+        },
+        {
+            "id": "35756",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-4fd46dce04b45.jpg",
+            "likes": "2"
+        },
+        {
+            "id": "35758",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-4fd46dd909b41.jpg",
+            "likes": "2"
+        },
+        {
+            "id": "119844",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-535c41b90eed5.jpg",
+            "likes": "2"
+        },
+        {
+            "id": "193120",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-570391936ca9e.jpg",
+            "likes": "1"
+        },
+        {
+            "id": "132392",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-53eb782e08ec4.jpg",
+            "likes": "1"
+        },
+        {
+            "id": "127822",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-53a812000ed0c.jpg",
+            "likes": "1"
+        },
+        {
+            "id": "139918",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-5452f28fd4823.jpg",
+            "likes": "1"
+        },
+        {
+            "id": "133611",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/artistthumb/michael-george-53fa39f999ea0.jpg",
+            "likes": "1"
+        }
+    ],
+    "hdmusiclogo": [
+        {
+            "id": "126079",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/hdmusiclogo/michael-george-538f88bf55729.png",
+            "likes": "3"
+        },
+        {
+            "id": "126001",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/hdmusiclogo/michael-george-538e2eba2f03a.png",
+            "likes": "1"
+        },
+        {
+            "id": "126080",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/hdmusiclogo/michael-george-538f88bf6dbc0.png",
+            "likes": "1"
+        },
+        {
+            "id": "192220",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/hdmusiclogo/michael-george-56f2965a1f36f.png",
+            "likes": "1"
+        }
+    ],
+    "musiclogo": [
+        {
+            "id": "10759",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/musiclogo/george-michael-4e6f863d3cb0b.png",
+            "likes": "1"
+        }
+    ],
+    "musicbanner": [
+        {
+            "id": "181753",
+            "url": "https://assets.fanart.tv/fanart/music/ccb8f30e-4d71-40c4-8b1d-846dafe73e2c/musicbanner/michael-george-5628c629cc188.jpg",
+            "likes": "1"
+        }
+    ]
+}
