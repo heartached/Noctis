@@ -90,7 +90,7 @@
                         </Panel>
                     </Border>
 
-                    <!-- Title, then artist · Single / EP · year. -->
+                    <!-- Title, then artist · Single / EP · year; a song: artist · its album. -->
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Margin="14,0,12,0">
                         <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
@@ -98,6 +98,17 @@
                             <TextBlock Text="{Binding Artist}" FontSize="12" Opacity="0.6"
                                        TextTrimming="CharacterEllipsis" MaxWidth="360"
                                        IsVisible="{Binding HasArtist}" />
+                            <TextBlock Text="·" FontSize="12" Opacity="0.4">
+                                <TextBlock.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="HasArtist" />
+                                        <Binding Path="HasSongAlbum" />
+                                    </MultiBinding>
+                                </TextBlock.IsVisible>
+                            </TextBlock>
+                            <TextBlock Text="{Binding Album}" FontSize="12" Opacity="0.6"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="360"
+                                       IsVisible="{Binding HasSongAlbum}" />
                             <TextBlock Text="·" FontSize="12" Opacity="0.4">
                                 <TextBlock.IsVisible>
                                     <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -181,6 +192,10 @@
                 <TextBlock Classes="section-title" Text="{loc:T Wishlist.SinglesAndEps}" Margin="10,18,10,6"
                            IsVisible="{Binding HasSinglesAndEps}" />
                 <ItemsControl x:Name="SinglesList" ItemsSource="{Binding SinglesAndEps}" IsVisible="{Binding HasSinglesAndEps}" />
+                <!-- Discord 12-15: songs added from an album page's songs the library lacks. -->
+                <TextBlock Classes="section-title" Text="{loc:T Wishlist.Songs}" Margin="10,18,10,6"
+                           IsVisible="{Binding HasSongs}" />
+                <ItemsControl x:Name="SongsList" ItemsSource="{Binding Songs}" IsVisible="{Binding HasSongs}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>
