@@ -306,6 +306,90 @@ public class ArtistArtPageTests : IDisposable
         Assert.Contains(nameof(ArtistDetailViewModel.PageTintEdge), changed);
     }
 
+    /// <summary>Owner 12-16: with Liquid Glass (or Smoke) on, Artist Page Colour did nothing (the
+    /// page stayed 18,18,18 under a bright blue picture): a see-through page kept its own colour.
+    /// Now a wash over the glass turns the theme's page into the tint and keeps it see-through.</summary>
+    [Theory]
+    [InlineData("#000000")] // Liquid Glass on Dark: the theme colour at 35 percent
+    [InlineData("#992A2D38")] // Smoke
+    [InlineData("#F5F5F5")] // Liquid Glass on Light
+    public void PageTint_OnASeeThroughPage_TheWashOverTheThemeColourGivesTheTint(string themePage)
+    {
+        var raw = Color.Parse(themePage);
+        var page = Color.FromRgb(raw.R, raw.G, raw.B);
+        foreach (var edge in new[] { Color.Parse("#2050C0"), Color.Parse("#7A1020"), Color.Parse("#E8D9B0") })
+        {
+            var text = ThemeDerivation.IsDarkSurface(page) ? Colors.White : Color.Parse("#111111");
+            var tint = ArtistDetailViewModel.ArtistPageTint(edge, page, text);
+            var wash = ArtistDetailViewModel.ArtistPageWash(tint, page);
+            var a = wash.A / 255.0;
+            Assert.Equal(Math.Round(255 * ArtistDetailViewModel.PageTintMostStrength(page) / 100.0), wash.A);
+            Assert.True(wash.A < 255);
+            int Over(byte under, byte over) => (int)Math.Round(under * (1 - a) + over * a);
+            Assert.InRange(Over(page.R, wash.R) - tint.R, -1, 1);
+            Assert.InRange(Over(page.G, wash.G) - tint.G, -1, 1);
+            Assert.InRange(Over(page.B, wash.B) - tint.B, -1, 1);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PageTint_LiquidGlass_WashesTheGlass_OpaqueThemesUnchanged(bool glass)
+    {
+        var settings = await SettingsAsync(s => s.ArtistPageTintEnabled = true);
+        var (page, _) = await OpenAsync(settings);
+        var view = new ArtistDetailView { DataContext = page };
+        var win = new Window { Width = 1280, Height = 900, Content = view };
+        var theme = Color.Parse("#121212");
+        win.Resources["AppMainBackground"] = glass ? new SolidColorBrush(theme, 0.35) : new SolidColorBrush(theme);
+        try
+        {
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+            var sv = view.FindControl<Avalonia.Controls.ScrollViewer>("PageScrollViewer")!;
+            var fade = view.FindControl<Border>("HeroPageFade")!;
+            var after = view.FindControl<Border>("HeroAfterFade")!;
+            Assert.Null(sv.Background);
+            page.HeroEdgeColor = Color.Parse("#2050C0");
+            Dispatcher.UIThread.RunJobs();
+
+            var tint = ArtistDetailViewModel.ArtistPageTint(Color.Parse("#2050C0"), theme, Colors.White);
+            Assert.NotEqual(theme, tint);
+            // The hero always ends in the tint, opaque.
+            var fadeBrush = Assert.IsType<LinearGradientBrush>(fade.Background);
+            Assert.Equal(tint, fadeBrush.GradientStops[^1].Color);
+            var wash = Assert.IsAssignableFrom<ISolidColorBrush>(sv.Background);
+            if (glass)
+            {
+                // The glass stays: the wash is see-through, the page's own brush keeps its 35 percent.
+                Assert.Equal(ArtistDetailViewModel.ArtistPageWash(tint, theme), wash.Color);
+                Assert.True(wash.Color.A < 255);
+                var pageBrush = Assert.IsAssignableFrom<ISolidColorBrush>(view.PageBrush());
+                Assert.Equal(0.35, pageBrush.Opacity, 3);
+                // Under the hero the tint fades out into the washed glass, without an edge.
+                var afterBrush = Assert.IsType<LinearGradientBrush>(after.Background);
+                Assert.Equal(tint, afterBrush.GradientStops[0].Color);
+                Assert.Equal(0, afterBrush.GradientStops[^1].Color.A);
+            }
+            else
+            {
+                Assert.Equal(tint, wash.Color);
+                Assert.Null(after.Background);
+            }
+
+            settings.ArtistPageTintEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(sv.Background);
+            Assert.Equal(theme, Assert.IsType<LinearGradientBrush>(fade.Background).GradientStops[^1].Color);
+        }
+        finally
+        {
+            win.Close();
+            page.Dispose();
+        }
+    }
+
     // ── Settings ──
 
     [AvaloniaFact]

@@ -149,7 +149,7 @@ public class MetadataService : IMetadataService
         try
         {
             using var file = TagLib.File.Create(filePath, TagLib.ReadStyle.None | TagLib.ReadStyle.PictureLazy);
-            return Track.JoinGenres(file.Tag.Genres);
+            return Track.JoinGenres(Id3v23Genres.Read(file));
         }
         catch (Exception)
         {
@@ -450,7 +450,7 @@ public class MetadataService : IMetadataService
             AlbumArtist = albumArtist,
             AlbumArtistFromTag = albumArtistFromTag,
             Album = album,
-            Genre = Track.JoinGenres(tag.Genres), // every genre, not just the first (GitHub #123 follow-up)
+            Genre = Track.JoinGenres(Id3v23Genres.Read(file)), // every genre, not just the first (GitHub #123 follow-up); "/" never splits (12-16)
             TrackNumber = (int)tag.Track,
             TrackCount = (int)tag.TrackCount,
             DiscNumber = tag.Disc > 0 ? (int)tag.Disc : 1,
@@ -564,7 +564,7 @@ public class MetadataService : IMetadataService
                 track.DiscNumber = (int)id3.Disc;
                 track.DiscCount = (int)id3.DiscCount;
                 track.Year = (int)id3.Year;
-                track.Genre = Track.JoinGenres(id3.Genres);
+                track.Genre = Track.JoinGenres(Id3v23Genres.FromId3(id3) ?? id3.Genres);
                 track.Composer = id3.FirstComposer ?? string.Empty;
                 embeddedArt = UseEmbeddedArtwork ? SelectBestEmbeddedPicture(id3.Pictures) : null;
             }
@@ -1072,11 +1072,15 @@ public class MetadataService : IMetadataService
             // multi-genre support keeps just the first) must not shrink the file's list: a
             // lyrics or rating save would silently drop the rest.
             var newGenres = Track.SplitStoredGenres(track.Genre);
-            var fileGenres = Track.SplitStoredGenres(Track.JoinGenres(tag.Genres));
+            var fileGenres = Track.SplitStoredGenres(Track.JoinGenres(Id3v23Genres.Read(file)));
             var wouldOnlyDropGenres = !genreEdited && fileGenres.Length > newGenres.Length
                                       && newGenres.All(g => fileGenres.Contains(g, StringComparer.OrdinalIgnoreCase));
             if (!newGenres.SequenceEqual(fileGenres, StringComparer.Ordinal) && !wouldOnlyDropGenres)
                 tag.Genres = newGenres;
+            // An ID3v2.3 "Hip-Hop/Rap" TagLib# split ("Hip-Hop", "Rap") would be written back split
+            // unless its frame kept the file's text (Id3v23Genres): set as read, it stays one.
+            else if (!fileGenres.SequenceEqual(Track.SplitStoredGenres(Track.JoinGenres(tag.Genres)), StringComparer.Ordinal))
+                tag.Genres = fileGenres;
             if (writeNumbering)
             {
                 tag.Track = (uint)Math.Max(0, track.TrackNumber);
@@ -1542,7 +1546,7 @@ public class MetadataService : IMetadataService
                 FileSize = fileInfo.Length,
                 DateModified = fileInfo.LastWriteTime,
                 DateAdded = fileInfo.CreationTime,
-                Genre = Track.JoinGenres(file.Tag.Genres),
+                Genre = Track.JoinGenres(Id3v23Genres.Read(file)),
                 TagFormat = DescribeTagFormats(file),
             };
         }

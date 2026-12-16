@@ -58,9 +58,9 @@ public class WavPackHybridBackfillTests : IDisposable
         var library = new LibraryService(new MetadataService(), _persistence, new SqliteLibraryIndexService(_persistence),
             new FolderMetadataBackfillTests.FakeAuditTrail());
         await library.LoadAsync();
-        await WaitUntil(() => _persistence.Settings.MetadataSchemaVersion == 15);
+        await WaitUntil(() => _persistence.Settings.MetadataSchemaVersion == 16);
 
-        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion);
+        Assert.Equal(16, _persistence.Settings.MetadataSchemaVersion);
         Assert.False(hybrid.IsLossless);
         Assert.EndsWith(MetadataService.WavPackHybridSuffix, hybrid.Codec);
         Assert.True(lossless.IsLossless);

@@ -11,7 +11,7 @@ namespace Noctis.Services;
 /// </summary>
 public partial class LibraryService : ILibraryService
 {
-    private const int CurrentMetadataSchemaVersion = 15;
+    private const int CurrentMetadataSchemaVersion = 16;
     // v3: album track order normalized (disc 0 → 1, missing track numbers last)
     private const int CurrentIndexCacheVersion = 3;
     // Throttle scan progress so a large library (tens of thousands of files)
@@ -2759,7 +2759,7 @@ public partial class LibraryService : ILibraryService
                     // Last and on its own task: the v11 label and v12 genre passes can take many minutes on a
                     // hard disk and nothing above should wait for it.
                     if (_labelBackfillPending || _genreBackfillPending || _mp3LengthBackfillPending || _versionBackfillPending
-                        || _wavPackHybridBackfillPending || _tracks.Any(NeedsReplayGainRead))
+                        || _wavPackHybridBackfillPending || _id3GenreBackfillPending || _tracks.Any(NeedsReplayGainRead))
                         LabelBackfill = Task.Run(RunTagBackfillsAsync);
                 }
                 catch (Exception ex)
@@ -4352,6 +4352,8 @@ public partial class LibraryService : ILibraryService
         _versionBackfillPending = settings.MetadataSchemaVersion < VersionSchemaVersion;
         // v15 (hybrid WavPack files, lossy without their correction file, #281) runs after that.
         _wavPackHybridBackfillPending = settings.MetadataSchemaVersion < WavPackHybridSchemaVersion;
+        // v16 (ID3v2.3 genres TagLib# split at "/", lead 12-16) runs after that.
+        _id3GenreBackfillPending = settings.MetadataSchemaVersion < Id3GenreSchemaVersion;
 
         // Only advance the recorded schema version when the pass actually completed.
         // Cancelling at shutdown mid-backfill and still stamping it done would leave the
@@ -4366,6 +4368,7 @@ public partial class LibraryService : ILibraryService
             : _mp3LengthBackfillPending ? Mp3LengthSchemaVersion - 1
             : _versionBackfillPending ? VersionSchemaVersion - 1
             : _wavPackHybridBackfillPending ? WavPackHybridSchemaVersion - 1
+            : _id3GenreBackfillPending ? Id3GenreSchemaVersion - 1
             : CurrentMetadataSchemaVersion;
         if (settings.MetadataSchemaVersion < stamp)
         {
@@ -4686,12 +4689,15 @@ public partial class LibraryService : ILibraryService
     private const int VersionSchemaVersion = 14;
     // The schema version the hybrid WavPack pass stamps (#281 follow-up, 12-13).
     private const int WavPackHybridSchemaVersion = 15;
+    // The schema version the ID3v2.3 genre pass stamps ("Hip-Hop/Rap" kept whole, lead 12-16).
+    private const int Id3GenreSchemaVersion = 16;
     // Set by EnsureMetadataSchemaUpToDateAsync; BackgroundInit then starts the passes last.
     private bool _labelBackfillPending;
     private bool _genreBackfillPending;
     private bool _mp3LengthBackfillPending;
     private bool _versionBackfillPending;
     private bool _wavPackHybridBackfillPending;
+    private bool _id3GenreBackfillPending;
     // A progress line in the session log every this many files.
     private const int LabelBackfillLogInterval = 250;
 
@@ -4796,8 +4802,44 @@ public partial class LibraryService : ILibraryService
                 NeedsWavPackHybridCheck, path => MetadataService.IsWavPackHybrid(path) ? "1" : string.Empty,
                 (t, _) => { if (NeedsWavPackHybridCheck(t)) t.Codec = (string.IsNullOrWhiteSpace(t.Codec) ? "WavPack" : t.Codec) + MetadataService.WavPackHybridSuffix; },
                 MarkPhoneTracks: false, Reindex: true);
-            await RunTagBackfillAsync(hybrid);
+            if (!await RunTagBackfillAsync(hybrid)) return;
         }
+
+        // Lead 12-16: TagLib# splits an ID3v2.2/2.3 genre frame at every "/", so Apple's
+        // "Hip-Hop/Rap" in an MP3 was stored as two genres ("Hip-Hop; Rap") while a FLAC kept
+        // one; a rescan skips unchanged files. Songs in an ID3 format stored with several
+        // genres are read once for their genres; only a row that is the old split of what the
+        // file now reads changes (a genre typed meanwhile wins).
+        if (_id3GenreBackfillPending)
+        {
+            var id3Genre = new TagBackfill("id3genre", Id3GenreSchemaVersion, "id3genre-backfill.progress",
+                NeedsId3GenreCheck, _metadata.ReadGenres, ApplyId3Genres,
+                MarkPhoneTracks: false, Reindex: true);
+            await RunTagBackfillAsync(id3Genre);
+        }
+    }
+
+    /// <summary>The formats whose tag is ID3v2 (MP3, AIFF, WAV's "id3 " chunk, DSF).</summary>
+    private static readonly string[] Id3Extensions = { ".mp3", ".mp2", ".mp1", ".aif", ".aiff", ".aifc", ".wav", ".dsf" };
+
+    internal static bool NeedsId3GenreCheck(Track t) =>
+        Track.IsFilesystemPath(t.FilePath)
+        && Id3Extensions.Contains(Path.GetExtension(t.FilePath), StringComparer.OrdinalIgnoreCase)
+        && Track.SplitStoredGenres(t.Genre).Length > 1;
+
+    /// <summary>Takes the genres read (<paramref name="value"/>) only when the stored ones are
+    /// their split at "/" and ";" as TagLib# made it: "Hip-Hop; Rap" becomes "Hip-Hop/Rap".</summary>
+    internal static void ApplyId3Genres(Track track, string value)
+    {
+        var read = Track.SplitStoredGenres(value);
+        if (read.Length == 0 || string.Equals(Track.NormalizeGenre(track.Genre), string.Join(Track.GenreSeparator, read), StringComparison.Ordinal))
+            return;
+        var split = read.SelectMany(g => g.Split('/', ';'))
+            .Select(g => g.Trim()).Where(g => g.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var stored = Track.SplitStoredGenres(track.Genre);
+        if (stored.Length == split.Length && stored.All(g => split.Contains(g, StringComparer.OrdinalIgnoreCase)))
+            track.Genre = string.Join(Track.GenreSeparator, read);
     }
 
     private static bool NeedsWavPackHybridCheck(Track t) =>

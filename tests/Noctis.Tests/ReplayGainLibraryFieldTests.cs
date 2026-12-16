@@ -208,7 +208,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
     [Fact]
     public async Task Backfill_ReadsUnreadTracksOnce_MarksFilesWithoutGain_SkipsMissingAndStreamed()
     {
-        _persistence.Settings.MetadataSchemaVersion = 15; // no label/genre/MP3-length/version pass pending
+        _persistence.Settings.MetadataSchemaVersion = 16; // no label/genre/MP3-length/version pass pending
         var tagged = Row(Flac("a.flac", "-7.84 dB", "0.98", "-6.10 dB"));
         var plain = Row(Flac("b.flac"));
         var missing = Row(Path.Combine(_dir, "gone.flac"));
@@ -232,7 +232,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
         Assert.False(streamed.ReplayGainChecked);
         Assert.Equal(-4.0, known.ReplayGainTrackDb);
         Assert.False(File.Exists(ProgressFile));
-        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion); // stamps nothing
+        Assert.Equal(16, _persistence.Settings.MetadataSchemaVersion); // stamps nothing
 
         // Next launch: nothing readable is opened again; the missing file came back meanwhile.
         File.Move(Flac("back.flac", "+1.25 dB"), missing.FilePath);
@@ -247,7 +247,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
     [Fact]
     public async Task Backfill_ShutdownMidPass_NextLaunchContinuesWithoutRereadingCheckedFiles()
     {
-        _persistence.Settings.MetadataSchemaVersion = 15;
+        _persistence.Settings.MetadataSchemaVersion = 16;
         var tracks = new[]
         {
             Row(Flac("a0.flac")),
@@ -295,7 +295,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
         Assert.Equal(new double?[] { -3.0, -5.5 }, tracks.Select(t => t.ReplayGainTrackDb));
         // Every label read came after both ReplayGain reads.
         Assert.Equal(new[] { "a.flac@2", "b.flac@2" }, run.LabelReads);
-        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion);
+        Assert.Equal(16, _persistence.Settings.MetadataSchemaVersion);
     }
 
     /// <summary>GitHub #158: rows on screen are read at once (no wait for the pass), once each,
@@ -303,7 +303,7 @@ public class ReplayGainLibraryFieldTests : IDisposable
     [Fact]
     public async Task ReadReplayGainSoon_ReadsUnreadRowsNow_ThePassSkipsThemAfter()
     {
-        _persistence.Settings.MetadataSchemaVersion = 15;
+        _persistence.Settings.MetadataSchemaVersion = 16;
         var shown = Row(Flac("a.flac", "-7.84 dB", "0.98", "-6.10 dB"));
         var plain = Row(Flac("b.flac"));
         var known = Row(Flac("c.flac", "-1.00 dB"));

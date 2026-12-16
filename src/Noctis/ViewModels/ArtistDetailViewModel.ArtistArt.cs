@@ -396,14 +396,37 @@ public partial class ArtistDetailViewModel
         var text = Color.FromRgb(themeText.R, themeText.G, themeText.B);
         // A theme whose own page does not reach the bar keeps its own (the tint must not make it worse).
         var bar = Math.Min(PageTintMinTextContrast, ThemeDerivation.ContrastRatio(text, page));
-        var most = ThemeDerivation.ContrastRatio(page, Colors.Black) > ThemeDerivation.ContrastRatio(page, Colors.White)
-            ? PageTintMaxStrengthLight : PageTintMaxStrength;
-        for (var strength = most; strength > 0; strength -= 5)
+        for (var strength = PageTintMostStrength(page); strength > 0; strength -= 5)
         {
             var tinted = AlbumTintPalette.PageColor(edge, page, strength);
             if (ThemeDerivation.ContrastRatio(text, tinted) >= bar) return tinted;
         }
         return page;
+    }
+
+    /// <summary>The most of the picture's colour a page of <paramref name="themePage"/> takes:
+    /// <see cref="PageTintMaxStrengthLight"/> on a light page, else <see cref="PageTintMaxStrength"/>.</summary>
+    internal static int PageTintMostStrength(Color themePage)
+    {
+        var page = Color.FromRgb(themePage.R, themePage.G, themePage.B);
+        return ThemeDerivation.ContrastRatio(page, Colors.Black) > ThemeDerivation.ContrastRatio(page, Colors.White)
+            ? PageTintMaxStrengthLight : PageTintMaxStrength;
+    }
+
+    /// <summary>
+    /// The wash laid over a see-through page (Liquid Glass, Smoke) so that it shows the tint
+    /// <paramref name="tint"/> and still lets the glass through: a colour at the alpha of
+    /// <see cref="PageTintMostStrength"/> chosen so that the theme's page colour
+    /// <paramref name="themePage"/> under it comes out as <paramref name="tint"/>
+    /// (page × (1 − a) + wash × a = tint). The tint is the page blended toward the picture by
+    /// at most that strength, so the wash is the picture's colour or a blend of it with the page.
+    /// </summary>
+    internal static Color ArtistPageWash(Color tint, Color themePage)
+    {
+        var alpha = (byte)Math.Round(255 * PageTintMostStrength(themePage) / 100.0);
+        var a = alpha / 255.0;
+        byte Channel(byte page, byte target) => (byte)Math.Clamp(Math.Round((target - page * (1 - a)) / a), 0, 255);
+        return Color.FromArgb(alpha, Channel(themePage.R, tint.R), Channel(themePage.G, tint.G), Channel(themePage.B, tint.B));
     }
 
     // ── Settings followed while the page is open ──

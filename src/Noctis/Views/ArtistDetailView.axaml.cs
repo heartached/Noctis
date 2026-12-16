@@ -88,23 +88,48 @@ public partial class ArtistDetailView : UserControl
     /// <summary>
     /// The page colour: the theme's, or with Settings › Artwork › Artist Page Colour on, the
     /// theme's tinted by the picture (ArtistDetailViewModel.ArtistPageTint keeps the theme's text
-    /// readable on it). A see-through page (Liquid Glass, Smoke) keeps its own: a tint over it
-    /// would close the glass.
+    /// readable on it). A see-through page (Liquid Glass, Smoke) stays see-through: the tinted
+    /// colour with the theme page's own transparency (the hero's fades end in it opaque and
+    /// HeroAfterFade takes it back out), and <see cref="PageWash"/> tints the glass under it.
     /// </summary>
     internal IBrush? PageBrush()
     {
-        if (_trackedVm?.PageTintEdge is not { } edge || _themePage is not ISolidColorBrush { Color.A: 255, Opacity: >= 1 } solid)
-            return _themePage;
+        if (TintedPage() is not { } tinted) return _themePage;
+        var (tint, solid) = tinted;
+        return solid.Color.A == 255 && solid.Opacity >= 1
+            ? new SolidColorBrush(tint)
+            : new SolidColorBrush(Color.FromArgb(solid.Color.A, tint.R, tint.G, tint.B), solid.Opacity);
+    }
+
+    /// <summary>
+    /// What the scroll viewer paints over the theme's page: nothing without the tint; the tinted
+    /// colour on an opaque page; on a see-through page a wash at the tint's strength that turns
+    /// the theme's colour into the tinted one and keeps the glass (owner 12-16: with Liquid Glass
+    /// on the switch did nothing, a tint over the glass was left out so as not to close it).
+    /// </summary>
+    internal IBrush? PageWash()
+    {
+        if (TintedPage() is not { } tinted) return null;
+        var (tint, solid) = tinted;
+        if (solid.Color.A == 255 && solid.Opacity >= 1) return new SolidColorBrush(tint);
+        return new SolidColorBrush(ArtistDetailViewModel.ArtistPageWash(tint, Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B)));
+    }
+
+    /// <summary>The tinted page colour (opaque) and the theme's page brush, or null without the tint.</summary>
+    private (Color Tint, ISolidColorBrush Theme)? TintedPage()
+    {
+        if (_trackedVm?.PageTintEdge is not { } edge || _themePage is not ISolidColorBrush solid) return null;
+        var opaque = Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B);
         var text = this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) && found is ISolidColorBrush ink
             ? ink.Color
-            : Noctis.Services.ThemeDerivation.IsDarkSurface(solid.Color) ? Colors.White : Colors.Black;
-        return new SolidColorBrush(ArtistDetailViewModel.ArtistPageTint(edge, solid.Color, text));
+            : Noctis.Services.ThemeDerivation.IsDarkSurface(opaque) ? Colors.White : Colors.Black;
+        return (ArtistDetailViewModel.ArtistPageTint(edge, opaque, text), solid);
     }
 
     private void ApplyPageColour()
     {
         var page = PageBrush();
-        PageScrollViewer.Background = ReferenceEquals(page, _themePage) ? null : page;
+        PageScrollViewer.Background = PageWash();
         HeroPageFade.Background = _fade.For(page);
         HeroAfterFade.Background = _afterFade.For(page);
         HeroSideScrim.Fill = _sideScrim.For(page);
