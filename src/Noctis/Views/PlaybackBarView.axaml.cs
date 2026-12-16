@@ -126,6 +126,7 @@ public partial class PlaybackBarView : UserControl
     private Visual? _resizeReference;
     private Control? _resizeHost;
     private bool _isWidthCompact;
+    private PlayerViewModel? _optionsMenuPlayer;
 
     public PlaybackBarView()
     {
@@ -139,7 +140,22 @@ public partial class PlaybackBarView : UserControl
             // The rows' IsVisible bindings first resolve once the items are in the open
             // presenter: on a first open the lyrics-page group still counted as shown during
             // Opening and two separators met on the main bar. Settle again once open.
-            optionsMenu.Opened += (_, _) => MenuV2.RefreshLayout(optionsMenu.Items);
+            optionsMenu.Opened += (_, _) =>
+            {
+                MenuV2.RefreshLayout(optionsMenu.Items);
+                // Save Lyrics to File keeps the menu open and says "Saved" on its row.
+                if (DataContext is not PlayerViewModel vm) return;
+                vm.IsOptionsMenuOpen = true;
+                vm.CloseOptionsMenuRequested += optionsMenu.Hide;
+                _optionsMenuPlayer = vm;
+            };
+            optionsMenu.Closed += (_, _) =>
+            {
+                if (_optionsMenuPlayer is not { } vm) return;
+                _optionsMenuPlayer = null;
+                vm.CloseOptionsMenuRequested -= optionsMenu.Hide;
+                vm.OnOptionsMenuClosed();
+            };
         }
         if (QuickPlaylistButton.Flyout is MenuFlyout quickPlaylistMenu)
             quickPlaylistMenu.Opening += OnQuickPlaylistMenuOpening;

@@ -2339,7 +2339,26 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         return lines.Count == 0 ? null : Services.LyricsStudio.TimedLyricsBuilder.BuildTtml(lines);
     }
 
+    /// <summary>Where a Save Lyrics to File is, for the menu row that started it: it stays open and
+    /// plays "Saved" itself (owner 12-16), instead of a line of text on the page.</summary>
+    internal event Action<LyricsSaveStep, bool>? LyricsSaveStepChanged;
+
+    private bool _savingLyricsToFile;
+
     private async Task SaveLyricsToFileCore(bool asTtml)
+    {
+        // The menu row stays open while it saves: a second click on it is not a second save.
+        if (_savingLyricsToFile) return;
+        _savingLyricsToFile = true;
+        try { await SaveLyricsToFileNow(asTtml); }
+        finally
+        {
+            _savingLyricsToFile = false;
+            LyricsSaveStepChanged?.Invoke(LyricsSaveStep.Ended, asTtml);
+        }
+    }
+
+    private async Task SaveLyricsToFileNow(bool asTtml)
     {
         if (_currentTrack is not { } track || IsPreviewActive) return;
         string synced, plain;
@@ -2384,6 +2403,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 var trash = OperatingSystem.IsWindows() ? "" : "Trash";
                 var message = Localization.Loc.T((changed.Count == 1 ? "Lyrics.SaveReplaceOne" : "Lyrics.SaveReplaceMany") + trash,
                     track.Title, string.Join(Localization.Loc.T("Lyrics.SaveFilesJoin"), changed));
+                LyricsSaveStepChanged?.Invoke(LyricsSaveStep.Asking, asTtml);
                 bool confirmed;
                 try { confirmed = await ConfirmReplaceLyrics(message); } catch { confirmed = false; }
                 if (!confirmed) return;
@@ -2402,14 +2422,17 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             DebugLogger.Info(DebugLogger.Category.Lyrics, "SaveLyricsToFile",
                 $"ttml={asTtml}, target={mode}, written={outcome.SidecarWritten}, tags={outcome.TagsQueued}, replacedForeign={outcome.ReplacedForeignSidecar}, keptForeign={outcome.KeptForeignSidecar}");
 
+            // Before the reload below, which takes the Save items away: the row holds its place for this.
+            var clean = outcome.Saved && !outcome.KeptForeignSidecar;
+            if (clean) LyricsSaveStepChanged?.Invoke(LyricsSaveStep.Saved, asTtml);
+
             // Show what is on disk now; the reload also ends the online state (and the Save item).
             if (ReferenceEquals(_currentTrack, track))
                 LoadLyricsForTrack(track);
-            ShowStatusText(
-                outcome.KeptForeignSidecar ? Localization.Loc.T(OperatingSystem.IsWindows() ? "Lyrics.SaveKeptOld" : "Lyrics.SaveKeptOldTrash")
-                : outcome.Saved ? Localization.Loc.T("Lyrics.Saved")
-                : Localization.Loc.T("Lyrics.SaveFailed"),
-                outcome.Saved && !outcome.KeptForeignSidecar ? 3000 : 5000);
+            if (!clean)
+                ShowStatusText(
+                    outcome.KeptForeignSidecar ? Localization.Loc.T(OperatingSystem.IsWindows() ? "Lyrics.SaveKeptOld" : "Lyrics.SaveKeptOldTrash")
+                    : Localization.Loc.T("Lyrics.SaveFailed"), 5000);
         }
         catch (Exception ex)
         {

@@ -848,14 +848,61 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private bool _canShareLyrics;
     /// <summary>The lyrics page shows synced online lyrics of a local file (GitHub #115): Save Lyrics to File ▸ LRC.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu))]
+    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu), nameof(ShowSaveLyricsLrc))]
     private bool _canSaveLyricsToFile;
     /// <summary>The lyrics page shows time-synced lyrics a .ttml can be made of: Save Lyrics to File ▸ TTML.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu))]
+    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu), nameof(EnableSaveLyricsTtml))]
     private bool _canSaveLyricsAsTtml;
     /// <summary>Shows the Save Lyrics to File submenu: one of its formats can be saved.</summary>
-    public bool HasSaveLyricsMenu => CanSaveLyricsToFile || CanSaveLyricsAsTtml;
+    public bool HasSaveLyricsMenu => ShowSaveLyricsLrc || EnableSaveLyricsTtml;
+
+    /// <summary>Where "Saved" plays after Save Lyrics to File: on the menu row that was clicked or,
+    /// when the menu is gone by then (it asked before replacing a file), on the "…" button.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLrcSaveTicked), nameof(IsTtmlSaveTicked), nameof(IsSaveTickOnButton),
+        nameof(ShowSaveLyricsLrc), nameof(EnableSaveLyricsTtml), nameof(HasSaveLyricsMenu))]
+    private LyricsSaveTick _lyricsSaveTick;
+    public bool IsLrcSaveTicked => LyricsSaveTick == LyricsSaveTick.Lrc;
+    public bool IsTtmlSaveTicked => LyricsSaveTick == LyricsSaveTick.Ttml;
+    public bool IsSaveTickOnButton => LyricsSaveTick == LyricsSaveTick.Button;
+    /// <summary>The saved lyrics can't be saved again: both rows stay as they were while one says
+    /// "Saved", or it would vanish under its own tick and the menu would jump.</summary>
+    public bool ShowSaveLyricsLrc => IsLrcSaveTicked || IsTtmlSaveTicked ? _lrcOfferedAtSave : CanSaveLyricsToFile;
+    public bool EnableSaveLyricsTtml => IsLrcSaveTicked || IsTtmlSaveTicked ? _ttmlOfferedAtSave : CanSaveLyricsAsTtml;
+    private bool _lrcOfferedAtSave, _ttmlOfferedAtSave;
+
+    /// <summary>Set by the player bar: its "…" menu is on screen.</summary>
+    internal bool IsOptionsMenuOpen { get; set; }
+    /// <summary>The save is over (or asks something): the "…" menu it kept open can close.</summary>
+    internal event Action? CloseOptionsMenuRequested;
+    /// <summary>How long "Saved" stays, its 0.4 s drawing included.</summary>
+    internal TimeSpan LyricsSaveTickHold { get; set; } = TimeSpan.FromMilliseconds(1200);
+    private int _lyricsSaveTickRun;
+
+    internal async void OnLyricsSaveStep(LyricsSaveStep step, bool asTtml)
+    {
+        if (step != LyricsSaveStep.Saved)
+        {
+            // Ended also follows Saved; the tick closes the menu itself then.
+            if (LyricsSaveTick == LyricsSaveTick.None) CloseOptionsMenuRequested?.Invoke();
+            return;
+        }
+        var run = ++_lyricsSaveTickRun;
+        (_lrcOfferedAtSave, _ttmlOfferedAtSave) = (ShowSaveLyricsLrc, EnableSaveLyricsTtml);
+        LyricsSaveTick = !IsOptionsMenuOpen ? LyricsSaveTick.Button : asTtml ? LyricsSaveTick.Ttml : LyricsSaveTick.Lrc;
+        await Task.Delay(LyricsSaveTickHold);
+        if (run != _lyricsSaveTickRun) return;
+        // On a row the tick stays until the menu has faded out (OnOptionsMenuClosed).
+        if (IsOptionsMenuOpen && LyricsSaveTick != LyricsSaveTick.Button) CloseOptionsMenuRequested?.Invoke();
+        else LyricsSaveTick = LyricsSaveTick.None;
+    }
+
+    internal void OnOptionsMenuClosed()
+    {
+        IsOptionsMenuOpen = false;
+        if (LyricsSaveTick is LyricsSaveTick.Lrc or LyricsSaveTick.Ttml) LyricsSaveTick = LyricsSaveTick.None;
+    }
     /// <summary>The lyrics page's song is marked as having no lyrics (GitHub #162): the menu offers to unmark it.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanMarkNoLyrics))]
@@ -1919,6 +1966,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         _saveLyrics = null;
         _saveLyricsTtml = null;
         _setNoLyrics = null;
+        LyricsSaveTick = LyricsSaveTick.None;
         IsLyricsMarkedNoLyrics = false;
         IsLyricsPageActive = false;
         IsLyricsSyncedActive = false;

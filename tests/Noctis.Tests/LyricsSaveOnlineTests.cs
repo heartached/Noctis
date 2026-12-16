@@ -386,9 +386,16 @@ public class LyricsSaveOnlineTests
         {
             await ShowPickOverOwnTtmlAsync(h, Result(synced: Elrc));
             Assert.True(h.Vm.CanSaveTtmlToFile);
+            // The menu row says "Saved" (owner 12-16): told before the reload ends the offer, and no text on the page.
+            var steps = new List<(LyricsSaveStep Step, bool Ttml, bool CanSave)>();
+            h.Vm.LyricsSaveStepChanged += (step, ttml) => steps.Add((step, ttml, h.Vm.CanSaveToFile));
 
             await h.Vm.SaveLyricsAsTtmlCommand.ExecuteAsync(null);
             await DrainWriterLaneAsync();
+            Assert.Equal(new[] { LyricsSaveStep.Asking, LyricsSaveStep.Saved, LyricsSaveStep.Ended }, steps.Select(s => s.Step));
+            Assert.All(steps, s => Assert.True(s.Ttml));
+            Assert.True(steps[1].CanSave);
+            Assert.True(string.IsNullOrEmpty(h.Vm.SaveStatusText));
 
             // The song's own, different .ttml is named, then trashed before the new one lands.
             var prompt = Assert.Single(h.Prompts);

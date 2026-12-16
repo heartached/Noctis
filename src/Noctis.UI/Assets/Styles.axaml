@@ -1131,6 +1131,56 @@
     <Style Selector="controls|LineIcon.mv2-icon.mv2-check">
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
+    <!-- Owner 12-16: Save Lyrics to File says "Saved" on the row itself (or on the "…" button when
+         the menu had to close for a question). The label and icon rise and fade out, "Saved" comes
+         in from below (the Copy buttons' motion) and the check draws itself (RunButton's): its
+         15.9 px line is 8.8 stroke widths, so the 9.5 dash covers it at offset 0 and the gap hides
+         it, round caps included, at 10.5. -->
+    <Style Selector="MenuItem.save-tick TextBlock.tick-off, MenuItem.save-tick TextBlock.tick-on, MenuItem.save-tick controls|LineIcon.tick-off, Button.save-tick Viewbox.tick-off">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick TextBlock.tick-on">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="RenderTransform" Value="translateY(6px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick.ticked TextBlock.tick-off, MenuItem.save-tick.ticked controls|LineIcon.tick-off, Button.save-tick.ticked Viewbox.tick-off">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="RenderTransform" Value="translateY(-6px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick.ticked TextBlock.tick-on">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick Path.tick-check, Button.save-tick Path.tick-check">
+        <Setter Property="Data" Value="M2.5,8.2 L6.3,11.9 L13.5,4.1"/>
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="StrokeThickness" Value="1.8"/>
+        <Setter Property="StrokeLineCap" Value="Round"/>
+        <Setter Property="StrokeJoin" Value="Round"/>
+        <Setter Property="StrokeDashArray" Value="9.5,11.5"/>
+        <Setter Property="StrokeDashOffset" Value="10.5"/>
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.12"/>
+                <DoubleTransition Property="StrokeDashOffset" Duration="0:0:0.42" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="MenuItem.save-tick Path.tick-check">
+        <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick.ticked Path.tick-check, Button.save-tick.ticked Path.tick-check">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="StrokeDashOffset" Value="0"/>
+    </Style>
     <Style Selector="MenuItem.danger controls|LineIcon.mv2-icon">
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>

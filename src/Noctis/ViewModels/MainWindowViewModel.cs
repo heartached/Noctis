@@ -3721,11 +3721,14 @@ public partial class MainWindowViewModel : ViewModelBase
 
         _lyricsVm.PropertyChanged -= OnLyricsVmPropertyChanged;
         _lyricsVm.PropertyChanged += OnLyricsVmPropertyChanged;
+        _lyricsVm.LyricsSaveStepChanged -= Player.OnLyricsSaveStep;
+        _lyricsVm.LyricsSaveStepChanged += Player.OnLyricsSaveStep;
     }
 
     private void UnwireLyricsPageFromPlayer()
     {
         _lyricsVm.PropertyChanged -= OnLyricsVmPropertyChanged;
+        _lyricsVm.LyricsSaveStepChanged -= Player.OnLyricsSaveStep;
         Player.ClearLyricsPageActions();
     }
 
