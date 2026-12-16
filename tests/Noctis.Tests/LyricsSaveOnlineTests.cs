@@ -687,7 +687,9 @@ public class LyricsSaveOnlineTests
     public async Task SaveAsTtml_OfTheLinesOnScreen_KeepsThemInPlace()
     {
         const string words = "[00:38.46]<00:38.46>I'm <00:38.67>going <00:38.97>through <00:39.16>withdrawals <00:39.80>\n"
-            + "[00:41.41]<00:41.41>You <00:41.63>don't <00:41.83>even <00:42.14>have <00:42.40>to <00:42.60>do <00:42.90>too <00:43.10>much <00:43.50>tonight <00:44.16>\n";
+            + "[00:41.41]<00:41.41>You <00:41.63>don't <00:41.83>even <00:42.14>have <00:42.40>to <00:42.60>do <00:42.90>too <00:43.10>much <00:43.50>tonight <00:44.16>\n"
+            + "[02:19.61]<02:19.61>I'm <02:19.89>just <02:20.05>calling <02:20.35>back <02:20.72>to <02:20.90>let <02:21.22>you <02:21.44>know<02:22.26>\n"
+            + "[02:21.72]<02:21.72>(Back <02:22.15>to <02:22.29>let <02:22.70>you <02:22.88>know)<02:23.80>\n"; // backing vocals past the line's own end
         var h = Mount();
         try
         {

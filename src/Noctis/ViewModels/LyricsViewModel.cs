@@ -3064,7 +3064,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// cuts times its own way (39.16 s read as 39.1599999), so texts compare by their words and
     /// times within a millisecond.</summary>
     private static bool SameSavedLine(LyricLine a, LyricLine b) =>
-        Near(a.Timestamp, b.Timestamp) && Near(a.EndTimestamp, b.EndTimestamp)
+        Near(a.Timestamp, b.Timestamp) && Near(LastEnd(a), LastEnd(b))
         && SameWords(a.Text, b.Text) && a.Voice == b.Voice
         && a.IsIntroPlaceholder == b.IsIntroPlaceholder && a.IsInterlude == b.IsInterlude && a.IsBackgroundOnly == b.IsBackgroundOnly
         && a.BlankLineBefore == b.BlankLineBefore && a.BlankLineAfter == b.BlankLineAfter
@@ -3072,6 +3072,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         && Near(a.BackgroundEndTimestamp, b.BackgroundEndTimestamp) && Near(a.TransliterationEndTimestamp, b.TransliterationEndTimestamp)
         && SameSavedWords(a.Words, b.Words) && SameSavedWords(a.BackgroundWords, b.BackgroundWords)
         && SameSavedWords(a.TransliterationWords, b.TransliterationWords);
+
+    /// <summary>A .ttml's line lasts until its backing vocals end, an .elrc's until its own words do.</summary>
+    private static TimeSpan? LastEnd(LyricLine l) =>
+        l.BackgroundEndTimestamp is { } back && (l.EndTimestamp is not { } end || back > end) ? back : l.EndTimestamp;
 
     private static bool Near(TimeSpan? a, TimeSpan? b) =>
         a is { } x && b is { } y ? Math.Abs((x - y).TotalMilliseconds) < 1 : a is null && b is null;
