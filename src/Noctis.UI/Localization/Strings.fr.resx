@@ -556,6 +556,8 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>Garde les titres écoutés dans la file d'attente, au-dessus du titre en cours.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>Garder la lecture aléatoire</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>Garde la lecture aléatoire activée quand vous lancez un album, une playlist ou un titre, et mélange la nouvelle musique.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>Précédent relance le morceau</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>Appuyer sur Précédent après les 3 premières secondes relance le morceau depuis le début. Désactivé, Précédent passe toujours au morceau d'avant.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>Ignorer les silences</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>Ignore le silence au début et à la fin des titres. Vos fichiers ne sont pas modifiés.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>Niveau de silence</value><comment>Text in SettingsView.axaml</comment></data>

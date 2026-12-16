@@ -556,6 +556,8 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>Mantiene las canciones reproducidas en la cola, encima de la que suena.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>Mantener el modo aleatorio</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>Mantiene el modo aleatorio activado al iniciar un álbum, una playlist o una canción, y mezcla la nueva música.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>Anterior reinicia la canción</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>Pulsar Anterior después de los primeros 3 segundos vuelve a empezar la canción. Desactivado, Anterior siempre va a la canción anterior.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>Saltar silencios</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>Salta el silencio al principio y al final de las canciones. Tus archivos no cambian.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>Nivel de silencio</value><comment>Text in SettingsView.axaml</comment></data>

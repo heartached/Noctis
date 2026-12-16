@@ -503,6 +503,11 @@ public class AppSettings : IJsonOnDeserializing
     /// and turns Shuffle off).</summary>
     public bool KeepShuffleOn { get; set; }
 
+    /// <summary>Previous Restarts the Song (Discord 12-16): after the song's first 3 seconds the
+    /// first press of Previous starts it over. Off, Previous always goes to the song before (and
+    /// starts the song over only when there is none). On by default, as it always was.</summary>
+    public bool PreviousRestartsSong { get; set; } = true;
+
     /// <summary>Show Where Music Plays From (Discord 11-24, sina): the queue drawer's "Playing from …"
     /// link to the page the queue was started from. On by default (it is not on the island).</summary>
     public bool ShowPlaySource { get; set; } = true;

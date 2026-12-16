@@ -1391,6 +1391,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   </data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>إبقاء التشغيل العشوائي مفعّلًا</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>يُبقي التشغيل العشوائي مفعّلًا عند بدء ألبوم أو قائمة تشغيل أو أغنية، ويخلط الموسيقى الجديدة.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>زر السابق يعيد الأغنية</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>الضغط على السابق بعد أول 3 ثوانٍ يعيد الأغنية من بدايتها. عند إيقافه، ينتقل السابق دائمًا إلى الأغنية التي قبلها.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>تخطي الصمت</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>يتخطى الصمت في بداية الأغاني ونهايتها. لا تتغير ملفاتك.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>مستوى الصمت</value><comment>Text in SettingsView.axaml</comment></data>

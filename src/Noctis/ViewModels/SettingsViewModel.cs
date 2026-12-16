@@ -3143,6 +3143,9 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Keep Shuffle On (Discord 11-23): starting new music leaves Shuffle on. Off by default.</summary>
     [ObservableProperty] private bool _keepShuffleOn;
 
+    /// <summary>Previous Restarts the Song (Discord 12-16, PlayerViewModel.PreviousRestartsSong). On by default.</summary>
+    [ObservableProperty] private bool _previousRestartsSong = true;
+
     /// <summary>Discord 11-24 (sina): "Playing from …" in the queue drawer (PlayerViewModel.ShowPlaySource).</summary>
     [ObservableProperty] private bool _showPlaySource = true;
 
@@ -4381,6 +4384,7 @@ public partial class SettingsViewModel : ViewModelBase
             AutoplayEnabled = _settings.AutoplayEnabled;
             KeepPlayedInQueue = _settings.KeepPlayedInQueue;
             KeepShuffleOn = _settings.KeepShuffleOn;
+            PreviousRestartsSong = _settings.PreviousRestartsSong;
             ShowPlaySource = _settings.ShowPlaySource;
             TitleOpensPlaySource = _settings.TitleOpensPlaySource;
             RemoveMissingFromQueue = _settings.RemoveMissingFromQueue;
@@ -5067,6 +5071,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AutoplayEnabled = AutoplayEnabled;
         _settings.KeepPlayedInQueue = KeepPlayedInQueue;
         _settings.KeepShuffleOn = KeepShuffleOn;
+        _settings.PreviousRestartsSong = PreviousRestartsSong;
         _settings.ShowPlaySource = ShowPlaySource;
         _settings.TitleOpensPlaySource = TitleOpensPlaySource;
         _settings.RemoveMissingFromQueue = RemoveMissingFromQueue;
@@ -5411,6 +5416,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.AutoplayEnabled = AutoplayEnabled;
         _player.KeepPlayedInQueue = KeepPlayedInQueue;
         _player.KeepShuffleOn = KeepShuffleOn;
+        _player.PreviousRestartsSong = PreviousRestartsSong;
         _player.SkipSilenceThresholdDb = SkipSilenceThresholdDb;
         _player.SkipSilenceEnabled = SkipSilenceEnabled;
         _player.ShowPlaySource = ShowPlaySource;
@@ -7884,6 +7890,13 @@ public partial class SettingsViewModel : ViewModelBase
         _ = SaveAsync();
     }
 
+    partial void OnPreviousRestartsSongChanged(bool value)
+    {
+        if (_player != null) _player.PreviousRestartsSong = value;
+        if (_suspendSettingPersistence) return;
+        _ = SaveAsync();
+    }
+
     partial void OnShowPlaySourceChanged(bool value)
     {
         if (_player != null) _player.ShowPlaySource = value;
@@ -10095,6 +10108,7 @@ public partial class SettingsViewModel : ViewModelBase
             AutoplayEnabled = defaultSettings.AutoplayEnabled;
             KeepPlayedInQueue = defaultSettings.KeepPlayedInQueue;
             KeepShuffleOn = defaultSettings.KeepShuffleOn;
+            PreviousRestartsSong = defaultSettings.PreviousRestartsSong;
             ShowPlaySource = defaultSettings.ShowPlaySource;
             TitleOpensPlaySource = defaultSettings.TitleOpensPlaySource;
             RemoveMissingFromQueue = defaultSettings.RemoveMissingFromQueue;

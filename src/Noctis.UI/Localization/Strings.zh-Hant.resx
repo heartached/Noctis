@@ -1391,6 +1391,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   </data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>保持隨機播放</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>開始播放專輯、播放清單或歌曲時保持隨機播放開啟，並隨機播放新的音樂。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>上一首從頭播放目前歌曲</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>播放超過 3 秒後按上一首，會從頭播放目前歌曲。關閉後，上一首一律回到前一首歌。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>略過靜音</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>略過歌曲開頭和結尾的靜音。不會修改你的檔案。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>靜音音量</value><comment>Text in SettingsView.axaml</comment></data>

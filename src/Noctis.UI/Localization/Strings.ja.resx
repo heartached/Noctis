@@ -1391,6 +1391,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   </data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>シャッフルをオンのままにする</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>アルバム、プレイリスト、曲を再生してもシャッフルをオンのままにし、新しい音楽をシャッフルします。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>前へで曲を最初から再生</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>最初の3秒を過ぎてから前へを押すと、曲を最初から再生します。オフにすると、前へは常に前の曲に戻ります。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>無音をスキップ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>曲の最初と最後の無音をスキップします。ファイルは変更されません。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>無音レベル</value><comment>Text in SettingsView.axaml</comment></data>
