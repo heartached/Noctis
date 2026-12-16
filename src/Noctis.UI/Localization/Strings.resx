@@ -1341,7 +1341,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Add All</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Delete…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Nothing waiting. New songs found in your music folders show up here.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles and EPs you want to get. Copy a name with one click to look it up.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles, EPs and songs you want to get. Copy a name with one click to look it up.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} release|{0:N0} releases</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>Albums</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Singles &amp; EPs</value><comment>WishlistView.axaml group title</comment></data>
@@ -5002,4 +5002,9 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Top Albums</value><comment>Listening Stats page: list header</comment></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Counts the plays made on this phone. Plays on your computer are not included.</value><comment>Listening Stats page footnote: only the phone's own play log is counted</comment></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Listening Stats, {0}. Plays: {1}. Listening time: {2}. Songs: {3}.</value><comment>Home's Listening Stats card, what a screen reader says. {0} period, {1} plays, {2} time, {3} songs</comment></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>{0:N0} more song on this album|{0:N0} more songs on this album</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>Add All to Wishlist</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>Songs</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Songs not in your library</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Under an album you have only part of, lists its other songs so you can add them to your Wishlist. Looked up on Deezer when the album opens, never while Deezer is off under Metadata sources.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>

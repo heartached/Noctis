@@ -460,6 +460,11 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
                     Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(TintWholePage)));
                 else if (e.PropertyName == nameof(SettingsViewModel.ShowStarRatings))
                     Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(ShowStarRatings)));
+                else if (e.PropertyName is nameof(SettingsViewModel.AlbumShowMissingSongs) or nameof(SettingsViewModel.DeezerEnabled))
+                {
+                    var property = e.PropertyName;
+                    Dispatcher.UIThread.Post(() => OnMissingSongsSettingChanged(property));
+                }
             };
             _settings.PropertyChanged += _settingsPropertyChangedHandler;
             // A theme switch flips the untinted page text between the variants' colours.
@@ -630,6 +635,9 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // reloads via the shared LRU cache automatically on path change.
         var artPath = _persistence.GetArtworkPath(updatedAlbum.Id);
         HeaderArtPath = File.Exists(artPath) ? artPath : null;
+
+        // Songs added or renamed: compared again (from the cache: no request).
+        if (_tracklists != null) RequestMissingSongs();
     }
 
     partial void OnAlbumArtChanged(Bitmap? value)
@@ -1598,6 +1606,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     public void Dispose()
     {
         _discFillGeneration++; // halt any in-flight track streaming
+        DisposeMissingSongs();
         StopAutoFetch();
         _player.PropertyChanged -= _playerPropertyChangedHandler;
         _library.LibraryUpdated -= _libraryUpdatedHandler;

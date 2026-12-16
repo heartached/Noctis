@@ -1335,7 +1335,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Добавить все</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Удалить…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Пока ничего нет. Новые песни из папок с музыкой появятся здесь.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Альбомы, синглы и EP, которые вы хотите получить. Скопируйте название одним щелчком, чтобы найти его.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Альбомы, синглы, EP и песни, которые вы хотите получить. Скопируйте название одним щелчком, чтобы найти его.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} релиз|{0:N0} релиза|{0:N0} релизов</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>Альбомы</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Синглы и EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -5002,4 +5002,9 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Лучшие альбомы</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Учитываются прослушивания на этом телефоне. Прослушивания на компьютере не входят.</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Статистика прослушивания, {0}. Прослушивания: {1}. Время прослушивания: {2}. Песни: {3}.</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>Ещё {0:N0} песня с этого альбома|Ещё {0:N0} песни с этого альбома|Ещё {0:N0} песен с этого альбома</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>Добавить все в список желаний</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>Песни</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Песни, которых нет в медиатеке</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Под альбомом, который есть у вас лишь частично, показывает остальные песни, чтобы добавить их в список желаний. Ищется в Deezer при открытии альбома и никогда, если Deezer выключен в разделе «Источники метаданных».</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>
