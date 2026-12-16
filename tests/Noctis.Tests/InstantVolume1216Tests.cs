@@ -7,7 +7,8 @@ namespace Noctis.Tests;
 /// <summary>
 /// 12-16: the volume moved off the Windows session (fed by a 1.7 s ramp against crackle) into
 /// the gapless engine's output stage, on Windows as on Linux. These pin the stage's response
-/// and smoothness, and the one-time reset of the session level older versions left behind.
+/// and smoothness, the one-time reset of the session level older versions left behind, and a
+/// mute that a play/pause fade on a callback sink used to overwrite.
 /// </summary>
 public class InstantVolume1216Tests
 {
@@ -158,5 +159,46 @@ public class InstantVolume1216Tests
         Assert.True(reset.Apply("dev", () => level, v => level = v));
         Assert.Equal(1f, level);
         Assert.False(reset.Apply(null, () => 0f, _ => { }));
+    }
+
+    // ── mute during a play/pause fade on a callback sink (Exclusive Mode) ──
+
+    /// <summary>
+    /// The resume fade-in steps the sink's gain up to the level it read when it started. A mute
+    /// clicked meanwhile set the gain to 0 once, and the next step put the level back: the
+    /// speaker icon showed muted while the music played on.
+    /// </summary>
+    [Fact]
+    public void SinkFade_MuteClickedMidFade_StaysMuted()
+    {
+        var muted = false;
+        var gains = new List<float>();
+        var steps = 0;
+        VlcAudioPlayer.RunSinkGainFade(0f, 0.6f, 300, 35, () => false, () => muted,
+            g => gains.Add(g),
+            _ =>
+            {
+                if (++steps == 2)
+                {
+                    muted = true;   // the user clicks mute here; ApplyMuteToOwner writes 0 at once
+                    gains.Add(0f);
+                }
+            });
+
+        Assert.True(muted);
+        Assert.Equal(0f, gains[^1]);
+        var afterMute = gains.Skip(gains.IndexOf(0f, 1)).ToList();
+        Assert.All(afterMute, g => Assert.Equal(0f, g));
+    }
+
+    [Fact]
+    public void SinkFade_WithoutMute_LandsOnTheLevel()
+    {
+        var gains = new List<float>();
+        VlcAudioPlayer.RunSinkGainFade(0f, 0.6f, 300, 35, () => false, () => false, gains.Add, _ => { });
+
+        Assert.Equal(8, gains.Count);
+        Assert.Equal(0.6f, gains[^1], 5);
+        for (var i = 1; i < gains.Count; i++) Assert.True(gains[i] >= gains[i - 1]);
     }
 }

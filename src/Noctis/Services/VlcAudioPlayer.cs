@@ -2994,16 +2994,36 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
 
     /// <summary>Eases the callback sink's gain target between two levels; the sink
     /// interpolates per sample toward each step, so this stays click-free at any pace.</summary>
-    private void StepSinkGain(WasapiGainOutput sink, float from, float to, int durationMs)
+    private void StepSinkGain(WasapiGainOutput sink, float from, float to, int durationMs) =>
+        RunSinkGainFade(from, to, durationMs, FadeStepMs, () => _disposed, () => _userMuted, sink.SetGainTarget, Thread.Sleep);
+
+    /// <summary>
+    /// The step schedule of <see cref="StepSinkGain"/>, with the sink injected so it is testable
+    /// without a device. On a callback sink the gain IS the mute (see ApplyMuteToOwner), so a
+    /// mute clicked while the fade runs ends it at 0: it used to be written once and then
+    /// overwritten by the next step, the icon showing muted while the music played on (a
+    /// resume fade-in on Exclusive Mode). Checked again after each write, which can race the
+    /// click's own write of 0. Internal for tests.
+    /// </summary>
+    internal static void RunSinkGainFade(float from, float to, int durationMs, int stepMs,
+        Func<bool> stop, Func<bool> muted, Action<float> set, Action<int> sleep)
     {
-        var steps = Math.Max(1, durationMs / FadeStepMs);
+        var steps = Math.Max(1, durationMs / Math.Max(1, stepMs));
         var sleepMs = Math.Max(1, durationMs / steps);
         for (var i = 1; i <= steps; i++)
         {
-            if (_disposed) return;
-            var eased = AutoMixFadeMath.SmoothFadeProgress((double)i / steps);
-            sink.SetGainTarget((float)(from + ((to - from) * eased)));
-            if (i < steps) Thread.Sleep(sleepMs);
+            if (stop()) return;
+            if (!muted())
+            {
+                var eased = AutoMixFadeMath.SmoothFadeProgress((double)i / steps);
+                set((float)(from + ((to - from) * eased)));
+            }
+            if (muted())
+            {
+                set(0f);
+                return;
+            }
+            if (i < steps) sleep(sleepMs);
         }
     }
 
