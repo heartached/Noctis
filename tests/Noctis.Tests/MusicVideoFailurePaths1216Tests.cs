@@ -197,6 +197,42 @@ public class MusicVideoFailurePaths1216Tests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Player_NetworkTroubleThatLasts_GivesUpAfterThreeRetries_AndSaysSo()
+    {
+        var (service, _, source) = Make();
+        var track = Song();
+        service.SetUserVideo(track, new YouTubeVideoInfo("OfficialCl1", "x", "Drake", 226));
+        source.TransientFailures = 100;
+        var vm = Player(service);
+        var toasts = new List<PlayerToast>();
+        vm.ToastRequested += (_, t) => toasts.Add(t);
+        vm.CurrentTrack = track;
+        await vm.MusicVideoStreamTask;
+
+        Assert.False(vm.IsStreamingMusicVideo);
+        Assert.Equal(1 + PlayerViewModel.StreamRetryDelays.Length, source.Resolves.Count);
+        var toast = Assert.Single(toasts);
+        Assert.StartsWith(Loc.T("MusicVideo.LastLookupFailed", "").TrimEnd(), toast.Detail);
+    }
+
+    [AvaloniaFact]
+    public async Task Player_AnAutomaticMatchThatCannotPlay_StaysQuiet()
+    {
+        var (service, _, source) = Make();
+        source.ResolveErrors["OfficialAg1"] = Age("OfficialAg1");
+        source.ResolveErrors["OfficialCl1"] = Age("OfficialCl1");
+        var vm = Player(service);
+        var toasts = new List<PlayerToast>();
+        vm.ToastRequested += (_, t) => toasts.Add(t);
+        vm.CurrentTrack = Song();
+        await vm.MusicVideoStreamTask;
+
+        Assert.False(vm.IsStreamingMusicVideo);
+        Assert.Empty(toasts);
+        Assert.False(service.IsCoolingDown);
+    }
+
+    [AvaloniaFact]
     public async Task Player_TheUsersVideoCannotPlay_ThePillSaysWhy()
     {
         var (service, _, source) = Make();

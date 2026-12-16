@@ -419,7 +419,9 @@ public partial class PlayerViewModel
         if (lookup.Failure != MusicVideoLookupFailure.None && service.GetChoice(track)?.Source == MusicVideoChoiceSource.User)
         {
             DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.CantPlay", $"{lookup.Failure}: {lookup.Message}");
-            ShowToast(Localization.Loc.T("MusicVideo.CantPlayToast"), lookup.Message ?? string.Empty);
+            ShowToast(Localization.Loc.T("MusicVideo.CantPlayToast"), lookup.Failure == MusicVideoLookupFailure.Transient
+                ? Localization.Loc.T("MusicVideo.LastLookupFailed", lookup.Message ?? "?")
+                : lookup.Message ?? string.Empty);
         }
     }
 
