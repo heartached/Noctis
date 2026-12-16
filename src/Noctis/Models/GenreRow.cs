@@ -4,8 +4,9 @@ namespace Noctis.Models;
 
 /// <summary>
 /// One row of the Genres page (GitHub #220): a genre with how many albums and songs carry it.
-/// Built off the UI thread from the library's albums, so the values are plain; a rebuild hands
-/// the list fresh rows (like <see cref="ArtistListRow"/>).
+/// Built off the UI thread from the library's albums, so the values are plain; a rebuild keeps
+/// the rows whose content did not change and hands the list new ones only for those that did
+/// (<see cref="HasSameContent"/>).
 /// </summary>
 public sealed class GenreRow
 {
@@ -27,6 +28,14 @@ public sealed class GenreRow
     public bool IsUnknown => IsUnknownKey(Name);
     public string DisplayName => IsUnknown ? Loc.T("Genres.Unknown") : Name;
     public string DurationFormatted => Album.FormatHeaderDuration(TotalDuration);
+
+    /// <summary>The same genre, spelled the same, with the same counts, time and cover: a rebuild
+    /// keeps the row already shown instead of handing the list a new one.</summary>
+    internal bool HasSameContent(GenreRow other) =>
+        string.Equals(Name, other.Name, StringComparison.Ordinal)
+        && AlbumCount == other.AlbumCount && SongCount == other.SongCount
+        && TotalDuration == other.TotalDuration
+        && string.Equals(ArtworkPath, other.ArtworkPath, StringComparison.Ordinal);
 
     public static bool IsUnknownKey(string? genre) => string.Equals(genre?.Trim(), UnknownKey, StringComparison.OrdinalIgnoreCase);
 
