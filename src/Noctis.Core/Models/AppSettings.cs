@@ -362,6 +362,15 @@ public class AppSettings : IJsonOnDeserializing
     public bool HideSongsOnDisconnectedDrives { get; set; }
 
     /// <summary>
+    /// "Skip songs you already have" (owner 12-16): a file a scan, the folder watcher or a drop
+    /// finds for the first time stays out of the library when it is the same song on the same
+    /// release as one already in it (<see cref="Services.DuplicateMatcher.IsSameSong"/>). No file
+    /// is moved, changed or deleted, and songs already in the library stay. Off by default, so
+    /// nobody's library changes by itself; off again, the next scan brings the skipped files in.
+    /// </summary>
+    public bool SkipKnownSongs { get; set; }
+
+    /// <summary>
     /// Inbox for new music (Discord request, MusicBee's Inbox): songs a scan or the folder
     /// watcher finds for the first time in a music folder that already holds songs wait in
     /// the Inbox, out of the library views, until added to the library or deleted. A new

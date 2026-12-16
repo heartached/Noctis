@@ -101,6 +101,8 @@ public partial class SettingsViewModel
         "settings.before-import.json",
         // The volume each music folder was last seen on (Hide Songs on Disconnected Drives; LibraryService forgets its copy in ClearAsync).
         "folder-volumes.json",
+        // The files Skip songs you already have left out (SkippedSongLedger; read afresh by every scan).
+        "skipped_songs.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>

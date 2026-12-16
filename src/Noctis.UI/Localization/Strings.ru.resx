@@ -760,6 +760,9 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>Добавить папку</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>Импортировать перетащенные файлы</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Перемещает файлы, перетащенные в Noctis, в папку импорта. Если выключено, они остаются на месте.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>Пропускать песни, которые уже есть</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>Новые файлы песни, которая уже есть в медиатеке с того же релиза, не добавляются. Файлы не перемещаются и не удаляются.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>Пропущена {0:N0} песня, которая у вас уже есть.|Пропущены {0:N0} песни, которые у вас уже есть.|Пропущено {0:N0} песен, которые у вас уже есть.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>Страница плейлиста</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>Заголовки альбомов</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>Показывает название альбома над каждой группой песен из одного альбома.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -807,6 +810,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>ХРАНИЛИЩЕ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>Использование диска</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>Показывает, сколько места занимают данные Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>Не удалось прочитать</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>Открыть папку данных</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>Размер медиатеки</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>Данные медиатеки</value><comment>Text in SettingsView.axaml</comment></data>

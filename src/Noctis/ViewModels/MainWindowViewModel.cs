@@ -1859,6 +1859,7 @@ public partial class MainWindowViewModel : ViewModelBase
             // Maps each original file path to its final imported path (managed-root copy
             // or as-is), so we can resolve a folder's tracks after import.
             var originalToFinal = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            IReadOnlyDictionary<string, string> skippedKnown = new Dictionary<string, string>();
 
             foreach (var rawPath in input)
             {
@@ -1964,10 +1965,14 @@ public partial class MainWindowViewModel : ViewModelBase
                 var importTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var beforeCount = _library.Tracks.Count;
                 var copyProcessed = 0;
+                // Skip songs you already have: decided before anything is moved, so a file left
+                // out stays where it was.
+                skippedKnown = await _library.FindSongsYouHaveAsync(files.ToList(), ct);
                 foreach (var file in files)
                 {
                     ct.ThrowIfCancellationRequested();
                     DropImportStatus = Loc.T("Main.DropImportingFiles", ++copyProcessed, files.Count);
+                    if (skippedKnown.ContainsKey(file)) continue;
 
                     // Files already inside configured library roots can be imported as-is.
                     if (libraryRoots.Any(root => IsPathUnderRoot(file, root)))
@@ -2021,6 +2026,9 @@ public partial class MainWindowViewModel : ViewModelBase
             // the album grid keeps its placeholder until the next launch.
             if (await BackfillDroppedFolderArtAsync(originalToFinal, ct))
                 _library.NotifyMetadataChanged();
+            // A file Skip songs you already have left out stands for the copy it stayed out for:
+            // a playlist (or a folder's playlist) gets that copy at the file's place.
+            MapSkippedToKeptCopies(originalToFinal, skippedKnown);
 
             RefreshViewsAfterDropImport();
 
@@ -2038,6 +2046,11 @@ public partial class MainWindowViewModel : ViewModelBase
                 DropImportStatus = moved.Count == 1
                     ? Loc.T("Main.DropMovedOne", destFolder ?? string.Empty)
                     : Loc.Plural("Main.DropMovedMany", moved.Count, destFolder ?? string.Empty);
+                try { await Task.Delay(2500, ct); } catch (OperationCanceledException) { }
+            }
+            if (skippedKnown.Count > 0)
+            {
+                DropImportStatus = SettingsViewModel.SkippedKnownSongsText(skippedKnown.Count);
                 try { await Task.Delay(2500, ct); } catch (OperationCanceledException) { }
             }
 
@@ -2158,6 +2171,24 @@ public partial class MainWindowViewModel : ViewModelBase
             : Loc.T("Main.DropAddedToPlaylistMany", r.Added, name);
     }
 
+    /// <summary>Points each file Skip songs you already have left out at the copy it stayed out for,
+    /// at that copy's final place when it came in with the same drop (moved into Imports).</summary>
+    internal static void MapSkippedToKeptCopies(IDictionary<string, string> originalToFinal,
+        IReadOnlyDictionary<string, string> skipped)
+    {
+        foreach (var (file, kept) in skipped)
+            originalToFinal[file] = originalToFinal.TryGetValue(kept, out var final) ? final : kept;
+    }
+
+    /// <summary>What the pill says after an in-place drop: what happened, then how many files Skip
+    /// songs you already have left out.</summary>
+    internal static string DropOutcome(DroppedFilesService.Result result, Func<DroppedFilesService.Result, string> describe)
+    {
+        var skipped = result.Skipped > 0 ? SettingsViewModel.SkippedKnownSongsText(result.Skipped) : null;
+        if (result.Tracks.Count == 0) return skipped ?? Loc.T("Main.DropNoAudio");
+        return skipped == null ? describe(result) : describe(result) + " " + skipped;
+    }
+
     /// <summary>One in-place drop under the drop-import pill: progress while the files are
     /// read, then what happened (<paramref name="describe"/>, or "no audio found").</summary>
     private async Task RunInPlaceDropAsync(
@@ -2179,7 +2210,7 @@ public partial class MainWindowViewModel : ViewModelBase
             });
             var result = await run(progress);
             RefreshViewsAfterDropImport();
-            outcome = result.Tracks.Count == 0 ? Loc.T("Main.DropNoAudio") : describe(result);
+            outcome = DropOutcome(result, describe);
         }
         catch (Exception ex)
         {

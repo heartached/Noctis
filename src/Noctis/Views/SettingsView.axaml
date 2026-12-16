@@ -7094,6 +7094,20 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Owner 12-16: new files of a song the library already has (same release) stay out. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.SkipKnownSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.SkipKnownSongsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.SkipKnownSongs}"
+                                          IsChecked="{Binding SkipKnownSongs}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -8034,8 +8048,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.LibrarySize}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding TotalFileSize}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageLibrarySize}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageLibrarySizePending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -8043,8 +8064,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.LibraryData}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageLibraryData}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageLibraryData}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageLibraryDataPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -8052,8 +8080,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.ArtworkCache}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageArtwork}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageArtwork}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageArtworkPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -8061,8 +8096,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.Playlists}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StoragePlaylists}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StoragePlaylists}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStoragePlaylistsPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -8070,8 +8112,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.Settings}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageSettings}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageSettings}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageSettingsPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -8079,8 +8128,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,11">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.Total}"
                                        FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageTotal}"
-                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageTotal}" HorizontalAlignment="Right"
+                                           FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageTotalPending}"/>
+                            </Panel>
                         </Grid>
                     </StackPanel>
                     </Border>

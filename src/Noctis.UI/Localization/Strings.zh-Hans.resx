@@ -1930,6 +1930,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   </data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>导入拖入的文件</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>将拖到 Noctis 上的文件移入其导入文件夹。关闭后，文件保留在原位置。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>跳过已有的歌曲</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>资料库中已有同一发行版本的歌曲时，不会添加它的新文件。不会移动或删除任何文件。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>已跳过 {0:N0} 首你已有的歌曲。</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>播放列表页面</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>专辑标题</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>在来自同一专辑的每组歌曲上方显示专辑名称。</value><comment>Text in SettingsView.axaml</comment></data>
@@ -2070,6 +2073,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>显示 Noctis 数据占用的空间。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>无法读取</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve">
     <value>打开数据文件夹</value>
     <comment>Text in SettingsView.axaml</comment>

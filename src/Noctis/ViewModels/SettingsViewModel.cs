@@ -460,6 +460,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnFeatureTabOpened(value);
         // The pairing QR lives only on its own tab: leaving folds the panel and kills the code.
         if (value != TabAccountDevices) IsPairingVisible = false;
+        // The storage count is the Advanced tab's: leaving stops it (and its loading circles).
+        if (value != TabAdvanced) CancelStorageRefresh();
         if (value == TabPlugins) OnPluginsPageOpened();
 
         // Transient validation hints (e.g. ListenBrainz "Token required") are tied to
@@ -3532,6 +3534,9 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Settings › Library › Hide Songs on Disconnected Drives (AppSettings.HideSongsOnDisconnectedDrives).</summary>
     [ObservableProperty] private bool _hideSongsOnDisconnectedDrives;
 
+    /// <summary>Settings › Folders and scanning › Skip songs you already have (AppSettings.SkipKnownSongs).</summary>
+    [ObservableProperty] private bool _skipKnownSongs;
+
     /// <summary>Settings › Library › Inbox for New Music (AppSettings.InboxEnabled).</summary>
     [ObservableProperty] private bool _inboxEnabled;
 
@@ -3581,11 +3586,30 @@ public partial class SettingsViewModel : ViewModelBase
 
     // ── Storage ──
 
-    [ObservableProperty] private string _storageLibraryData = "0 B";
-    [ObservableProperty] private string _storageArtwork = "0 B";
-    [ObservableProperty] private string _storagePlaylists = "0 B";
-    [ObservableProperty] private string _storageSettings = "0 B";
-    [ObservableProperty] private string _storageTotal = "0 B";
+    // Each figure is null until it has been counted (owner 12-16: the rows said "0 B" while the
+    // sizes were being counted and looked frozen). While a count runs a row with no number yet
+    // shows the loading circle (Is…Pending); a row counted before keeps its number until the
+    // new one lands, so opening Settings again shows the last numbers at once.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageLibrarySizePending))] private string? _storageLibrarySize;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageLibraryDataPending))] private string? _storageLibraryData;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageArtworkPending))] private string? _storageArtwork;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStoragePlaylistsPending))] private string? _storagePlaylists;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageSettingsPending))] private string? _storageSettings;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageTotalPending))] private string? _storageTotal;
+
+    /// <summary>A storage count is running (<see cref="RefreshStorageInfoAsync"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStorageLibrarySizePending), nameof(IsStorageLibraryDataPending),
+        nameof(IsStorageArtworkPending), nameof(IsStoragePlaylistsPending), nameof(IsStorageSettingsPending),
+        nameof(IsStorageTotalPending))]
+    private bool _isStorageCounting;
+
+    public bool IsStorageLibrarySizePending => IsStorageCounting && StorageLibrarySize == null;
+    public bool IsStorageLibraryDataPending => IsStorageCounting && StorageLibraryData == null;
+    public bool IsStorageArtworkPending => IsStorageCounting && StorageArtwork == null;
+    public bool IsStoragePlaylistsPending => IsStorageCounting && StoragePlaylists == null;
+    public bool IsStorageSettingsPending => IsStorageCounting && StorageSettings == null;
+    public bool IsStorageTotalPending => IsStorageCounting && StorageTotal == null;
 
     // ── Files / Scan ──
 
@@ -3843,6 +3867,18 @@ public partial class SettingsViewModel : ViewModelBase
         // RunScanCoreAsync turns them into the status line once ScanAsync returns.
         _library.ScanAborted += (_, roots) => _scanAbortedRoots = roots;
         _library.FoldersHeldBack += (_, roots) => _scanHeldBackRoots = roots;
+        // Skip songs you already have: a Settings scan says how many at its end; a scan or import
+        // started elsewhere (on start, the folder watcher, a drop) says it on its own.
+        _library.KnownSongsSkipped += (_, count) =>
+        {
+            Interlocked.Add(ref _skippedKnownSongs, count);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsScanning) return;
+                var skipped = Interlocked.Exchange(ref _skippedKnownSongs, 0);
+                if (skipped > 0) SetScanStatus(SkippedKnownSongsText(skipped));
+            });
+        };
 
         // GitHub #190: songs grouped after a later scan are written in the background; the
         // status line says so, and how many files could not be saved.
@@ -4109,6 +4145,7 @@ public partial class SettingsViewModel : ViewModelBase
             ScanOnStartup = _settings.ScanOnStartup;
             WatchFoldersEnabled = _settings.WatchFoldersEnabled;
             HideSongsOnDisconnectedDrives = _settings.HideSongsOnDisconnectedDrives;
+            SkipKnownSongs = _settings.SkipKnownSongs;
             InboxEnabled = _settings.InboxEnabled;
             UseEmbeddedArtwork = _settings.UseEmbeddedArtwork;
             OrganizePattern = _settings.OrganizePattern;
@@ -4808,6 +4845,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ScanOnStartup = ScanOnStartup;
         _settings.WatchFoldersEnabled = WatchFoldersEnabled;
         _settings.HideSongsOnDisconnectedDrives = HideSongsOnDisconnectedDrives;
+        _settings.SkipKnownSongs = SkipKnownSongs;
         _settings.InboxEnabled = InboxEnabled;
         _settings.UseEmbeddedArtwork = UseEmbeddedArtwork;
         _settings.OrganizePattern = OrganizePattern;
@@ -6088,6 +6126,12 @@ public partial class SettingsViewModel : ViewModelBase
         // Saved first, so a scan starting meanwhile reads the switch as it is now. The drive
         // check (OfflineFoldersCoordinator) follows the property change.
         _ = SaveAsync();
+    }
+
+    partial void OnSkipKnownSongsChanged(bool value)
+    {
+        _settings.SkipKnownSongs = value;
+        if (_settingsLoaded) _ = SaveAsync();
     }
 
     partial void OnInboxEnabledChanged(bool value)
@@ -9242,63 +9286,133 @@ public partial class SettingsViewModel : ViewModelBase
 
     public void RefreshStorageInfo(bool forceRefresh = false)
     {
+        CancelStorageRefresh();
+        StorageLibrarySize = FormatLibrarySize(LibraryFileBytes(_library.Tracks));
         var dataDir = _persistence.DataDirectory;
-        if (!Directory.Exists(dataDir)) return;
+        if (!Directory.Exists(dataDir))
+        {
+            StorageLibraryData = StorageArtwork = StoragePlaylists = StorageSettings = StorageTotal = FormatBytes(0);
+            return;
+        }
 
-        long librarySize = GetFileSize(Path.Combine(dataDir, "library.json"));
-        long queueSize = GetFileSize(Path.Combine(dataDir, "queue.json"));
-        long playlistsSize = GetFileSize(Path.Combine(dataDir, "playlists.json"));
-        long settingsSize = GetFileSize(Path.Combine(dataDir, "settings.json"));
-        long artworkSize = GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh);
+        var data = AddSizes(GetFileSize(Path.Combine(dataDir, "library.json")), GetFileSize(Path.Combine(dataDir, "queue.json")));
+        var playlists = GetFileSize(Path.Combine(dataDir, "playlists.json"));
+        var settings = GetFileSize(Path.Combine(dataDir, "settings.json"));
+        var artwork = GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh, CancellationToken.None);
 
-        StorageLibraryData = FormatBytes(librarySize + queueSize);
-        StorageArtwork = FormatBytes(artworkSize);
-        StoragePlaylists = FormatBytes(playlistsSize);
-        StorageSettings = FormatBytes(settingsSize);
-        StorageTotal = FormatBytes(librarySize + queueSize + playlistsSize + settingsSize + artworkSize);
+        StorageLibraryData = FormatSize(data);
+        StorageArtwork = FormatSize(artwork);
+        StoragePlaylists = FormatSize(playlists);
+        StorageSettings = FormatSize(settings);
+        StorageTotal = FormatSize(AddSizes(data, playlists, settings, artwork));
+    }
+
+    /// <summary>The count in flight (<see cref="RefreshStorageInfoAsync"/>); cancelled on leaving the tab or Settings.</summary>
+    private CancellationTokenSource? _storageCts;
+
+    /// <summary>Stops a running storage count (Advanced tab or Settings left): its rows keep what
+    /// they had, and no loading circle is left turning.</summary>
+    public void CancelStorageRefresh()
+    {
+        _storageCts?.Cancel();
+        _storageCts = null;
+        IsStorageCounting = false;
     }
 
     /// <summary>
     /// Async variant of <see cref="RefreshStorageInfo"/> for click paths (e.g. opening Settings).
-    /// Computes sizes on a background thread, then marshals formatted strings back to the UI.
+    /// Each figure is counted off the UI thread and shown as soon as it is known: the music
+    /// files' size and the data files first, the artwork folder (a walk of every cached cover)
+    /// next, the total last.
     /// </summary>
     public async Task RefreshStorageInfoAsync(bool forceRefresh = false)
     {
+        _storageCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _storageCts = cts;
+        var ct = cts.Token;
         var dataDir = _persistence.DataDirectory;
-        if (!Directory.Exists(dataDir)) return;
+        // Snapshot here: scans replace the list while the count runs.
+        var tracks = _library.Tracks.ToArray();
 
-        var result = await Task.Run(() =>
+        void Show(Action set) => Dispatcher.UIThread.Post(() => { if (!ct.IsCancellationRequested) set(); });
+
+        if (Dispatcher.UIThread.CheckAccess()) IsStorageCounting = true;
+        else await Dispatcher.UIThread.InvokeAsync(() => IsStorageCounting = true);
+        try
         {
-            long librarySize = GetFileSize(Path.Combine(dataDir, "library.json"));
-            long queueSize = GetFileSize(Path.Combine(dataDir, "queue.json"));
-            long playlistsSize = GetFileSize(Path.Combine(dataDir, "playlists.json"));
-            long settingsSize = GetFileSize(Path.Combine(dataDir, "settings.json"));
-            long artworkSize = GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh);
+            var musicBytes = await Task.Run(() => LibraryFileBytes(tracks), ct).ConfigureAwait(false);
+            Show(() => StorageLibrarySize = FormatLibrarySize(musicBytes));
 
-            return new
+            if (!await Task.Run(() => Directory.Exists(dataDir), ct).ConfigureAwait(false))
             {
-                LibraryData = FormatBytes(librarySize + queueSize),
-                Artwork = FormatBytes(artworkSize),
-                Playlists = FormatBytes(playlistsSize),
-                Settings = FormatBytes(settingsSize),
-                Total = FormatBytes(librarySize + queueSize + playlistsSize + settingsSize + artworkSize),
-            };
-        }).ConfigureAwait(false);
+                Show(() => StorageLibraryData = StorageArtwork = StoragePlaylists = StorageSettings = StorageTotal = FormatBytes(0));
+                return;
+            }
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+            var (data, playlists, settings) = await Task.Run(() => (
+                AddSizes(GetFileSize(Path.Combine(dataDir, "library.json")), GetFileSize(Path.Combine(dataDir, "queue.json"))),
+                GetFileSize(Path.Combine(dataDir, "playlists.json")),
+                GetFileSize(Path.Combine(dataDir, "settings.json"))), ct).ConfigureAwait(false);
+            Show(() =>
+            {
+                StorageLibraryData = FormatSize(data);
+                StoragePlaylists = FormatSize(playlists);
+                StorageSettings = FormatSize(settings);
+            });
+
+            var artwork = await Task.Run(() => GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh, ct), ct)
+                .ConfigureAwait(false);
+            Show(() =>
+            {
+                StorageArtwork = FormatSize(artwork);
+                StorageTotal = FormatSize(AddSizes(data, playlists, settings, artwork));
+            });
+        }
+        catch (OperationCanceledException)
         {
-            StorageLibraryData = result.LibraryData;
-            StorageArtwork = result.Artwork;
-            StoragePlaylists = result.Playlists;
-            StorageSettings = result.Settings;
-            StorageTotal = result.Total;
-        });
+            // Left the tab or Settings, or a newer count took over.
+        }
+        finally
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (!ReferenceEquals(_storageCts, cts)) return;
+                _storageCts = null;
+                IsStorageCounting = false;
+            });
+            cts.Dispose();
+        }
     }
 
-    private static long GetFileSize(string path)
+    /// <summary>The music files' size on disk, as the Statistics tab adds it up.</summary>
+    private static long LibraryFileBytes(IEnumerable<Track> tracks)
+    {
+        long total = 0;
+        foreach (var t in tracks) total += t.FileSize;
+        return total;
+    }
+
+    /// <summary>The sum, or null when any part could not be read.</summary>
+    private static long? AddSizes(params long?[] sizes)
+    {
+        long total = 0;
+        foreach (var size in sizes)
+        {
+            if (size is not { } bytes) return null;
+            total += bytes;
+        }
+        return total;
+    }
+
+    /// <summary>A figure, or "Couldn't read" when it could not be read (never a made-up 0 B).</summary>
+    internal static string FormatSize(long? bytes) => bytes is { } b ? FormatBytes(b) : Loc.T("Settings.StorageSizeUnreadable");
+
+    /// <summary>The file's size; 0 when there is no such file; null when it could not be read.</summary>
+    private static long? GetFileSize(string path)
     {
         try { return File.Exists(path) ? new FileInfo(path).Length : 0; }
-        catch (Exception ex) { Debug.WriteLine($"[Settings] GetFileSize failed for '{path}': {ex.Message}"); return 0; }
+        catch (Exception ex) { Debug.WriteLine($"[Settings] GetFileSize failed for '{path}': {ex.Message}"); return null; }
     }
 
     // Cache the recursive artwork-folder walk for a few seconds so repeated
@@ -9311,7 +9425,9 @@ public partial class SettingsViewModel : ViewModelBase
         _dirSizeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan _dirSizeCacheTtl = TimeSpan.FromSeconds(5);
 
-    private static long GetDirectorySize(string path, bool forceRefresh)
+    /// <summary>The folder's size on disk; 0 when there is no such folder; null when it could not
+    /// be read. Stops (throws) when <paramref name="ct"/> is cancelled.</summary>
+    internal static long? GetDirectorySize(string path, bool forceRefresh, CancellationToken ct)
     {
         try
         {
@@ -9325,11 +9441,16 @@ public partial class SettingsViewModel : ViewModelBase
             }
 
             // Shared per-song covers (one file, several names) count once.
-            long size = Noctis.Helpers.HardLinks.DiskBytes(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories));
+            long size = Noctis.Helpers.HardLinks.DiskBytes(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+                .Select(f => { ct.ThrowIfCancellationRequested(); return f; }));
             _dirSizeCache[path] = (DateTime.UtcNow, size);
             return size;
         }
-        catch (Exception ex) { Debug.WriteLine($"[Settings] GetDirectorySize failed for '{path}': {ex.Message}"); return 0; }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Debug.WriteLine($"[Settings] GetDirectorySize failed for '{path}': {ex.Message}");
+            return null;
+        }
     }
 
     private static string FormatBytes(long bytes)
@@ -9612,6 +9733,12 @@ public partial class SettingsViewModel : ViewModelBase
     // Music folders a scan kept away as another card (Hide Songs on Disconnected Drives).
     private string[]? _scanHeldBackRoots;
 
+    /// <summary>Files Skip songs you already have left out since the status line last said so (see ctor).</summary>
+    private int _skippedKnownSongs;
+
+    /// <summary>"12 songs you already have were skipped."</summary>
+    internal static string SkippedKnownSongsText(int count) => Loc.Plural("Library.SkippedKnownSongs", count);
+
     /// <summary>Status line for a scan the library abandoned because these folders were unreachable.</summary>
     internal static string ScanHeldBackStatus(IReadOnlyList<string> roots) =>
         Loc.T("Settings.ScanHeldBackOtherMusic", string.Join(", ", roots));
@@ -9635,6 +9762,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             _scanAbortedRoots = null;
             _scanHeldBackRoots = null;
+            Interlocked.Exchange(ref _skippedKnownSongs, 0);
             await _library.ScanAsync(MusicFolders, cts.Token);
             if (cts.IsCancellationRequested) return;
 
@@ -9655,9 +9783,13 @@ public partial class SettingsViewModel : ViewModelBase
                 return;
             }
 
-            SetScanStatus(_library.Tracks.Count == 0
+            // The skipped count stays up (no autoClear): it is the one thing the scan did not do.
+            var skippedKnown = Interlocked.Exchange(ref _skippedKnownSongs, 0);
+            var found = _library.Tracks.Count == 0
                 ? Loc.T("Settings.NoTracksFound")
-                : $"{_library.Tracks.Count} tracks found.", autoClear: true);
+                : $"{_library.Tracks.Count} tracks found.";
+            SetScanStatus(skippedKnown > 0 ? found + " " + SkippedKnownSongsText(skippedKnown) : found,
+                autoClear: skippedKnown == 0);
             RefreshLibraryStats();
             // Fire-and-forget async variant: the forced artwork-cache walk scales
             // with library size and froze the UI right as the scan finished.
@@ -9916,6 +10048,7 @@ public partial class SettingsViewModel : ViewModelBase
             ScanOnStartup = true;
             WatchFoldersEnabled = true;
             HideSongsOnDisconnectedDrives = defaultSettings.HideSongsOnDisconnectedDrives;
+            SkipKnownSongs = defaultSettings.SkipKnownSongs;
             InboxEnabled = defaultSettings.InboxEnabled;
             UseEmbeddedArtwork = defaultSettings.UseEmbeddedArtwork;
             OrganizePattern = "{AlbumArtist}/{Album}/{TrackNo} {Title}";

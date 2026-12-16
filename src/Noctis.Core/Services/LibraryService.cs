@@ -9,7 +9,7 @@ namespace Noctis.Services;
 /// and maintains indexed collections of tracks, albums, and artists.
 /// All data is persisted to JSON via IPersistenceService.
 /// </summary>
-public class LibraryService : ILibraryService
+public partial class LibraryService : ILibraryService
 {
     private const int CurrentMetadataSchemaVersion = 15;
     // v3: album track order normalized (disc 0 → 1, missing track numbers last)
@@ -396,6 +396,13 @@ public class LibraryService : ILibraryService
         // Inbox (opt-in): a file first found under a music folder that already held songs is
         // a new arrival. A new folder's songs and a fresh library's first scan are an import.
         var inboxRoots = settings.InboxEnabled ? RootsHoldingTracks(includeRoots, originalTracks) : Array.Empty<string>();
+        // "Skip songs you already have" (LibraryService.SkipKnownSongs.cs), null while it is off:
+        // new files that are the same song as one the scan has wait here, decided after the walk.
+        var skipPass = settings.SkipKnownSongs
+            ? new KnownSongPass(VisibleTracks(originalTracks), _persistence.DataDirectory, useLedger: true)
+            : null;
+        // Songs added on their own whose file could not be reached: kept, but not "found on disk".
+        var carriedUnreachable = new ConcurrentDictionary<Guid, byte>();
 
         void RestoreOriginalLibrary()
         {
@@ -506,6 +513,13 @@ public class LibraryService : ILibraryService
                         }
                     }
 
+                    // A file skipped before and unchanged: matched by its remembered tags, not opened.
+                    if (existing == null && skipPass != null && skipPass.HoldRemembered(entry, ComputeFileId(filePath)))
+                    {
+                        ReportProgress(Interlocked.Increment(ref fileCount));
+                        return;
+                    }
+
                     // Read metadata (and the embedded cover, already in memory) for new/changed files
                     tagOpen.Note(filePath);
                     // Every song's picture is fingerprinted (per-track covers), but its bytes are
@@ -520,6 +534,13 @@ public class LibraryService : ILibraryService
                     {
                         // Use file path hash as stable ID so rescans don't create duplicates
                         track.Id = ComputeFileId(filePath);
+
+                        // A new file the scan has the song of already: decided after the walk.
+                        if (existing == null && skipPass != null && skipPass.Hold(track, entry, artFingerprint))
+                        {
+                            ReportProgress(Interlocked.Increment(ref fileCount));
+                            return;
+                        }
 
                         // Preserve user data (favorites, play count, etc.) from the
                         // old track when a file's metadata/size has changed on disk.
@@ -647,17 +668,19 @@ public class LibraryService : ILibraryService
                     newTracks.Add(t);
                     seen.Add(t.Id);
                     unchangedCount++;
+                    // On another drive that is away: kept, but no copy to skip a new file for.
+                    if (FolderPathMatch.IsInOrSameAsAny(t.FilePath, _offlineFolders)) carriedUnreachable.TryAdd(t.Id, 0);
                 }
             }
 
             walkedTrackCount = newTracks.Count;
-            if (onlyRoots != null) return;
 
             // GitHub #108: the tracks added on their own from outside every music folder. No
             // root walk reaches their files, so each is visited by path — unless a walk just
             // covered it (its folder became a music folder) or it was excluded since.
+            // Some folders alone: carried above already.
             var covered = new HashSet<Guid>(newTracks.Select(t => t.Id));
-            var addedTracks = originalTracks
+            var addedTracks = onlyRoots != null ? new List<Track>() : originalTracks
                 .Where(t => t.AddedIndividually && !excludedFiles.Contains(t.FilePath) && covered.Add(t.Id))
                 .ToList();
 
@@ -673,11 +696,48 @@ public class LibraryService : ILibraryService
                         // Its folder or drive isn't reachable: "unavailable", not "deleted" —
                         // keep the track as it is, the same rule as a missing root.
                         newTracks.Add(known);
+                        carriedUnreachable.TryAdd(known.Id, 0);
                         Interlocked.Increment(ref unchangedCount);
                         break;
                     // Gone: its folder lists fine without it — it drops out like a deleted file.
                 }
             });
+
+            // Skip songs you already have: each held file against the songs this walk found on
+            // disk. One whose copy was not found (a moved file's old path, a copy removed or on a
+            // drive that is away) goes in; two new copies leave the better one in.
+            if (skipPass != null && !ct.IsCancellationRequested)
+            {
+                var before = newTracks.Count;
+                var dropped = skipPass.Resolve(
+                    newTracks.Where(t => !carriedUnreachable.ContainsKey(t.Id)).ToList(),
+                    t => trackIndexSnapshot.ContainsKey(t.Id),
+                    held =>
+                    {
+                        var track = held.Track;
+                        track.SourceType = SourceType.Local;
+                        track.IsInInbox = IsUnderAnyRoot(track.FilePath, inboxRoots);
+                        RestoreReturningUserState(track, journal);
+                        firstSeen.Add(track);
+                        track.ArtworkHash = held.ArtworkHash;
+                        freshlyRead.TryAdd(track.Id, 0);
+                        newTracks.Add(track);
+                        Interlocked.Increment(ref changedCount);
+                    },
+                    held =>
+                    {
+                        // Only its tags were remembered: read it now, as any new file.
+                        ProcessEntry(held.Entry);
+                        Interlocked.Decrement(ref fileCount);
+                    });
+                if (dropped.Count > 0)
+                {
+                    newTracks = new ConcurrentBag<Track>(newTracks.Where(t => !dropped.Contains(t.Id)));
+                    firstSeen = new ConcurrentBag<Track>(firstSeen.Where(t => !dropped.Contains(t.Id)));
+                    Interlocked.Add(ref changedCount, -dropped.Count);
+                }
+                walkedTrackCount += newTracks.Count - before;
+            }
         }, ct);
         }
         catch (OperationCanceledException)
@@ -839,6 +899,18 @@ public class LibraryService : ILibraryService
                 $"Scan produced no tracks while {originalTrackCount} are already in the library — " +
                 "keeping the existing library.");
             return;
+        }
+
+        // What Skip songs you already have left out: remembered (with the entries this scan could
+        // not look at), named in the session log, and told to Settings for its status line.
+        if (skipPass != null)
+        {
+            var unavailable = unavailableRoots.ToArray();
+            var unlisted = failedDirs.ToArray();
+            var walked = walkedRoots.ToArray();
+            RaiseKnownSongsSkipped(skipPass.Finish(path =>
+                IsUnderAnyRoot(path, unavailable) || IsUnderAnyRoot(path, unlisted)
+                || (onlyRoots != null && !IsUnderAnyRoot(path, walked))));
         }
 
         // Fast path: every existing track was found and unchanged, and no new or
@@ -1549,7 +1621,7 @@ public class LibraryService : ILibraryService
         await _scanGate.WaitAsync(ct);
         try
         {
-            await ImportFilesCoreAsync(filePaths, ct, progress, discovered: false);
+            await ImportFilesCoreAsync(filePaths, ct, progress, discovered: false, mayskip: false);
         }
         finally
         {
@@ -1563,7 +1635,7 @@ public class LibraryService : ILibraryService
         await _scanGate.WaitAsync(ct);
         try
         {
-            await ImportFilesCoreAsync(filePaths, ct, progress: null, discovered: true);
+            await ImportFilesCoreAsync(filePaths, ct, progress: null, discovered: true, mayskip: true);
         }
         finally
         {
@@ -1571,8 +1643,11 @@ public class LibraryService : ILibraryService
         }
     }
 
-    private async Task ImportFilesCoreAsync(IEnumerable<string> filePaths, CancellationToken ct, IProgress<int>? progress,
-        bool discovered)
+    /// <param name="mayskip">The folder watcher's files and drops: "Skip songs you already have"
+    /// applies (a download, conversion or Add back the user asked for always goes in).</param>
+    /// <returns>The files Skip songs you already have left out, each with the copy it stayed out for.</returns>
+    private async Task<IReadOnlyDictionary<string, string>> ImportFilesCoreAsync(IEnumerable<string> filePaths, CancellationToken ct, IProgress<int>? progress,
+        bool discovered, bool mayskip)
     {
         var files = (filePaths ?? Array.Empty<string>())
             .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -1589,7 +1664,7 @@ public class LibraryService : ILibraryService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (files.Count == 0) return;
+        if (files.Count == 0) return new Dictionary<string, string>();
 
         // Clear exclusions for files being explicitly re-imported
         var settings = await _persistence.LoadSettingsAsync();
@@ -1607,6 +1682,10 @@ public class LibraryService : ILibraryService
 
         var trackById = _tracks.ToDictionary(t => t.Id);
         var changed = false;
+        // Skip songs you already have (LibraryService.SkipKnownSongs.cs): null while off.
+        var skipPass = mayskip && settings.SkipKnownSongs
+            ? new KnownSongPass(VisibleTracks(_tracks), _persistence.DataDirectory, useLedger: true)
+            : null;
         // Inbox: only a file the folder watcher found, under a music folder that already held
         // songs (the same rule as a scan). A drop, download or conversion is the user's own add.
         var inboxRoots = discovered && settings.InboxEnabled
@@ -1729,6 +1808,27 @@ public class LibraryService : ILibraryService
             }
 
             track.Id = trackId;
+            if (existing == null && skipPass != null)
+            {
+                // Skip songs you already have: decided once every file of this import is read.
+                skipPass.Defer(track, TrackArtwork.Fingerprint(embeddedArt));
+                continue;
+            }
+            Take(track, existing, filePath, TrackArtwork.Fingerprint(embeddedArt));
+        }
+
+        if (skipPass != null)
+        {
+            foreach (var (track, artworkHash) in skipPass.ResolveDeferred())
+            {
+                ct.ThrowIfCancellationRequested();
+                Take(track, null, track.FilePath, artworkHash);
+            }
+        }
+
+        // A file read for this import goes into the library.
+        void Take(Track track, Track? existing, string filePath, string? artworkHash)
+        {
             if (existing != null)
             {
                 CopyMutableTrackState(existing, track);
@@ -1745,7 +1845,7 @@ public class LibraryService : ILibraryService
                 RestoreReturningUserState(track, journal);
                 firstSeen.Add(track);
             }
-            track.ArtworkHash = TrackArtwork.Fingerprint(embeddedArt);
+            track.ArtworkHash = artworkHash;
 
             var artPath = _persistence.GetArtworkPath(track.AlbumId);
             if (!File.Exists(artPath))
@@ -1785,6 +1885,9 @@ public class LibraryService : ILibraryService
             ct.ThrowIfCancellationRequested();
         }
 
+        RaiseKnownSongsSkipped(skipPass?.Finish(_ => true) ?? 0);
+        IReadOnlyDictionary<string, string> skippedKnown = skipPass?.KeptCopies() ?? new Dictionary<string, string>();
+
         // GitHub #108: a file no folder walk reaches is in the library only because it was
         // added on its own. Mark its track, or the next full scan drops it (and it leaves
         // every playlist) — drops with "Import dropped files" off, downloads and
@@ -1807,7 +1910,7 @@ public class LibraryService : ILibraryService
         {
             // Nothing re-read, but a known track may have just been marked (#108).
             if (newlyMarked > 0) await SaveAsync();
-            return;
+            return skippedKnown;
         }
 
         _tracks = trackById.Values
@@ -1827,6 +1930,7 @@ public class LibraryService : ILibraryService
         await _sqliteIndex.UpsertTracksAsync(imported, ct);
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         RaiseTracksAdded(firstSeen);
+        return skippedKnown;
     }
 
     /// <summary>Raises <see cref="TracksAdded"/> for the new files that made it into the

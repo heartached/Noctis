@@ -759,6 +759,9 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>Ordner hinzufügen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>Hineingezogene Dateien importieren</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Verschiebt Dateien, die du auf Noctis ziehst, in seinen Importordner. Ausgeschaltet bleiben sie, wo sie sind.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>Songs überspringen, die du schon hast</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>Neue Dateien eines Songs, den deine Mediathek schon vom selben Release hat, werden nicht hinzugefügt. Keine Datei wird verschoben oder gelöscht.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>{0:N0} Song, den du schon hast, wurde übersprungen.|{0:N0} Songs, die du schon hast, wurden übersprungen.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>Playlistseite</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>Album-Überschriften</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>Zeigt den Albumnamen über jeder Gruppe von Songs aus demselben Album.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -806,6 +809,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>SPEICHER</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>Plattennutzung</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>Zeigt, wie viel Platz die Daten von Noctis belegen.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>Nicht lesbar</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>Datenordner öffnen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>Bibliotheksgröße</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>Bibliotheksdaten</value><comment>Text in SettingsView.axaml</comment></data>

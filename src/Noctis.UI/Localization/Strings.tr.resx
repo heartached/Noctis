@@ -753,6 +753,9 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>Klasör Ekle</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>Bırakılan dosyaları içe aktar</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Noctis'e bıraktığın dosyaları İçe Aktarılanlar klasörüne taşır. Kapalıyken oldukları yerde kalırlar.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>Zaten sahip olduğun şarkıları atla</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>Kitaplığında aynı yayından zaten bulunan bir şarkının yeni dosyaları eklenmez. Hiçbir dosya taşınmaz veya silinmez.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>Zaten sahip olduğun {0:N0} şarkı atlandı.|Zaten sahip olduğun {0:N0} şarkı atlandı.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>Çalma listesi sayfası</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>Albüm başlıkları</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>Aynı albümden gelen her şarkı grubunun üstünde albüm adını gösterir.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -800,6 +803,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>DEPOLAMA</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>Disk Kullanımı</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>Noctis verilerinin ne kadar yer kapladığını gösterir.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>Okunamadı</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>Veri Klasörünü Aç</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>Kitaplık Boyutu</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>Kitaplık Verisi</value><comment>Text in SettingsView.axaml</comment></data>
