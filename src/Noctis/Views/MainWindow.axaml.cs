@@ -1649,6 +1649,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// </summary>
     internal void RestoreWindowPlacementAtLaunch(string dataDirectory)
     {
+        // The title bar before the size: the saved size is the client area's. Merged only by the
+        // settings load, the caption's 31 px joined a client area already restored, and the window
+        // came back that much taller at every start (live 12-16: 1000, 1031, 1062, 1093).
+        if (DataContext is MainWindowViewModel vm)
+            vm.Settings.TitleBarStyle = TitleBarStyleSettings.Parse(
+                PersistenceService.ReadStringSettingAtLaunch(dataDirectory, nameof(AppSettings.TitleBarStyle))).ToString();
+
         var x = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowX), double.NaN);
         var y = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowY), double.NaN);
         var width = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowWidth), double.NaN);
