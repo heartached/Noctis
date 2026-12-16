@@ -1530,8 +1530,8 @@ public partial class LibraryService : ILibraryService
 
     /// <param name="mayskip">The folder watcher's files and drops: "Skip songs you already have"
     /// applies (a download, conversion or Add back the user asked for always goes in).</param>
-    /// <returns>How many files Skip songs you already have left out.</returns>
-    private async Task<int> ImportFilesCoreAsync(IEnumerable<string> filePaths, CancellationToken ct, IProgress<int>? progress,
+    /// <returns>The files Skip songs you already have left out, each with the copy it stayed out for.</returns>
+    private async Task<IReadOnlyDictionary<string, string>> ImportFilesCoreAsync(IEnumerable<string> filePaths, CancellationToken ct, IProgress<int>? progress,
         bool discovered, bool mayskip)
     {
         var files = (filePaths ?? Array.Empty<string>())
@@ -1549,7 +1549,7 @@ public partial class LibraryService : ILibraryService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (files.Count == 0) return 0;
+        if (files.Count == 0) return new Dictionary<string, string>();
 
         // Clear exclusions for files being explicitly re-imported
         var settings = await _persistence.LoadSettingsAsync();
@@ -1770,8 +1770,8 @@ public partial class LibraryService : ILibraryService
             ct.ThrowIfCancellationRequested();
         }
 
-        var skippedKnown = skipPass?.Finish(_ => true) ?? 0;
-        RaiseKnownSongsSkipped(skippedKnown);
+        RaiseKnownSongsSkipped(skipPass?.Finish(_ => true) ?? 0);
+        IReadOnlyDictionary<string, string> skippedKnown = skipPass?.KeptCopies() ?? new Dictionary<string, string>();
 
         // GitHub #108: a file no folder walk reaches is in the library only because it was
         // added on its own. Mark its track, or the next full scan drops it (and it leaves

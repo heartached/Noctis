@@ -84,8 +84,12 @@ public sealed class DroppedFilesService
         var perFile = progress == null ? null : new Relay(n => progress.Report((Math.Min(n, files.Count), files.Count)));
         var skipped = await _library.ImportDroppedFilesAsync(files, ct, perFile);
 
-        var tracks = TracksFor(files);
-        return new Result(tracks, tracks.Count(t => !alreadyIn.Contains(t.Id)), Skipped: skipped);
+        // Skip songs you already have: a file that stayed out is the copy it stayed out for here, at
+        // its place in the drop (a playlist gets that copy, never twice). That copy is not new.
+        var tracks = TracksFor(files.Select(f => skipped.TryGetValue(f, out var kept) ? kept : f));
+        var keptIds = new HashSet<Guid>(skipped.Values.Select(LibraryService.TrackIdForPath));
+        keptIds.ExceptWith(files.Select(LibraryService.TrackIdForPath));
+        return new Result(tracks, tracks.Count(t => !alreadyIn.Contains(t.Id) && !keptIds.Contains(t.Id)), Skipped: skipped.Count);
     }
 
     /// <summary>The library tracks for <paramref name="files"/>, in order, each once.</summary>

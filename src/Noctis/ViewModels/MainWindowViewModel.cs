@@ -1824,7 +1824,7 @@ public partial class MainWindowViewModel : ViewModelBase
             // Maps each original file path to its final imported path (managed-root copy
             // or as-is), so we can resolve a folder's tracks after import.
             var originalToFinal = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            IReadOnlySet<string> skippedKnown = new HashSet<string>();
+            IReadOnlyDictionary<string, string> skippedKnown = new Dictionary<string, string>();
 
             foreach (var rawPath in input)
             {
@@ -1937,7 +1937,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 {
                     ct.ThrowIfCancellationRequested();
                     DropImportStatus = Loc.T("Main.DropImportingFiles", ++copyProcessed, files.Count);
-                    if (skippedKnown.Contains(file)) continue;
+                    if (skippedKnown.ContainsKey(file)) continue;
 
                     // Files already inside configured library roots can be imported as-is.
                     if (libraryRoots.Any(root => IsPathUnderRoot(file, root)))
@@ -1991,6 +1991,9 @@ public partial class MainWindowViewModel : ViewModelBase
             // the album grid keeps its placeholder until the next launch.
             if (await BackfillDroppedFolderArtAsync(originalToFinal, ct))
                 _library.NotifyMetadataChanged();
+            // A file Skip songs you already have left out stands for the copy it stayed out for:
+            // a playlist (or a folder's playlist) gets that copy at the file's place.
+            MapSkippedToKeptCopies(originalToFinal, skippedKnown);
 
             RefreshViewsAfterDropImport();
 
@@ -2131,6 +2134,15 @@ public partial class MainWindowViewModel : ViewModelBase
         return r.Added == 0 ? Loc.T("Main.DropAlreadyInPlaylist", name)
             : r.Added == 1 ? Loc.T("Main.DropAddedToPlaylistOne", name)
             : Loc.T("Main.DropAddedToPlaylistMany", r.Added, name);
+    }
+
+    /// <summary>Points each file Skip songs you already have left out at the copy it stayed out for,
+    /// at that copy's final place when it came in with the same drop (moved into Imports).</summary>
+    internal static void MapSkippedToKeptCopies(IDictionary<string, string> originalToFinal,
+        IReadOnlyDictionary<string, string> skipped)
+    {
+        foreach (var (file, kept) in skipped)
+            originalToFinal[file] = originalToFinal.TryGetValue(kept, out var final) ? final : kept;
     }
 
     /// <summary>What the pill says after an in-place drop: what happened, then how many files Skip

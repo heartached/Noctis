@@ -238,11 +238,11 @@ public class SkipKnownSongsTests : IDisposable
 
         var dropped = Path.Combine(_root, "Downloads", "01.mp3");
         WriteMp3(dropped, "Hello");
-        Assert.Equal(1, await library.ImportDroppedFilesAsync(new[] { dropped }));
+        Assert.Equal(kept, Assert.Single(await library.ImportDroppedFilesAsync(new[] { dropped })).Value, ignoreCase: true);
         Assert.Equal(new[] { kept }, Paths(library));
 
         // The managed drop asks before moving anything.
-        Assert.Contains(dropped, await library.FindSongsYouHaveAsync(new[] { dropped }));
+        Assert.True((await library.FindSongsYouHaveAsync(new[] { dropped })).ContainsKey(dropped));
 
         // A conversion or Add back: always in.
         await library.ImportFilesAsync(new[] { dropped });

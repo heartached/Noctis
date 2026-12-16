@@ -140,11 +140,29 @@ public partial class LibraryService
                 if (replaced != null)
                 {
                     dropped.Add(replaced.Id);
-                    Skipped.RemoveAll(s => s.Skipped.Id == replaced.Id);
-                    Skipped.Add((replaced, held.Track, null));
+                    StaysOutFor(replaced, held.Track);
                 }
             }
             return dropped;
+        }
+
+        /// <summary>A new copy a better one replaced: it stays out for that one, and so does every
+        /// file that had stayed out for it.</summary>
+        private void StaysOutFor(Track replaced, Track better)
+        {
+            for (var i = 0; i < Skipped.Count; i++)
+                if (Skipped[i].Kept.Id == replaced.Id)
+                    Skipped[i] = (Skipped[i].Skipped, better, Skipped[i].Remembered);
+            Skipped.RemoveAll(s => s.Skipped.Id == replaced.Id);
+            Skipped.Add((replaced, better, null));
+        }
+
+        /// <summary>Each skipped file's path with the path of the copy it stayed out for.</summary>
+        public IReadOnlyDictionary<string, string> KeptCopies()
+        {
+            var map = new Dictionary<string, string>(PathComparison.Comparer);
+            foreach (var (skipped, kept, _) in Skipped) map[skipped.FilePath] = kept.FilePath;
+            return map;
         }
 
         private readonly List<(Track Track, string? ArtworkHash)> _deferred = new();
@@ -172,7 +190,7 @@ public partial class LibraryService
                 if (replaced is { } r)
                 {
                     accepted.RemoveAll(a => a.Track.Id == r.Id);
-                    Skipped.Add((r, track, null));
+                    StaysOutFor(r, track);
                 }
             }
             _deferred.Clear();
@@ -223,8 +241,8 @@ public partial class LibraryService
     }
 
     /// <inheritdoc />
-    public async Task<int> ImportDroppedFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default,
-        IProgress<int>? progress = null)
+    public async Task<IReadOnlyDictionary<string, string>> ImportDroppedFilesAsync(IEnumerable<string> filePaths,
+        CancellationToken ct = default, IProgress<int>? progress = null)
     {
         await _scanGate.WaitAsync(ct);
         try
@@ -238,10 +256,10 @@ public partial class LibraryService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlySet<string>> FindSongsYouHaveAsync(IReadOnlyCollection<string> filePaths,
+    public async Task<IReadOnlyDictionary<string, string>> FindSongsYouHaveAsync(IReadOnlyCollection<string> filePaths,
         CancellationToken ct = default)
     {
-        var none = new HashSet<string>(PathComparison.Comparer);
+        var none = new Dictionary<string, string>(PathComparison.Comparer);
         if (filePaths.Count == 0) return none;
         var settings = await _persistence.LoadSettingsAsync();
         if (!settings.SkipKnownSongs) return none;
@@ -265,7 +283,7 @@ public partial class LibraryService
             pass.ResolveDeferred();
             // Nothing to remember: these files are outside the music folders until they are moved in.
             LogSkipped(pass.Skipped.Select(s => (s.Skipped.FilePath, s.Kept.FilePath)).ToList());
-            return pass.Skipped.Select(s => s.Skipped.FilePath).ToHashSet(PathComparison.Comparer);
+            return pass.KeptCopies();
         }, ct);
         RaiseKnownSongsSkipped(skipped.Count);
         return skipped;
