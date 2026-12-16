@@ -484,6 +484,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // this work (normalize titles, OrderBy(Random)) was the dominant cost
         // of opening an album.
         Dispatcher.UIThread.Post(BuildRelatedSections, DispatcherPriority.Background);
+        WarmLinkCandidates();
 
         // Fetch album description asynchronously; fail silently if unavailable.
         _ = LoadAlbumDescriptionAsync();
@@ -502,6 +503,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         OnPropertyChanged(nameof(HasGenreTokens));
         OnPropertyChanged(nameof(MoreByArtistTitle));
         BuildRelatedSections();
+        WarmLinkCandidates();
     }
 
     partial void OnAlbumDescriptionChanged(string value)
@@ -1445,8 +1447,32 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     /// <summary>The albums this one could list the songs of (the header menu's Link Tracks From
     /// submenu, filled when the menu opens): the album artist's other albums, and releases
     /// crediting this album's artists whatever their album artist says (singles, EPs,
-    /// compilations; Discord 12-13, <see cref="AlbumLinks.Candidates(Album, IEnumerable{Album}, IEnumerable{Album})"/>).</summary>
-    public IReadOnlyList<Album> LinkCandidates => AlbumLinks.Candidates(Album, _library.GetAlbumsByArtist(Album.Artist), _library.Albums);
+    /// compilations; Discord 12-13, <see cref="AlbumLinks.Candidates(Album, IEnumerable{Album}, IEnumerable{Album})"/>).
+    /// Kept per album and library build (every rebuild hands out a new Album and album list):
+    /// the pass reads every song's credit, so it runs once after the page paints
+    /// (<see cref="WarmLinkCandidates"/>), not as the menu opens (12-16, "3 dots button freezes
+    /// before opening").</summary>
+    public IReadOnlyList<Album> LinkCandidates
+    {
+        get
+        {
+            var all = _library.Albums;
+            if (_linkCandidates is { } cached && ReferenceEquals(_linkCandidatesAlbum, Album) && ReferenceEquals(_linkCandidatesLibrary, all))
+                return cached;
+            _linkCandidatesAlbum = Album;
+            _linkCandidatesLibrary = all;
+            return _linkCandidates = AlbumLinks.Candidates(Album, _library.GetAlbumsByArtist(Album.Artist), all);
+        }
+    }
+
+    private IReadOnlyList<Album>? _linkCandidates;
+    private Album? _linkCandidatesAlbum;
+    private IReadOnlyList<Album>? _linkCandidatesLibrary;
+
+    /// <summary>Works out <see cref="LinkCandidates"/> once the page has painted (background
+    /// priority, as the related sections), so the ⋯ menu finds it ready.</summary>
+    private void WarmLinkCandidates()
+        => Dispatcher.UIThread.Post(() => { if (_isActive) _ = LinkCandidates; }, DispatcherPriority.Background);
 
     /// <summary>The albums whose songs this one lists too (Unlink Tracks From).</summary>
     public IReadOnlyList<Album> LinkedSourceAlbums => Album.LinkedAlbumIds

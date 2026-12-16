@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Windows.Input;
 using Avalonia;
@@ -8,7 +9,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Localization;
 using Noctis.Models;
@@ -61,6 +64,64 @@ internal static class AlbumLinkMenu
     /// <summary>"17 songs" / "1 song".</summary>
     public static string CountText(Album album) => Loc.Plural("Count.Songs", album.Tracks.Count);
 
+    /// <summary>The rows a submenu builds when it next opens (<see cref="FillOnOpen"/>).</summary>
+    private sealed record PendingRows(IReadOnlyList<Album> Albums, ICommand Command);
+
+    private static readonly ConditionalWeakTable<MenuItem, PendingRows> Pending = new();
+    private static readonly ConditionalWeakTable<MenuItem, PendingRows> Built = new();
+
+    static AlbumLinkMenu()
+    {
+        // A class handler runs before the template binding opens the submenu's popup, so the
+        // card opens with its rows (hover, click and the Right key all set IsSubMenuOpen).
+        MenuItem.IsSubMenuOpenProperty.Changed.AddClassHandler<MenuItem>((item, e) =>
+        {
+            if (!e.GetNewValue<bool>() || !Pending.TryGetValue(item, out var rows)) return;
+            using var _ = Services.UiStallWatchdog.Measure("AlbumLinkSubmenu");
+            Pending.Remove(item);
+            Fill(item, rows.Albums, rows.Command);
+            Built.AddOrUpdate(item, rows);
+        });
+    }
+
+    /// <summary>
+    /// <see cref="Fill"/> for the album page ⋯ menu, which fills its submenus as it opens
+    /// (12-16, "3 dots button freezes before opening"): the item shows or hides now, as Fill
+    /// does, but its rows (a styled cover, title and count each, up to some 65 of them) are
+    /// built only when the submenu opens. Built rows went into the menu's logical tree and were
+    /// styled again on every open, whether the submenu was opened or not, which was most of the
+    /// stall between the click and the card. One hidden row keeps the submenu arrow meanwhile;
+    /// the rows go again once the menu has closed.
+    /// </summary>
+    public static void FillOnOpen(MenuItem item, IReadOnlyList<Album> albums, ICommand command)
+    {
+        if (item.IsSubMenuOpen)
+        {
+            // Already open (no change of IsSubMenuOpen will come): the rows now.
+            Pending.Remove(item);
+            Fill(item, albums, command);
+            Built.AddOrUpdate(item, new PendingRows(albums, command));
+            return;
+        }
+        Built.Remove(item);
+        Pending.AddOrUpdate(item, new PendingRows(albums, command));
+        item.Items.Clear();
+        if (albums.Count > 0) item.Items.Add(new MenuItem { IsVisible = false });
+        item.IsVisible = albums.Count > 0;
+        Hook(item);
+        if (!item.Classes.Contains("album-link-lazy"))
+        {
+            item.Classes.Add("album-link-lazy");
+            // Back to the one hidden row once the menu is gone; posted, as the logical tree is
+            // still being walked while the event runs.
+            item.DetachedFromLogicalTree += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                if (((ILogical)item).IsAttachedToLogicalTree || !Built.TryGetValue(item, out var rows)) return;
+                FillOnOpen(item, rows.Albums, rows.Command);
+            }, DispatcherPriority.Background);
+        }
+    }
+
     /// <summary>Refills <paramref name="item"/> with one row per album and hides it when there are none.</summary>
     public static void Fill(MenuItem item, IReadOnlyList<Album> albums, ICommand command)
     {
@@ -70,6 +131,11 @@ internal static class AlbumLinkMenu
         if (full.Count > 0 && singles.Count > 0) item.Items.Add(new Separator());
         foreach (var album in singles) item.Items.Add(Row(item, album, command));
         item.IsVisible = albums.Count > 0;
+        Hook(item);
+    }
+
+    private static void Hook(MenuItem item)
+    {
         if (!item.Classes.Contains("album-link-menu"))
         {
             item.Classes.Add("album-link-menu");

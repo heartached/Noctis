@@ -94,6 +94,8 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         SelectionBar.DoneRequested += (_, _) => EndSelection();
 
         AddHandler(InputElement.PointerPressedEvent, OnOptionsFlyoutButtonPointerPressed, RoutingStrategies.Tunnel);
+        if (AlbumOptionsButton.Flyout is MenuFlyout optionsFlyout)
+            optionsFlyout.Opening += (_, _) => _optionsMenuOpening = System.Diagnostics.Stopwatch.GetTimestamp();
         // Forward Ctrl+A from the window so it works without first clicking a row.
         _ = new WindowKeyForwarder(this, OnViewKeyDown);
     }
@@ -639,7 +641,8 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     }
 
     /// <summary>Fills Link / Unlink Tracks From with the albums they can act on (AlbumLinkMenu:
-    /// cover, title, E, count); each submenu is hidden when it has none.</summary>
+    /// cover, title, E, count); each submenu is hidden when it has none. The rows are built
+    /// when a submenu opens (AlbumLinkMenu.FillOnOpen), not here.</summary>
     private void OnAlbumFlyoutOpened(object? sender, EventArgs e)
     {
         if (sender is not MenuFlyout flyout || DataContext is not AlbumDetailViewModel vm) return;
@@ -653,9 +656,18 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
                 _ => (null, null),
             };
             if (albums == null || command == null) continue;
-            AlbumLinkMenu.Fill(item, albums, command);
+            AlbumLinkMenu.FillOnOpen(item, albums, command);
         }
+
+        // Developer Mode: "Slow.AlbumMenuOpen" when the open took over 100 ms (every open with
+        // NOCTIS_SLOW_OP_MS=0), from Opening to after the first frame's layout. The glass frost
+        // itself is drawn on the render thread and is not in it.
+        var start = _optionsMenuOpening;
+        Dispatcher.UIThread.Post(() => UiStallWatchdog.ReportIfSlow("AlbumMenuOpen", start,
+            $"glass={AppGlass.IsActive}"), DispatcherPriority.Background);
     }
+
+    private long _optionsMenuOpening;
 
     private void OnOptionsFlyoutButtonPointerPressed(object? sender, PointerPressedEventArgs e)
         => OnTrackRowPointerPressed(e);
