@@ -284,6 +284,15 @@ public class ArtistArtPageTests : IDisposable
     }
 
     [Fact]
+    public void PageTint_APalePictureOnADarkTheme_StaysDark_TheAccentReads()
+    {
+        var tinted = ArtistDetailViewModel.ArtistPageTint(Color.Parse("#D8D4DC"), Colors.Black, Colors.White);
+        Assert.NotEqual(Colors.Black, tinted);
+        Assert.True(ThemeDerivation.ContrastRatio(Colors.White, tinted) >= ArtistDetailViewModel.PageTintMinTextContrastDark);
+        Assert.True(ThemeDerivation.ContrastRatio(Color.Parse("#E74856"), tinted) >= 2.8, tinted.ToString());
+    }
+
+    [Fact]
     public void PageTint_ADeepColourOnADarkTheme_TintsVisibly()
     {
         var tinted = ArtistDetailViewModel.ArtistPageTint(Color.Parse("#7A1020"), DarkPage, Colors.White);

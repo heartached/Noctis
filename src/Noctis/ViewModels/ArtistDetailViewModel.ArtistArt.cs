@@ -410,6 +410,11 @@ public partial class ArtistDetailViewModel
     /// at half opacity, still read.</summary>
     internal const double PageTintMinTextContrast = 7.0;
 
+    /// <summary>The same on a dark page, where the accent has to read too and Liquid Glass adds its
+    /// own light: The Weeknd's pale picture made the page (97,96,98), the red "Read more" and the
+    /// row dots at 1.4:1 on it (live 12-16). Deep colours stay at full strength.</summary>
+    internal const double PageTintMinTextContrastDark = 11.0;
+
     /// <summary>
     /// The page colour for a picture colour <paramref name="edge"/> on a theme page
     /// <paramref name="themePage"/> with text <paramref name="themeText"/>: the picture's colour
@@ -422,7 +427,7 @@ public partial class ArtistDetailViewModel
         var page = Color.FromRgb(themePage.R, themePage.G, themePage.B);
         var text = Color.FromRgb(themeText.R, themeText.G, themeText.B);
         // A theme whose own page does not reach the bar keeps its own (the tint must not make it worse).
-        var bar = Math.Min(PageTintMinTextContrast, ThemeDerivation.ContrastRatio(text, page));
+        var bar = Math.Min(ThemeDerivation.IsDarkSurface(page) ? PageTintMinTextContrastDark : PageTintMinTextContrast, ThemeDerivation.ContrastRatio(text, page));
         for (var strength = PageTintMostStrength(page); strength > 0; strength -= 5)
         {
             var tinted = AlbumTintPalette.PageColor(edge, page, strength);
