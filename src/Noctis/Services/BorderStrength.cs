@@ -36,9 +36,10 @@ internal static class BorderStrength
     internal const string ThicknessKey = "OutlineThickness";
 
     /// <summary>Below this contrast between a surface and the page, its outline is what tells
-    /// them apart: None and Subtle keep it at Subtle there (a Light menu, #F0F0F0 on white and no
-    /// shadow; a custom theme's pale bar).</summary>
-    internal const double OnlyEdgeContrast = 1.25;
+    /// them apart: None keeps it at Subtle there (a Light menu, #F0F0F0 on white and no shadow,
+    /// 1.14:1; a custom theme's bar as pale as its page). The dark built-ins' bars sit at about
+    /// 1.19:1 with no ring at all since 12-07, so that much needs none.</summary>
+    internal const double OnlyEdgeContrast = 1.15;
 
     /// <summary>The Glass Opacity the bar's separation is judged at (the setting's default).</summary>
     private const double DefaultBarOpacity = 0.4;
