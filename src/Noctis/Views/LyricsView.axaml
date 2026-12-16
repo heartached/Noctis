@@ -936,11 +936,14 @@
                                         HorizontalAlignment="Stretch"
                                         Margin="0,12,0,0"/>
 
-                <!-- Bottom action row: Alternate source + save status (Share moved into player-bar ⋯ menu) -->
+                <!-- Bottom action row: Alternate source + save status (Share moved into player-bar ⋯ menu).
+                     The save status lies over the row's foot instead of in it: shown, it made the
+                     row taller and the centred column moved up (owner 12-16). Its negative bottom
+                     margin cancels its height, so it takes no room; it shows under the row. -->
+                <Panel Margin="0,24,0,0">
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
-                            Spacing="8"
-                            Margin="0,24,0,0">
+                            Spacing="8">
                     <!-- Switch to alternate lyrics source -->
                     <Button Classes="pill-btn"
                             Padding="10,5"
@@ -990,13 +993,6 @@
                         <TextBlock Text="{loc:T Lyrics.PreviewUnsaved}" FontSize="11" Foreground="{Binding LyricsPrimaryFg}" VerticalAlignment="Center"/>
                     </Border>
 
-                    <!-- Save status text -->
-                    <TextBlock Text="{Binding SaveStatusText}"
-                               FontSize="11"
-                               Foreground="{Binding LyricsSubtleFg}"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding SaveStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
                     <!-- lrc.red's API asks to be credited: "Lyrics from lrc.red" under its lyrics,
                          "Word-synced by lrc.red's model" after its model timed them. -->
                     <TextBlock Text="{Binding LyricsCreditText}"
@@ -1005,6 +1001,18 @@
                                VerticalAlignment="Center"
                                IsVisible="{Binding LyricsCreditText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
+                    <!-- Save status text -->
+                    <TextBlock x:Name="SaveStatusLine"
+                               Text="{Binding SaveStatusText}"
+                               FontSize="11"
+                               Height="16"
+                               Margin="0,0,0,-20"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Bottom"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{Binding LyricsSubtleFg}"
+                               IsVisible="{Binding SaveStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </Panel>
             </StackPanel>
         </Border>
 
