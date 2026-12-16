@@ -1311,6 +1311,18 @@ public partial class MainWindowViewModel : ViewModelBase
         // Load persisted library
         await _library.LoadAsync();
         Services.StartupTrace.Mark("library-loaded");
+        // Songs of a whole drive stored without its root got their full path and id (the library
+        // moved its playlists, queue and links): the play log follows, saved, before the note goes.
+        if (_library.HealedTrackIds is { Count: > 0 } healed)
+        {
+            try
+            {
+                _playHistory.RemapTrackIds(healed);
+                await _playHistory.FlushAsync();
+                await _library.ForgetHealedTrackIdsAsync();
+            }
+            catch (Exception ex) { DebugLog.Write("Library", $"drive root heal: play log not moved: {ex.Message}"); }
+        }
 
         // Don't refresh every content ViewModel up front — Navigate() below
         // refreshes the destination page on its own, and the rest can warm
@@ -4168,12 +4180,13 @@ public partial class MainWindowViewModel : ViewModelBase
                normalizedPath.StartsWith(normalizedRoot + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
+    // A dropped drive ("W:\") stays "W:\": trimmed to "W:", its files were listed (and imported)
+    // as "W:Artist\song.mp3".
     private static string? TryNormalizePath(string path)
     {
         try
         {
-            return Path.GetFullPath(path)
-                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return RootPaths.TrimTrailingSeparators(Path.GetFullPath(path));
         }
         catch
         {

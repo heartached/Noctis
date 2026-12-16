@@ -81,6 +81,24 @@ public sealed class PlayCountImportMarks
         }
     }
 
+    /// <summary>The marks of songs whose id changed (a library scanned from a whole drive, healed
+    /// as it loads: LibraryService.DriveRootHeal) go to their new ids.</summary>
+    public void RemapTrackIds(IReadOnlyDictionary<Guid, Guid> remap)
+    {
+        lock (_lock)
+        {
+            var file = Load();
+            var changed = false;
+            foreach (var (old, now) in remap)
+            {
+                if (!file.Songs.Remove(old, out var mark)) continue;
+                file.Songs.TryAdd(now, mark);
+                changed = true;
+            }
+            if (changed) Save();
+        }
+    }
+
     /// <summary>
     /// The import wrote <paramref name="imported"/> on songs whose count was <c>before</c>, reading
     /// the service up to <paramref name="importedToUtc"/>. Called by <see cref="PlayCountImportMatcher.Apply"/>.

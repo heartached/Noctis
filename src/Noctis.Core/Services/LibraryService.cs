@@ -2449,9 +2449,13 @@ public partial class LibraryService : ILibraryService
         var relocated = new List<Track>();
         var known = AllTrackIndex(); // a move inside a hidden folder is still a move
         Dictionary<string, Track>? byPath = null;
-        foreach (var (oldPath, newPath) in moves)
+        foreach (var (rawOld, rawNew) in moves)
         {
-            if (string.IsNullOrWhiteSpace(oldPath) || string.IsNullOrWhiteSpace(newPath)) continue;
+            if (string.IsNullOrWhiteSpace(rawOld) || string.IsNullOrWhiteSpace(rawNew)) continue;
+            // An Organize Files undo log written before 12-16 names a whole drive's songs as
+            // "W:Artist\song.mp3"; the library holds them at "W:\Artist\song.mp3" (RootPaths).
+            var oldPath = RootPaths.HealDriveRelative(rawOld);
+            var newPath = RootPaths.HealDriveRelative(rawNew);
 
             // By the path's id first. A track whose stored id isn't its path's hash (a foreign
             // or hand-edited library.json) missed here, and the file moved while the library
@@ -2685,6 +2689,10 @@ public partial class LibraryService : ILibraryService
             // Overlay journaled user state (ratings, favorites, play counts, ...)
             // on top of the JSON values before anything publishes or saves them.
             await Task.Run(OverlayUserStateFromJournalAsync);
+
+            // A library scanned from a whole drive before 12-16 stored "W:Artist\song.mp3":
+            // full paths and the ids they give, once, before any index is built (DriveRootHeal).
+            await Task.Run(HealDriveRelativePathsAsync);
 
             // Fast path: try restoring pre-computed indexes from cache
             var restored = await Task.Run(TryRestoreFromCacheAsync);
@@ -5652,16 +5660,18 @@ public partial class LibraryService : ILibraryService
     {
         if (normalizedPath.Equals(root, PathComparison.Comparison))
             return true;
+        // A drive or file system root keeps its separator ("W:\", "/", NormalizePath).
+        if (root.Length > 0 && (root[^1] == Path.DirectorySeparatorChar || root[^1] == Path.AltDirectorySeparatorChar))
+            return normalizedPath.StartsWith(root, PathComparison.Comparison);
 
         return normalizedPath.StartsWith(root + Path.DirectorySeparatorChar, PathComparison.Comparison) ||
                normalizedPath.StartsWith(root + Path.AltDirectorySeparatorChar, PathComparison.Comparison);
     }
 
-    internal static string NormalizePath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        return full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-    }
+    /// <summary>The full path without a trailing separator, but a root keeps its own: "W:\" stays
+    /// "W:\" (trimmed to "W:", "the current folder on W:", a scan of a whole drive stored
+    /// "W:Artist\song.mp3"), "/" stays "/" (RootPaths).</summary>
+    internal static string NormalizePath(string path) => RootPaths.TrimTrailingSeparators(Path.GetFullPath(path));
 
     private static string? TryNormalizePath(string path)
     {

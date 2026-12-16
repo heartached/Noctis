@@ -9669,11 +9669,13 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>True when <paramref name="candidate"/> is a descendant of <paramref name="root"/>.
     /// Both must already be normalized. The separator check stops "C:\MusicVideos" from
-    /// matching the root "C:\Music".</summary>
-    private static bool IsUnder(string candidate, string root)
+    /// matching the root "C:\Music". A drive root keeps its separator ("W:\"): every folder on the
+    /// drive is under it.</summary>
+    internal static bool IsUnder(string candidate, string root)
         => candidate.Length > root.Length
            && candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase)
-           && (candidate[root.Length] == Path.DirectorySeparatorChar
+           && (Path.EndsInDirectorySeparator(root)
+               || candidate[root.Length] == Path.DirectorySeparatorChar
                || candidate[root.Length] == Path.AltDirectorySeparatorChar);
 
     /// <summary>The songs removing <paramref name="folder"/> takes out of the library: those under
