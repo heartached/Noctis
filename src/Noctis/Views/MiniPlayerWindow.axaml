@@ -257,6 +257,7 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.MoreTip}"/>
             <Setter Property="ToolTip.Placement" Value="Top"/>
+            <Setter Property="ToolTip.VerticalOffset" Value="-6"/>
             <Setter Property="Content">
                 <Template>
                     <Viewbox Width="16" Height="16">
