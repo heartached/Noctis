@@ -549,6 +549,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         };
 
         WireWindowLevelHandlers();
+        // Settings › Appearance › Title Bar: the system bar or the page up to the top edge.
+        InitializeTitleBar();
     }
 
     /// <summary>Shows a non-fatal "couldn't finish starting" notice. Never throws.</summary>

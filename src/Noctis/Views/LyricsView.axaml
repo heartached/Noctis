@@ -1540,6 +1540,20 @@
                                     IsActive="{Binding Player.ShowsMusicVideoFullSize}" />
         </Grid>
 
+        <!-- Title Bar (Discord 12-15): while the main window's title bar is merged into the page
+             (WindowTitleBar.IsMerged, inherited from MainWindow) this page's backdrop fills the
+             band at the top, so the window drags from here. Under the switch below, over the
+             backdrops and the full-size video; hidden with the system bar. -->
+        <Border x:Name="TitleBarDragStrip"
+                Grid.ColumnSpan="2"
+                Grid.RowSpan="2"
+                ZIndex="5"
+                VerticalAlignment="Top"
+                Height="32"
+                Background="Transparent"
+                WindowDecorationProperties.ElementRole="TitleBar"
+                IsVisible="{Binding $self.(helpers:WindowTitleBar.IsMerged)}"/>
+
         <!-- Audio / Video switch: shown while the song has a music video (Settings → Lyrics
              Studio → Music videos on). Video plays the clip full size; Audio is the normal
              page. Sound never changes here: the song keeps the audio it started with.

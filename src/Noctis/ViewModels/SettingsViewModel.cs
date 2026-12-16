@@ -1256,6 +1256,50 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Settings ▸ Appearance ▸ Title Bar (Discord 12-15): a <see cref="TitleBarStyleSettings"/>
+    /// name. The main window applies it live (MainWindow.TitleBar.cs).</summary>
+    [ObservableProperty] private string _titleBarStyle = TitleBarStyleSettings.DefaultSetting;
+
+    /// <summary>The style the window shows: the stored one where this platform draws it, else the
+    /// system bar (WindowTitleBar).</summary>
+    public Noctis.Models.TitleBarStyle TitleBarStyleMode =>
+        Noctis.Helpers.WindowTitleBar.Effective(TitleBarStyleSettings.Parse(TitleBarStyle));
+
+    /// <summary>The row shows where there is more than the system bar (not on Linux).</summary>
+    public bool IsTitleBarStyleChoiceOffered => Noctis.Helpers.WindowTitleBar.IsChoiceOffered;
+
+    /// <summary>The Title Bar picker's choices this platform draws.</summary>
+    public IReadOnlyList<LyricsChoiceOption> TitleBarStyleOptions
+    {
+        get => _titleBarStyleOptions;
+        private set => SetProperty(ref _titleBarStyleOptions, value);
+    }
+    private IReadOnlyList<LyricsChoiceOption> _titleBarStyleOptions = BuildTitleBarStyleOptions();
+
+    private static IReadOnlyList<LyricsChoiceOption> BuildTitleBarStyleOptions() =>
+        Enum.GetValues<Noctis.Models.TitleBarStyle>()
+            .Where(Noctis.Helpers.WindowTitleBar.IsSupported)
+            .Select(s => new LyricsChoiceOption(s.ToString(), Loc.T("Settings.TitleBar." + s)))
+            .ToList();
+
+    public LyricsChoiceOption? SelectedTitleBarStyleOption
+    {
+        get => TitleBarStyleOptions.FirstOrDefault(o => o.Value == TitleBarStyleMode.ToString());
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            TitleBarStyle = value.Value;
+        }
+    }
+
+    partial void OnTitleBarStyleChanged(string value)
+    {
+        OnPropertyChanged(nameof(TitleBarStyleMode));
+        OnPropertyChanged(nameof(SelectedTitleBarStyleOption));
+        if (_settingsLoaded && !_suspendSettingPersistence) QueueSettingsSave();
+    }
+
     /// <summary>GitHub #71: drops import into the library or play/queue in place (the default).</summary>
     [ObservableProperty] private bool _importDroppedMedia;
 
@@ -1648,6 +1692,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedNewPlaylistPositionOption));
         UiScaleOptions = BuildUiScaleOptions();
         OnPropertyChanged(nameof(SelectedUiScaleOption));
+        TitleBarStyleOptions = BuildTitleBarStyleOptions();
+        OnPropertyChanged(nameof(SelectedTitleBarStyleOption));
         RelabelAnimatedArtworkStrings();
         SystemDarkThemeOptions = BuildSystemDarkThemeOptions();
         OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
@@ -4329,6 +4375,7 @@ public partial class SettingsViewModel : ViewModelBase
             BackgroundBlurAmount = Math.Clamp(_settings.BackgroundBlurAmount, 0, 1);
             Noctis.Controls.BackdropSnapshot.BlurRadius = BackdropRadiusFor(BackgroundBlurAmount);
             UiScalePercent = AppSettings.SnapUiScale(_settings.UiScalePercent);
+            TitleBarStyle = TitleBarStyleSettings.Parse(_settings.TitleBarStyle).ToString();
             PlaybackBarTrackBoxOpacity = Math.Clamp(_settings.PlaybackBarTrackBoxOpacity, 0, 1);
             MiniPlayerBackgroundOpacity = Math.Clamp(_settings.MiniPlayerBackgroundOpacity, 0, 1);
             MiniPlayerFrostedBackground = _settings.MiniPlayerFrostedBackground;
@@ -5024,6 +5071,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.PlaybackBarBackgroundOpacity = Math.Clamp(PlaybackBarBackgroundOpacity, 0, 1);
         _settings.BackgroundBlurAmount = Math.Clamp(BackgroundBlurAmount, 0, 1);
         _settings.UiScalePercent = AppSettings.SnapUiScale(UiScalePercent);
+        _settings.TitleBarStyle = TitleBarStyleSettings.Parse(TitleBarStyle).ToString();
         _settings.PlaybackBarTrackBoxOpacity = Math.Clamp(PlaybackBarTrackBoxOpacity, 0, 1);
         _settings.MiniPlayerBackgroundOpacity = Math.Clamp(MiniPlayerBackgroundOpacity, 0, 1);
         _settings.MiniPlayerFrostedBackground = MiniPlayerFrostedBackground;
@@ -9987,6 +10035,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaybackBarBackgroundOpacity = defaultSettings.PlaybackBarBackgroundOpacity;
             BackgroundBlurAmount = defaultSettings.BackgroundBlurAmount;
             UiScalePercent = defaultSettings.UiScalePercent;
+            TitleBarStyle = defaultSettings.TitleBarStyle;
             PlaybackBarTrackBoxOpacity = defaultSettings.PlaybackBarTrackBoxOpacity;
             MiniPlayerBackgroundOpacity = defaultSettings.MiniPlayerBackgroundOpacity;
             MiniPlayerFrostedBackground = defaultSettings.MiniPlayerFrostedBackground;

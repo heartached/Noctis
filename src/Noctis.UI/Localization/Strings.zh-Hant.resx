@@ -1293,6 +1293,12 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>放大或縮小文字、按鈕和圖示。</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0}%</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}%（預設）</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar" xml:space="preserve"><value>標題列</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>「預設」保留系統標題列。其他選項會將它融入視窗，並使用 Windows 或 Mac 風格的按鈕。</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>「預設」保留標準標題列。「Mac 按鈕」會將它融入視窗，按鈕顯示在頁面上方。</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
+  <data name="Settings.TitleBar.Default" xml:space="preserve"><value>預設</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>Windows 按鈕</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
+  <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>Mac 按鈕</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>
   <data name="Settings.MiniPlayerOpacity" xml:space="preserve">
     <value>迷你播放器不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -8435,6 +8441,9 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <comment>Settings › Shortcuts (GitHub #131)</comment>
   </data>
   <data name="Main.ExitFullScreen" xml:space="preserve"><value>結束全螢幕</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
+  <data name="Main.WindowMinimize" xml:space="preserve"><value>最小化</value><comment>Window button (screen readers): minimize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowMaximize" xml:space="preserve"><value>最大化</value><comment>Window button (screen readers): maximize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowRestore" xml:space="preserve"><value>還原</value><comment>Window button (screen readers): back from maximized to the normal size (WindowCaptionButtons)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve">
     <value>搜尋資料庫</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>

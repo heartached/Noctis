@@ -169,13 +169,26 @@
             <!-- Zone A: Top bar left | centered playback island | right actions.
                  Auto-height: collapses on pages where the bar renders nothing
                  (e.g. Album Detail, whose Back/Search live in the sidebar rail). -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ZIndex="20"
+            <!-- Title Bar (Discord 12-15): with the window's title bar merged into the page, the
+                 first and last columns keep the top bar's own controls out from under the
+                 window's buttons (MainWindow.TitleBar.cs); 0 wide with the system bar. -->
+            <Grid x:Name="TopBarRow" Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ZIndex="20"
                   IsHitTestVisible="{Binding IsLyricsViewActive, Converter={x:Static BoolConverters.Not}, FallbackValue=True}">
+                <!-- The window's drag area while the title bar is merged: the bar's empty
+                     background, and left of the page the strip above the sidebar rail (as wide
+                     as PageSurroundTop). Under everything in the bar, so its controls keep their
+                     clicks; hidden with the system bar. -->
+                <Border x:Name="TitleBarDragArea" Grid.ColumnSpan="4" Margin="-380,0,0,0"
+                        Background="Transparent"
+                        WindowDecorationProperties.ElementRole="TitleBar"
+                        IsVisible="False" />
+                <Border x:Name="TopBarLeftReserve" Grid.Column="0" Width="0" />
+                <Border x:Name="TopBarRightReserve" Grid.Column="3" Width="0" />
                 <!-- Keeps the former fixed 58px bar height while the lyrics page is
                      active (its layout predates the collapsing bar). -->
                 <Border Width="0" MinHeight="58" IsVisible="{Binding IsLyricsViewActive}" />
                 <!-- Full-width bottom separator line -->
-                <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom"
+                <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom"
                         Height="1" Background="{DynamicResource SystemControlForegroundBaseHighBrush}"
                         Opacity="0.08">
                     <Border.IsVisible>
@@ -186,8 +199,9 @@
                     </Border.IsVisible>
                 </Border>
                 <!-- Left: page title / back button — confined to column 0 so a long title never renders under the right action buttons -->
-                <views:TopBarView Grid.Column="0"
-                                  DataContext="{Binding TopBar}">
+                <views:TopBarView Grid.Column="1"
+                                  DataContext="{Binding TopBar}"
+                                  WindowDecorationProperties.ElementRole="TitleBar">
                     <views:TopBarView.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding Path="!$parent[Window].((vm:MainWindowViewModel)DataContext).IsLyricsViewActive" FallbackValue="True" />
@@ -208,7 +222,7 @@
                      icon + primary pill · Cover Flow.
                      Corner width is now the same band on every section. -->
                 <StackPanel x:Name="CornerActions"
-                            Grid.Column="1"
+                            Grid.Column="2"
                             x:DataType="vm:TopBarViewModel"
                             DataContext="{Binding TopBar}"
                             Orientation="Horizontal"
@@ -2623,6 +2637,14 @@
         </StackPanel>
         </Border>
     </Border>
+
+    <!-- Title Bar (Discord 12-15): the window's minimize / maximize / close while its title bar
+         is merged into the page (Settings › Appearance › Title Bar, MainWindow.TitleBar.cs).
+         Over every page and the Settings sheet alike; hidden with the system bar and in full
+         screen (FullScreenCaption above). -->
+    <views:WindowCaptionButtons x:Name="WindowCaption"
+                                IsVisible="False"
+                                ZIndex="122" />
 
     </Panel>
 

@@ -766,6 +766,8 @@ public class PersistenceService : IPersistenceService
         nameof(AppSettings.ExclusiveAudioEnabled),
         nameof(AppSettings.MultichannelOutput),
         nameof(AppSettings.UiScalePercent),
+        // What the window's title bar can be depends on the computer's system.
+        nameof(AppSettings.TitleBarStyle),
         // Programs on this computer's disks, and its graphics card.
         nameof(AppSettings.FfmpegPath),
         nameof(AppSettings.YtDlpPath),

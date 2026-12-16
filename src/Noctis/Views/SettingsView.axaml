@@ -3172,6 +3172,28 @@
                               Padding="14,8"/>
                 </Grid>
             </Border>
+            <!-- Discord 12-15 (DendyAly, Halil): the system's title bar, or the page up to the
+                 window's top edge with Windows' or macOS's buttons over it. Applied live
+                 (MainWindow.TitleBar.cs). Only where there is a choice: not on Linux. -->
+            <Border Classes="setting-row" IsVisible="{Binding IsTitleBarStyleChoiceOffered}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.TitleBar}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TitleBarHint, MacVariant=True}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="TitleBarStyleCombo"
+                              AutomationProperties.Name="{loc:T Settings.TitleBar}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding TitleBarStyleOptions}"
+                              SelectedItem="{Binding SelectedTitleBarStyleOption}"
+                              MinWidth="180"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
             </StackPanel>
             </Border>
 
