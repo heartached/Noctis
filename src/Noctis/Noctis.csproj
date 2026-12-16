@@ -65,6 +65,16 @@
     <!-- The plugin submission check (tools/Noctis.PluginCheck) validates with the app's own plugin rules. -->
     <InternalsVisibleTo Include="Noctis.PluginCheck" />
   </ItemGroup>
+  <!-- Artist logos (Settings › Artwork › Artist Logos, ArtistArtService): the project's API keys
+       come from the build, never from the repository. Pass -p:NoctisFanartApiKey=... (the
+       fanart.tv PROJECT key: register the app while signed in at https://fanart.tv/get-an-api-key/)
+       and, only with a paid TheAudioDB account, -p:NoctisTheAudioDbApiKey=... (its free key may
+       not be used in a published app), or set environment variables of those names (CI:
+       repository secrets). Without them each user types their own key in Settings. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="NoctisFanartApiKey" Value="$(NoctisFanartApiKey)" Condition="'$(NoctisFanartApiKey)' != ''" />
+    <AssemblyMetadata Include="NoctisTheAudioDbApiKey" Value="$(NoctisTheAudioDbApiKey)" Condition="'$(NoctisTheAudioDbApiKey)' != ''" />
+  </ItemGroup>
   <!-- Built-in Noctis server (Settings → Integrations): OpenSubsonic API over Kestrel.
        The shared framework is only loaded when the server is switched on. -->
   <ItemGroup>
