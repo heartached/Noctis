@@ -5415,7 +5415,7 @@ public partial class SettingsViewModel : ViewModelBase
             // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
             if (value is null) return;
             var layer = MiniPlayerLayerSettings.Parse(value.Value);
-            // Echoing the shown option back is no pick (a stored Desktop shown as On top on a
+            // Echoing the shown option back is no pick (a stored Desktop shown as Normal on a
             // platform without it stays stored).
             if (layer == Noctis.Helpers.MiniPlayerLayers.Effective(MiniPlayerLayerMode)) return;
             SetMiniPlayerLayer(layer);
