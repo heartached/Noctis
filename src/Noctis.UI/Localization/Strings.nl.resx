@@ -196,7 +196,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>Standaardwaarde herstellen</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.Text" xml:space="preserve"><value>✕</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.RemoveSeparatorTip" xml:space="preserve"><value>Scheidingsteken verwijderen</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
-  <data name="Settings.AddSeparatorEG" xml:space="preserve"><value>Voeg een scheidingsteken toe, bijv. feat. of /</value><comment>Watermark in SettingsView.axaml</comment></data>
+  <data name="Settings.AddSeparatorEG" xml:space="preserve"><value>Bijv. feat. of /</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.KeepNamesTogether" xml:space="preserve"><value>Deze namen bij elkaar houden</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepNamesTogetherHint" xml:space="preserve"><value>Houdt deze namen heel, zoals "Tyler, The Creator" of "AC/DC".</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemoveNameTip" xml:space="preserve"><value>Naam verwijderen</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
@@ -613,7 +613,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.WriteBPMKeyInto" xml:space="preserve"><value>Slaat het tempo en de toonsoort op in je muziekbestanden. Dit wijzigt je bestanden.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Equalizer" xml:space="preserve"><value>Equalizer</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ParametricEQTuneEach" xml:space="preserve"><value>Vormt het geluid door elke frequentieband te versterken of te verzwakken.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Preamp" xml:space="preserve"><value>Voorversterking</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.Preamp" xml:space="preserve"><value>Preamp</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.EqPreset" xml:space="preserve"><value>Equalizer-voorinstelling</value><comment>Accessible name of the equalizer preset picker in SettingsView.axaml</comment></data>
   <data name="Settings.LevelBeforeEQLowerTip" xml:space="preserve"><value>Niveau vóór de EQ — verlaag het als versterkte banden vervormen. Dubbeltik om te herstellen.</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.FREQUENCY" xml:space="preserve"><value>FREQUENTIE</value><comment>Text in SettingsView.axaml</comment></data>
@@ -648,7 +648,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.ReplayGain" xml:space="preserve"><value>ReplayGain</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve"><value>Maakt de luidheid gelijkmatiger met de volume-info die in je nummers is opgeslagen.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Mode" xml:space="preserve"><value>Modus</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PreAmpDB" xml:space="preserve"><value>Voorversterking (dB)</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreAmpDB" xml:space="preserve"><value>Preamp (dB)</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve"><value>Nieuwe bestanden automatisch scannen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve"><value>Meet hoe luid nieuwe nummers zijn en slaat dat op in hun bestanden.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve"><value>AFSTANDSBEDIENING</value><comment>Text in SettingsView.axaml</comment></data>
@@ -736,13 +736,13 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.NetEaseCloudMusic" xml:space="preserve"><value>NetEase Cloud Music</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LargeSyncedLyricsCatalog" xml:space="preserve"><value>Vindt gesynchroniseerde songteksten in een grote catalogus.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Musixmatch" xml:space="preserve"><value>Musixmatch</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.MusixmatchHint" xml:space="preserve"><value>Vindt songteksten die woord voor woord zijn gesynchroniseerd. Mogelijk moet je bewijzen dat je een mens bent.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MusixmatchHint" xml:space="preserve"><value>Vindt per woord gesynchroniseerde songteksten. Soms moet je bewijzen dat je een mens bent.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Kugou" xml:space="preserve"><value>Kugou</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.KugouHint" xml:space="preserve"><value>Vindt songteksten die woord voor woord zijn gesynchroniseerd.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.KugouHint" xml:space="preserve"><value>Vindt per woord gesynchroniseerde songteksten.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.LrcRedHint" xml:space="preserve"><value>Vindt songteksten die woord voor woord zijn gesynchroniseerd, met duetten.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LrcRedHint" xml:space="preserve"><value>Vindt per woord gesynchroniseerde songteksten, met duetten.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>Vindt songteksten die door de Better Lyrics-community zijn gedeeld. Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>Vindt songteksten van de Better Lyrics-community. Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcMuxHint" xml:space="preserve"><value>Vraagt Deezer, KuGou, YouTube Music en Musixmatch in één keer, na de andere bronnen.</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
@@ -1251,7 +1251,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Home.Text" xml:space="preserve"><value>♪</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ExplicitTip" xml:space="preserve"><value>Expliciet</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.ListenCountTip" xml:space="preserve"><value>Aantal keer afgespeeld</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
-  <data name="Home.Plays" xml:space="preserve"><value>keer afgespeeld</value><comment>Text in HomeView.axaml. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Home.Plays" xml:space="preserve"><value>keer</value><comment>Text in HomeView.axaml. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Home.TopArtists" xml:space="preserve"><value>Topartiesten</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.Albums" xml:space="preserve"><value>Albums</value><comment>Home right-hand rail header (last played album)</comment></data>
   <data name="Home.NewInLibrary" xml:space="preserve"><value>Nieuw in bibliotheek</value><comment>Home section header: newest albums by date added (GitHub #159)</comment></data>
@@ -1283,7 +1283,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="LibraryAlbums.Text" xml:space="preserve"><value>♪</value><comment>Text in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.ExplicitTip" xml:space="preserve"><value>Expliciet</value><comment>ToolTip.Tip in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.ListenCountTip" xml:space="preserve"><value>Aantal keer afgespeeld</value><comment>ToolTip.Tip in LibraryAlbumsView.axaml</comment></data>
-  <data name="LibraryAlbums.Plays" xml:space="preserve"><value>keer afgespeeld</value><comment>Text in LibraryAlbumsView.axaml. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="LibraryAlbums.Plays" xml:space="preserve"><value>keer</value><comment>Text in LibraryAlbumsView.axaml. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="LibraryAlbums.Play" xml:space="preserve"><value>Afspelen</value><comment>Text in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.Shuffle" xml:space="preserve"><value>Shuffle</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.PlayNext" xml:space="preserve"><value>Hierna afspelen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
@@ -2964,7 +2964,7 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="AccountSync.CreateHelp" xml:space="preserve"><value>Hiermee logt je telefoon in. Je wachtwoord verlaat deze pc nooit.</value><comment>No-account state help</comment></data>
   <data name="AccountSync.Name" xml:space="preserve"><value>Naam</value><comment>Create form watermark</comment></data>
   <data name="AccountSync.Password" xml:space="preserve"><value>Wachtwoord (8+ tekens)</value><comment>Create form watermark</comment></data>
-  <data name="AccountSync.Create" xml:space="preserve"><value>Maken</value><comment>Create form button</comment></data>
+  <data name="AccountSync.Create" xml:space="preserve"><value>Aanmaken</value><comment>Create form button</comment></data>
   <data name="AccountSync.Since" xml:space="preserve"><value>Sinds {0}</value><comment>Under the profile name: when the account was made; {0} = month and year</comment></data>
   <data name="AccountSync.PairDevice" xml:space="preserve"><value>Telefoon koppelen</value><comment>Account card button</comment></data>
   <data name="AccountSync.NewApiKey" xml:space="preserve"><value>Nieuwe API-sleutel</value><comment>Account card button</comment></data>
@@ -3446,7 +3446,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Export.Copied" xml:space="preserve"><value>Gekopieerd naar klembord</value><comment>Share card / Wrap status after Copy</comment></data>
   <data name="Export.ClipboardUnavailable" xml:space="preserve"><value>Klembord niet beschikbaar</value><comment>Share card / Wrap status when there is no clipboard</comment></data>
   <data name="Export.SaveImageTitle" xml:space="preserve"><value>Afbeelding opslaan</value><comment>Title of the save dialog for a share card or Wrap image</comment></data>
-  <data name="Common.Play" xml:space="preserve"><value>keer afgespeeld</value><comment>Word after a play count of exactly 1 (Home and album rows: 1 play)</comment></data>
+  <data name="Common.Play" xml:space="preserve"><value>keer</value><comment>Word after a play count of exactly 1 (Home and album rows: 1 play)</comment></data>
   <data name="Shortcuts.Group.Playback" xml:space="preserve"><value>Afspelen</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Group.Window" xml:space="preserve"><value>Venster</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Group.Navigation" xml:space="preserve"><value>Navigatie</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
@@ -3561,7 +3561,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Settings.AppIcon.Dark" xml:space="preserve"><value>Donker</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
   <data name="Settings.AppIcon.Blush" xml:space="preserve"><value>Roze</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
   <data name="Settings.AppIcon.Sky" xml:space="preserve"><value>Hemel</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
-  <data name="Settings.AppIcon.Sunset" xml:space="preserve"><value>Zonsondergang</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
+  <data name="Settings.AppIcon.Sunset" xml:space="preserve"><value>Avondrood</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
   <data name="Settings.AppIcon.Violet" xml:space="preserve"><value>Violet</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
   <data name="Settings.AppIcon.Aurora" xml:space="preserve"><value>Noorderlicht</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
   <data name="Settings.AppIcon.Midnight" xml:space="preserve"><value>Middernacht</value><comment>Name of an alternate app icon tile in Settings &gt; Appearance &gt; App Icon</comment></data>
@@ -3870,7 +3870,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Mobile.NowPlayingArtwork.CD" xml:space="preserve"><value>CD</value><comment>Now Playing Artwork choice: the cover printed on a spinning compact disc</comment></data>
   <data name="Mobile.Settings.AnimatedCovers" xml:space="preserve"><value>Bewegende hoezen</value><comment>Settings row: whether Now Playing plays the album's animated cover (a short muted video loop)</comment></data>
   <data name="Mobile.AnimatedCovers.Off" xml:space="preserve"><value>Uit</value><comment>Animated Covers choice: never, the still cover only</comment></data>
-  <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Alleen via wifi</value><comment>Animated Covers choice: the computer's and Apple Music's loops download on Wi-Fi only</comment></data>
+  <data name="Mobile.AnimatedCovers.WifiOnly" xml:space="preserve"><value>Alleen wifi</value><comment>Animated Covers choice: the computer's and Apple Music's loops download on Wi-Fi only</comment></data>
   <data name="Mobile.AnimatedCovers.Always" xml:space="preserve"><value>Altijd</value><comment>Animated Covers choice: the computer's and Apple Music's loops download on mobile data too</comment></data>
   <data name="Mobile.Settings.AnimatedCoversHint" xml:space="preserve"><value>Bewegende hoezen in Speelt nu en op albumpagina's.</value><comment>Subtitle under Settings &gt; Animated Covers: one short line saying where the moving covers show.</comment></data>
   <data name="Mobile.ChooseAnimatedCover" xml:space="preserve"><value>Bewegende hoes kiezen…</value><comment>Album menu action: pick a video on the phone as the album's animated cover</comment></data>
@@ -3936,9 +3936,9 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Mobile.Settings.ReduceGlassHint" xml:space="preserve"><value>Menu's en balken zonder glas, vloeiender op tragere telefoons</value><comment>Switch subtitle under Mobile.Settings.ReduceGlass</comment></data>
   <data name="Mobile.Settings.TabBar" xml:space="preserve"><value>Tabbalk</value><comment>Settings row and page: which tabs are on the bottom bar</comment></data>
   <data name="Mobile.TabBar.Hint" xml:space="preserve"><value>Kies 2 tot 5 tabbladen en sleep de puntjes aan het einde van een rij om ze te ordenen. Bibliotheek blijft altijd op de balk, zodat elke lijst en Instellingen binnen bereik blijven.</value><comment>Footnote under the Tab Bar list</comment></data>
-  <data name="Mobile.TabBar.Reset" xml:space="preserve"><value>Standaardwaarde herstellen</value><comment>Button: put the default tabs back</comment></data>
+  <data name="Mobile.TabBar.Reset" xml:space="preserve"><value>Standaard herstellen</value><comment>Button: put the default tabs back</comment></data>
   <data name="Mobile.TabBar.ReorderName" xml:space="preserve"><value>{0} verplaatsen</value><comment>Screen reader name of a tab row's drag handle; {0} = the tab</comment></data>
-  <data name="Mobile.Settings.QueueHistory" xml:space="preserve"><value>Afgespeelde nummers in wachtrij</value><comment>Setting switch: Queue page shows played songs</comment></data>
+  <data name="Mobile.Settings.QueueHistory" xml:space="preserve"><value>Wachtrijgeschiedenis</value><comment>Setting switch: Queue page shows played songs</comment></data>
   <data name="Mobile.Settings.QueueHistoryHint" xml:space="preserve"><value>Nummers die je hebt afgespeeld, blijven boven het huidige staan</value></data>
   <data name="Mobile.ReplayGain.Track" xml:space="preserve"><value>Nummer</value><comment>ReplayGain mode: the track's own gain</comment></data>
   <data name="Mobile.ReplayGain.Album" xml:space="preserve"><value>Album</value><comment>ReplayGain mode: the album's gain</comment></data>
@@ -4165,7 +4165,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Mobile.Lyrics.RomanizationOn" xml:space="preserve"><value>Romanisatie aan</value><comment>Lyrics row value</comment></data>
   <data name="Mobile.Settings.PickUpFootnote" xml:space="preserve"><value>Ga verder vanaf dit nummer als je Noctis opent op {0}</value><comment>Footnote. {0} = computer name</comment></data>
   <data name="Mobile.Settings.PickUpFootnoteGeneric" xml:space="preserve"><value>Ga verder vanaf dit nummer als je Noctis opent op je computer</value><comment>Footnote</comment></data>
-  <data name="Mobile.Settings.WifiOnlyValue" xml:space="preserve"><value>Alleen via wifi</value><comment>Downloads row value</comment></data>
+  <data name="Mobile.Settings.WifiOnlyValue" xml:space="preserve"><value>Alleen wifi</value><comment>Downloads row value</comment></data>
   <data name="Mobile.Settings.AnyNetwork" xml:space="preserve"><value>Elk netwerk</value><comment>Downloads row value</comment></data>
   <data name="Mobile.Downloads.RemoveQuestion" xml:space="preserve"><value>Alle downloads verwijderen?</value><comment>Prompt title</comment></data>
   <data name="Mobile.Downloads.RemoveDetail" xml:space="preserve"><value>{0} verdwijnen van deze telefoon. Ze blijven op je computer staan en kunnen nog steeds worden gestreamd.</value><comment>Prompt. {0} = "312 songs · 4.2 GB"</comment></data>
@@ -4310,7 +4310,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Mobile.Settings.AccentFootnote" xml:space="preserve"><value>{0} kleurt knoppen en markeringen</value><comment>Accent page footnote. {0} = accent name</comment></data>
   <data name="Mobile.Settings.AccentArtworkFootnote" xml:space="preserve"><value>Neemt de kleur van de spelende hoes over, of {0} als er geen is</value><comment>Accent page footnote under Match Artwork. {0} = the chosen accent colour worn when nothing plays</comment></data>
   <data name="Mobile.Settings.StorageUsedName" xml:space="preserve"><value>Gebruikte opslag, {0}</value><comment>Screen reader. {0} = "312 songs · 4.2 GB"</comment></data>
-  <data name="Mobile.Settings.SongRows" xml:space="preserve"><value>Tonen in nummerrijen</value><comment>Settings › Library row: what song rows show at the end of the artist line</comment></data>
+  <data name="Mobile.Settings.SongRows" xml:space="preserve"><value>In nummerrijen</value><comment>Settings › Library row: what song rows show at the end of the artist line</comment></data>
   <data name="Mobile.Settings.SongRows.Off" xml:space="preserve"><value>Uit</value><comment>Show in Song Rows choice: nothing</comment></data>
   <data name="Mobile.Settings.SongRows.Ratings" xml:space="preserve"><value>Beoordelingen</value><comment>Show in Song Rows choice: star ratings</comment></data>
   <data name="Mobile.Settings.SongRows.Favorites" xml:space="preserve"><value>Favorieten</value><comment>Show in Song Rows choice: a heart on favorites</comment></data>
@@ -4503,7 +4503,7 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="Settings.RegroupingArtists" xml:space="preserve"><value>Artiesten opnieuw groeperen…</value><comment>Settings status line</comment></data>
   <data name="Settings.GenreTagSeparators" xml:space="preserve"><value>Scheidingstekens voor genretags</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.GenreTagSeparatorsHint" xml:space="preserve"><value>Splitst één genretag in meerdere, zodat "Rock, Pop" onder beide verschijnt. Je bestanden worden niet gewijzigd.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AddGenreSeparatorEG" xml:space="preserve"><value>Voeg een scheidingsteken toe, bijv. /</value><comment>Watermark in SettingsView.axaml</comment></data>
+  <data name="Settings.AddGenreSeparatorEG" xml:space="preserve"><value>Scheidingsteken, bijv. /</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.RegroupingGenres" xml:space="preserve"><value>Genres opnieuw groeperen…</value><comment>Settings status line</comment></data>
   <data name="Settings.RestoringArtistCredits" xml:space="preserve"><value>Oorspronkelijke artiestvermeldingen herstellen…</value><comment>Settings status line</comment></data>
   <data name="Settings.ArtistCreditsFailed" xml:space="preserve"><value>Kan artiestvermeldingen niet bijwerken.</value><comment>Settings status line</comment></data>
@@ -4749,10 +4749,10 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="Mobile.Hidden.UnhideName" xml:space="preserve"><value>{0} zichtbaar maken</value><comment>Screen reader name of a row's Unhide; {0} is the song or folder</comment></data>
   <data name="Mobile.Hidden.Folder" xml:space="preserve"><value>Map</value><comment>Settings › Hidden: second line of a hidden folder</comment></data>
   <data name="Mobile.Hidden.NotFound" xml:space="preserve"><value>Nu niet op deze telefoon</value><comment>Settings › Hidden: a hidden song the library no longer has</comment></data>
-  <data name="Mobile.Settings.ArtistSeparators" xml:space="preserve"><value>Scheidingstekens voor artiesten</value><comment>Settings › Library row and page: what splits one artist tag into several artists</comment></data>
+  <data name="Mobile.Settings.ArtistSeparators" xml:space="preserve"><value>Artiesten splitsen</value><comment>Settings › Library row and page: what splits one artist tag into several artists</comment></data>
   <data name="Mobile.Separators.Hint" xml:space="preserve"><value>Elk scheidingsteken splitst één artiesttag in meerdere artiesten: met “,” wordt de tag “Boys Noize, ABRA” Boys Noize en ABRA. Je artiesten worden meteen opnieuw gegroepeerd.</value><comment>Footnote under the Artist Separators list; the example names stay as they are</comment></data>
   <data name="Mobile.Separators.RemoveName" xml:space="preserve"><value>{0} verwijderen</value><comment>Screen reader name of a separator's Remove button; {0} = the separator</comment></data>
-  <data name="Mobile.Settings.GenreSeparators" xml:space="preserve"><value>Scheidingstekens voor genres</value><comment>Settings › Library row and page: what splits one genre tag into several genres (GitHub #260)</comment></data>
+  <data name="Mobile.Settings.GenreSeparators" xml:space="preserve"><value>Genres splitsen</value><comment>Settings › Library row and page: what splits one genre tag into several genres (GitHub #260)</comment></data>
   <data name="Mobile.GenreSeparators.Hint" xml:space="preserve"><value>Elk scheidingsteken splitst één genretag in meerdere genres: met “,” telt een nummer met de tag “Rock, Pop” als Rock en als Pop. Puntkomma's splitsen altijd. Je bestanden worden niet gewijzigd.</value><comment>Footnote under the Genre Separators list; the example genres stay as they are</comment></data>
   <data name="Mobile.GenreSeparators.None" xml:space="preserve"><value>Geen: alleen puntkomma's splitsen genres.</value><comment>Genre Separators list when every separator was removed (';' always splits)</comment></data>
   <data name="Menu.OtherVersions" xml:space="preserve"><value>Andere versies</value><comment>Song right-click menu and the player's … menu: submenu listing the library's other recordings of the song (Instrumental, Remastered, Live …)</comment></data>
@@ -4945,7 +4945,7 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>De video volgt het nummer: positie, pauzes en snelheid. Uit: hij herhaalt zichzelf los van het nummer.</value><comment>Tooltip of In step with the song</comment></data>
   <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>Achtergrond van songtekst</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
   <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>Kiest wat er achter de songtekst te zien is, zoals de vervaagde hoes, een kleur of een kleurverloop.</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
-  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>Instellingen voor songtekstachtergrond</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
+  <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>Songtekstachtergrond</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
   <data name="Metadata.SegAnimated" xml:space="preserve"><value>Bewegend</value><comment>Edit Info artwork page switch: the animated cover (beside Artwork)</comment></data>
   <data name="Metadata.SegPlain" xml:space="preserve"><value>Gewoon</value><comment>Edit Info lyrics page switch: plain (untimed) lyrics</comment></data>
   <data name="Metadata.SegSynced" xml:space="preserve"><value>Gesynchroniseerd</value><comment>Edit Info lyrics page switch: synced (timed) lyrics</comment></data>

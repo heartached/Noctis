@@ -71,8 +71,14 @@ public class DutchUiShotsTests
                 && t.TextLayout.WidthIncludingTrailingWhitespace > t.Bounds.Width + 1.5;
             var inButton = t.FindAncestorOfType<Button>() != null || t.FindAncestorOfType<ToggleButton>() != null || t.FindAncestorOfType<MenuItem>() != null;
             var wrapped = inButton && lines.Count > 1;
-            if (trimmed || wide || wrapped)
-                _report.Add($"{name}\t{(trimmed ? "CUT" : wide ? "WIDE" : "WRAP")}\tw{t.Bounds.Width:0}\t{t.Text!.Replace('\n', ' ')}");
+            // Drawn past the right edge of the nearest clipping box (a list cell, a card): cut off
+            // without an ellipsis.
+            var clipped = false;
+            if (t.GetVisualAncestors().OfType<Visual>().FirstOrDefault(a => a.ClipToBounds && a is not Avalonia.Controls.Presenters.ScrollContentPresenter) is { } clip
+                && t.TranslatePoint(default, clip) is { } at)
+                clipped = at.X + Math.Min(t.Bounds.Width, t.TextLayout.WidthIncludingTrailingWhitespace) > clip.Bounds.Width + 1.5;
+            if (trimmed || wide || wrapped || clipped)
+                _report.Add($"{name}\t{(trimmed ? "CUT" : wide ? "WIDE" : clipped ? "CLIP" : "WRAP")}\tw{t.Bounds.Width:0}\t{t.Text!.Replace('\n', ' ')}");
         }
     }
 
@@ -120,6 +126,7 @@ public class DutchUiShotsTests
             Loc.Instance.SetCulture(culture);
             Album.SetDurationText(Loc.T);
             Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), MainWindowViewModel.LocalizedReleaseKind);
+            Album.SetSongCountFormat(n => Loc.Plural("Count.Songs", n));
 
             var lib = new FakeLibraryService();
             var albums = new List<Album>();
@@ -210,6 +217,7 @@ public class DutchUiShotsTests
             Loc.Instance.SetCulture("en");
             Album.SetDurationText(null);
             Album.SetDisplayTextFormats(null, null);
+            Album.SetSongCountFormat(null);
             foreach (var layer in host.Resources.MergedDictionaries.OfType<ResourceLayer>().ToList())
                 host.Resources.MergedDictionaries.Remove(layer);
             host.RequestedThemeVariant = oldVariant;
@@ -237,7 +245,7 @@ public class DutchUiShotsTests
         var albums = new[] { new Album { Id = albumId, Name = "Licht en donker", Artist = "Racoon", Year = 2019, Tracks = tracks.ToList(), TrackCount = tracks.Length } };
         using var rig = MobileFixtures.MakeRig(tracks, albums);
         Loc.Instance.SetCulture(culture);
-        var window = MobileFixtures.Mount(rig.Shell, out var view, 412, 915);
+        var window = MobileFixtures.Mount(rig.Shell, out var view, 412, 1900);
         try
         {
             void Save(string name)

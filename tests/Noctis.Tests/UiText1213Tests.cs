@@ -82,12 +82,12 @@ public class UiText1213Tests : IDisposable
         Assert.Equal(german, vm.ServerUserError);
     }
 
-    // ── 2. An unused key left the 12 language files ──
+    // ── 2. An unused key left the 13 language files ──
 
     [Fact]
     public void FavoriteEverySongAlbum_IsGoneFromEveryLanguageFile()
     {
-        Assert.Equal(12, ResxFiles().Count());
+        Assert.Equal(13, ResxFiles().Count());
         foreach (var file in ResxFiles())
             Assert.Null(ValueIn(file, "AlbumDetail.FavoriteEverySongAlbum"));
     }
