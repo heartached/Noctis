@@ -1879,7 +1879,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>يجد كلمات متزامنة كلمةً بكلمة، مع الثنائيات.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>يجد الكلمات التي يشاركها مجتمع Better Lyrics.</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>يجد الكلمات التي يشاركها مجتمع Better Lyrics. Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcMuxHint" xml:space="preserve"><value>يسأل Deezer وKuGou وYouTube Music وMusixmatch دفعة واحدة، بعد المصادر الأخرى.</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
@@ -3836,7 +3836,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
 الحفظ يستبدلها بالكلمات المعروضة على الشاشة. أي ملف كلمات لم يكتبه Noctis يُنقل أولًا إلى المهملات.</value><comment>Save Lyrics to File prompt in LyricsViewModel; {0} = song title, {1} = quoted file names joined by Lyrics.SaveFilesJoin (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFilesJoin" xml:space="preserve"><value> و </value><comment>Joins the file names in Lyrics.SaveReplaceMany (keep the spaces)</comment></data>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve"><value>الكلمات داخل الملف الصوتي</value><comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment></data>
-  <data name="Lyrics.Saved" xml:space="preserve"><value>تم حفظ الكلمات</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve"><value>تم الحفظ · بقي ملف كلمات قديم، تعذّر نقله إلى سلة المحذوفات</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOldTrash" xml:space="preserve"><value>تم الحفظ · بقي ملف كلمات قديم، تعذّر نقله إلى المهملات</value><comment>Lyrics page status after Save Lyrics to File (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFailed" xml:space="preserve"><value>فشل الحفظ — تحقق من أذونات الملف</value><comment>Lyrics page status after Save Lyrics to File</comment></data>

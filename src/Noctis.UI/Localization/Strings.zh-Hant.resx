@@ -1879,7 +1879,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>尋找逐字同步的歌詞，支援對唱。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>尋找 Better Lyrics 社群分享的歌詞。</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>尋找 Better Lyrics 社群分享的歌詞。 Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcMuxHint" xml:space="preserve"><value>在其他來源之後，一次查詢 Deezer、酷狗、YouTube Music 和 Musixmatch。</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
@@ -3836,7 +3836,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
 儲存後將全部取代為畫面上的歌詞。非 Noctis 寫入的歌詞檔案會先移到垃圾桶。</value><comment>Save Lyrics to File prompt in LyricsViewModel; {0} = song title, {1} = quoted file names joined by Lyrics.SaveFilesJoin (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFilesJoin" xml:space="preserve"><value> 和 </value><comment>Joins the file names in Lyrics.SaveReplaceMany (keep the spaces)</comment></data>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve"><value>音訊檔案內嵌的歌詞</value><comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment></data>
-  <data name="Lyrics.Saved" xml:space="preserve"><value>歌詞已儲存</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve"><value>已儲存 · 舊歌詞檔案無法移到資源回收筒，已保留</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOldTrash" xml:space="preserve"><value>已儲存 · 舊歌詞檔案無法移到垃圾桶，已保留</value><comment>Lyrics page status after Save Lyrics to File (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFailed" xml:space="preserve"><value>儲存失敗 — 請檢查檔案權限</value><comment>Lyrics page status after Save Lyrics to File</comment></data>

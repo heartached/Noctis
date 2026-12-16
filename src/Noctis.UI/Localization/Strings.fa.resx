@@ -736,7 +736,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>متن‌های همگام کلمه‌به‌کلمه را همراه با دوئت‌ها پیدا می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>متن آهنگ‌هایی را که جامعهٔ Better Lyrics به اشتراک گذاشته‌اند پیدا می‌کند.</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>متن آهنگ‌هایی را که جامعهٔ Better Lyrics به اشتراک گذاشته‌اند پیدا می‌کند. Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcMuxHint" xml:space="preserve"><value>پس از منابع دیگر، از Deezer، KuGou، YouTube Music و Musixmatch یک‌جا پرس‌وجو می‌کند.</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
@@ -1513,7 +1513,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
 با ذخیره کردن، متن روی صفحه جایگزین آن‌ها می‌شود. فایل متنی که Noctis ننوشته باشد، ابتدا به سطل زباله منتقل می‌شود.</value><comment>Save Lyrics to File prompt in LyricsViewModel; {0} = song title, {1} = quoted file names joined by Lyrics.SaveFilesJoin (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFilesJoin" xml:space="preserve"><value> و </value><comment>Joins the file names in Lyrics.SaveReplaceMany (keep the spaces)</comment></data>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve"><value>متن آهنگ درون فایل صوتی</value><comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment></data>
-  <data name="Lyrics.Saved" xml:space="preserve"><value>متن آهنگ ذخیره شد</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve"><value>ذخیره شد · یک فایل متن قدیمی نگه داشته شد، چون انتقال آن به سطل بازیافت ممکن نبود</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOldTrash" xml:space="preserve"><value>ذخیره شد · یک فایل متن قدیمی نگه داشته شد، چون انتقال آن به سطل زباله ممکن نبود</value><comment>Lyrics page status after Save Lyrics to File (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFailed" xml:space="preserve"><value>ذخیره ناموفق بود. مجوزهای فایل را بررسی کنید</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
