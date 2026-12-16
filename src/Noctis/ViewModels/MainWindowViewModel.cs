@@ -1500,6 +1500,14 @@ public partial class MainWindowViewModel : ViewModelBase
             if (e.PropertyName == nameof(PlayerViewModel.State))
                 Services.MemoryTrim.SetAudioPlaying(Player.IsPlaying);
         };
+        // One session-log line per gen2 collection while music plays (reason, memory load,
+        // fragmentation before, pause): what sets off the blocking gen2s behind audio cut-offs.
+        Services.GcWatch.SetPlaying(Player.IsPlaying);
+        Player.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.State))
+                Services.GcWatch.SetPlaying(Player.IsPlaying);
+        };
         Services.MemoryTrim.RequestAfterIdle("startup");
 
         // Per-song covers stored once per picture: songs sharing a picture share its file

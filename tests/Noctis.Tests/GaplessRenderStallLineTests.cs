@@ -48,6 +48,7 @@ public class GaplessRenderStallLineTests
         Assert.StartsWith($"lastGc=gen{info.Generation}", line);
         Assert.Equal(info.Concurrent, line.Contains(" bg,") || line.Contains(" bg "));
         Assert.Equal(info.Compacted, line.Contains(" compacted,"));
+        Assert.Contains($", gcIndex={info.Index}, ", line); // joins the GC line GcWatch writes for a gen2
         Assert.Matches(@"lastPauseMs=\d+\.\d, promotedMB=\d+\.\d, heapMB=\d+, committedMB=\d+, fragmentedMB=\d+, latency=SustainedLowLatency$", line);
     }
 
