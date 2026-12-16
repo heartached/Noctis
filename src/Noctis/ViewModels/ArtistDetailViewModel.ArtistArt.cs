@@ -358,6 +358,7 @@ public partial class ArtistDetailViewModel
         RaiseHeroBand();
         // Apple's own wide image came or went: the other services' is only for where it has none.
         if (!string.IsNullOrEmpty(value)) { _wideCredit = null; ExternalWidePath = null; UpdateHeroArtCredit(); }
+        ReadWideEdge();
     }
 
     partial void OnHeroWideAspectChanged(double value) => OnPropertyChanged(nameof(HeroBandAspect));
@@ -370,7 +371,33 @@ public partial class ArtistDetailViewModel
 
     /// <summary>Settings › Artwork › Artist Page Colour is on and the picture's colour is known:
     /// the colour the view tints the page toward (ArtistPageTint).</summary>
-    public Color? PageTintEdge => _settings?.ArtistPageTintEnabled == true ? HeroEdgeColor : null;
+    public Color? PageTintEdge => _settings?.ArtistPageTintEnabled != true ? null
+        : string.IsNullOrEmpty(WideBandPath) ? HeroEdgeColor
+        : _wideEdge is { } wide && wide.Path == WideBandPath ? wide.Color ?? HeroEdgeColor : null;
+
+    /// <summary>The wide image across the header, Apple's or another service's. It is not the round
+    /// picture: SZA's page went green (her picture's meadow) under a blue header, so the page takes
+    /// the wide image's own colour, and none until that is read.</summary>
+    private string? WideBandPath => HasHeroWide ? HeroWidePath : ExternalWidePath;
+    private (string Path, Color? Color)? _wideEdge;
+
+    private void ReadWideEdge()
+    {
+        OnPropertyChanged(nameof(PageTintEdge));
+        if (WideBandPath is not { Length: > 0 } path || _wideEdge?.Path == path) return;
+        _ = Task.Run(() =>
+        {
+            var color = DominantColorExtractor.ExtractEdgeBackgroundColorFromFile(path);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (WideBandPath != path) return;
+                _wideEdge = (path, color);
+                OnPropertyChanged(nameof(PageTintEdge));
+            });
+        });
+    }
+
+    partial void OnExternalWidePathChanged(string? value) => ReadWideEdge();
 
     /// <summary>How much of the picture's colour the page takes at most ("tinted a bit").</summary>
     internal const int PageTintMaxStrength = 45;

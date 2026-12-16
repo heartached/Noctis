@@ -681,6 +681,33 @@ public class LyricsSaveOnlineTests
         finally { Cleanup(h.Track); }
     }
 
+    /// <summary>Save as TTML (live 12-16: the lyrics still dipped): the .ttml reads back without the
+    /// soft wraps of a long line, and its times came out 0.0001 ms short ("39.160" as 39.1599999).</summary>
+    [AvaloniaFact]
+    public async Task SaveAsTtml_OfTheLinesOnScreen_KeepsThemInPlace()
+    {
+        const string words = "[00:38.46]<00:38.46>I'm <00:38.67>going <00:38.97>through <00:39.16>withdrawals <00:39.80>\n"
+            + "[00:41.41]<00:41.41>You <00:41.63>don't <00:41.83>even <00:42.14>have <00:42.40>to <00:42.60>do <00:42.90>too <00:43.10>much <00:43.50>tonight <00:44.16>\n";
+        var h = Mount();
+        try
+        {
+            await ShowPickOverOwnTtmlAsync(h, Result(synced: words));
+            var shown = h.Vm.LyricLines.ToList();
+            var swaps = 0;
+            h.Vm.LyricsSwapPending += (_, _) => swaps++;
+
+            await h.Vm.SaveLyricsAsTtmlCommand.ExecuteAsync(null);
+            await DrainWriterLaneAsync();
+            await PumpUntilAsync(() => h.Vm.LastAppliedSource == "Sidecar:Ttml");
+            await PumpUntilAsync(() => false, 150);
+
+            Assert.Equal("Sidecar:Ttml", h.Vm.LastAppliedSource);
+            Assert.Equal(0, swaps);
+            Assert.Equal(shown, h.Vm.LyricLines);
+        }
+        finally { Cleanup(h.Track); }
+    }
+
     /// <summary>When the files read otherwise than the lines shown, the page reloads as before
     /// (here the song was marked as having no lyrics while the save asked).</summary>
     [AvaloniaFact]

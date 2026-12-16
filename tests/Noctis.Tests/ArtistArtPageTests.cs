@@ -306,6 +306,22 @@ public class ArtistArtPageTests : IDisposable
         Assert.Contains(nameof(ArtistDetailViewModel.PageTintEdge), changed);
     }
 
+    /// <summary>Live 12-16: SZA's page went green (her round picture) under a blue header.</summary>
+    [AvaloniaFact]
+    public async Task PageTintEdge_IsTheWideHeaderImages_NotTheRoundPictures()
+    {
+        var settings = await SettingsAsync(s => s.ArtistPageTintEnabled = true);
+        var (page, _) = await OpenAsync(settings);
+        page.HeroEdgeColor = Color.Parse("#207030");
+        Assert.Equal(Color.Parse("#207030"), page.PageTintEdge);
+        page.HeroWidePath = Image("blue-wide", 2048, 1024, new SKColor(20, 40, 160), new SKColor(20, 40, 160));
+        for (var i = 0; i < 200 && page.PageTintEdge is null; i++) { await Task.Delay(20); Dispatcher.UIThread.RunJobs(); }
+        var edge = page.PageTintEdge!.Value;
+        Assert.True(edge.B > edge.G + 60 && edge.B > edge.R + 60, edge.ToString());
+        page.HeroWidePath = null;
+        Assert.Equal(Color.Parse("#207030"), page.PageTintEdge);
+    }
+
     /// <summary>Owner 12-16: with Liquid Glass (or Smoke) on, Artist Page Colour did nothing (the
     /// page stayed 18,18,18 under a bright blue picture): a see-through page kept its own colour.
     /// Now a wash over the glass turns the theme's page into the tint and keeps it see-through.</summary>

@@ -3059,6 +3059,39 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         (a ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .SequenceEqual((b ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    /// <summary>The line on screen and the one a file saved from it reads as: the same to the eye and
+    /// the ear. A .ttml has no soft wraps and no space after a line's last word, and each parser
+    /// cuts times its own way (39.16 s read as 39.1599999), so texts compare by their words and
+    /// times within a millisecond.</summary>
+    private static bool SameSavedLine(LyricLine a, LyricLine b) =>
+        Near(a.Timestamp, b.Timestamp) && Near(a.EndTimestamp, b.EndTimestamp)
+        && SameWords(a.Text, b.Text) && a.Voice == b.Voice
+        && a.IsIntroPlaceholder == b.IsIntroPlaceholder && a.IsInterlude == b.IsInterlude && a.IsBackgroundOnly == b.IsBackgroundOnly
+        && a.BlankLineBefore == b.BlankLineBefore && a.BlankLineAfter == b.BlankLineAfter
+        && a.Translation == b.Translation && a.Transliteration == b.Transliteration
+        && Near(a.BackgroundEndTimestamp, b.BackgroundEndTimestamp) && Near(a.TransliterationEndTimestamp, b.TransliterationEndTimestamp)
+        && SameSavedWords(a.Words, b.Words) && SameSavedWords(a.BackgroundWords, b.BackgroundWords)
+        && SameSavedWords(a.TransliterationWords, b.TransliterationWords);
+
+    private static bool Near(TimeSpan? a, TimeSpan? b) =>
+        a is { } x && b is { } y ? Math.Abs((x - y).TotalMilliseconds) < 1 : a is null && b is null;
+
+    private static bool SameSavedWords(IReadOnlyList<WordTiming>? a, IReadOnlyList<WordTiming>? b)
+    {
+        if (a is null || b is null) return a is null && b is null;
+        if (a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+        {
+            WordTiming x = a[i], y = b[i];
+            var last = i == a.Count - 1;
+            if ((last ? x.Text.TrimEnd() != y.Text.TrimEnd() : x.Text != y.Text) || !Near(x.Start, y.Start) || !Near(x.End, y.End)
+                || x.IsEmphasis != y.IsEmphasis || x.IsLastInLine != y.IsLastInLine
+                || (x.Syllables?.Count ?? 0) != (y.Syllables?.Count ?? 0))
+                return false;
+        }
+        return true;
+    }
+
     private static bool SameWords(IReadOnlyList<WordTiming>? a, IReadOnlyList<WordTiming>? b)
     {
         if (a is null || b is null) return a is null && b is null;
@@ -3702,7 +3735,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Takes a probe whose lines are the ones on screen (<see cref="SamePreviewLine"/>, after the
+    /// Takes a probe whose lines are the ones on screen (<see cref="SameSavedLine"/>, after the
     /// same intro and interlude dots <see cref="ApplyLocalLyricsResult"/> adds) by setting only
     /// the state <see cref="ApplyLocalLyricsResult"/> sets beside its lines; false (nothing
     /// changed) when the lines differ. The Plain tab's rows are refreshed when they differ and are
@@ -3724,14 +3757,14 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         }
         if (lines.Count != LyricLines.Count) return false;
         for (var i = 0; i < lines.Count; i++)
-            if (!SamePreviewLine(LyricLines[i], lines[i])) return false;
+            if (!SameSavedLine(LyricLines[i], lines[i])) return false;
 
         var rows = !string.IsNullOrWhiteSpace(probe.UnsyncedPlain) ? PlainTextRows(probe.UnsyncedPlain) : UnsyncedRows(lines);
         var sameRows = rows.Count == UnsyncedLines.Count;
         for (var i = 0; sameRows && i < rows.Count; i++)
         {
             LyricLine a = rows[i], b = UnsyncedLines[i];
-            sameRows = a.Text == b.Text && a.Translation == b.Translation && a.Transliteration == b.Transliteration;
+            sameRows = SameWords(a.Text, b.Text) && a.Translation == b.Translation && a.Transliteration == b.Transliteration;
         }
         if (!sameRows)
         {
