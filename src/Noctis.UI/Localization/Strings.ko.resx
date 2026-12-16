@@ -9938,9 +9938,9 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>브라우저의 로그인 정보로 YouTube의 봇 확인을 통과합니다. Firefox가 가장 잘 되며, Chrome, Edge, Brave는 완전히 닫아야 합니다.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>브라우저</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>지금은 저장한 동영상만 재생됩니다. 보려면 이 동영상을 저장하세요.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>이 동영상 저장</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>컴퓨터에 저장</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>이 동영상을 컴퓨터에 저장하고 스트리밍 없이 노래와 맞춰 그곳에서 재생합니다.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>저장한 동영상 삭제</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>컴퓨터에서 삭제</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>동영상을 저장하는 중…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>저장했습니다. 이제 컴퓨터에서 재생됩니다.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>저장한 동영상만 재생</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -9962,12 +9962,24 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="MusicVideo.Download" xml:space="preserve"><value>다운로드</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>이 곡의 가사 배경 영상으로 저장합니다</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>검색 결과</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
-  <data name="MusicVideo.SegResults" xml:space="preserve"><value>결과</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>링크</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>검색 결과</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>링크 붙여넣기</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>사용</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>현재</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>재생 중</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>이 곡에는 영상 사용 안 함</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>영상 없음</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>뮤직비디오를 노래에 맞췄습니다</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>뮤직비디오를 재생할 수 없습니다</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube는 이 동영상을 로그인한 성인에게만 보여 줍니다.</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>이 동영상은 YouTube에서 삭제되었거나 비공개이거나 국가에서 볼 수 없습니다.</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>동영상이 멈췄고 다시 불러오지 못했습니다.</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>이 노래의 동영상</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>자동</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>설정에서 "{0}"이(가) 켜져 있으면 Noctis가 YouTube에서 동영상을 직접 고릅니다</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>직접 선택</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>결과나 링크에서 고른 동영상이 이 노래와 함께 재생됩니다</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>끄기</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>이 동영상을 노래와 함께 재생</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>자동으로 되돌리기</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>선택을 지우고 자동 매칭에 맡깁니다</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>아직 선택하지 않았습니다. 자동 매칭이 결정합니다.</value><comment>Music video dialog: the song has no choice yet</comment></data>

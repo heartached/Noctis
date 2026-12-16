@@ -123,8 +123,9 @@ public partial class PlayerViewModel
     // intro over the song's start. The ⋯ menu's Video offset shifts the video against the song,
     // in the lyrics offset's half-second steps (plus 5 s ones for a long intro). It is kept on
     // the song's music video choice, so it belongs to that YouTube video (its stream and its
-    // saved copy): another video for the song starts at 0. No automatic guess: an intro and an
-    // outro cannot be told apart from the lengths alone. A local clip (beside the song, or the
+    // saved copy): another video for the song starts at 0. The lengths alone cannot tell an intro
+    // from an outro; since 12-16 the video is lined up by its sound instead (PlayerViewModel.
+    // MusicVideoAlign.cs), and the user's own offset always wins. A local clip (beside the song, or the
     // song's own lyrics background clip in step) has one too, kept per song for that clip in
     // Settings (AppSettings.LocalMusicVideoOffsets).
 
@@ -204,6 +205,7 @@ public partial class PlayerViewModel
             offset = Math.Clamp(local.OffsetMs, -MaxMusicVideoOffsetMs, MaxMusicVideoOffsetMs);
         ApplyMusicVideoOffset(offset);
         OnPropertyChanged(nameof(CanAdjustMusicVideoOffset));
+        MaybeAlignMusicVideo(videoId); // 12-16: lined up with the song by its sound, once
     }
 
     private void ApplyMusicVideoOffset(int offset)
@@ -379,19 +381,46 @@ public partial class PlayerViewModel
 
     private async Task LoadMusicVideoStreamAsync(MusicVideoStreamService service, Track track, bool autoFind, int generation, CancellationToken ct)
     {
-        MusicVideoStream? stream;
-        try
+        MusicVideoLookup lookup = MusicVideoLookup.Nothing;
+        for (var attempt = 0; ; attempt++)
         {
-            stream = await Task.Run(() => service.FindForTrackAsync(track, autoFind, ct), ct);
+            // Offline, a retry does not run yt-dlp; the next one when it is due.
+            if (attempt == 0 || IsNetworkUp())
+            {
+                try
+                {
+                    lookup = await Task.Run(() => service.LookUpForTrackAsync(track, autoFind, ct), ct);
+                }
+                catch (OperationCanceledException) { return; }
+                catch (Exception ex)
+                {
+                    DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.StreamFailed", ex.Message);
+                    return;
+                }
+                if (ct.IsCancellationRequested || generation != _streamGeneration) return;
+            }
+            // 12-16: a lookup that failed on its way (a timeout, a dropped connection) left the song
+            // without its video until it played again; it is tried again, as a broken stream is.
+            if (lookup.Stream != null || lookup.Failure != MusicVideoLookupFailure.Transient
+                || attempt >= StreamRetryDelays.Length || service.IsCoolingDown)
+                break;
+            DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.RetryLookup", $"attempt {attempt + 1}: {lookup.Message}");
+            try { await StreamRetryDelay(StreamRetryDelays[attempt], ct); }
+            catch (OperationCanceledException) { return; }
+            if (ct.IsCancellationRequested || generation != _streamGeneration) return;
         }
-        catch (OperationCanceledException) { return; }
-        catch (Exception ex)
+        if (lookup.Stream is { } stream)
         {
-            DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.StreamFailed", ex.Message);
+            ShowStream(stream);
             return;
         }
-        if (stream == null || ct.IsCancellationRequested || generation != _streamGeneration) return;
-        ShowStream(stream);
+        // The user's own pick cannot play: the pill above the island says why (12-16, "sometimes it
+        // doesn't work at all": nothing showed and nothing was said). An automatic match stays quiet.
+        if (lookup.Failure != MusicVideoLookupFailure.None && service.GetChoice(track)?.Source == MusicVideoChoiceSource.User)
+        {
+            DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.CantPlay", $"{lookup.Failure}: {lookup.Message}");
+            ShowToast(Localization.Loc.T("MusicVideo.CantPlayToast"), lookup.Message ?? string.Empty);
+        }
     }
 
     /// <summary>The same song's video at the current quality; the one playing stays meanwhile and
@@ -554,5 +583,9 @@ public partial class PlayerViewModel
         _stream = null;
         _streamSource = null;
         _streamRefreshing = false;
+        // 12-16: the video went away without a word; on the page where it played, the pill says so.
+        if (IsLyricsPageActive)
+            ShowToast(Localization.Loc.T("MusicVideo.CantPlayToast"),
+                service.IsCoolingDown ? service.LastProblem?.Message ?? Localization.Loc.T("MusicVideo.StreamLost") : Localization.Loc.T("MusicVideo.StreamLost"));
     }
 }

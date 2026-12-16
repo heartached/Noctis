@@ -4846,9 +4846,9 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>Использует вход в вашем браузере, чтобы пройти проверку YouTube на робота. Лучше всего работает Firefox, а Chrome, Edge или Brave нужно полностью закрыть.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>Браузер</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>Сейчас воспроизводятся только сохранённые видео. Сохраните это, чтобы его увидеть.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Сохранить это видео</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Сохранить на компьютер</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>Сохраняет видео на компьютере и воспроизводит его оттуда синхронно с песней, без потоковой передачи.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Удалить сохранённое видео</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Удалить с компьютера</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>Видео сохраняется…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>Сохранено. Теперь оно воспроизводится с компьютера.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>Только сохранённые видео</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -4871,11 +4871,23 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>Сохранить как фоновое видео текста этой песни</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>Результаты поиска</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
   <data name="MusicVideo.SegResults" xml:space="preserve"><value>Результаты</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Ссылка</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Вставить ссылку</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>Выбрать</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>Текущий</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>Играет сейчас</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>Не использовать видео для этой песни</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>Без видео</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>Клип подогнан под песню</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>Не удаётся воспроизвести клип</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube показывает это видео только взрослым, вошедшим в аккаунт.</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>Это видео удалено с YouTube, скрыто или недоступно в вашей стране.</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>Видео остановилось, и загрузить его снова не удалось.</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>Видео для этой песни</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>Автоматически</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>Noctis сам выбирает видео на YouTube, пока в настройках включено «{0}»</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>Ваш выбор</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>С этой песней играет видео, выбранное вами из результатов или по ссылке</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>Выкл.</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>Воспроизводить это видео с песней</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>Вернуть автоматический выбор</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>Забыть ваш выбор и доверить его автоматическому поиску</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>Пока ничего не выбрано: решает автоматический поиск.</value><comment>Music video dialog: the song has no choice yet</comment></data>

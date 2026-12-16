@@ -4900,9 +4900,9 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>YouTube'un bot kontrolünü geçmek için tarayıcınızdaki oturumu kullanır. En iyi Firefox çalışır, Chrome, Edge veya Brave tamamen kapalı olmalıdır.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>Tarayıcı</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>Şu anda yalnızca kaydedilen videolar oynatılıyor. Görmek için bunu kaydedin.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Bu videoyu kaydet</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Bilgisayara kaydet</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>Bu videoyu bilgisayarınızda tutar ve akış olmadan, şarkıyla senkronize olarak oradan oynatır.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Kaydedilen videoyu kaldır</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Bilgisayardan kaldır</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>Video kaydediliyor…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>Kaydedildi. Artık bilgisayarınızdan oynatılıyor.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>Yalnızca kaydedilen videoları oynat</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -4924,12 +4924,24 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="MusicVideo.Download" xml:space="preserve"><value>İndir</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>Bu şarkının söz arka plan videosu olarak kaydet</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>Arama sonuçları</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
-  <data name="MusicVideo.SegResults" xml:space="preserve"><value>Sonuçlar</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Bağlantı</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>Arama sonuçları</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Bağlantı yapıştır</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>Kullan</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>Geçerli</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>Şimdi oynuyor</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>Bu şarkı için video kullanma</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>Video yok</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>Müzik videosu şarkıyla eşlendi</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>Müzik videosu oynatılamıyor</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube bu videoyu yalnızca oturum açmış yetişkinlere gösteriyor.</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>Bu video YouTube'dan kaldırılmış, gizli ya da ülkenizde kullanılamıyor.</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>Video durdu ve yeniden yüklenemedi.</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>Bu şarkının videosu</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>Otomatik</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>Ayarlarda "{0}" açıkken Noctis videoyu YouTube'dan kendisi seçer</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>Senin seçimin</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>Sonuçlardan ya da bağlantıyla seçtiğin video bu şarkıyla oynar</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>Bu videoyu şarkıyla oynat</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>Otomatiğe dön</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>Seçimini unut ve otomatik eşleşme karar versin</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>Henüz bir şey seçilmedi: otomatik eşleşme karar veriyor.</value><comment>Music video dialog: the song has no choice yet</comment></data>

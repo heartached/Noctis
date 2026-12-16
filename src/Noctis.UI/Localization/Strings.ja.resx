@@ -9938,9 +9938,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>ブラウザーのサインインを使って YouTube のボット確認を通過します。Firefox がいちばん確実で、Chrome、Edge、Brave は完全に閉じておく必要があります。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>ブラウザ</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>現在は保存した動画だけが再生されます。表示するにはこの動画を保存してください。</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>この動画を保存</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>パソコンに保存</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>この動画をコンピューターに保存し、ストリーミングせずに曲と同期してそこから再生します。</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>保存した動画を削除</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>パソコンから削除</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>動画を保存しています…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>保存しました。これからはコンピューターから再生されます。</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>保存した動画だけを再生</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -9963,11 +9963,23 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>この曲の歌詞背景ビデオとして保存します</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>検索結果</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
   <data name="MusicVideo.SegResults" xml:space="preserve"><value>検索結果</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>リンク</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>リンクを貼り付け</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>使用</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>現在</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>再生中</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>この曲では動画を使わない</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>動画なし</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>ミュージックビデオを曲に合わせました</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>ミュージックビデオを再生できません</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>この動画は、ログインした成人にのみ YouTube で表示されます。</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>この動画は YouTube から削除されたか、非公開か、お住まいの国では視聴できません。</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>動画が止まり、再読み込みできませんでした。</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>この曲の動画</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>自動</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>設定の「{0}」がオンのとき、Noctis が YouTube から動画を自動で選びます</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>自分で選択</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>検索結果やリンクから選んだ動画をこの曲と一緒に再生します</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>この動画を曲と一緒に再生</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>自動に戻す</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>選択を取り消して自動マッチに任せます</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>まだ選択されていません。自動マッチで決まります。</value><comment>Music video dialog: the song has no choice yet</comment></data>

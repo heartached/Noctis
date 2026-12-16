@@ -725,6 +725,10 @@ internal class Program
             {
                 // 12-01: the decoder reads streams through the loopback relay (bounded ranges).
                 Relay = Services.YouTube.StreamRangeProxy.Shared.Register,
+                // 12-16: a video is lined up with the song by its sound (ffmpeg found like the converter's).
+                Aligner = new Services.YouTube.MusicVideoAligner(
+                    sp.GetRequiredService<Services.YouTube.YtDlpTool>(),
+                    () => sp.GetRequiredService<IAudioConverterService>().GetFfmpegPath()),
             });
         // 12-01 (Duckyvictus): "Save this video", kept as the song's own clip in step.
         services.AddSingleton<Services.YouTube.MusicVideoSaver>(sp => Services.YouTube.MusicVideoSaving.Create(sp));
