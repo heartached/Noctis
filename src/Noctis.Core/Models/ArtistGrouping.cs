@@ -443,7 +443,8 @@ public static class ArtistCredit
     /// longer name wins over one inside it ("A/B/C" over "A/B").</summary>
     private static IReadOnlyList<KeptName> BuildKeptNames(IReadOnlyList<string> names, IReadOnlyList<string> separators)
     {
-        var split = BuildSplitRegex(separators);
+        // "/" always counts: TagLib# cuts an ID3v2.3 frame there whatever the user's list says.
+        var split = BuildSplitRegex(separators.Contains("/") ? separators : separators.Append("/").ToArray());
         var list = new List<KeptName>();
         foreach (var name in names)
         {

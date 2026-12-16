@@ -96,6 +96,18 @@ public class KeepNamesTogether1216Tests : IDisposable
             ArtistCredit.MergeProtectedNames(new[] { "Wonderlands x Showtime", "COOL&CREATE" }));
     }
 
+    /// <summary>TagLib# splits an ID3v2.3 frame at "/" whatever the user's separators are: with "/"
+    /// taken off the list a kept "Leo/need" must be joined back all the same.</summary>
+    [Fact]
+    public void SlashName_IsJoinedBack_WhenSlashIsNotASeparator()
+    {
+        ArtistCredit.Configure(ArtistGroupMode.Artist, new[] { ",", ";" }, new[] { "Leo/need", "Tyler, The Creator" });
+        Assert.Equal(new[] { "Leo/need", "Hatsune Miku" }, ArtistCredit.MergeProtectedNames(new[] { "Leo", "need", "Hatsune Miku" }));
+        Assert.Equal(new[] { "Tyler, The Creator" }, ArtistCredit.MergeProtectedNames(new[] { "Tyler", "The Creator" }));
+        Assert.True(ArtistCredit.HasSplitProtectedName("Leo, need"));
+        Assert.Equal("Leo/need", new MetadataService().ReadTrackMetadata(Mp3("slash", 3, "Leo/need", null))!.Artist);
+    }
+
     [Fact]
     public void MergeProtectedNames_NamesInsideOneAnother_TheLongestInARowWins()
     {
