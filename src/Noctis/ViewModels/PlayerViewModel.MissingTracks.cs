@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Noctis.Helpers;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
@@ -275,6 +276,25 @@ public partial class PlayerViewModel
     }
 
     // ── Row marks ──
+
+    /// <summary>
+    /// Hide songs when their drive is disconnected: the queue's songs under <paramref name="lost"/>
+    /// are marked missing (Play passes over them, see <see cref="PlayTrack"/>), those under
+    /// <paramref name="returned"/> unmarked. By path, no disk is asked. UI thread.
+    /// </summary>
+    internal void MarkFolderAvailability(IReadOnlyList<string> lost, IReadOnlyList<string> returned)
+    {
+        if (lost.Count + returned.Count == 0) return;
+        void Mark(Track? t)
+        {
+            if (t == null || t.IsExternal) return;
+            if (lost.Count > 0 && FolderPathMatch.IsInOrSameAsAny(t.FilePath, lost)) t.IsFileMissing = true;
+            else if (returned.Count > 0 && FolderPathMatch.IsInOrSameAsAny(t.FilePath, returned)) t.IsFileMissing = false;
+        }
+        Mark(CurrentTrack);
+        foreach (var t in UpNext) Mark(t);
+        foreach (var t in History) Mark(t);
+    }
 
     private int _missingMarksGeneration;
 

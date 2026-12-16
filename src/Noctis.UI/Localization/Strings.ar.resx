@@ -2014,6 +2014,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>يحدّث المكتبة تلقائيًا عند تغيّر الملفات.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>إخفاء أغاني المحركات المفصولة</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>أغاني بطاقة SD أو محرك USB أو مجلد الشبكة غير المتصل تغادر المكتبة حتى يعود. لا يُحذف شيء.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>الوارد للموسيقى الجديدة</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>يُبقي الأغاني الجديدة في «الوارد» حتى تضيفها أو تحذفها. عند الإيقاف تذهب مباشرة إلى المكتبة.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
@@ -9655,6 +9657,8 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>حدّث باستخدام: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>نزّل الإصدار الجديد من GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>نزّل ملف .deb الجديد من GitHub وافتحه لتثبيته.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} غير متصل: أغانيه مخفية حتى يعود. تم فحص المجلدات الأخرى.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>يحتوي {0} على موسيقى غير التي كانت فيه: أغانيه مخفية. أوقف «إخفاء أغاني المحركات المفصولة»، أو أزل المجلد وأضفه من جديد، لتبدأ من جديد.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>تعذّر الوصول إلى {0} — بقيت المكتبة دون تغيير. تحقق من محرك الأقراص، ثم حدّث.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>تم مسح ذاكرة الأغلفة المؤقتة.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>تعذّر مسح الذاكرة المؤقتة: {0}</value><comment>Settings status line</comment></data>

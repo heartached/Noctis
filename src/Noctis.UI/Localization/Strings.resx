@@ -796,6 +796,8 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Scans your music folders when Noctis starts.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Watch Folders</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Updates the library by itself when files change.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Hide Songs on Disconnected Drives</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Songs on an SD card, USB drive or network folder that isn't connected leave the library until it's back. Nothing is deleted.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Inbox for New Music</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Keeps new songs in the Inbox until you add or delete them. Turned off, they go right to the library.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Use Embedded Artwork</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4591,6 +4593,8 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Update with: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Download the new version from GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Download the new .deb from GitHub and open it to install.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} isn't connected: its songs are hidden until it's back. The other folders were scanned.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} holds other music than before: its songs are hidden. Turn off Hide Songs on Disconnected Drives, or remove the folder and add it again, to start over.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>Can't reach {0} — library kept unchanged. Check the drive, then refresh.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Artwork cache cleared.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>Failed to clear cache: {0}</value><comment>Settings status line</comment></data>

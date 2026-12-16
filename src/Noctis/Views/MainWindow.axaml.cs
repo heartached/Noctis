@@ -18,6 +18,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 {
 
     private TaskbarIntegrationService? _taskbar;
+    private Helpers.VolumeChangeHook? _volumeHook;
     private SmtcService? _smtc;
     private MprisService? _mpris;
     private LinuxResumeWatcher? _resumeWatcher;
@@ -880,6 +881,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
                 InitializeQueuePopupBinding(vm);
                 InitializeTaskbarButtons(vm);
+                // Discord (jfoifs): a card or drive arriving / leaving, for the drive check.
+                if (Helpers.PlatformHelper.IsWindows)
+                    _volumeHook = new Helpers.VolumeChangeHook(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero, vm.NotifyVolumesChanged);
                 InitializeTrayIcon(vm);
                 _trayHost = LinuxTrayHost.TryStart();
                 _smtc = new SmtcService(vm.Player, TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
@@ -2131,6 +2135,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         _detachReopenActivation = null;
 
         _taskbar?.Dispose();
+        _volumeHook?.Dispose();
+        _volumeHook = null;
         _smtc?.Dispose();
         _smtc = null;
         _mpris?.Dispose();

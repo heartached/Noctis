@@ -32,6 +32,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IListenBrainzService _listenBrainz;
     /// <summary>GitHub #197: plays wait here until Last.fm / ListenBrainz has taken them.</summary>
     private readonly ScrobbleQueue _scrobbleQueue;
+
+    /// <summary>Music folders on drives that come and go (Discord, jfoifs); made once the library
+    /// has loaded (InitializeAsync).</summary>
+    private OfflineFoldersCoordinator? _offlineFolders;
     private readonly ISyncService _syncService;
     private readonly ArtistImageService _artistImageService;
     private readonly LoonClient _loon;
@@ -1361,6 +1365,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // Begin continuous folder watching now that settings + library are loaded.
         try { App.Services?.GetService<ILibraryWatcherService>()?.Refresh(); }
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Watcher start failed: {ex.Message}"); }
+        StartDriveCheck();
 
         // Freeze finished years now rather than waiting for someone to open Wrap. The
         // play log caps at 10,000 events; a user who opens Wrap for the first time months
@@ -1700,8 +1705,38 @@ public partial class MainWindowViewModel : ViewModelBase
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Shutdown pause failed: {ex.Message}"); }
     }
 
+    /// <summary>
+    /// Discord (jfoifs): music folders on an SD card, USB drive or share that come and go. With
+    /// Hide Songs on Disconnected Drives on, their songs leave the lists while away; with it or
+    /// Watch Folders on, a folder back is watched again and scanned on its own.
+    /// </summary>
+    private void StartDriveCheck()
+    {
+        try
+        {
+            var watcher = App.Services?.GetService<ILibraryWatcherService>();
+            _offlineFolders = new OfflineFoldersCoordinator(_library, () => Settings.GetSettings(),
+                () => watcher?.Refresh(),
+                (lost, returned) => Dispatcher.UIThread.Post(() => Player.MarkFolderAvailability(lost, returned)));
+            if (watcher != null) watcher.WatchFailed += (_, _) => _offlineFolders?.Nudge();
+            Settings.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(SettingsViewModel.HideSongsOnDisconnectedDrives)
+                    or nameof(SettingsViewModel.WatchFoldersEnabled))
+                    _ = _offlineFolders?.SettingsChangedAsync();
+            };
+            Settings.MusicFoldersChanged += (_, _) => _ = _offlineFolders?.SettingsChangedAsync();
+            _ = _offlineFolders.StartAsync();
+        }
+        catch (Exception ex) { DebugLog.Write("Drives", $"drive check start failed: {ex.Message}"); }
+    }
+
+    /// <summary>Windows told of volumes arriving or leaving (their drive roots, e.g. "E:\").</summary>
+    public void NotifyVolumesChanged(IReadOnlyCollection<string> volumes) => _offlineFolders?.Nudge(volumes);
+
     public async Task ShutdownAsync()
     {
+        try { _offlineFolders?.Dispose(); } catch { /* best-effort */ }
         // Silence playback first. The saves below run for seconds after the window
         // is already gone, and nothing else stops the audio engine before process
         // exit — so the track audibly kept playing after the app "closed".

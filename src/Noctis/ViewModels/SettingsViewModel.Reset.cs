@@ -99,6 +99,8 @@ public partial class SettingsViewModel
         "bpm_key_settled.json",
         // GitHub #312: the settings an import replaced (Settings › Advanced › Settings File).
         "settings.before-import.json",
+        // The volume each music folder was last seen on (Hide Songs on Disconnected Drives; LibraryService forgets its copy in ClearAsync).
+        "folder-volumes.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>

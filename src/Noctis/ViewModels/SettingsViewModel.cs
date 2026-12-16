@@ -3529,6 +3529,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _watchFoldersEnabled = true;
 
+    /// <summary>Settings › Library › Hide Songs on Disconnected Drives (AppSettings.HideSongsOnDisconnectedDrives).</summary>
+    [ObservableProperty] private bool _hideSongsOnDisconnectedDrives;
+
     /// <summary>Settings › Library › Inbox for New Music (AppSettings.InboxEnabled).</summary>
     [ObservableProperty] private bool _inboxEnabled;
 
@@ -3839,6 +3842,7 @@ public partial class SettingsViewModel : ViewModelBase
         // pressing Refresh to fix silent playback learned nothing. Remember the roots;
         // RunScanCoreAsync turns them into the status line once ScanAsync returns.
         _library.ScanAborted += (_, roots) => _scanAbortedRoots = roots;
+        _library.FoldersHeldBack += (_, roots) => _scanHeldBackRoots = roots;
 
         // GitHub #190: songs grouped after a later scan are written in the background; the
         // status line says so, and how many files could not be saved.
@@ -4104,6 +4108,7 @@ public partial class SettingsViewModel : ViewModelBase
 
             ScanOnStartup = _settings.ScanOnStartup;
             WatchFoldersEnabled = _settings.WatchFoldersEnabled;
+            HideSongsOnDisconnectedDrives = _settings.HideSongsOnDisconnectedDrives;
             InboxEnabled = _settings.InboxEnabled;
             UseEmbeddedArtwork = _settings.UseEmbeddedArtwork;
             OrganizePattern = _settings.OrganizePattern;
@@ -4802,6 +4807,7 @@ public partial class SettingsViewModel : ViewModelBase
 
         _settings.ScanOnStartup = ScanOnStartup;
         _settings.WatchFoldersEnabled = WatchFoldersEnabled;
+        _settings.HideSongsOnDisconnectedDrives = HideSongsOnDisconnectedDrives;
         _settings.InboxEnabled = InboxEnabled;
         _settings.UseEmbeddedArtwork = UseEmbeddedArtwork;
         _settings.OrganizePattern = OrganizePattern;
@@ -6073,6 +6079,15 @@ public partial class SettingsViewModel : ViewModelBase
         _ = SaveAsync();
         // Start/stop the filesystem watchers to match the new preference.
         App.Services?.GetService<ILibraryWatcherService>()?.Refresh();
+    }
+
+    partial void OnHideSongsOnDisconnectedDrivesChanged(bool value)
+    {
+        _settings.HideSongsOnDisconnectedDrives = value;
+        if (!_settingsLoaded) return;
+        // Saved first, so a scan starting meanwhile reads the switch as it is now. The drive
+        // check (OfflineFoldersCoordinator) follows the property change.
+        _ = SaveAsync();
     }
 
     partial void OnInboxEnabledChanged(bool value)
@@ -9594,8 +9609,13 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Roots the library reported unreachable during the scan in flight (see ctor).</summary>
     private string[]? _scanAbortedRoots;
+    // Music folders a scan kept away as another card (Hide Songs on Disconnected Drives).
+    private string[]? _scanHeldBackRoots;
 
     /// <summary>Status line for a scan the library abandoned because these folders were unreachable.</summary>
+    internal static string ScanHeldBackStatus(IReadOnlyList<string> roots) =>
+        Loc.T("Settings.ScanHeldBackOtherMusic", string.Join(", ", roots));
+
     internal static string ScanAbortedStatus(IReadOnlyList<string> roots) =>
         Loc.T("Settings.ScanAbortedUnreachable", string.Join(", ", roots));
 
@@ -9614,13 +9634,23 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             _scanAbortedRoots = null;
+            _scanHeldBackRoots = null;
             await _library.ScanAsync(MusicFolders, cts.Token);
             if (cts.IsCancellationRequested) return;
 
+            if (_scanHeldBackRoots is { Length: > 0 } heldBack)
+            {
+                // The one way out must be said in words: nothing else tells why the songs stay hidden.
+                SetScanStatus(ScanHeldBackStatus(heldBack));
+                RefreshLibraryStats();
+                return;
+            }
             if (_scanAbortedRoots is { Length: > 0 } unreachable)
             {
                 // Stays up (no autoClear): this is the one thing the user must read.
-                SetScanStatus(ScanAbortedStatus(unreachable));
+                SetScanStatus(HideSongsOnDisconnectedDrives
+                    ? Loc.T("Settings.ScanSkippedAway", string.Join(", ", unreachable))
+                    : ScanAbortedStatus(unreachable));
                 RefreshLibraryStats();
                 return;
             }
@@ -9885,6 +9915,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Preferences
             ScanOnStartup = true;
             WatchFoldersEnabled = true;
+            HideSongsOnDisconnectedDrives = defaultSettings.HideSongsOnDisconnectedDrives;
             InboxEnabled = defaultSettings.InboxEnabled;
             UseEmbeddedArtwork = defaultSettings.UseEmbeddedArtwork;
             OrganizePattern = "{AlbumArtist}/{Album}/{TrackNo} {Title}";

@@ -783,6 +783,8 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Escanea tus carpetas de música cuando Noctis se inicia.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Vigilar carpetas</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Actualiza la biblioteca por sí sola cuando cambian los archivos.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Ocultar canciones de unidades desconectadas</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Las canciones de una tarjeta SD, unidad USB o carpeta de red que no está conectada salen de la biblioteca hasta que vuelva. No se borra nada.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Bandeja de entrada para música nueva</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Deja las canciones nuevas en la Bandeja de entrada hasta que las añadas o las elimines. Desactivado, van directas a la biblioteca.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Usar portadas integradas</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4563,6 +4565,8 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Actualiza con: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Descarga la nueva versión desde GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Descarga el nuevo .deb desde GitHub y ábrelo para instalarlo.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} no está conectado: sus canciones están ocultas hasta que vuelva. Se analizaron las demás carpetas.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} contiene otra música que antes: sus canciones están ocultas. Desactiva «Ocultar canciones de unidades desconectadas» o quita la carpeta y vuelve a añadirla para empezar de nuevo.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>No se puede acceder a {0}: la biblioteca no se ha modificado. Comprueba la unidad y actualiza.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Caché de portadas vaciada.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>No se pudo vaciar la caché: {0}</value><comment>Settings status line</comment></data>

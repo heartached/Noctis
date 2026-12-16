@@ -2014,6 +2014,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>ファイルが変更されるとライブラリを自動で更新します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>切断されたドライブの曲を隠す</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>接続されていない SD カード、USB ドライブ、ネットワークフォルダーの曲は、戻るまでライブラリから外れます。何も削除されません。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>新しい音楽の受信トレイ</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>新しい曲を、追加または削除するまで受信トレイに置きます。オフにすると、そのままライブラリに追加されます。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
@@ -9655,6 +9657,8 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>アップデート方法: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>GitHub から新しいバージョンをダウンロードしてください。</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>GitHub から新しい .deb をダウンロードし、開いてインストールしてください。</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} が接続されていません。戻るまでその曲は非表示です。ほかのフォルダーはスキャンしました。</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} には以前と別の音楽があります。その曲は非表示です。やり直すには「切断されたドライブの曲を隠す」をオフにするか、フォルダーを削除して追加し直してください。</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>{0} にアクセスできません — ライブラリは変更されていません。ドライブを確認してから更新してください。</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>アートワークのキャッシュを消去しました。</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>キャッシュを消去できませんでした: {0}</value><comment>Settings status line</comment></data>

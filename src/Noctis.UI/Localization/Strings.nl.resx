@@ -796,6 +796,8 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Scant je muziekmappen als Noctis start.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Mappen bewaken</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Werkt de bibliotheek vanzelf bij als bestanden veranderen.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Nummers op losgekoppelde schijven verbergen</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Nummers op een SD-kaart, USB-schijf of netwerkmap die niet verbonden is, verdwijnen uit de bibliotheek tot die terug is. Er wordt niets verwijderd.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Inbox voor nieuwe muziek</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Houdt nieuwe nummers in de Inbox tot je ze toevoegt of verwijdert. Staat dit uit, dan gaan ze meteen naar de bibliotheek.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Ingesloten hoezen gebruiken</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4591,6 +4593,8 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Bijwerken met: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Download de nieuwe versie van GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Download het nieuwe .deb-bestand van GitHub en open het om te installeren.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} is niet verbonden: de nummers erop zijn verborgen tot die terug is. De andere mappen zijn gescand.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} bevat andere muziek dan eerst: de nummers die je had, zijn verborgen. Zet "Nummers op losgekoppelde schijven verbergen" uit, of verwijder de map en voeg die opnieuw toe om opnieuw te beginnen.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>Kan {0} niet bereiken — bibliotheek ongewijzigd gelaten. Controleer de schijf en vernieuw daarna.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Cache met hoesafbeeldingen gewist.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>Kan de cache niet wissen: {0}</value><comment>Settings status line</comment></data>

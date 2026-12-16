@@ -110,7 +110,10 @@ public sealed class LibraryServerAdapter : IServerLibrary
             playlists.ToList())).ConfigureAwait(false);
     }
 
-    public bool IsScanning => _library.IsScanning;
+    // A music folder whose drive is away (Hide songs when their drive is disconnected) leaves
+    // its songs out of the snapshot: the catalog is partial then, like during a scan, so a phone
+    // keeps those songs, their downloads and covers instead of taking them for deleted.
+    public bool IsScanning => _library.IsScanning || _library.OfflineFolders.Count > 0;
 
     public string? ArtworkPath(Guid albumId)
     {

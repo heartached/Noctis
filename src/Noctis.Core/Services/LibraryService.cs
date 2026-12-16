@@ -38,8 +38,18 @@ public class LibraryService : ILibraryService
     // SetFolderHiddenAsync, so a reader always sees one consistent array.
     private string[] _hiddenFolders = Array.Empty<string>();
 
+    // Music folders whose drive is away right now (AppSettings.HideSongsOnDisconnectedDrives,
+    // Discord jfoifs): their songs leave every list like a hidden folder's, but this is never
+    // saved anywhere, so a crash, the switch turned off or an update leaves nothing hidden.
+    // Replaced (never mutated) by SetOfflineFoldersAsync and the load.
+    private string[] _offlineFolders = Array.Empty<string>();
+
     // AppSettings.InboxEnabled as LoadAsync read it: off releases any marked songs on load.
     private bool _inboxEnabledAtLoad;
+
+    // AppSettings.HideSongsOnDisconnectedDrives as LoadAsync read it: on, the load looks for the
+    // music folders that are away before the first lists are built.
+    private bool _hideOfflineAtLoad;
 
     // GitHub #193 / #190: AppSettings.AlbumGroupingEnabled / AlbumGroupingWriteTags, read with
     // the hidden folders before the first index build and switched by SetAlbumGrouping*Async.
@@ -58,7 +68,8 @@ public class LibraryService : ILibraryService
     // from (both are swapped, never edited in place), so Tracks costs one filter per change.
     // The Inbox split rides along: every change to a track's IsInInbox swaps _tracks too.
     private sealed record VisibleSnapshot(List<Track> Source, string[] Hidden, List<Track> Visible,
-        List<Track> Inbox, Dictionary<Guid, Track>? InboxIndex);
+        List<Track> Inbox, Dictionary<Guid, Track>? InboxIndex, string[] Offline, List<Track> OfflineTracks,
+        Dictionary<Guid, Track>? OfflineIndex);
     private volatile VisibleSnapshot? _visible;
     private List<Artist> _artists = new();
 
@@ -99,6 +110,9 @@ public class LibraryService : ILibraryService
     public IReadOnlyList<Track> Tracks => VisibleTracks(_tracks);
     public IReadOnlyList<Track> AllTracks => _tracks;
     public IReadOnlyList<string> HiddenFolders => _hiddenFolders;
+    public IReadOnlyList<string> OfflineFolders => _offlineFolders;
+    public IReadOnlyList<Track> OfflineTracks => Snapshot(_tracks).OfflineTracks;
+    public bool IsOffline(Guid trackId) => Snapshot(_tracks).OfflineIndex?.ContainsKey(trackId) == true;
     public IReadOnlyList<Track> InboxTracks => Snapshot(_tracks).Inbox;
     public IReadOnlyList<Album> Albums => _albums;
     public IReadOnlyList<Artist> Artists => _artists;
@@ -238,7 +252,13 @@ public class LibraryService : ILibraryService
     /// </summary>
     public bool ScanPastUnavailableFolders { get; init; }
 
-    public async Task ScanAsync(IEnumerable<string> folders, CancellationToken ct = default)
+    public Task ScanAsync(IEnumerable<string> folders, CancellationToken ct = default) => ScanGatedAsync(folders, null, ct);
+
+    /// <inheritdoc />
+    public Task RescanFolderAsync(IEnumerable<string> folders, string folder, CancellationToken ct = default)
+        => string.IsNullOrWhiteSpace(folder) ? Task.CompletedTask : ScanGatedAsync(folders, new[] { folder }, ct);
+
+    private async Task ScanGatedAsync(IEnumerable<string> folders, IReadOnlyList<string>? onlyRoots, CancellationToken ct)
     {
         // Register this scan so a graceful shutdown can cancel it and flush a
         // checkpoint (see PauseActiveScanForShutdownAsync). The linked source lets
@@ -252,7 +272,7 @@ public class LibraryService : ILibraryService
         _scanning = true;
         try
         {
-            await ScanCoreAsync(folders, linkedCts.Token);
+            await ScanCoreAsync(folders, linkedCts.Token, onlyRoots);
         }
         finally
         {
@@ -267,7 +287,9 @@ public class LibraryService : ILibraryService
         }
     }
 
-    private async Task ScanCoreAsync(IEnumerable<string> folders, CancellationToken ct)
+    /// <param name="onlyRoots">Walk only these music folders (a drive come back); every song
+    /// outside them is kept exactly as it is. Null: the whole library.</param>
+    private async Task ScanCoreAsync(IEnumerable<string> folders, CancellationToken ct, IReadOnlyList<string>? onlyRoots = null)
     {
         var scanStarted = Environment.TickCount64;
         var phaseSpan = ScanSpans.Start();
@@ -276,6 +298,15 @@ public class LibraryService : ILibraryService
         // scan that starts before SettingsViewModel finishes loading honors it.
         MetadataService.UseEmbeddedArtwork = settings.UseEmbeddedArtwork;
         var includeRoots = BuildIncludeRoots(folders, settings).ToList();
+        // Hide songs when their drive is disconnected: a folder that is away (or holds none of
+        // the songs known from it: another card in the slot) keeps its songs as they are and the
+        // rest of the scan applies, as on the phone. Off, the desktop's rule below (abandon).
+        var hideOffline = settings.HideSongsOnDisconnectedDrives;
+        var scanPastUnavailable = ScanPastUnavailableFolders || hideOffline;
+        var walkedRoots = new List<string>();
+        var heldBackRoots = new List<string>();
+        // A folder taken out of the music folders: its volume is forgotten.
+        if (onlyRoots == null) FolderVolumes.KeepOnly(includeRoots);
         // Mirror the roots so folder-derived metadata (untagged files) never
         // credits a library root folder itself as an artist or album.
         MetadataService.MusicRootFolders = includeRoots.ToArray();
@@ -562,11 +593,30 @@ public class LibraryService : ILibraryService
 
             foreach (var folder in includeRoots)
             {
+                if (onlyRoots != null && !onlyRoots.Any(r => FolderPathMatch.IsSame(r, folder) || FolderPathMatch.IsInside(folder, r)))
+                    continue;
                 if (!_fileSystem.RootExists(folder))
                 {
                     unavailableRoots.Add(folder);
                     continue;
                 }
+                if (hideOffline && !IsUriRoot(folder))
+                {
+                    var state = FolderPresence.Check(FolderProbe, folder, KnownFilesUnder(originalTracks, folder), FolderVolumes);
+                    if (state != FolderPresence.State.Present)
+                    {
+                        // Another card in the slot (FolderPresence): kept away, its songs as they are.
+                        if (state == FolderPresence.State.Other) heldBackRoots.Add(folder);
+                        unavailableRoots.Add(folder);
+                        continue;
+                    }
+                }
+                else if (!IsUriRoot(folder))
+                {
+                    // Walked as the folder it is now: that is the volume it is on from here on.
+                    try { FolderVolumes.Remember(folder, FolderProbe.VolumeId(folder)); } catch { }
+                }
+                walkedRoots.Add(folder);
 
                 // Enumerate recursively with folder rules, excluding removed files.
                 // Stream files into processing as they're discovered (no up-front
@@ -581,7 +631,27 @@ public class LibraryService : ILibraryService
                 Parallel.ForEach(partitioner, options, ProcessEntry);
             }
 
+            if (onlyRoots != null)
+            {
+                // Some folders alone: every song outside the folders walked (and outside the
+                // unavailable ones, carried below) stays exactly as it was, the songs added on
+                // their own too. A song under a folder walked and not found is gone, as in a full scan.
+                var walked = walkedRoots.ToArray();
+                var unavailable = unavailableRoots.ToArray();
+                var seen = new HashSet<Guid>(newTracks.Select(t => t.Id));
+                foreach (var t in originalTracks)
+                {
+                    if (IsServerTrack(t) || seen.Contains(t.Id)) continue;
+                    if (IsUnderAnyRoot(t.FilePath, unavailable)) continue;
+                    if (IsUnderAnyRoot(t.FilePath, walked)) continue;
+                    newTracks.Add(t);
+                    seen.Add(t.Id);
+                    unchangedCount++;
+                }
+            }
+
             walkedTrackCount = newTracks.Count;
+            if (onlyRoots != null) return;
 
             // GitHub #108: the tracks added on their own from outside every music folder. No
             // root walk reaches their files, so each is visited by path — unless a walk just
@@ -653,7 +723,7 @@ public class LibraryService : ILibraryService
         {
             var strandedTracks = originalTracks.Count(t => unavailableRoots.Any(root => PathIsUnder(t.FilePath, root)));
 
-            if (strandedTracks > 0 && ScanPastUnavailableFolders)
+            if (strandedTracks > 0 && scanPastUnavailable)
             {
                 // The phone: a removed or added folder elsewhere used to wait for the card to come
                 // back (the abort below restored the old library). The unreachable folder's songs
@@ -682,6 +752,7 @@ public class LibraryService : ILibraryService
                         ["tracksCarriedForward"] = carried.Count.ToString()
                     }
                 }, ct);
+                if (heldBackRoots.Count > 0) FoldersHeldBack?.Invoke(this, heldBackRoots.ToArray());
                 ScanAborted?.Invoke(this, unavailableRoots.ToArray());
             }
             else if (strandedTracks > 0)
@@ -1783,22 +1854,33 @@ public class LibraryService : ILibraryService
     private VisibleSnapshot Snapshot(List<Track> all)
     {
         var hidden = _hiddenFolders;
+        var offline = _offlineFolders;
         var cached = _visible;
-        if (cached != null && ReferenceEquals(cached.Source, all) && ReferenceEquals(cached.Hidden, hidden))
+        if (cached != null && ReferenceEquals(cached.Source, all) && ReferenceEquals(cached.Hidden, hidden)
+            && ReferenceEquals(cached.Offline, offline))
             return cached;
 
         VisibleSnapshot snapshot;
-        if (hidden.Length == 0 && !all.Any(t => t.IsInInbox))
+        if (hidden.Length == 0 && offline.Length == 0 && !all.Any(t => t.IsInInbox))
         {
-            snapshot = new VisibleSnapshot(all, hidden, all, new List<Track>(), null);
+            snapshot = new VisibleSnapshot(all, hidden, all, new List<Track>(), null, offline, new List<Track>(), null);
         }
         else
         {
             var visible = new List<Track>(all.Count);
             var inbox = new List<Track>();
+            var away = new List<Track>();
             foreach (var t in all)
             {
                 if (hidden.Length > 0 && FolderPathMatch.IsInOrSameAsAny(t.FilePath, hidden)) continue;
+                // A drive that is away: out of every list, still found by id (GetTrackById), so the
+                // queue, playlists and sync never take it for a deleted song. The phone's desktop
+                // songs are no files here.
+                if (offline.Length > 0 && !IsServerTrack(t) && FolderPathMatch.IsInOrSameAsAny(t.FilePath, offline))
+                {
+                    away.Add(t);
+                    continue;
+                }
                 if (t.IsInInbox) inbox.Add(t);
                 else visible.Add(t);
             }
@@ -1808,7 +1890,13 @@ public class LibraryService : ILibraryService
                 inboxIndex = new Dictionary<Guid, Track>(inbox.Count);
                 foreach (var t in inbox) inboxIndex.TryAdd(t.Id, t);
             }
-            snapshot = new VisibleSnapshot(all, hidden, visible, inbox, inboxIndex);
+            Dictionary<Guid, Track>? offlineIndex = null;
+            if (away.Count > 0)
+            {
+                offlineIndex = new Dictionary<Guid, Track>(away.Count);
+                foreach (var t in away) offlineIndex.TryAdd(t.Id, t);
+            }
+            snapshot = new VisibleSnapshot(all, hidden, visible, inbox, inboxIndex, offline, away, offlineIndex);
         }
         _visible = snapshot;
         return snapshot;
@@ -1842,6 +1930,66 @@ public class LibraryService : ILibraryService
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <inheritdoc />
+    public async Task SetOfflineFoldersAsync(IReadOnlyCollection<string> folders)
+    {
+        var updated = (folders ?? Array.Empty<string>())
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Distinct(PathComparison.Comparer)
+            .ToArray();
+        var current = _offlineFolders;
+        if (updated.Length == current.Length && updated.All(f => current.Any(c => FolderPathMatch.IsSame(c, f))))
+            return;
+        // Nothing is written: the songs, their state and library.json stay as they are, only
+        // what the lists show changes (the same batch rebuild a scan publishes with).
+        _offlineFolders = updated;
+        DebugLog.Write("Library", updated.Length == 0
+            ? "drives: every music folder is there"
+            : $"drives: {updated.Length} music folder(s) away, their songs out of the lists: {string.Join(", ", updated)}");
+        await RebuildIndexesAsync(reuseUnchangedAlbums: true).ConfigureAwait(false);
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The music folders that are away as the library loads (Hide songs when their drive is
+    /// disconnected): the first lists built already leave them out. Each folder is looked at with
+    /// <see cref="FolderPresence.CheckAsync"/>, side by side, time-limited.
+    /// </summary>
+    private async Task<string[]> FindOfflineFoldersAtLoadAsync(AppSettings settings, List<Track> tracks)
+    {
+        var roots = BuildIncludeRoots(settings.MusicFolders, settings).Where(r => !IsUriRoot(r)).ToList();
+        if (roots.Count == 0) return Array.Empty<string>();
+        var probe = FolderProbe;
+        var states = await Task.WhenAll(roots.Select(root => FolderPresence.CheckAsync(probe, root,
+            KnownFilesUnder(tracks, root), FolderProbeTimeout, volumes: FolderVolumes))).ConfigureAwait(false);
+        return roots.Where((_, i) => states[i] != FolderPresence.State.Present).ToArray();
+    }
+
+    /// <summary>The files of the library's own songs under <paramref name="folder"/> (the
+    /// same-folder check of <see cref="FolderPresence"/>).</summary>
+    public IReadOnlyList<string> KnownFilesUnder(string folder) => KnownFilesUnder(_tracks, folder);
+
+    private static IReadOnlyList<string> KnownFilesUnder(List<Track> tracks, string folder)
+    {
+        var files = new List<string>();
+        foreach (var t in tracks)
+            if (!IsServerTrack(t) && (FolderPathMatch.IsInside(t.FilePath, folder) || FolderPathMatch.IsSame(t.FilePath, folder)))
+                files.Add(t.FilePath);
+        return files;
+    }
+
+    /// <summary>Where the drive checks look (tests swap it).</summary>
+    public IFolderAvailabilityProbe FolderProbe { get; set; } = LocalFolderAvailabilityProbe.Instance;
+
+    /// <inheritdoc />
+    public FolderVolumes FolderVolumes => _folderVolumes ??= new FolderVolumes(Path.Combine(_persistence.DataDirectory, FolderVolumes.FileName));
+    private FolderVolumes? _folderVolumes;
+
+    /// <inheritdoc />
+    public event EventHandler<string[]>? FoldersHeldBack;
+
+    internal static readonly TimeSpan FolderProbeTimeout = TimeSpan.FromSeconds(2);
 
     /// <inheritdoc />
     public async Task AcceptInboxTracksAsync(IEnumerable<Guid> ids)
@@ -1887,9 +2035,11 @@ public class LibraryService : ILibraryService
     {
         if (_trackIndex.TryGetValue(id, out var track)) return track;
         // Inbox songs play, queue and restore like any other: the player drops a queued
-        // track this misses as "deleted".
-        var inboxIndex = Snapshot(_tracks).InboxIndex;
-        return inboxIndex != null && inboxIndex.TryGetValue(id, out track) ? track : null;
+        // track this misses as "deleted". So are songs on a drive that is away: the queue keeps
+        // them (marked missing), playlists and sync keep their places and plays.
+        var snapshot = Snapshot(_tracks);
+        if (snapshot.InboxIndex != null && snapshot.InboxIndex.TryGetValue(id, out track)) return track;
+        return snapshot.OfflineIndex != null && snapshot.OfflineIndex.TryGetValue(id, out track) ? track : null;
     }
 
     public Album? GetAlbumById(Guid id)
@@ -2403,6 +2553,20 @@ public class LibraryService : ILibraryService
 
         // Before any index is built or restored: they cover the visible tracks only.
         await Task.Run(LoadHiddenFoldersAsync);
+        // So are the music folders whose drive is away (only with the switch on): the first
+        // lists already leave their songs out, no flash of songs that cannot play.
+        if (_hideOfflineAtLoad && tracks is { Count: > 0 })
+        {
+            try
+            {
+                var settings = await Task.Run(() => _persistence.LoadSettingsAsync());
+                var loaded = tracks;
+                _offlineFolders = await Task.Run(() => FindOfflineFoldersAtLoadAsync(settings, loaded));
+                if (_offlineFolders.Length > 0)
+                    DebugLog.Write("Library", $"drives: {_offlineFolders.Length} music folder(s) away at start: {string.Join(", ", _offlineFolders)}");
+            }
+            catch (Exception ex) { DebugLog.Write("Library", $"drives: checking the music folders at start failed: {ex.Message}"); }
+        }
 
         if (tracks != null && tracks.Count > 0)
         {
@@ -2527,6 +2691,7 @@ public class LibraryService : ILibraryService
                 .Where(f => !string.IsNullOrWhiteSpace(f))
                 .ToArray();
             _inboxEnabledAtLoad = settings.InboxEnabled;
+            _hideOfflineAtLoad = settings.HideSongsOnDisconnectedDrives;
             _albumGroupingEnabled = settings.AlbumGroupingEnabled;
             _albumGroupingWriteTags = settings.AlbumGroupingWriteTags;
             _albumLinks = settings.AlbumLinks?.ToList() ?? new List<AlbumLink>();
@@ -2842,6 +3007,8 @@ public class LibraryService : ILibraryService
         // once at load and kept here, they hid the same folders and re-linked the same albums
         // after a rescan, and the next hide/link wrote them back into settings.json.
         _hiddenFolders = Array.Empty<string>();
+        _offlineFolders = Array.Empty<string>();
+        _folderVolumes?.Clear();
         _albumLinks = new List<AlbumLink>();
         _albumSongLinks = new List<AlbumSongLink>();
         // GitHub #283: the albums found without art (artwork_none.json, deleted by the reset): forget
@@ -3965,7 +4132,7 @@ public class LibraryService : ILibraryService
             target.MusicalKey = source.MusicalKey;
     }
 
-    private static IEnumerable<string> BuildIncludeRoots(IEnumerable<string> folders, AppSettings settings)
+    internal static IEnumerable<string> BuildIncludeRoots(IEnumerable<string> folders, AppSettings settings)
     {
         var input = folders
             .Where(f => !string.IsNullOrWhiteSpace(f))
@@ -5356,7 +5523,7 @@ public class LibraryService : ILibraryService
     /// True when a root is not a filesystem path (a SAF tree URI on Android). Such roots
     /// are compared as opaque strings: Path.GetFullPath would rewrite them into nonsense.
     /// </summary>
-    private static bool IsUriRoot(string root) => root.Contains("://", StringComparison.Ordinal);
+    internal static bool IsUriRoot(string root) => root.Contains("://", StringComparison.Ordinal);
 
     /// <summary>
     /// Is <paramref name="filePath"/> under <paramref name="root"/>? Filesystem roots are
