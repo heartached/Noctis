@@ -22,6 +22,15 @@ public interface IAnimatedCoverService
     string? Resolve(Track track);
 
     /// <summary>
+    /// <see cref="Resolve"/> without touching the music's drive (12-16: a sleeping external
+    /// drive held the UI thread for seconds when an album page opened or a song started): the
+    /// loops Noctis keeps itself are looked at, the music folder's own cover.mp4 / cover.webm is
+    /// taken as it was when <see cref="Resolve"/> last looked there (none when never). For the UI
+    /// thread, followed by <see cref="Resolve"/> off it.
+    /// </summary>
+    string? ResolveKnown(Track track) => Resolve(track);
+
+    /// <summary>
     /// Copies sourcePath into the managed cache for the given scope, overwriting any existing entry.
     /// Returns the cache path. The songs of one album share one file (GitHub #287): with
     /// <see cref="AnimatedCoverScope.Track"/> the loop is saved for the album when the album has

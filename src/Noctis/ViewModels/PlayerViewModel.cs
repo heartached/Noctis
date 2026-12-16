@@ -4521,7 +4521,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         {
             AlbumArt = null;
             ArtworkAccentColor = null;
-            CurrentAnimatedCoverPath = _animatedCovers.Resolve(track);
+            LookUpAnimatedCover(track);
             return;
         }
 
@@ -4583,7 +4583,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             }, TaskScheduler.Default);
         }
 
-        CurrentAnimatedCoverPath = _animatedCovers.Resolve(track);
+        LookUpAnimatedCover(track);
     }
 
     /// <summary>
@@ -4592,7 +4592,47 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// now playing, mini-art) pick it up without a track change.
     /// </summary>
     public void RefreshAnimatedCover()
-        => CurrentAnimatedCoverPath = CurrentTrack != null ? _animatedCovers.Resolve(CurrentTrack) : null;
+    {
+        if (CurrentTrack != null) LookUpAnimatedCover(CurrentTrack);
+        else
+        {
+            _animatedCoverLookup++;
+            CurrentAnimatedCoverPath = null;
+        }
+    }
+
+    /// <summary>
+    /// The playing song's loop: what is known without the music's drive at once (a loop seen
+    /// before plays straight away), the music folder's cover.mp4 looked for off the UI thread
+    /// (12-16: a sleeping external drive held the UI thread for seconds as a song started) and its
+    /// answer taken unless a later lookup or another value (a song change, a loop released for an
+    /// edit) came in meanwhile.
+    /// </summary>
+    private void LookUpAnimatedCover(Track track)
+    {
+        var lookup = ++_animatedCoverLookup;
+        var known = _animatedCovers.ResolveKnown(track);
+        CurrentAnimatedCoverPath = known;
+        AnimatedCoverChecked = CheckAsync();
+
+        async Task CheckAsync()
+        {
+            string? found;
+            try { found = await Task.Run(() => _animatedCovers.Resolve(track)); }
+            catch (Exception ex)
+            {
+                DebugLog.Write("AnimatedCover", $"player lookup: {ex.Message}");
+                return;
+            }
+            if (lookup == _animatedCoverLookup && CurrentAnimatedCoverPath == known && ReferenceEquals(CurrentTrack, track))
+                CurrentAnimatedCoverPath = found;
+        }
+    }
+
+    private int _animatedCoverLookup;
+
+    /// <summary>The music folder's check of the playing song's loop (tests await it).</summary>
+    internal Task AnimatedCoverChecked { get; private set; } = Task.CompletedTask;
 
     private void TrimHistory()
     {

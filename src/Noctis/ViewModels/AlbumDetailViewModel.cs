@@ -376,12 +376,13 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     public void SetOpenMoreByArtistAction(Action<string, System.Collections.Generic.IEnumerable<Album>> action)
         => _openMoreByArtistAction = action;
 
-    public AlbumDetailViewModel(Album album, PlayerViewModel player, IPersistenceService persistence, ILibraryService library, SidebarViewModel sidebar, ILastFmService lastFm, SettingsViewModel? settings = null)
+    public AlbumDetailViewModel(Album album, PlayerViewModel player, IPersistenceService persistence, ILibraryService library, SidebarViewModel sidebar, ILastFmService lastFm, SettingsViewModel? settings = null,
+        IAnimatedCoverService? animatedCovers = null)
     {
         _player = player;
         _library = library;
         _persistence = persistence;
-        _animatedCovers = new AnimatedCoverService(persistence);
+        _animatedCovers = animatedCovers ?? new AnimatedCoverService(persistence);
         _lastFm = lastFm;
         _sidebar = sidebar;
         _settings = settings;
@@ -396,7 +397,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // files plus any songs linked in from another album (AlbumLinks), in page order.
         Tracks.ReplaceAll(PageOrder(album));
         BuildDiscGroups();
-        AnimatedCoverPath = ResolveAlbumAnimatedCover();
+        LookUpAnimatedCover();
 
         // Drive the header via CachedImage so the cover paints from the shared LRU
         // cache on the first frame (no flash). The CachedImage control handles
@@ -579,9 +580,43 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
 
     public bool ShowAddAlbumDescription => IsAlbumDescriptionLoaded && !HasAlbumDescription;
 
-    /// <summary>Resolves this album's animated cover from its first track (sidecar or managed cache).</summary>
-    private string? ResolveAlbumAnimatedCover()
-        => Album.Tracks.Count > 0 ? _animatedCovers.Resolve(Album.Tracks[0]) : null;
+    /// <summary>The header's loop: the album's animated cover, from its first track (sidecar or
+    /// managed cache). What is known without the music's drive shows at once (a loop seen before
+    /// shows straight away, no flicker), the music folder's cover.mp4 is looked for off the UI
+    /// thread (12-16: a sleeping external drive held the page's opening for seconds) and its
+    /// answer replaces it, unless a later lookup or another value came in meanwhile.</summary>
+    private void LookUpAnimatedCover()
+    {
+        var lookup = ++_animatedCoverLookup;
+        if (Album.Tracks.Count == 0)
+        {
+            AnimatedCoverPath = null;
+            AnimatedCoverChecked = Task.CompletedTask;
+            return;
+        }
+        var first = Album.Tracks[0];
+        var known = _animatedCovers.ResolveKnown(first);
+        AnimatedCoverPath = known;
+        AnimatedCoverChecked = CheckAsync();
+
+        async Task CheckAsync()
+        {
+            string? found;
+            try { found = await Task.Run(() => _animatedCovers.Resolve(first)); }
+            catch (Exception ex)
+            {
+                DebugLog.Write("AnimatedCover", $"album page lookup: {ex.Message}");
+                return;
+            }
+            if (lookup == _animatedCoverLookup && AnimatedCoverPath == known)
+                AnimatedCoverPath = found;
+        }
+    }
+
+    private int _animatedCoverLookup;
+
+    /// <summary>The music folder's check of <see cref="LookUpAnimatedCover"/> (tests await it).</summary>
+    internal Task AnimatedCoverChecked { get; private set; } = Task.CompletedTask;
 
     private void RefreshFromLibrary()
     {
@@ -631,7 +666,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
             Tracks.ReplaceAll(rows);
             BuildDiscGroups();
         }
-        AnimatedCoverPath = ResolveAlbumAnimatedCover();
+        LookUpAnimatedCover();
 
         // Refresh header art path. CachedImage in the XAML invalidates and
         // reloads via the shared LRU cache automatically on path change.

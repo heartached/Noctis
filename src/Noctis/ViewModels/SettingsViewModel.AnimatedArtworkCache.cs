@@ -266,8 +266,9 @@ public partial class SettingsViewModel
     internal static void ResolveCoversAgainAfterMerge(PlayerViewModel? player, AlbumDetailViewModel? albumPage = null)
     {
         albumPage?.ResolveAnimatedCoverIfGone();
-        if (player?.CurrentAnimatedCoverPath is not { Length: > 0 } path || File.Exists(path)) return;
-        player.RefreshAnimatedCover();
+        // Looked up again rather than checked here: the loop may sit beside the music (12-16);
+        // the same loop comes back while it is there.
+        if (player?.CurrentAnimatedCoverPath is { Length: > 0 }) player.RefreshAnimatedCover();
     }
 
     private void SaveAnimatedArtworkCacheSettings()

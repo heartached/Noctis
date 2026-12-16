@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Noctis.Models;
 
 namespace Noctis.Services;
@@ -29,7 +30,17 @@ public class AnimatedCoverService : IAnimatedCoverService
     /// <summary>Tests: opens the source of <see cref="ImportAsync"/> (a stream that fails midway).</summary>
     internal Func<string, Stream>? OpenSource { get; init; }
 
-    public string? Resolve(Track track)
+    /// <summary>What each music folder held of its own loop (cover.mp4 / cover.webm) when
+    /// <see cref="Resolve"/> last looked there: null for none. <see cref="ResolveKnown"/> answers
+    /// from it without touching the drive.</summary>
+    private static readonly ConcurrentDictionary<string, string?> FolderLoops = new(StringComparer.OrdinalIgnoreCase);
+
+    public string? Resolve(Track track) => ResolveCore(track, lookInFolder: true);
+
+    /// <inheritdoc />
+    public string? ResolveKnown(Track track) => ResolveCore(track, lookInFolder: false);
+
+    private string? ResolveCore(Track track, bool lookInFolder)
     {
         if (string.IsNullOrWhiteSpace(track.FilePath))
             return null;
@@ -51,11 +62,21 @@ public class AnimatedCoverService : IAnimatedCoverService
         var folder = Path.GetDirectoryName(track.FilePath);
         if (!string.IsNullOrEmpty(folder))
         {
-            foreach (var ext in SupportedExtensions)
+            string? beside = null;
+            if (lookInFolder)
             {
-                var p = Path.Combine(folder, "cover" + ext);
-                if (File.Exists(p)) return p;
+                foreach (var ext in SupportedExtensions)
+                {
+                    var p = Path.Combine(folder, "cover" + ext);
+                    if (File.Exists(p)) { beside = p; break; }
+                }
+                FolderLoops[folder] = beside;
             }
+            else
+            {
+                FolderLoops.TryGetValue(folder, out beside);
+            }
+            if (beside != null) return beside;
         }
 
         foreach (var ext in SupportedExtensions)
