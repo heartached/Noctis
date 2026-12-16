@@ -186,4 +186,57 @@ public class ArtistOverviewLayoutTests
         Assert.Equal(64 + 340 + 466 + 24 + 340, ArtistDetailView.OverviewStackBelow);
         Assert.Equal(64 + 340 + 466, ArtistDetailView.OverviewNarrowBelow);
     }
+
+    /// <summary>Lead 12-16: at 1600 px with three top songs the In library since tile read
+    /// "December 2…". The whole month and year shows at every width and in every language.</summary>
+    [AvaloniaTheory]
+    [InlineData(1600, 3, "en")]
+    [InlineData(1600, 2, "en")]
+    [InlineData(1600, 5, "en")]
+    [InlineData(1265, 3, "en")]
+    [InlineData(1100, 3, "en")]
+    [InlineData(860, 3, "en")]
+    [InlineData(1600, 3, "de")]
+    [InlineData(1600, 3, "ru")]
+    [InlineData(1600, 3, "fr")]
+    [InlineData(1265, 4, "ru")]
+    public void InLibrarySince_ShowsTheWholeDate(int width, int songs, string culture)
+    {
+        Noctis.Localization.Loc.Instance.SetCulture(culture);
+        try
+        {
+            ArtistOverviewShotsTests.EnsureAppStyles();
+            var dir = Path.Combine(Path.GetTempPath(), "artist-layout-" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(dir);
+            var (view, win, vm) = ArtistOverviewShotsTests.Mount(
+                new ArtistOverviewShotsTests.Scene("t", WindowWidth: width, Songs: songs), dir);
+            try
+            {
+                typeof(Noctis.ViewModels.ArtistDetailViewModel).GetProperty("InLibrarySinceDate")!
+                    .SetValue(vm, new DateTime(2026, 12, 3));
+                vm.InLibrarySince = "x";
+                typeof(CommunityToolkit.Mvvm.ComponentModel.ObservableObject).GetMethod("OnPropertyChanged", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, new[] { typeof(string) })!
+                    .Invoke(vm, new object?[] { "InLibrarySinceDate" });
+                ArtistOverviewShotsTests.Pump(100);
+                win.UpdateLayout();
+
+                var fit = view.GetVisualDescendants().OfType<Viewbox>().Single(v => v.Name == "InLibrarySinceFit" && v.IsEffectivelyVisible);
+                var tile = fit.FindAncestorOfType<Border>()!;
+                var text = (TextBlock)fit.Child!;
+                Assert.Equal(Noctis.Models.LocalDateFormat.YearMonth(new DateTime(2026, 12, 3), Noctis.Localization.Loc.Instance.Culture), text.Text);
+                Assert.DoesNotContain(text.TextLayout.TextLines, l => l.HasCollapsed);
+                // Drawn inside the tile's padding, whole (layout rounding may give it a pixel of the padding).
+                var drawn = new Rect(text.Bounds.Size).TransformToAABB(text.TransformToVisual(tile)!.Value);
+                _o.WriteLine($"{width}/{songs}/{culture}: '{text.Text}' tile {tile.Bounds.Width:F0}, text {drawn.Left:F1}..{drawn.Right:F1} (natural {text.Bounds.Width:F1})");
+                Assert.True(drawn.Left >= tile.Padding.Left - 1.5 && drawn.Right <= tile.Bounds.Width - tile.Padding.Right + 1.5,
+                    $"text {drawn} in a tile {tile.Bounds.Width} wide");
+                // Full size whenever it fits.
+                var natural = text.Bounds.Width;
+                if (natural <= tile.Bounds.Width - tile.Padding.Left - tile.Padding.Right)
+                    Assert.Equal(natural, drawn.Width, 0.5);
+            }
+            finally { win.Close(); }
+        }
+        finally { Noctis.Localization.Loc.Instance.SetCulture("en"); }
+    }
 }

@@ -82,7 +82,8 @@ public class AppleMusicDescriptionsTests : IDisposable
         var summary = store.GetAsync("Taylor Swift", "Midnights", preferFullText: false);
         var full = store.GetAsync("Taylor Swift", "Midnights", preferFullText: true);
         Assert.Equal("Let’s start with that speech.\n\nSecond paragraph.", await full);
-        Assert.Equal("Let’s start with that speech. Second paragraph.", await summary);
+        // The short text keeps the paragraphs apart, one line each (lead 12-16: they ran together).
+        Assert.Equal("Let’s start with that speech.\nSecond paragraph.", await summary);
 
         Assert.Equal(1, handler.Count("itunes.apple.com"));
         Assert.Equal(1, handler.Count("music.apple.com"));

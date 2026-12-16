@@ -790,8 +790,13 @@
                 </Border>
                 <Border Classes="library-stat" Grid.Column="{Binding InLibrarySinceColumn}" IsVisible="{Binding HasInLibrarySince}">
                     <StackPanel Spacing="1">
+                        <!-- The whole month and year, never "December 2…" (lead 12-16: a narrow tile
+                             beside a short Top Songs list, or a long month name in German or Russian):
+                             drawn smaller only when the tile is too narrow for it. -->
+                        <Viewbox x:Name="InLibrarySinceFit" Stretch="Uniform" StretchDirection="DownOnly"
+                                 HorizontalAlignment="Left">
                         <TextBlock Classes="fact-value" FontWeight="Bold"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1">
+                                   TextWrapping="NoWrap" MaxLines="1">
                             <TextBlock.Text>
                                 <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="yearmonth">
                                     <Binding Path="InLibrarySinceDate" />
@@ -799,6 +804,7 @@
                                 </MultiBinding>
                             </TextBlock.Text>
                         </TextBlock>
+                        </Viewbox>
                         <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.SinceTile}" />
                     </StackPanel>
                 </Border>
