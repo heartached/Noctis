@@ -806,6 +806,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>فضای ذخیره‌سازی</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>فضای اشغال‌شده</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>فضایی را که داده‌های Noctis اشغال کرده‌اند نشان می‌دهد.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>خوانده نشد</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>باز کردن پوشهٔ داده‌ها</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>حجم کتابخانه</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>داده‌های کتابخانه</value><comment>Text in SettingsView.axaml</comment></data>

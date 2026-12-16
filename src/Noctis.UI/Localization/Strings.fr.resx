@@ -799,6 +799,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>STOCKAGE</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>Utilisation du disque</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>Affiche l'espace utilisé par les données de Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>Illisible</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>Ouvrir le dossier de données</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>Taille de la bibliothèque</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>Données de la bibliothèque</value><comment>Text in SettingsView.axaml</comment></data>

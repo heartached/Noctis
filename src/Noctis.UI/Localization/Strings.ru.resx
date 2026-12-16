@@ -806,6 +806,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>ХРАНИЛИЩЕ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>Использование диска</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>Показывает, сколько места занимают данные Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>Не удалось прочитать</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>Открыть папку данных</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>Размер медиатеки</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>Данные медиатеки</value><comment>Text in SettingsView.axaml</comment></data>

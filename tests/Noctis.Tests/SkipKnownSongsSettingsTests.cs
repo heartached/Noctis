@@ -37,7 +37,7 @@ public class SkipKnownSongsSettingsTests : IDisposable
         Assert.True((await new PersistenceService(Path.Combine(_root, "data")).LoadSettingsAsync()).SkipKnownSongs);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void StatusText_SaysHowMany()
     {
         Loc.Instance.SetCulture("en");

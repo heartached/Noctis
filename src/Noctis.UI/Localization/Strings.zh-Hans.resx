@@ -2069,6 +2069,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>显示 Noctis 数据占用的空间。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>无法读取</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve">
     <value>打开数据文件夹</value>
     <comment>Text in SettingsView.axaml</comment>
