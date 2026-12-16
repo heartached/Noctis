@@ -781,6 +781,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Noctis başlarken müzik klasörlerini tarar.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Klasörleri İzle</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Dosyalar değişince kitaplığı kendiliğinden günceller.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Bağlantısı Kesilen Sürücülerdeki Şarkıları Gizle</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Bağlı olmayan bir SD kart, USB sürücü veya ağ klasöründeki şarkılar geri gelene kadar kitaplıktan çıkar. Hiçbir şey silinmez.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Yeni Müzik için Gelen Kutusu</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Yeni şarkıları sen ekleyene veya silene kadar Gelen Kutusu'nda tutar. Kapalıyken doğrudan kitaplığa giderler.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Gömülü Kapağı Kullan</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4606,6 +4608,7 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Şununla güncelle: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Yeni sürümü GitHub'dan indir.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Yeni .deb dosyasını GitHub'dan indir ve kurmak için aç.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} bağlı değil: şarkıları geri gelene kadar gizli. Diğer klasörler tarandı.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>{0} konumuna ulaşılamıyor — kitaplık değiştirilmedi. Sürücüyü kontrol et, ardından yenile.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Kapak önbelleği temizlendi.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>Önbellek temizlenemedi: {0}</value><comment>Settings status line</comment></data>

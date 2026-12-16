@@ -788,6 +788,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Сканирует музыкальные папки при запуске Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Следить за папками</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Сам обновляет медиатеку при изменении файлов.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Скрывать песни с отключённых дисков</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Песни с SD-карты, USB-диска или сетевой папки, которые не подключены, исчезают из медиатеки, пока не вернутся. Ничего не удаляется.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Входящие для новой музыки</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Держит новые песни во «Входящих», пока вы не добавите или не удалите их. Если выключено, они сразу попадают в медиатеку.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Встроенные обложки</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4562,6 +4564,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Обновите командой: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Скачайте новую версию с GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Скачайте новый .deb с GitHub и откройте его для установки.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} не подключён: его песни скрыты, пока он не вернётся. Остальные папки просканированы.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>Нет доступа к {0} — медиатека не изменена. Проверьте диск и обновите.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Кэш обложек очищен.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>Не удалось очистить кэш: {0}</value><comment>Settings status line</comment></data>

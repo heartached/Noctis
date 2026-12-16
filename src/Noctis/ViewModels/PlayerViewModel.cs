@@ -5357,8 +5357,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
             // If library is now empty, stop playback and clear everything — unless dropped
             // files are playing from outside the library (GitHub #84); the prune below
-            // then drops only the library entries.
-            if (_library.Tracks.Count == 0 &&
+            // then drops only the library entries. A library whose songs are all on a drive that
+            // is away is not empty: the queue keeps them (marked missing) until it is back.
+            if (_library.Tracks.Count == 0 && _library.OfflineTracks.Count == 0 &&
                 CurrentTrack?.IsExternal != true && !UpNext.Any(t => t.IsExternal))
             {
                 StopAndClear("libraryEmpty");

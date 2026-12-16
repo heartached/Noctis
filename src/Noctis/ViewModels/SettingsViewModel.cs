@@ -3524,6 +3524,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _watchFoldersEnabled = true;
 
+    /// <summary>Settings › Library › Hide Songs on Disconnected Drives (AppSettings.HideSongsOnDisconnectedDrives).</summary>
+    [ObservableProperty] private bool _hideSongsOnDisconnectedDrives;
+
     /// <summary>Settings › Library › Inbox for New Music (AppSettings.InboxEnabled).</summary>
     [ObservableProperty] private bool _inboxEnabled;
 
@@ -4099,6 +4102,7 @@ public partial class SettingsViewModel : ViewModelBase
 
             ScanOnStartup = _settings.ScanOnStartup;
             WatchFoldersEnabled = _settings.WatchFoldersEnabled;
+            HideSongsOnDisconnectedDrives = _settings.HideSongsOnDisconnectedDrives;
             InboxEnabled = _settings.InboxEnabled;
             UseEmbeddedArtwork = _settings.UseEmbeddedArtwork;
             OrganizePattern = _settings.OrganizePattern;
@@ -4795,6 +4799,7 @@ public partial class SettingsViewModel : ViewModelBase
 
         _settings.ScanOnStartup = ScanOnStartup;
         _settings.WatchFoldersEnabled = WatchFoldersEnabled;
+        _settings.HideSongsOnDisconnectedDrives = HideSongsOnDisconnectedDrives;
         _settings.InboxEnabled = InboxEnabled;
         _settings.UseEmbeddedArtwork = UseEmbeddedArtwork;
         _settings.OrganizePattern = OrganizePattern;
@@ -6063,6 +6068,15 @@ public partial class SettingsViewModel : ViewModelBase
         _ = SaveAsync();
         // Start/stop the filesystem watchers to match the new preference.
         App.Services?.GetService<ILibraryWatcherService>()?.Refresh();
+    }
+
+    partial void OnHideSongsOnDisconnectedDrivesChanged(bool value)
+    {
+        _settings.HideSongsOnDisconnectedDrives = value;
+        if (!_settingsLoaded) return;
+        // Saved first, so a scan starting meanwhile reads the switch as it is now. The drive
+        // check (OfflineFoldersCoordinator) follows the property change.
+        _ = SaveAsync();
     }
 
     partial void OnInboxEnabledChanged(bool value)
@@ -9585,7 +9599,9 @@ public partial class SettingsViewModel : ViewModelBase
             if (_scanAbortedRoots is { Length: > 0 } unreachable)
             {
                 // Stays up (no autoClear): this is the one thing the user must read.
-                SetScanStatus(ScanAbortedStatus(unreachable));
+                SetScanStatus(HideSongsOnDisconnectedDrives
+                    ? Loc.T("Settings.ScanSkippedAway", string.Join(", ", unreachable))
+                    : ScanAbortedStatus(unreachable));
                 RefreshLibraryStats();
                 return;
             }
@@ -9850,6 +9866,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Preferences
             ScanOnStartup = true;
             WatchFoldersEnabled = true;
+            HideSongsOnDisconnectedDrives = defaultSettings.HideSongsOnDisconnectedDrives;
             InboxEnabled = defaultSettings.InboxEnabled;
             UseEmbeddedArtwork = defaultSettings.UseEmbeddedArtwork;
             OrganizePattern = "{AlbumArtist}/{Album}/{TrackNo} {Title}";

@@ -788,6 +788,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>هنگام اجرای Noctis پوشه‌های موسیقی شما را اسکن می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>پایش پوشه‌ها</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>با تغییر فایل‌ها، کتابخانه را خودکار به‌روز می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>پنهان کردن آهنگ‌های درایوهای جداشده</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>آهنگ‌های کارت SD، درایو USB یا پوشهٔ شبکه‌ای که وصل نیست تا برگشتنش از کتابخانه بیرون می‌روند. چیزی حذف نمی‌شود.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>صندوق ورودی برای موسیقی جدید</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>آهنگ‌های جدید را تا وقتی اضافه یا حذفشان کنید در صندوق ورودی نگه می‌دارد. در حالت خاموش، مستقیم به کتابخانه می‌روند.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>استفاده از کاور جاسازی‌شده</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4562,6 +4564,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>به‌روزرسانی با: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>نسخهٔ جدید را از GitHub دانلود کنید.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>فایل .deb جدید را از GitHub دانلود کنید و برای نصب بازش کنید.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} وصل نیست: آهنگ‌هایش تا برگشتنش پنهان‌اند. پوشه‌های دیگر اسکن شدند.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>دسترسی به {0} ممکن نیست؛ کتابخانه بدون تغییر ماند. درایو را بررسی و سپس تازه‌سازی کنید.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>حافظهٔ پنهان کاورها پاک شد.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>پاک کردن حافظهٔ پنهان ناموفق بود: {0}</value><comment>Settings status line</comment></data>

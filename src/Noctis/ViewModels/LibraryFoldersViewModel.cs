@@ -141,7 +141,8 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         var partial = _library.IsPublishingPartial;
         // AllTracks: a hidden folder stays in the tree (dimmed) so it can be shown again.
         // Inbox songs are not in the library yet; the Inbox page lists them.
-        var tracks = _library.AllTracks.Where(t => !t.IsInInbox).ToList();
+        // A drive that is away (Hide songs when their drive is disconnected): not listed until it is back.
+        var tracks = _library.AllTracks.Where(t => !t.IsInInbox && !_library.IsOffline(t.Id)).ToList();
         var hidden = _library.HiddenFolders.ToArray();
         // Tracks added on their own (GitHub #108) show under their own folder.
         var roots = FolderTreeBuilder.WithAddedFileFolders(settings.MusicFolders,

@@ -2012,6 +2012,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>文件变化时自动更新资料库。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>隐藏已断开驱动器上的歌曲</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>未连接的 SD 卡、USB 驱动器或网络文件夹中的歌曲会离开资料库，直到重新连接。不会删除任何内容。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>新音乐收件箱</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>将新歌曲保留在收件箱中，直到你添加或删除它们。关闭后，它们会直接进入资料库。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
@@ -9644,6 +9646,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>更新方式：scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>请从 GitHub 下载新版本。</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>从 GitHub 下载新的 .deb 并打开以安装。</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} 未连接：其中的歌曲在重新连接前已隐藏。其他文件夹已扫描。</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>无法访问 {0} — 资料库保持不变。请检查驱动器后刷新。</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>已清除封面缓存。</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>无法清除缓存：{0}</value><comment>Settings status line</comment></data>

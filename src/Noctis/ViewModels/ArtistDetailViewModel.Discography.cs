@@ -157,6 +157,21 @@ public partial class ArtistDetailViewModel
         var ui = System.Diagnostics.Stopwatch.StartNew();
         var releaseTitles = _allReleases.Select(a => (string?)a.Name).ToList();
         var songTitles = _allSongs.Select(t => (string?)t.Title).ToList();
+        // Songs on a drive that is away (Hide songs when their drive is disconnected) are still the
+        // library's: their releases are not "not in the library" meanwhile.
+        if (_library.OfflineTracks is { Count: > 0 } away)
+        {
+            var nameTokens = Models.Track.ParseArtistTokens(ArtistName);
+            foreach (var t in away)
+            {
+                if (LibraryAlbumsViewModel.ContainsArtistToken(t.AlbumArtist, ArtistName, nameTokens)
+                    || LibraryAlbumsViewModel.ContainsArtistToken(t.Artist, ArtistName, nameTokens))
+                {
+                    releaseTitles.Add(t.Album);
+                    songTitles.Add(t.Title);
+                }
+            }
+        }
         var wished = _wishlist;
         var artist = ArtistName;
         var before = ui.Elapsed.TotalMilliseconds;

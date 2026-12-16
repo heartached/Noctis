@@ -781,6 +781,8 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Analyse vos dossiers de musique au démarrage de Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Surveiller les dossiers</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Met à jour la bibliothèque toute seule quand des fichiers changent.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Masquer les morceaux des lecteurs déconnectés</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Les morceaux d’une carte SD, d’une clé USB ou d’un dossier réseau non connecté quittent la bibliothèque jusqu’à son retour. Rien n’est supprimé.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Boîte de réception pour la nouvelle musique</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Garde les nouveaux titres dans la boîte de réception jusqu'à ce que vous les ajoutiez ou les supprimiez. Désactivé, ils vont directement dans la bibliothèque.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Utiliser les pochettes intégrées</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4552,6 +4554,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Mettre à jour avec : scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Téléchargez la nouvelle version depuis GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Téléchargez le nouveau .deb depuis GitHub et ouvrez-le pour l'installer.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} n’est pas connecté : ses morceaux sont masqués jusqu’à son retour. Les autres dossiers ont été analysés.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>{0} inaccessible — bibliothèque inchangée. Vérifiez le lecteur, puis actualisez.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Cache des pochettes vidé.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>Impossible de vider le cache : {0}</value><comment>Settings status line</comment></data>
