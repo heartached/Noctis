@@ -348,6 +348,35 @@ public static class MetadataHelper
         }
     }
 
+    private static ArtistArtService? _artistArt;
+
+    /// <summary>
+    /// Settings › Artwork › Artist Logos: the one fanart.tv / TheAudioDB lookup behind every
+    /// artist page (its MusicBrainz pace and its one-lookup-at-a-time are shared), on the data
+    /// folder's <c>artist_art</c>, with the keys of the build and of Settings. Null without the
+    /// app's services (tests).
+    /// </summary>
+    internal static ArtistArtService? ArtistArt
+    {
+        get
+        {
+            if (_artistArt != null) return _artistArt;
+            var services = App.Services;
+            if (services?.GetService<HttpClient>() is not { } http ||
+                services.GetService<IPersistenceService>() is not { } persistence)
+                return null;
+            var library = services.GetService<ILibraryService>();
+            return _artistArt = new ArtistArtService(http, Path.Combine(persistence.DataDirectory, ArtistArtFolder),
+                () => services.GetService<MainWindowViewModel>()?.Settings.ArtistArtKeys() ?? new ArtistLogoKeys(),
+                name => library?.Tracks.Where(t => string.Equals(t.Artist, name, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(t.AlbumArtist, name, StringComparison.OrdinalIgnoreCase)).Select(t => t.Title)
+                    ?? Enumerable.Empty<string>());
+        }
+    }
+
+    /// <summary>The data folder's cache of fanart.tv / TheAudioDB art (Reset Everything deletes it with the folder).</summary>
+    internal const string ArtistArtFolder = "artist_art";
+
     /// <summary>
     /// Settings › Reset Everything: stops both whole-library runs and waits for them to end, so
     /// neither saves its ledger (or a cover / lyric file) after the data folder is emptied, and
@@ -366,6 +395,7 @@ public static class MetadataHelper
         // Its block list and "no match" memory belong to the old data; the next page reloads them.
         _albumArtworkFetcher = null;
         _artistVideoFetcher = null;
+        _artistArt = null;
         // GitHub #195: the background lookup of new songs stops too.
         if (App.Services?.GetService<Services.Lyrics.LyricsAutoFindService>() is { } autoLyrics)
         {

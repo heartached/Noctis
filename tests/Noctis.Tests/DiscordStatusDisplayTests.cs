@@ -515,16 +515,18 @@ public class DiscordStatusDisplayTests : IDisposable
         player.PlayPauseCommand.Execute(null);
         Assert.Equal(PlaybackState.Paused, player.State);
 
-        // Flipped on while paused: the card goes up now, marked paused, with no running timer.
+        // Flipped on while paused: the card goes up now, marked paused, with a time bar that
+        // stands still (GitHub #311: no timestamps drew Discord's own running counter).
         vm.DiscordShowWhenPaused = true;
         var paused = await NextActivityAsync(pipe);
         Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)paused["state"]);
-        Assert.Null(paused["timestamps"]);
+        AssertStillBar(paused);
+        Assert.Equal(2, (int)paused["type"]!); // Listening, the type that draws a bar
 
         vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
         var sent = await NextActivityAsync(pipe);
         Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)sent["state"]);
-        Assert.Null(sent["timestamps"]);
+        AssertStillBar(sent);
 
         // Flipped off while paused: the card comes down.
         pipe.Activities.Clear();
@@ -607,6 +609,99 @@ public class DiscordStatusDisplayTests : IDisposable
         await service.UpdateAsync(new DiscordPresenceTrack(song.Title, song.Artist, song.Album, "https://loon.example/a.jpg"),
             player.Position, song.Duration, isPlaying: true);
         return (vm, player, pipe, service);
+    }
+
+    // ── GitHub #311: the paused card's time ──
+
+    /// <summary>
+    /// What Discord draws for a Listening activity, as its web client (the desktop app's) does
+    /// it (discord.com/assets/web.*.js, read 2026-12-16): with both start and end a time bar,
+    /// left = clamp(now - start, 0, end - start), right = end - start; without both, a green
+    /// counter (the "♫ 0:09" of #311) from start, or from when Discord got the activity.
+    /// </summary>
+    private static (long Left, long Right)? DiscordTimeBar(JObject activity, DateTimeOffset now)
+    {
+        if ((int)activity["type"]! != 2 || activity["timestamps"]?["start"] is null || activity["timestamps"]?["end"] is null)
+            return null; // the running counter
+        var start = (long)activity["timestamps"]!["start"]!;
+        var end = (long)activity["timestamps"]!["end"]!;
+        var total = (end - start) / 1000.0;
+        var left = Math.Max(Math.Min((now.ToUnixTimeMilliseconds() - start) / 1000.0, total), 0);
+        return ((long)Math.Floor(left), (long)Math.Floor(total));
+    }
+
+    private static void AssertStillBar(JObject activity)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var bar = DiscordTimeBar(activity, now);
+        Assert.NotNull(bar);
+        Assert.Equal(bar, DiscordTimeBar(activity, now.AddMinutes(10)));
+        Assert.Equal(bar, DiscordTimeBar(activity, now.AddDays(2)));
+    }
+
+    /// <summary>
+    /// GitHub #311: paused at 2:47 the card showed "⏸ Worm Shepherd · 2:47" and a green "♫ 0:09"
+    /// that counted up: the paused activity went out without timestamps, and Discord then counts
+    /// from when it got the activity. A bar can only stand still at one of its ends, so the paused
+    /// card's bar ends at the paused position: it reads 2:47 and does not move, minutes or days on.
+    /// </summary>
+    [Theory]
+    [InlineData(167, 178)]
+    [InlineData(83, 0)]       // the length unknown: the bar needs only the position
+    [InlineData(3723, 4000)]
+    public async Task PausedCard_TimeBarStandsStill_AtThePausedPosition(int at, int length)
+    {
+        var pipe = new FakeDiscordPipe();
+        using var service = await ConnectedServiceAsync(pipe);
+
+        await service.UpdateAsync(new DiscordPresenceTrack("Worm Shepherd", "Worm Shepherd", null), TimeSpan.FromSeconds(at + 0.6),
+            length > 0 ? TimeSpan.FromSeconds(length) : null, isPlaying: false);
+        var sent = await NextActivityAsync(pipe);
+
+        Assert.Equal(2, (int)sent["type"]!);
+        var now = DateTimeOffset.UtcNow;
+        Assert.Equal(((long)at, (long)at), DiscordTimeBar(sent, now));
+        Assert.Equal(((long)at, (long)at), DiscordTimeBar(sent, now.AddMinutes(10)));
+        Assert.Equal(((long)at, (long)at), DiscordTimeBar(sent, now.AddDays(2)));
+        // Viewers whose clock runs up to a minute behind see it standing still too.
+        Assert.Equal(((long)at, (long)at), DiscordTimeBar(sent, now.AddSeconds(-55)));
+    }
+
+    /// <summary>Paused at the very start (a restored song, or Previous then pause): the bar stands
+    /// at 0:00 of the song's length. Without a length there is no bar to draw, and the card goes
+    /// out as before.</summary>
+    [Fact]
+    public async Task PausedAtTheStart_TheBarStandsAtZero_OfTheSongsLength()
+    {
+        var pipe = new FakeDiscordPipe();
+        using var service = await ConnectedServiceAsync(pipe);
+        var song = new DiscordPresenceTrack("Worm Shepherd", "Worm Shepherd", null);
+
+        await service.UpdateAsync(song, TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(178), isPlaying: false);
+        var sent = await NextActivityAsync(pipe);
+        var now = DateTimeOffset.UtcNow;
+        Assert.Equal((0L, 178L), DiscordTimeBar(sent, now));
+        Assert.Equal((0L, 178L), DiscordTimeBar(sent, now.AddDays(2)));
+        Assert.Equal((0L, 178L), DiscordTimeBar(sent, now.AddDays(-2)));
+
+        await service.UpdateAsync(song with { Album = "x" }, TimeSpan.Zero, null, isPlaying: false);
+        Assert.Null((await NextActivityAsync(pipe))["timestamps"]);
+    }
+
+    /// <summary>Playing is unchanged: the bar runs from the position to the song's end.</summary>
+    [Fact]
+    public async Task Playing_TheBarStillRuns()
+    {
+        var pipe = new FakeDiscordPipe();
+        using var service = await ConnectedServiceAsync(pipe);
+
+        await service.UpdateAsync(new DiscordPresenceTrack("Worm Shepherd", "Worm Shepherd", null), TimeSpan.FromSeconds(162), TimeSpan.FromSeconds(178), isPlaying: true);
+        var sent = await NextActivityAsync(pipe);
+        var now = DateTimeOffset.UtcNow;
+        var bar = DiscordTimeBar(sent, now)!.Value;
+        Assert.InRange(bar.Left, 161, 163);
+        Assert.Equal(178, bar.Right);
+        Assert.InRange(DiscordTimeBar(sent, now.AddSeconds(10))!.Value.Left, 171, 173);
     }
 
     private static void AssertSameTimestamps(JObject first, JObject sent)

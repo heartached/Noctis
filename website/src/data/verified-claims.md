@@ -54,8 +54,9 @@ FLAC, ALAC, WAV, AIFF, APE, WavPack, MP3, AAC, M4A, MP4, OGG, Opus, WMA.
 **Themes**
 Dark, Gray, Midnight, Light, System — plus a custom theme editor.
 
-**Languages — 12 built in**
-English, Arabic, Chinese (Simplified), Chinese (Traditional), French, German,
+**Languages — 13 built in**
+English, Arabic, Chinese (Simplified), Chinese (Traditional), Dutch (GitHub #308),
+French, German,
 Japanese, Korean, Persian (GitHub #271), Russian (new after 1.6.2, GitHub #128),
 Spanish, Turkish
 (`src/Noctis.UI/Localization/Strings*.resx`, `Loc.KnownCultures`). Picked in

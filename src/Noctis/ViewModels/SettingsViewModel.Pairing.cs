@@ -152,6 +152,7 @@ public partial class SettingsViewModel
         IsPairingVisible = false;
         ComputerLinkError = string.Empty;
         GuestError = string.Empty;
+        CancelStorageRefresh();
     }
 
     private void SetPairingQr(Avalonia.Media.Imaging.Bitmap? qr)

@@ -86,6 +86,12 @@ public class AppSettings : IJsonOnDeserializing
     /// (<see cref="OnDeserializing"/>).</summary>
     public bool AlbumShowSongHearts { get; set; } = true;
 
+    /// <summary>Album pages list, under the songs, the songs of a partly owned album the library
+    /// does not have (Discord 12-15, Otter; off for Duckyvictus). Looked up on Deezer when an
+    /// album page opens, only for an album the tags show is incomplete, cached 30 days, and
+    /// never while Deezer is switched off under Metadata providers; on by default.</summary>
+    public bool AlbumShowMissingSongs { get; set; } = true;
+
     /// <summary>File paths explicitly removed from the library. Skipped during rescans.</summary>
     public List<string> ExcludedFilePaths { get; set; } = new();
 
@@ -182,6 +188,11 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>GitHub #240: the window and page background take a subtle shade of the accent
     /// colour (App.SetAccent via AccentWindowTint). Off keeps the theme's own colours.</summary>
     public bool TintWindowWithAccent { get; set; }
+
+    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders, how strong the outlines
+    /// round the player bar, the sidebar, pop-ups, menus and the glass panels are: "None",
+    /// "Subtle", "Normal" (the themes as drawn) or "Strong" (App.SetBorders via BorderStrength).</summary>
+    public string Borders { get; set; } = "Normal";
 
     /// <summary>Settings › Appearance › App Icon: id of the window/taskbar/tray icon
     /// ("classic", "blush", "sky", ...). Unknown ids fall back to classic.</summary>
@@ -347,6 +358,24 @@ public class AppSettings : IJsonOnDeserializing
     public bool WatchFoldersEnabled { get; set; } = true;
 
     /// <summary>
+    /// Hide songs when their drive is disconnected (Discord, jfoifs): a music folder on an SD
+    /// card, USB drive or share that is away takes its songs out of every list, nothing
+    /// deleted; back, they return and that folder alone is scanned. Which folders are away is
+    /// never saved. Off by default: off, a folder that is away leaves its songs listed and a scan
+    /// is abandoned, as before.
+    /// </summary>
+    public bool HideSongsOnDisconnectedDrives { get; set; }
+
+    /// <summary>
+    /// "Skip songs you already have" (owner 12-16): a file a scan, the folder watcher or a drop
+    /// finds for the first time stays out of the library when it is the same song on the same
+    /// release as one already in it (<see cref="Services.DuplicateMatcher.IsSameSong"/>). No file
+    /// is moved, changed or deleted, and songs already in the library stay. Off by default, so
+    /// nobody's library changes by itself; off again, the next scan brings the skipped files in.
+    /// </summary>
+    public bool SkipKnownSongs { get; set; }
+
+    /// <summary>
     /// Inbox for new music (Discord request, MusicBee's Inbox): songs a scan or the folder
     /// watcher finds for the first time in a music folder that already holds songs wait in
     /// the Inbox, out of the library views, until added to the library or deleted. A new
@@ -503,6 +532,11 @@ public class AppSettings : IJsonOnDeserializing
     /// and turns Shuffle off).</summary>
     public bool KeepShuffleOn { get; set; }
 
+    /// <summary>Previous Restarts the Song (Discord 12-16): after the song's first 3 seconds the
+    /// first press of Previous starts it over. Off, Previous always goes to the song before (and
+    /// starts the song over only when there is none). On by default, as it always was.</summary>
+    public bool PreviousRestartsSong { get; set; } = true;
+
     /// <summary>Show Where Music Plays From (Discord 11-24, sina): the queue drawer's "Playing from …"
     /// link to the page the queue was started from. On by default (it is not on the island).</summary>
     public bool ShowPlaySource { get; set; } = true;
@@ -569,6 +603,32 @@ public class AppSettings : IJsonOnDeserializing
     /// value starts at <see cref="ArtistVideoQualities.Standard"/>, what the app did before. Each
     /// quality has its own cache file, so two computers sharing a data folder keep theirs.</summary>
     public string ArtistVideoQuality { get; set; } = ArtistVideoQualities.Default;
+
+    /// <summary>Settings › Artwork › Artist Logos (Discord 12-15): where the artist page's
+    /// lettering of the name comes from, one of <see cref="ArtistArtSources.All"/>; also the wide
+    /// header image where Apple Music has none. Apple Music by default.</summary>
+    public string ArtistLogoSource { get; set; } = ArtistArtSources.DefaultMain;
+
+    /// <summary>The source asked only when <see cref="ArtistLogoSource"/> has nothing for the
+    /// artist. None by default, so nothing changes by itself.</summary>
+    public string ArtistLogoFallback { get; set; } = ArtistArtSources.DefaultFallback;
+
+    /// <summary>The user's own fanart.tv personal API key (sent as client_key). Protected at
+    /// rest and kept per computer like the scrobbler tokens (PersistenceService).</summary>
+    public string FanartApiKey { get; set; } = "";
+
+    /// <summary>The user's own TheAudioDB API key (its free key may only be used for
+    /// development). Protected at rest and kept per computer like <see cref="FanartApiKey"/>.</summary>
+    public string TheAudioDbApiKey { get; set; } = "";
+
+    /// <summary>Settings › Artwork › Artist Picture (Discord 12-15, Duckyvictus): the artist
+    /// page shows the picture as a circle (Apple Music's look, the default) or across the whole
+    /// header when there is no wide image, one of <see cref="ArtistPictureStyles.All"/>.</summary>
+    public string ArtistPictureStyle { get; set; } = ArtistPictureStyles.Default;
+
+    /// <summary>Settings › Artwork › Artist Page Colour: the artist page takes on a little of its
+    /// picture's colour, as Apple Music's does. Off by default.</summary>
+    public bool ArtistPageTintEnabled { get; set; }
 
     /// <summary>The cap of that cache in MB; one of <see cref="AnimatedArtworkCacheSizeChoices"/>.</summary>
     public int AnimatedArtworkCacheMb { get; set; } = 1024;
@@ -1007,6 +1067,10 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>The nearest of <see cref="UiScaleChoices"/>: a hand-edited value snaps.</summary>
     public static int SnapUiScale(int percent) =>
         UiScaleChoices.MinBy(c => Math.Abs((long)c - percent));
+
+    /// <summary>The main window's title bar (Discord 12-15): <see cref="TitleBarStyleSettings"/>
+    /// names, "Default" = the system's bar. Per computer: what a platform can draw differs.</summary>
+    public string TitleBarStyle { get; set; } = TitleBarStyleSettings.DefaultSetting;
 
     /// <summary>Opacity of the white track box (song info card) inside the playback bar
     /// (0 = no box, 1 = solid white). Default 0.07 is the reference LCD's soft lift.</summary>

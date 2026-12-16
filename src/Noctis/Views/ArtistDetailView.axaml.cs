@@ -54,21 +54,15 @@ public partial class ArtistDetailView : UserControl
         // Follows a theme or accent tint swapping the page colour. Every resources change re-reads
         // the colour; the brush is only rebuilt when it changed (11-27: a new brush per walk
         // repainted the hero on every walk, 3-4 of them per theme switch).
-        var fade = new PageColourBrushCache(HeroFadeBrush);
-        var afterFade = new PageColourBrushCache(HeroAfterFadeBrush);
-        HeroPageFade.Bind(Border.BackgroundProperty,
-            this.GetResourceObservable("AppMainBackground", o => { OnPageColour(o as IBrush); return fade.For(o as IBrush); }));
+        // Settings › Artwork › Artist Page Colour: the page colour may be the theme's tinted by
+        // the picture (ApplyPageColour), so the fades, the scrim and the pill follow that.
+        this.GetResourceObservable("AppMainBackground").Subscribe(new Avalonia.Reactive.AnonymousObserver<object?>(o =>
+        {
+            _themePage = o as IBrush;
+            ApplyPageColour();
+        }));
         // The logo replaces the name only once it is on screen (a missing or broken file never is).
         HeroLogo.PropertyChanged += (_, e) => { if (e.Property == Image.SourceProperty) UpdateHeroName(); };
-        HeroAfterFade.Bind(Border.BackgroundProperty,
-            this.GetResourceObservable("AppMainBackground", o => afterFade.For(o as IBrush)));
-        var sideScrim = new PageColourBrushCache(HeroSideScrimBrush);
-        HeroSideScrim.Bind(Avalonia.Controls.Shapes.Shape.FillProperty,
-            this.GetResourceObservable("AppMainBackground", o => sideScrim.For(o as IBrush)));
-        // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
-        var switchUnder = new PageColourBrushCache(HeroSwitchUnderBrush);
-        HeroVideoSwitch.Bind(Border.BackgroundProperty,
-            this.GetResourceObservable("AppMainBackground", o => switchUnder.For(o as IBrush)));
         // The wide header image keeps its 2:1 shape across the band's width (UpdateHeroWide).
         Hero.SizeChanged += (_, _) => { UpdateHeroWide(); UpdateHeroPortrait(); };
         // The round picture lies over the video's layers and shows as if it lay under them.
@@ -78,6 +72,69 @@ public partial class ArtistDetailView : UserControl
         // The round picture stays clear of the name, whatever its width and its number of lines
         // (a few reads per layout pass, and nothing is set unless the place changed).
         HeroText.LayoutUpdated += (_, _) => UpdateHeroPortrait();
+    }
+
+    // ── The page colour (the theme's, or tinted by the picture) ──
+
+    private readonly PageColourBrushCache _fade = new(HeroFadeBrush);
+    private readonly PageColourBrushCache _afterFade = new(HeroAfterFadeBrush);
+    private readonly PageColourBrushCache _sideScrim = new(HeroSideScrimBrush);
+    // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
+    private readonly PageColourBrushCache _switchUnder = new(HeroSwitchUnderBrush);
+
+    /// <summary>The theme's page colour (AppMainBackground), at load and on every theme change.</summary>
+    private IBrush? _themePage;
+
+    /// <summary>
+    /// The page colour: the theme's, or with Settings › Artwork › Artist Page Colour on, the
+    /// theme's tinted by the picture (ArtistDetailViewModel.ArtistPageTint keeps the theme's text
+    /// readable on it). A see-through page (Liquid Glass, Smoke) stays see-through: the tinted
+    /// colour with the theme page's own transparency (the hero's fades end in it opaque and
+    /// HeroAfterFade takes it back out), and <see cref="PageWash"/> tints the glass under it.
+    /// </summary>
+    internal IBrush? PageBrush()
+    {
+        if (TintedPage() is not { } tinted) return _themePage;
+        var (tint, solid) = tinted;
+        return solid.Color.A == 255 && solid.Opacity >= 1
+            ? new SolidColorBrush(tint)
+            : new SolidColorBrush(Color.FromArgb(solid.Color.A, tint.R, tint.G, tint.B), solid.Opacity);
+    }
+
+    /// <summary>
+    /// What the scroll viewer paints over the theme's page: nothing without the tint; the tinted
+    /// colour on an opaque page; on a see-through page a wash at the tint's strength that turns
+    /// the theme's colour into the tinted one and keeps the glass (owner 12-16: with Liquid Glass
+    /// on the switch did nothing, a tint over the glass was left out so as not to close it).
+    /// </summary>
+    internal IBrush? PageWash()
+    {
+        if (TintedPage() is not { } tinted) return null;
+        var (tint, solid) = tinted;
+        if (solid.Color.A == 255 && solid.Opacity >= 1) return new SolidColorBrush(tint);
+        return new SolidColorBrush(ArtistDetailViewModel.ArtistPageWash(tint, Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B)));
+    }
+
+    /// <summary>The tinted page colour (opaque) and the theme's page brush, or null without the tint.</summary>
+    private (Color Tint, ISolidColorBrush Theme)? TintedPage()
+    {
+        if (_trackedVm?.PageTintEdge is not { } edge || _themePage is not ISolidColorBrush solid) return null;
+        var opaque = Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B);
+        var text = this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) && found is ISolidColorBrush ink
+            ? ink.Color
+            : Noctis.Services.ThemeDerivation.IsDarkSurface(opaque) ? Colors.White : Colors.Black;
+        return (ArtistDetailViewModel.ArtistPageTint(edge, opaque, text), solid);
+    }
+
+    private void ApplyPageColour()
+    {
+        var page = PageBrush();
+        PageScrollViewer.Background = PageWash();
+        HeroPageFade.Background = _fade.For(page);
+        HeroAfterFade.Background = _afterFade.For(page);
+        HeroSideScrim.Fill = _sideScrim.For(page);
+        HeroVideoSwitch.Background = _switchUnder.For(page);
+        OnPageColour(page);
     }
 
     // ── The Video | Picture pill ──
@@ -228,11 +285,25 @@ public partial class ArtistDetailView : UserControl
         var width = Hero.Bounds.Width;
         var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
         if (width <= 0 || band <= 0) return;
-        var aspect = _trackedVm?.HeroWideAspect is > 0 and var a ? a : 2;
+        // How wide the band is on the screen: a picture spreads across it only while it stays sharp.
+        if (_trackedVm != null)
+        {
+            var top = TopLevel.GetTopLevel(this);
+            var scale = (top?.RenderScaling ?? 1) * (top is Window window ? window.GetValue(Noctis.Helpers.UiScale.AppliedProperty) : 1);
+            var device = Math.Round(width * scale);
+            if (_trackedVm.HeroBandDeviceWidth != device) _trackedVm.HeroBandDeviceWidth = device;
+        }
+        var aspect = _trackedVm?.HeroBandAspect is > 0 and var a ? a : 2;
         var height = Math.Max(band, width / aspect);
         HeroWide.Height = height;
-        HeroWide.Margin = new Thickness(0, -(height - band) * HeroWideCropFromTop, 0, 0);
+        var crop = _trackedVm?.IsHeroBandPicture == true ? HeroPictureCropFromTop : HeroWideCropFromTop;
+        HeroWide.Margin = new Thickness(0, -(height - band) * crop, 0, 0);
     }
+
+    /// <summary>Where a picture spread across the band is cropped, from its top: an eighth of what
+    /// does not fit. Portraits put the face in their upper third; a wide image's quarter cut
+    /// through the forehead of a square one.</summary>
+    internal const double HeroPictureCropFromTop = 0.125;
 
     /// <summary>The left-side scrim behind the name: today's black fade on a dark page; on a light
     /// page (Light, a light custom theme) the page colour, stronger, so the theme's dark text
@@ -423,7 +494,14 @@ public partial class ArtistDetailView : UserControl
     private void OnTrackedVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
-        else if (e.PropertyName == nameof(ArtistDetailViewModel.HeroWideAspect)) UpdateHeroWide();
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.HeroBandAspect) or nameof(ArtistDetailViewModel.IsHeroBandPicture))
+            UpdateHeroWide();
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.HasHeroBand))
+        {
+            UpdateHeroWide();
+            UpdateHeroPortrait();
+        }
+        else if (e.PropertyName == nameof(ArtistDetailViewModel.PageTintEdge)) ApplyPageColour();
         else if (e.PropertyName is nameof(ArtistDetailViewModel.HasArtistLogo) or nameof(ArtistDetailViewModel.ArtistLogoTint)) UpdateHeroName();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateLatestRelease();
         // Set before the video's path, which is when the hero reads them.
@@ -581,7 +659,12 @@ public partial class ArtistDetailView : UserControl
         Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        // The language can be set off the UI thread (StatisticsView posts its refresh too).
+        if (CheckAccess()) (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
+        else Avalonia.Threading.Dispatcher.UIThread.Post(() => (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts());
+    }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -631,6 +714,7 @@ public partial class ArtistDetailView : UserControl
         UpdateHeroName();
         UpdateHeroWide();
         UpdateHeroPortrait();
+        ApplyPageColour();
     }
 
     /// <summary>A tab switch lands at the top of the tab strip: the hero stays above,

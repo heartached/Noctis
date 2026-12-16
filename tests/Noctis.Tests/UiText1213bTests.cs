@@ -135,6 +135,8 @@ public class UiText1213bTests : IDisposable
     private static readonly Dictionary<string, string> MarkedDerivedFolds = new()
     {
         ["ShowAnimatedArtworkCacheOptions"] = "AnimatedArtworkAutoFetch || ArtistVideos, both switches of the Animated Artwork card",
+        ["ShowsFanartKey"] = "the key box of a logo source, opened by the two source pickers of the Artist Logos card",
+        ["ShowsTheAudioDbKey"] = "the key box of a logo source, opened by the two source pickers of the Artist Logos card",
     };
 
     /// <summary>Marked folds opened by signing in, not by a switch: the card's Connect button shows

@@ -149,7 +149,7 @@ public class MetadataService : IMetadataService
         try
         {
             using var file = TagLib.File.Create(filePath, TagLib.ReadStyle.None | TagLib.ReadStyle.PictureLazy);
-            return Track.JoinGenres(file.Tag.Genres);
+            return Track.JoinGenres(Id3v23Genres.Read(file));
         }
         catch (Exception)
         {
@@ -412,16 +412,22 @@ public class MetadataService : IMetadataService
         if (localPath != null)
             ApplyCountedMp3Length(localPath, ext, ref bitrate, ref duration);
 
-        // Preserve all credited performers so featured artists show in track rows.
-        var artist = FirstNonEmpty(JoinTagValues(tag.Performers), tag.FirstPerformer, tag.FirstAlbumArtist, "Unknown Artist");
+        // Preserve all credited performers so featured artists show in track rows. Values that
+        // make up a "keep together" name are joined back first: TagLib# splits ID3v2.3 artist
+        // frames at "/", so "Leo/need" arrived as "Leo" + "need" (Discord, Riri 12-15).
+        var performers = ArtistCredit.MergeProtectedNames(tag.Performers);
+        var albumArtists = ArtistCredit.MergeProtectedNames(tag.AlbumArtists);
+        var firstPerformer = performers.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        var firstAlbumArtist = albumArtists.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        var artist = FirstNonEmpty(JoinTagValues(performers), firstPerformer, firstAlbumArtist, "Unknown Artist");
         // Resolve the album-artist used for grouping/display. A compilation with no
         // explicit album-artist tag is filed under "Various Artists" so the release
         // stays as one album instead of fragmenting into one album per performer.
         var isCompilation = ExtendedTagIO.ReadIsCompilation(file);
-        var explicitAlbumArtist = JoinTagValues(tag.AlbumArtists);
+        var explicitAlbumArtist = JoinTagValues(albumArtists);
         if (string.IsNullOrWhiteSpace(explicitAlbumArtist))
-            explicitAlbumArtist = tag.FirstAlbumArtist ?? string.Empty;
-        var albumArtist = Track.ResolveAlbumArtist(explicitAlbumArtist, tag.FirstPerformer, isCompilation);
+            explicitAlbumArtist = firstAlbumArtist ?? string.Empty;
+        var albumArtist = Track.ResolveAlbumArtist(explicitAlbumArtist, firstPerformer, isCompilation);
         var albumArtistFromTag = !string.IsNullOrWhiteSpace(explicitAlbumArtist);
         var riff = ReadRiffInfoFallback(file);
         var album = FirstNonEmpty(tag.Album, riff.Album, "Unknown Album");
@@ -444,7 +450,7 @@ public class MetadataService : IMetadataService
             AlbumArtist = albumArtist,
             AlbumArtistFromTag = albumArtistFromTag,
             Album = album,
-            Genre = Track.JoinGenres(tag.Genres), // every genre, not just the first (GitHub #123 follow-up)
+            Genre = Track.JoinGenres(Id3v23Genres.Read(file)), // every genre, not just the first (GitHub #123 follow-up); "/" never splits (12-16)
             TrackNumber = (int)tag.Track,
             TrackCount = (int)tag.TrackCount,
             DiscNumber = tag.Disc > 0 ? (int)tag.Disc : 1,
@@ -528,8 +534,8 @@ public class MetadataService : IMetadataService
             var fileInfo = new FileInfo(filePath);
             // The ID3 chunk taggers write wins over DIIN (the mastering title/artist).
             var id3 = ParseDsdiffId3(info.Id3);
-            var artist = FirstNonBlank(id3?.JoinedPerformers, info.Artist) ?? "Unknown Artist";
-            var albumArtist = FirstNonBlank(id3?.JoinedAlbumArtists) ?? artist;
+            var artist = FirstNonBlank(JoinTagValues(ArtistCredit.MergeProtectedNames(id3?.Performers)), info.Artist) ?? "Unknown Artist";
+            var albumArtist = FirstNonBlank(JoinTagValues(ArtistCredit.MergeProtectedNames(id3?.AlbumArtists))) ?? artist;
             var album = FirstNonBlank(id3?.Album) ?? "Unknown Album";
             var title = FirstNonBlank(id3?.Title, info.Title) ?? Path.GetFileNameWithoutExtension(filePath);
 
@@ -539,7 +545,7 @@ public class MetadataService : IMetadataService
                 Title = title,
                 Artist = artist,
                 AlbumArtist = albumArtist,
-                AlbumArtistFromTag = FirstNonBlank(id3?.JoinedAlbumArtists) != null,
+                AlbumArtistFromTag = FirstNonBlank(id3?.AlbumArtists ?? Array.Empty<string>()) != null,
                 Album = album,
                 Duration = info.Duration,
                 AlbumId = Track.ComputeAlbumId(albumArtist, album),
@@ -558,7 +564,7 @@ public class MetadataService : IMetadataService
                 track.DiscNumber = (int)id3.Disc;
                 track.DiscCount = (int)id3.DiscCount;
                 track.Year = (int)id3.Year;
-                track.Genre = Track.JoinGenres(id3.Genres);
+                track.Genre = Track.JoinGenres(Id3v23Genres.FromId3(id3) ?? id3.Genres);
                 track.Composer = id3.FirstComposer ?? string.Empty;
                 embeddedArt = UseEmbeddedArtwork ? SelectBestEmbeddedPicture(id3.Pictures) : null;
             }
@@ -1066,11 +1072,15 @@ public class MetadataService : IMetadataService
             // multi-genre support keeps just the first) must not shrink the file's list: a
             // lyrics or rating save would silently drop the rest.
             var newGenres = Track.SplitStoredGenres(track.Genre);
-            var fileGenres = Track.SplitStoredGenres(Track.JoinGenres(tag.Genres));
+            var fileGenres = Track.SplitStoredGenres(Track.JoinGenres(Id3v23Genres.Read(file)));
             var wouldOnlyDropGenres = !genreEdited && fileGenres.Length > newGenres.Length
                                       && newGenres.All(g => fileGenres.Contains(g, StringComparer.OrdinalIgnoreCase));
             if (!newGenres.SequenceEqual(fileGenres, StringComparer.Ordinal) && !wouldOnlyDropGenres)
                 tag.Genres = newGenres;
+            // An ID3v2.3 "Hip-Hop/Rap" TagLib# split ("Hip-Hop", "Rap") would be written back split
+            // unless its frame kept the file's text (Id3v23Genres): set as read, it stays one.
+            else if (!fileGenres.SequenceEqual(Track.SplitStoredGenres(Track.JoinGenres(tag.Genres)), StringComparer.Ordinal))
+                tag.Genres = fileGenres;
             if (writeNumbering)
             {
                 tag.Track = (uint)Math.Max(0, track.TrackNumber);
@@ -1536,7 +1546,7 @@ public class MetadataService : IMetadataService
                 FileSize = fileInfo.Length,
                 DateModified = fileInfo.LastWriteTime,
                 DateAdded = fileInfo.CreationTime,
-                Genre = Track.JoinGenres(file.Tag.Genres),
+                Genre = Track.JoinGenres(Id3v23Genres.Read(file)),
                 TagFormat = DescribeTagFormats(file),
             };
         }

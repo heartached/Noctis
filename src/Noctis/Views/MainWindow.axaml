@@ -169,13 +169,26 @@
             <!-- Zone A: Top bar left | centered playback island | right actions.
                  Auto-height: collapses on pages where the bar renders nothing
                  (e.g. Album Detail, whose Back/Search live in the sidebar rail). -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ZIndex="20"
+            <!-- Title Bar (Discord 12-15): with the window's title bar merged into the page, the
+                 first and last columns keep the top bar's own controls out from under the
+                 window's buttons (MainWindow.TitleBar.cs); 0 wide with the system bar. -->
+            <Grid x:Name="TopBarRow" Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ZIndex="20"
                   IsHitTestVisible="{Binding IsLyricsViewActive, Converter={x:Static BoolConverters.Not}, FallbackValue=True}">
+                <!-- The window's drag area while the title bar is merged: the bar's empty
+                     background, and left of the page the strip above the sidebar rail (as wide
+                     as PageSurroundTop). Under everything in the bar, so its controls keep their
+                     clicks; hidden with the system bar. -->
+                <Border x:Name="TitleBarDragArea" Grid.ColumnSpan="4" Margin="-380,0,0,0"
+                        Background="Transparent"
+                        WindowDecorationProperties.ElementRole="TitleBar"
+                        IsVisible="False" />
+                <Border x:Name="TopBarLeftReserve" Grid.Column="0" Width="0" />
+                <Border x:Name="TopBarRightReserve" Grid.Column="3" Width="0" />
                 <!-- Keeps the former fixed 58px bar height while the lyrics page is
                      active (its layout predates the collapsing bar). -->
                 <Border Width="0" MinHeight="58" IsVisible="{Binding IsLyricsViewActive}" />
                 <!-- Full-width bottom separator line -->
-                <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom"
+                <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom"
                         Height="1" Background="{DynamicResource SystemControlForegroundBaseHighBrush}"
                         Opacity="0.08">
                     <Border.IsVisible>
@@ -186,8 +199,9 @@
                     </Border.IsVisible>
                 </Border>
                 <!-- Left: page title / back button — confined to column 0 so a long title never renders under the right action buttons -->
-                <views:TopBarView Grid.Column="0"
-                                  DataContext="{Binding TopBar}">
+                <views:TopBarView Grid.Column="1"
+                                  DataContext="{Binding TopBar}"
+                                  WindowDecorationProperties.ElementRole="TitleBar">
                     <views:TopBarView.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding Path="!$parent[Window].((vm:MainWindowViewModel)DataContext).IsLyricsViewActive" FallbackValue="True" />
@@ -208,7 +222,7 @@
                      icon + primary pill · Cover Flow.
                      Corner width is now the same band on every section. -->
                 <StackPanel x:Name="CornerActions"
-                            Grid.Column="1"
+                            Grid.Column="2"
                             x:DataType="vm:TopBarViewModel"
                             DataContext="{Binding TopBar}"
                             Orientation="Horizontal"
@@ -1005,6 +1019,7 @@
                                      CornerRadius="16"
                                      Background="{DynamicResource QueueDrawerBackground}"
                                      GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}"
+                                     EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                      BlurRadius="14"
                                      IsVisible="False"
                                      Fade="0"
@@ -2151,7 +2166,7 @@
             Height="44"
             CornerRadius="999"
             BorderBrush="{DynamicResource IslandOutlineBrush}"
-            BorderThickness="1.5"
+            BorderThickness="{DynamicResource IslandOutlineThickness}"
             ZIndex="30">
         <controls:GlassPanel x:Name="IdleIslandGlass" CornerRadius="999" BlurRadius="14" EdgeThickness="0">
             <controls:GlassPanel.Background>
@@ -2239,13 +2254,17 @@
              the page beside the rail that its blur reads (see GlassReach). -->
         <!-- Tint follows Settings › Glass Opacity, like the queue drawer and the islands
              (it was a fixed 0.55, so sidebar and queue never matched). -->
+        <!-- No glass edge of its own (12-16): the ring below is the rail's one outline, as the
+             island's is (#253: the two stacked into a double stroke with Liquid Glass on). -->
         <controls:GlassPanel x:Name="SidebarGlass"
                              Background="{DynamicResource IslandBackground}"
                              CornerRadius="30"
+                             EdgeThickness="0"
                              GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}">
             <Panel>
-                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView). -->
-                <Border CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
+                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView); the theme's
+                     SidebarRailLiftBrush instead where it has one (MainWindow.SidebarSurface.cs). -->
+                <Border x:Name="SidebarLift" CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
                 <Border x:Name="SidebarScope" CornerRadius="30" ClipToBounds="True">
                     <views:SidebarView x:Name="SidebarPane"
                                        HorizontalAlignment="Stretch"
@@ -2255,7 +2274,7 @@
         </controls:GlassPanel>
         <!-- The island's ring (IslandBorder in PlaybackBarView), drawn over the fill so the
              rail's width and layout stay as they were. -->
-        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="1.5"
+        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="{DynamicResource IslandOutlineThickness}"
                 IsHitTestVisible="False"/>
         </Panel>
     </Border>
@@ -2355,8 +2374,8 @@
         <Border Name="SettingsCard"
                 MaxWidth="1000" MaxHeight="720" Margin="24,24"
                 Opacity="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="1"
+                BorderBrush="{DynamicResource SheetOutlineBrush}"
+                BorderThickness="{DynamicResource OutlineThickness}"
                 CornerRadius="22"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
@@ -2445,8 +2464,8 @@
         </controls:GlassPanel>
         <Border Name="ArtistAboutCard"
                 Opacity="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="1"
+                BorderBrush="{DynamicResource SheetOutlineBrush}"
+                BorderThickness="{DynamicResource OutlineThickness}"
                 CornerRadius="22"
                 RenderTransformOrigin="50%,50%"
                 RenderTransform="scale(0.96)"
@@ -2623,6 +2642,14 @@
         </StackPanel>
         </Border>
     </Border>
+
+    <!-- Title Bar (Discord 12-15): the window's minimize / maximize / close while its title bar
+         is merged into the page (Settings › Appearance › Title Bar, MainWindow.TitleBar.cs).
+         Over every page and the Settings sheet alike; hidden with the system bar and in full
+         screen (FullScreenCaption above). -->
+    <views:WindowCaptionButtons x:Name="WindowCaption"
+                                IsVisible="False"
+                                ZIndex="122" />
 
     </Panel>
 

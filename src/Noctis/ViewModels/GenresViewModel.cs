@@ -95,9 +95,13 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
             Dispatcher.UIThread.Post(() =>
             {
                 if (Volatile.Read(ref _buildGeneration) != generation) return;
-                _allRows = rows;
+                // 12-16: a scan, a play count or cover work raises LibraryUpdated, mostly with no
+                // genre changed. The rows that did not change stay (same objects) and only the
+                // changed, new or gone genres touch the list, so the shown rows, hover,
+                // selection and scroll stay; a Reset rebuilt every row.
+                _allRows = KeepUnchangedRows(_allRows, rows);
                 IsLoaded = true;
-                Rows.ReplaceAll(FilterRows(_allRows, _currentFilter));
+                Rows.SyncTo(FilterRows(_allRows, _currentFilter), r => r.Name, StringComparer.OrdinalIgnoreCase);
             });
         });
     }
@@ -208,6 +212,19 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
                 ArtworkPath = a.Art,
             })
             .ToList();
+    }
+
+    /// <summary><paramref name="rebuilt"/>, with each row whose content is unchanged swapped for
+    /// the row already held (internal for tests).</summary>
+    internal static List<GenreRow> KeepUnchangedRows(List<GenreRow> held, List<GenreRow> rebuilt)
+    {
+        if (held.Count == 0) return rebuilt;
+        var byName = new Dictionary<string, GenreRow>(held.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var row in held) byName.TryAdd(row.Name, row);
+        for (var i = 0; i < rebuilt.Count; i++)
+            if (byName.TryGetValue(rebuilt[i].Name, out var old) && old.HasSameContent(rebuilt[i]))
+                rebuilt[i] = old;
+        return rebuilt;
     }
 
     internal static List<GenreRow> FilterRows(List<GenreRow> rows, string? query)

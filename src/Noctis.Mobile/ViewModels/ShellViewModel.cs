@@ -943,6 +943,16 @@ public sealed partial class ShellViewModel : ObservableObject
         SavePlayerBarSettings(nameof(KeepShuffleOn));
     }
 
+    /// <summary>Settings › Listening › Previous Restarts the Song (Discord 12-16): past 3 seconds
+    /// Previous starts the song over (NowPlayingViewModel.PreviousRestartsSong). On by default;
+    /// saved under the desktop's key (AppSettings.PreviousRestartsSong).</summary>
+    [ObservableProperty] private bool _previousRestartsSong = true;
+    partial void OnPreviousRestartsSongChanged(bool value)
+    {
+        Player.PreviousRestartsSong = value;
+        SavePlayerBarSettings(nameof(PreviousRestartsSong));
+    }
+
     /// <summary>Settings › Account › Show Remote on Home (Discord beta 11-22: "you have to go to the
     /// settings/account page to find it"): a Remote button next to the profile picture on Home.
     /// On by default; saved with the player bar's settings (MobileHomeRemote).</summary>
@@ -990,6 +1000,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (!_playerBarSetBeforeLoad.Contains(nameof(ReduceGlass))) ReduceGlass = settings.MobileReduceGlass;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(ShowQueueHistory))) ShowQueueHistory = settings.MobileQueueShowHistory;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(KeepShuffleOn))) KeepShuffleOn = settings.KeepShuffleOn;
+                if (!_playerBarSetBeforeLoad.Contains(nameof(PreviousRestartsSong))) PreviousRestartsSong = settings.PreviousRestartsSong;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(ShowRemoteOnHome))) ShowRemoteOnHome = settings.MobileHomeRemote;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(BarTabs))) BarTabs = TabBarTabs.Decode(settings.MobileTabBar);
                 if (!_playerBarSetBeforeLoad.Contains(nameof(NowPlayingBrightness)))
@@ -1030,6 +1041,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var reduceGlass = ReduceGlass;
         var queueHistory = ShowQueueHistory;
         var keepShuffle = KeepShuffleOn;
+        var previousRestarts = PreviousRestartsSong;
         var homeRemote = ShowRemoteOnHome;
         var tabBar = TabBarTabs.Encode(BarTabs);
         PendingPlayerBarSave = _playerBarSaveChain = _playerBarSaveChain.ContinueWith(async _ =>
@@ -1053,6 +1065,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     settings.MobileReduceGlass = reduceGlass;
                     settings.MobileQueueShowHistory = queueHistory;
                     settings.KeepShuffleOn = keepShuffle;
+                    settings.PreviousRestartsSong = previousRestarts;
                     settings.MobileHomeRemote = homeRemote;
                     settings.MobileTabBar = tabBar;
                 });

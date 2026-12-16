@@ -473,7 +473,7 @@
         <Border x:Name="IslandBorder"
                 Classes="island"
                 BorderBrush="{DynamicResource IslandOutlineBrush}"
-                BorderThickness="1.5"
+                BorderThickness="{DynamicResource IslandOutlineThickness}"
                 CornerRadius="999"
                 Padding="12,0,12,0"
                 HorizontalAlignment="Center"
@@ -1461,16 +1461,21 @@
                          stay reachable there. IsVisible is code-managed
                          (UpdateTrackInfoVisibility), the inverse of TrackInfoPanel. -->
                     <Button x:Name="OptionsButton"
-                            Classes="secondary-btn"
+                            Classes="secondary-btn save-tick"
+                            Classes.ticked="{Binding IsSaveTickOnButton}"
                             ToolTip.Tip="{loc:T PlaybackBar.OptionsTip}"
                             IsVisible="False"
                             Width="34" Height="34">
-                        <Viewbox Width="16" Height="16">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource IslandIconFill}"
-                                      Data="{StaticResource MoreDotsIcon}" />
-                            </Canvas>
-                        </Viewbox>
+                        <Panel>
+                            <Viewbox Classes="tick-off" Width="16" Height="16">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource IslandIconFill}"
+                                          Data="{StaticResource MoreDotsIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                            <!-- "Saved" after Save Lyrics to File when its menu had to close first. -->
+                            <Path Classes="tick-check" Stroke="{DynamicResource IslandIconFill}"/>
+                        </Panel>
                         <Button.Flyout>
                             <MenuFlyout Placement="TopEdgeAlignedLeft"
                                         PlacementConstraintAdjustment="FlipY"
@@ -1569,18 +1574,40 @@
                                         <MenuItem.Icon>
                                             <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSave}"/>
                                         </MenuItem.Icon>
-                                        <MenuItem Header="{loc:T PlaybackBar.SaveLyricsLrc}"
+                                        <MenuItem Classes="save-tick" Classes.ticked="{Binding IsLrcSaveTicked}"
+                                                  AutomationProperties.Name="{loc:T PlaybackBar.SaveLyricsLrc}"
                                                   Command="{Binding SaveCurrentTrackLyricsCommand}"
-                                                  IsVisible="{Binding CanSaveLyricsToFile}">
+                                                  StaysOpenOnClick="True"
+                                                  IsVisible="{Binding ShowSaveLyricsLrc}">
+                                            <MenuItem.Header>
+                                                <Panel>
+                                                    <TextBlock Classes="tick-off" Text="{loc:T PlaybackBar.SaveLyricsLrc}"/>
+                                                    <TextBlock Classes="tick-on" Text="{loc:T ShareLyrics.Saved}"/>
+                                                </Panel>
+                                            </MenuItem.Header>
                                             <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineText}"/>
+                                                <Panel>
+                                                    <controls:LineIcon Classes="mv2-icon tick-off" Data="{StaticResource MenuLineText}"/>
+                                                    <Path Classes="tick-check"/>
+                                                </Panel>
                                             </MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T PlaybackBar.SaveLyricsTtml}"
+                                        <MenuItem Classes="save-tick" Classes.ticked="{Binding IsTtmlSaveTicked}"
+                                                  AutomationProperties.Name="{loc:T PlaybackBar.SaveLyricsTtml}"
                                                   Command="{Binding SaveCurrentTrackLyricsAsTtmlCommand}"
-                                                  IsEnabled="{Binding CanSaveLyricsAsTtml}">
+                                                  StaysOpenOnClick="True"
+                                                  IsEnabled="{Binding EnableSaveLyricsTtml}">
+                                            <MenuItem.Header>
+                                                <Panel>
+                                                    <TextBlock Classes="tick-off" Text="{loc:T PlaybackBar.SaveLyricsTtml}"/>
+                                                    <TextBlock Classes="tick-on" Text="{loc:T ShareLyrics.Saved}"/>
+                                                </Panel>
+                                            </MenuItem.Header>
                                             <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
+                                                <Panel>
+                                                    <controls:LineIcon Classes="mv2-icon tick-off" Data="{StaticResource MenuLineLyrics}"/>
+                                                    <Path Classes="tick-check"/>
+                                                </Panel>
                                             </MenuItem.Icon>
                                         </MenuItem>
                                     </MenuItem>
@@ -2062,7 +2089,11 @@
                                 <!-- 12-13: the output device's name (Discord 12-10) was only in the
                                      Volume button's tip, which never got to show: the pop-up opens
                                      over the button after 110 ms and switches that tip off (#96).
-                                     The pop-up itself names it, above the capsule. -->
+                                     The pop-up itself names it, above the capsule.
+                                     12-16 (Discord, 1.8.0): with Avalonia's default 20px drop the tip
+                                     lay over the bar's line and, on Windows, its window took the
+                                     pointer: the capsule saw it leave and closed ~1 s after opening.
+                                     The bar's own -6 (#52) keeps it clear above. -->
                                 <Border x:Name="VolumeCapsule"
                                         HorizontalAlignment="Right"
                                         Width="34"
@@ -2071,6 +2102,7 @@
                                         ClipToBounds="True"
                                         ToolTip.Tip="{Binding OutputDeviceName}"
                                         ToolTip.Placement="Top"
+                                        ToolTip.VerticalOffset="-6"
                                         ToolTip.ServiceEnabled="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                         PointerEntered="OnVolumeFlyoutPointerEntered"
                                         PointerExited="OnVolumeFlyoutPointerExited"

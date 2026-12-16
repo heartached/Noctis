@@ -157,7 +157,8 @@ public partial class ArtistDetailViewModel
                 {
                     if (!_isActive) return;
                     if (ArtistVideosAllowed(_settings)) { if (!HasArtistVideo) StartArtistVideo(); }
-                    else StopArtistVideo();
+                    // Stops the video; the lettering stays (Settings › Artwork › Artist Logos).
+                    else StartArtistVideo();
                 });
             // Another quality while the video plays: it keeps playing, and the new one is fetched
             // now, ready for the next visit (ArtistVideoAutoFetcher.ReplaceForQualityAsync).
@@ -222,8 +223,7 @@ public partial class ArtistDetailViewModel
         SetShowsArtistPicture(true);
         CanSwitchArtistVideo = canSwitch;
         // The still header keeps the artist's lettering.
-        if (ArtistVideosAllowed(_settings) && ArtistVideoFetcherProvider() is { } fetcher)
-            StartArtistLogo(fetcher, Task.CompletedTask);
+        StartArtistLogo(Task.CompletedTask);
     }
 
     /// <summary>The pill's Video: the cached video plays again (or is fetched, if it was evicted).</summary>
@@ -256,7 +256,8 @@ public partial class ArtistDetailViewModel
     /// known. Where its own colour does not read there it is drawn in <see cref="ArtistLogoTint"/>
     /// (owner 12-07: a white lettering left the plain name on a light theme, so the same artist's
     /// page looked different there).</summary>
-    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath) && HeroSurfaceColor != null;
+    public bool HasArtistLogo => !string.IsNullOrEmpty(ArtistLogoPath) && HeroSurfaceColor != null
+        && (_artistLogoMayRecolour || LogoReadsOn(ArtistLogoColor, HeroSurfaceColor));
 
     /// <summary>
     /// The colour the lettering is drawn in instead of its own, or null to leave it as it is: its
@@ -289,46 +290,6 @@ public partial class ArtistDetailViewModel
 
     private CancellationTokenSource? _artistLogoCts;
 
-    /// <summary>Shows the cached logo at once, else looks it up once <paramref name="after"/> (the
-    /// video lookup, which records the page's logo) is done. No page is read for it when the
-    /// video lookup already read the page.</summary>
-    private void StartArtistLogo(ArtistVideoAutoFetcher fetcher, Task after)
-    {
-        _artistLogoCts?.Cancel();
-        var cts = new CancellationTokenSource();
-        _artistLogoCts = cts;
-        if (fetcher.CachedLogo(Artist.Id) is { } cached)
-        {
-            ShowLogo(cached);
-            ArtistLogoTask = Task.CompletedTask;
-            return;
-        }
-        ArtistLogoTask = FetchArtistLogoAsync(fetcher, Artist.Id, after, cts.Token);
-    }
-
-    private void ShowLogo(CachedArtistLogo? logo)
-    {
-        ArtistLogoColor = logo?.Color;
-        ArtistLogoPath = logo?.Path;
-    }
-
-    private async Task FetchArtistLogoAsync(ArtistVideoAutoFetcher fetcher, Guid artistId, Task after, CancellationToken ct)
-    {
-        try
-        {
-            try { await after; } catch { /* the video's own handling */ }
-            if (ct.IsCancellationRequested) return;
-            var logo = await Task.Run(() => fetcher.FetchLogoAsync(artistId, ct), ct);
-            if (ct.IsCancellationRequested) return;
-            ShowLogo(logo);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
-        catch (Exception ex)
-        {
-            DebugLog.Write(ITunesArtworkService.LogSource, $"artist logo: artist page: {ex.Message}");
-        }
-    }
-
     /// <summary>The page is on screen: show the artist's video when the settings ask for it.</summary>
     internal void StartArtistVideo() => StartArtistVideo(keepSwitch: false);
 
@@ -338,14 +299,18 @@ public partial class ArtistDetailViewModel
     {
         var hadSwitch = keepSwitch && CanSwitchArtistVideo;
         StopArtistVideo();
-        if (!ArtistVideosAllowed(_settings) || ArtistName.Length == 0) return;
-        if (ArtistVideoFetcherProvider() is not { } fetcher) return;
+        // Without the video the lettering still comes (Settings › Artwork › Artist Logos).
+        if (!ArtistVideosAllowed(_settings) || ArtistName.Length == 0 || ArtistVideoFetcherProvider() is not { } fetcher)
+        {
+            StartArtistLogo(Task.CompletedTask);
+            return;
+        }
         SetShowsArtistPicture(fetcher.ShowsPicture(Artist.Id));
         if (_showsArtistPicture)
         {
             // Nothing is fetched or played; the pill stays so the video can be had back.
             CanSwitchArtistVideo = !fetcher.Cache.IsBlocked(Artist.Id);
-            StartArtistLogo(fetcher, Task.CompletedTask);
+            StartArtistLogo(Task.CompletedTask);
             return;
         }
         CanSwitchArtistVideo = hadSwitch;
@@ -361,7 +326,7 @@ public partial class ArtistDetailViewModel
         ArtistVideoTask = FetchArtistVideoAsync(fetcher, Artist.Id, ArtistName, _settings!.AnimatedArtworkCacheBytes,
             LibraryAlbumTitles(), ArtistVideoQuality, cts.Token);
         if (willAsk) _ = ShowArtistVideoLoadingLaterAsync(cts.Token);
-        StartArtistLogo(fetcher, ArtistVideoTask);
+        StartArtistLogo(ArtistVideoTask);
     }
 
     /// <summary>The page left the screen (or closed): stop asking, and let the hero go of the file.</summary>

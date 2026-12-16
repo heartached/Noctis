@@ -454,6 +454,7 @@ public class MusicVideoChromeTests
     [InlineData("zh-Hans")]
     [InlineData("zh-Hant")]
     [InlineData("ar")]
+    [InlineData("nl")]
     public void WrongVideo_IsARoundButtonBesideTheSwitch_InEveryLanguage(string language)
     {
         Loc.Instance.SetCulture(language);

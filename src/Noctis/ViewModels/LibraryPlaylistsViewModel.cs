@@ -165,7 +165,7 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
 
         return playlist.TrackIds
             .Select(id => _library.GetTrackById(id))
-            .Where(t => t != null)
+            .Where(t => t != null && !_library.IsOffline(t.Id))
             .Cast<Track>()
             .ToList();
     }

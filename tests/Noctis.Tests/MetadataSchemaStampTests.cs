@@ -82,6 +82,6 @@ public class MetadataSchemaStampTests : IDisposable
 
         var onDisk = await persistence.LoadSettingsAsync();
         Assert.Contains(removed, onDisk.ExcludedFilePaths);
-        Assert.Equal(15, onDisk.MetadataSchemaVersion);
+        Assert.Equal(16, onDisk.MetadataSchemaVersion);
     }
 }

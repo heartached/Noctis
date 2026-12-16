@@ -39,6 +39,9 @@ public sealed class LibraryWatcherService : ILibraryWatcherService
     // Guarded by _gate: a watcher setup error was already logged during the current rebuild.
     private bool _setupErrorLogged;
 
+    /// <inheritdoc />
+    public event EventHandler? WatchFailed;
+
     public LibraryWatcherService(ILibraryService library, Func<AppSettings> settingsAccessor)
     {
         _library = library;
@@ -290,6 +293,7 @@ public sealed class LibraryWatcherService : ILibraryWatcherService
 
         // Rebuild the watcher set.
         Refresh();
+        try { WatchFailed?.Invoke(this, EventArgs.Empty); } catch { /* the drive check is best-effort */ }
 
         // A buffer overflow means events were DROPPED, and rebuilding the watcher does
         // not recover them. The old comment claimed the next "explicit/startup scan"
@@ -482,11 +486,19 @@ public sealed class LibraryWatcherService : ILibraryWatcherService
                                  + Path.DirectorySeparatorChar)
                     .ToList();
                 // AllTracks: a file deleted under a hidden folder must still leave the library.
-                var ids = _library.AllTracks
+                var gone = _library.AllTracks
                     .Where(t => removeSet.Contains(t.FilePath) ||
                                 dirPrefixes.Any(p => t.FilePath.StartsWith(p, PathComparison.Comparison)))
+                    .ToList();
+                // A drive pulled out is not a deletion: songs whose music folder is not there
+                // right now (or away, Hide songs when their drive is disconnected) stay.
+                var away = await UnreachableRootsAsync(gone).ConfigureAwait(false);
+                var ids = gone
+                    .Where(t => away.Count == 0 || !FolderPathMatch.IsInOrSameAsAny(t.FilePath, away))
                     .Select(t => t.Id)
                     .ToList();
+                if (ids.Count < gone.Count)
+                    DebugLog.Write("LibraryWatcher", $"kept {gone.Count - ids.Count} song(s) whose music folder is not there right now");
                 if (ids.Count > 0)
                     await _library.RemoveTracksAsync(ids).ConfigureAwait(false);
             }
@@ -503,6 +515,25 @@ public sealed class LibraryWatcherService : ILibraryWatcherService
         {
             _applyLock.Release();
         }
+    }
+
+    /// <summary>The music folders holding <paramref name="songs"/> that are away or not there
+    /// now (time-limited: an offline share does not hold the batch up for long).</summary>
+    private async Task<List<string>> UnreachableRootsAsync(IReadOnlyList<Track> songs)
+    {
+        var away = new List<string>(_library.OfflineFolders);
+        if (songs.Count == 0) return away;
+        List<string> roots;
+        try { roots = (_settingsAccessor()?.MusicFolders ?? new List<string>()).Where(f => !string.IsNullOrWhiteSpace(f)).ToList(); }
+        catch { return away; }
+        foreach (var root in roots)
+        {
+            if (!songs.Any(t => FolderPathMatch.IsInOrSameAsAny(t.FilePath, new[] { root }))) continue;
+            var state = await FolderPresence.CheckAsync(LocalFolderAvailabilityProbe.Instance, root, Array.Empty<string>(),
+                TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            if (state != FolderPresence.State.Present) away.Add(root);
+        }
+        return away;
     }
 
     private void DisposeWatchers()

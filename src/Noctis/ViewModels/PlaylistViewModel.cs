@@ -524,7 +524,9 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
                 var suggested = pickSuggestions ? PickSuggestions(library, trackIds!) : null;
                 IEnumerable<Track> resolved = isSmart
                     ? SmartPlaylistEvaluator.Evaluate(playlist, library.Tracks)
-                    : trackIds!.Select(id => library.GetTrackById(id)).OfType<Track>();
+                    // A song on a drive that is away keeps its place (never saved without it,
+                    // see ApplyDisplayedOrder) but is not listed until the drive is back.
+                    : trackIds!.Select(id => library.GetTrackById(id)).OfType<Track>().Where(t => !library.IsOffline(t.Id));
 
                 var all = resolved.ToList();
 

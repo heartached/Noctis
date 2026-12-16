@@ -18,6 +18,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 {
 
     private TaskbarIntegrationService? _taskbar;
+    private Helpers.VolumeChangeHook? _volumeHook;
     private SmtcService? _smtc;
     private MprisService? _mpris;
     private LinuxResumeWatcher? _resumeWatcher;
@@ -549,6 +550,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         };
 
         WireWindowLevelHandlers();
+        // Settings › Appearance › Title Bar: the system bar or the page up to the top edge.
+        InitializeTitleBar();
     }
 
     /// <summary>Shows a non-fatal "couldn't finish starting" notice. Never throws.</summary>
@@ -749,6 +752,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         && !name.EndsWith("StatusIsError", StringComparison.Ordinal)
         && !(name.StartsWith("Is", StringComparison.Ordinal)
              && (name.EndsWith("TabSelected", StringComparison.Ordinal) || name.EndsWith("TabVisible", StringComparison.Ordinal)))
+        // Disk Usage: its sizes and loading circles live on the sheet alone (12-16).
+        && !name.StartsWith("Storage", StringComparison.Ordinal) && !name.StartsWith("IsStorage", StringComparison.Ordinal)
         && name is not (nameof(SettingsViewModel.SelectedSettingsTab) or nameof(SettingsViewModel.SelectedTabTitle)
             or nameof(SettingsViewModel.SelectedTabDescription) or nameof(SettingsViewModel.SearchQuery)
             or nameof(SettingsViewModel.DevLogText) or nameof(SettingsViewModel.DevLogsCopied));
@@ -812,10 +817,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                         ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
                     else if (e.PropertyName == nameof(SettingsViewModel.TintWindowWithAccent))
                         ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
+                    else if (e.PropertyName == nameof(SettingsViewModel.Borders))
+                        (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 };
                 vm.Settings.PropertyChanged += _artworkAccentSettingsHandler;
                 ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
                 ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
+                (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 _accentWindowTintGlassHandler = (_, _) => RefreshLiquidGlassForAccentTint();
                 App.AccentApplied += _accentWindowTintGlassHandler;
                 _themeResourcesApplyingHandler = (_, _) => FollowThemeWithLiquidGlass();
@@ -880,6 +888,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
                 InitializeQueuePopupBinding(vm);
                 InitializeTaskbarButtons(vm);
+                // Discord (jfoifs): a card or drive arriving / leaving, for the drive check.
+                if (Helpers.PlatformHelper.IsWindows)
+                    _volumeHook = new Helpers.VolumeChangeHook(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero, vm.NotifyVolumesChanged);
                 InitializeTrayIcon(vm);
                 _trayHost = LinuxTrayHost.TryStart();
                 _smtc = new SmtcService(vm.Player, TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
@@ -1638,6 +1649,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// </summary>
     internal void RestoreWindowPlacementAtLaunch(string dataDirectory)
     {
+        // The title bar before the size: the saved size is the client area's. Merged only by the
+        // settings load, the caption's 31 px joined a client area already restored, and the window
+        // came back that much taller at every start (live 12-16: 1000, 1031, 1062, 1093).
+        if (DataContext is MainWindowViewModel vm)
+            vm.Settings.TitleBarStyle = TitleBarStyleSettings.Parse(
+                PersistenceService.ReadStringSettingAtLaunch(dataDirectory, nameof(AppSettings.TitleBarStyle))).ToString();
+
         var x = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowX), double.NaN);
         var y = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowY), double.NaN);
         var width = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowWidth), double.NaN);
@@ -2131,6 +2149,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         _detachReopenActivation = null;
 
         _taskbar?.Dispose();
+        _volumeHook?.Dispose();
+        _volumeHook = null;
         _smtc?.Dispose();
         _smtc = null;
         _mpris?.Dispose();

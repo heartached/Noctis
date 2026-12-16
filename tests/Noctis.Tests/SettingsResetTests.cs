@@ -155,6 +155,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.Language)] = _ => "de",
         [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",
+        [nameof(AppSettings.Borders)] = _ => "Subtle", // unknown names load as "Normal"
         [nameof(AppSettings.PlayCountThresholdPercent)] = _ => 75,
         [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
         [nameof(AppSettings.QueuePanelWidth)] = _ => 400.0,
@@ -169,6 +170,9 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.PlaylistNewBadgeDays)] = _ => 14,
         [nameof(AppSettings.AnimatedArtworkQuality)] = _ => AnimatedArtworkQualities.P2160,
         [nameof(AppSettings.ArtistVideoQuality)] = _ => ArtistVideoQualities.P2160,
+        [nameof(AppSettings.ArtistLogoSource)] = _ => ArtistArtSources.Fanart, // Discord 12-15: "zz" loads as Apple Music
+        [nameof(AppSettings.ArtistLogoFallback)] = _ => ArtistArtSources.TheAudioDb,
+        [nameof(AppSettings.ArtistPictureStyle)] = _ => ArtistPictureStyles.FullWidth,
         [nameof(AppSettings.MusicVideoQuality)] = _ => MusicVideoQualities.P2160,
         [nameof(AppSettings.AlbumPageTintStrength)] = _ => 50,
         [nameof(AppSettings.UpmixMode)] = _ => "Surround",
@@ -180,6 +184,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.HomeRecentAlbumsCount)] = _ => 10,
         [nameof(AppSettings.HomeNewAlbumsCount)] = _ => 20,
         [nameof(AppSettings.UiScalePercent)] = _ => 125,
+        [nameof(AppSettings.TitleBarStyle)] = _ => nameof(TitleBarStyle.Mac), // "zz" loads as Default
         [nameof(AppSettings.BackgroundBlurAmount)] = _ => 0.5, // 0.1 * 0.9 + 0.01 is the default again
         [nameof(AppSettings.NowPlayingArtworkStyle)] = _ => nameof(ArtworkMedium.Vinyl),
         [nameof(AppSettings.MiniPlayerStyle)] = _ => nameof(MiniPlayerStyle.Pill),

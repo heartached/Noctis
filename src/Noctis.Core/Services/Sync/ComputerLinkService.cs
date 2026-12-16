@@ -263,7 +263,8 @@ internal sealed class ComputerLinkService
         // 1. Pair the other computer's songs with this computer's files. A library not loaded yet
         // (the app just started) or empty pairs nothing and changes nothing: syncing then would
         // drop every pair and merge them again as new on the next sync.
-        var tracks = _library.Tracks.ToList();
+        // With the songs of a drive that is away: their pairs (and so their plays and state) hold.
+        var tracks = _library.Tracks.Concat(_library.OfflineTracks).ToList();
         if (!tracks.Any(t => t.SourceType == SourceType.Local))
         {
             DebugLog.Write("ComputerLink", "no songs in this library (yet): sync skipped");

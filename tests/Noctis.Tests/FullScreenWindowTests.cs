@@ -99,6 +99,39 @@ public class FullScreenWindowTests
         }
     }
 
+    /// <summary>The frame is the saved title bar style's before the saved size is applied: merged
+    /// later, the caption's height was added to the window at every start (live 12-16).</summary>
+    [AvaloniaTheory]
+    [InlineData("Windows", true)]
+    [InlineData("Default", false)]
+    public void TitleBarStyle_IsApplied_BeforeTheSavedSize(string style, bool extended)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "the Windows style is offered on Windows only");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-tb-launch-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "settings.json"),
+                $$"""{"windowX":100,"windowY":120,"windowWidth":1000,"windowHeight":700,"mainWindowState":"Normal","titleBarStyle":"{{style}}"}""");
+            bool? extendedAtSize = null, extendedBeforeShow = null;
+            using var s = SidebarAutoHideTests.Start(() => Placed("Normal"), w =>
+            {
+                w.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == Avalonia.Layout.Layoutable.HeightProperty) extendedAtSize ??= w.ExtendClientAreaToDecorationsHint;
+                };
+                w.RestoreWindowPlacementAtLaunch(dir);
+                extendedBeforeShow = w.ExtendClientAreaToDecorationsHint;
+            });
+            Assert.Equal(extended, extendedAtSize);
+            Assert.Equal(extended, extendedBeforeShow);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
     /// <summary>Closed while full screen (F11, or opened so): what is saved is the window's
     /// normal place and size and the state leaving full screen returns to, never the full-screen
     /// rectangle; turning the setting off then opens it there.</summary>

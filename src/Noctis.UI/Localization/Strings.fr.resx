@@ -269,6 +269,12 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Affiche les noms d'artiste, d'album et de genre dans la couleur d'accentuation.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Teinter la fenêtre avec la couleur d'accentuation</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Donne au fond de la fenêtre une légère nuance de la couleur d'accentuation.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
+  <data name="Settings.Borders" xml:space="preserve"><value>Bordures</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>Visibilité des contours de la barre de lecture, de la barre latérale, des fenêtres et des menus.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersNone" xml:space="preserve"><value>Aucune</value><comment>Borders picker option: no outlines</comment></data>
+  <data name="Settings.BordersSubtle" xml:space="preserve"><value>Discrètes</value><comment>Borders picker option: faint outlines</comment></data>
+  <data name="Settings.BordersNormal" xml:space="preserve"><value>Normales</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
+  <data name="Settings.BordersStrong" xml:space="preserve"><value>Marquées</value><comment>Borders picker option: stronger, wider outlines</comment></data>
   <data name="Playlist.DragCount" xml:space="preserve"><value>{0} titres</value><comment>Pill on the floating drag card when several selected songs are dragged together; {0} = count (GitHub #125)</comment></data>
   <data name="Settings.AccentColor" xml:space="preserve"><value>Couleur d'accentuation</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PickPresetOpenPicker" xml:space="preserve"><value>Change la couleur des boutons, des curseurs et des surlignages.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -521,6 +527,12 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>Agrandit ou réduit le texte, les boutons et les icônes.</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0} %</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0} % (par défaut)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar" xml:space="preserve"><value>Barre de titre</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>Par défaut garde la barre de titre du système. Les autres choix la fondent dans la fenêtre, avec des boutons façon Windows ou Mac.</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>Par défaut garde la barre de titre standard. Boutons Mac la fond dans la fenêtre, avec les boutons au-dessus de la page.</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
+  <data name="Settings.TitleBar.Default" xml:space="preserve"><value>Par défaut</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>Boutons Windows</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
+  <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>Boutons Mac</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>
   <data name="Settings.MiniPlayerOpacity" xml:space="preserve"><value>Opacité du mini-lecteur</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMuchDesktopShows" xml:space="preserve"><value>Définit l'opacité du fond du mini-lecteur.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>Arrière-plan dépoli</value><comment>Text in SettingsView.axaml</comment></data>
@@ -556,6 +568,8 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>Garde les titres écoutés dans la file d'attente, au-dessus du titre en cours.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>Garder la lecture aléatoire</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>Garde la lecture aléatoire activée quand vous lancez un album, une playlist ou un titre, et mélange la nouvelle musique.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>Précédent relance le morceau</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>Appuyer sur Précédent après les 3 premières secondes relance le morceau depuis le début. Désactivé, Précédent passe toujours au morceau d'avant.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>Ignorer les silences</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>Ignore le silence au début et à la fin des titres. Vos fichiers ne sont pas modifiés.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>Niveau de silence</value><comment>Text in SettingsView.axaml</comment></data>
@@ -729,7 +743,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>Trouve des paroles synchronisées au mot, avec duos.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>Trouve des paroles partagées par la communauté Better Lyrics.</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>Trouve des paroles partagées par la communauté Better Lyrics. Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcMuxHint" xml:space="preserve"><value>Interroge Deezer, KuGou, YouTube Music et Musixmatch en une fois, après les autres sources.</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
@@ -751,6 +765,9 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>Ajouter un dossier</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>Importer les fichiers déposés</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Déplace les fichiers que vous déposez sur Noctis dans son dossier Imports. Désactivé, ils restent où ils sont.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>Ignorer les morceaux que vous avez déjà</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>Les nouveaux fichiers d'un morceau que votre bibliothèque a déjà, de la même sortie, ne sont pas ajoutés. Aucun fichier n'est déplacé ni supprimé.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>{0:N0} morceau que vous avez déjà a été ignoré.|{0:N0} morceaux que vous avez déjà ont été ignorés.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>Page de playlist</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>En-têtes d'album</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>Affiche le nom de l'album au-dessus de chaque groupe de titres du même album.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -781,6 +798,8 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>Analyse vos dossiers de musique au démarrage de Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>Surveiller les dossiers</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>Met à jour la bibliothèque toute seule quand des fichiers changent.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>Masquer les morceaux des lecteurs déconnectés</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>Les morceaux d’une carte SD, d’une clé USB ou d’un dossier réseau non connecté quittent la bibliothèque jusqu’à son retour. Rien n’est supprimé.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>Boîte de réception pour la nouvelle musique</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>Garde les nouveaux titres dans la boîte de réception jusqu'à ce que vous les ajoutiez ou les supprimiez. Désactivé, ils vont directement dans la bibliothèque.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>Utiliser les pochettes intégrées</value><comment>Text in SettingsView.axaml</comment></data>
@@ -796,6 +815,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>STOCKAGE</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>Utilisation du disque</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>Affiche l'espace utilisé par les données de Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>Illisible</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>Ouvrir le dossier de données</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>Taille de la bibliothèque</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>Données de la bibliothèque</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1325,7 +1345,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Tout ajouter</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Supprimer…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Rien en attente. Les nouveaux titres trouvés dans vos dossiers de musique s'affichent ici.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles et EP que vous voulez vous procurer. Copiez un nom en un clic pour le rechercher.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles, EP et titres que vous voulez vous procurer. Copiez un nom en un clic pour le rechercher.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} sortie|{0:N0} sorties</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>Albums</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Singles et EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -1505,7 +1525,6 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
 L'enregistrement les remplace par les paroles affichées. Un fichier de paroles que Noctis n'a pas écrit est d'abord envoyé à la Corbeille.</value><comment>Save Lyrics to File prompt in LyricsViewModel; {0} = song title, {1} = quoted file names joined by Lyrics.SaveFilesJoin (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFilesJoin" xml:space="preserve"><value> et </value><comment>Joins the file names in Lyrics.SaveReplaceMany (keep the spaces)</comment></data>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve"><value>les paroles dans le fichier audio</value><comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment></data>
-  <data name="Lyrics.Saved" xml:space="preserve"><value>Paroles enregistrées</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve"><value>Enregistré · un ancien fichier de paroles a été conservé, impossible de le mettre à la Corbeille</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOldTrash" xml:space="preserve"><value>Enregistré · un ancien fichier de paroles a été conservé, impossible de le mettre à la Corbeille</value><comment>Lyrics page status after Save Lyrics to File (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFailed" xml:space="preserve"><value>Échec de l'enregistrement — vérifiez les autorisations du fichier</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
@@ -3434,6 +3453,9 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Shortcuts.Action.ToggleFavorite" xml:space="preserve"><value>Ajouter la piste en cours aux favoris</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFullscreen" xml:space="preserve"><value>Plein écran</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Main.ExitFullScreen" xml:space="preserve"><value>Quitter le plein écran</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
+  <data name="Main.WindowMinimize" xml:space="preserve"><value>Réduire</value><comment>Window button (screen readers): minimize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowMaximize" xml:space="preserve"><value>Agrandir</value><comment>Window button (screen readers): maximize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowRestore" xml:space="preserve"><value>Restaurer</value><comment>Window button (screen readers): back from maximized to the normal size (WindowCaptionButtons)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve"><value>Rechercher dans la bibliothèque</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.CommandPalette" xml:space="preserve"><value>Palette de commandes</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.NewPlaylist" xml:space="preserve"><value>Nouvelle playlist</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
@@ -3676,6 +3698,16 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Settings.DataFolderRestartManually" xml:space="preserve"><value>Noctis n'a pas pu redémarrer. Quittez Noctis et relancez-le pour terminer.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>Vos données ont été déplacées ici depuis {0}.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>Vos données n'ont pas pu être déplacées, rien n'a changé : {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
+  <data name="Settings.SettingsFile" xml:space="preserve"><value>Fichier de paramètres</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>Enregistrez vos paramètres dans un fichier ou chargez-les depuis un fichier, par exemple dans un nouveau dossier de données. Vos dossiers de musique, vos comptes et les paramètres propres à cet ordinateur ne changent pas.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExport" xml:space="preserve"><value>Exporter</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImport" xml:space="preserve"><value>Importer</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>Exporter les paramètres</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>Importer les paramètres</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExported" xml:space="preserve"><value>Paramètres enregistrés dans {0}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} paramètres importés. Redémarrez Noctis pour les utiliser. Vos paramètres précédents sont enregistrés dans {1}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>Ce fichier n'est pas un fichier de paramètres Noctis.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>Impossible d'utiliser le fichier : {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} est inaccessible, Noctis utilise donc le dossier par défaut pour l'instant. Branchez le disque et redémarrez Noctis.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorSame" xml:space="preserve"><value>Noctis conserve déjà ses données dans ce dossier.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorInside" xml:space="preserve"><value>Choisissez un dossier en dehors du dossier de données de Noctis.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
@@ -4552,6 +4584,8 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>Mettre à jour avec : scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>Téléchargez la nouvelle version depuis GitHub.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>Téléchargez le nouveau .deb depuis GitHub et ouvrez-le pour l'installer.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} n’est pas connecté : ses morceaux sont masqués jusqu’à son retour. Les autres dossiers ont été analysés.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} contient d’autres morceaux qu’avant : ses morceaux sont masqués. Désactivez « Masquer les morceaux des lecteurs déconnectés », ou retirez le dossier puis ajoutez-le à nouveau, pour repartir de zéro.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>{0} inaccessible — bibliothèque inchangée. Vérifiez le lecteur, puis actualisez.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>Cache des pochettes vidé.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>Impossible de vider le cache : {0}</value><comment>Settings status line</comment></data>
@@ -4846,9 +4880,9 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>Utilise la connexion de votre navigateur pour passer la vérification anti-robot de YouTube. Firefox marche le mieux, et Chrome, Edge ou Brave doivent être complètement fermés.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>Navigateur</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>Seules les vidéos enregistrées sont lues pour le moment. Enregistrez celle-ci pour la voir.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Enregistrer cette vidéo</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Enregistrer sur l'ordinateur</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>Garde cette vidéo sur votre ordinateur et la lit depuis celui-ci, synchronisée avec le morceau, sans streaming.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Supprimer la vidéo enregistrée</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Retirer de l'ordinateur</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>Enregistrement de la vidéo…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>Enregistrée. Elle est lue depuis votre ordinateur désormais.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>Lire uniquement les vidéos enregistrées</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -4871,11 +4905,23 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>L'enregistrer comme vidéo d'arrière-plan des paroles de ce morceau</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>Résultats de recherche</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
   <data name="MusicVideo.SegResults" xml:space="preserve"><value>Résultats</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Lien</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Coller un lien</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>Utiliser</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>Actuel</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>En cours</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>Pas de vidéo pour ce morceau</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>Pas de vidéo</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>Clip calé sur la chanson</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>Impossible de lire le clip</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube ne montre cette vidéo qu'aux adultes connectés.</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>Cette vidéo a été retirée de YouTube, est privée ou n'est pas disponible dans votre pays.</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>La vidéo s'est arrêtée et n'a pas pu être rechargée.</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>Vidéo de cette chanson</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>Automatique</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>Noctis choisit lui-même la vidéo sur YouTube tant que « {0} » est activé dans les Réglages</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>Votre choix</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>La vidéo choisie dans les résultats ou par un lien est lue avec cette chanson</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>Lire cette vidéo avec la chanson</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>Revenir à l'automatique</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>Oublier votre choix et laisser la correspondance automatique décider</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>Rien de choisi pour l'instant : la correspondance automatique décide.</value><comment>Music video dialog: the song has no choice yet</comment></data>
@@ -4898,6 +4944,26 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Lit la vidéo Apple Music d'un artiste derrière sa page. Noctis la cherche quand vous ouvrez l'artiste.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>Qualité des vidéos d'artiste</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
   <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Définit la netteté des vidéos d'artistes (1080p, 2160p / 4K). Le 2160p utilise environ 1 Go de mémoire et plus de puissance processeur.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistLogos" xml:space="preserve"><value>Logos d'artistes</value><comment>Settings › Appearance › Artwork › artist page options: title of the Artist Logos row</comment></data>
+  <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>Le lettrage propre à l'artiste à la place de son nom sur la page de l'artiste, et une image d'en-tête large quand Apple Music n'en a pas.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
+  <data name="Settings.ArtistLogoSource" xml:space="preserve"><value>Source principale</value><comment>Settings › Appearance › Artwork › artist page options: main source picker</comment></data>
+  <data name="Settings.ArtistLogoSourceDesc" xml:space="preserve"><value>D'où viennent d'abord les logos.</value><comment>Settings › Appearance › Artwork › artist page options: main source hint</comment></data>
+  <data name="Settings.ArtistLogoFallback" xml:space="preserve"><value>Source de secours</value><comment>Settings › Appearance › Artwork › artist page options: fallback source picker</comment></data>
+  <data name="Settings.ArtistLogoFallbackDesc" xml:space="preserve"><value>Consultée seulement quand la source principale n'a rien pour un artiste.</value><comment>Settings › Appearance › Artwork › artist page options: fallback hint</comment></data>
+  <data name="Settings.ArtistLogoSourceOff" xml:space="preserve"><value>Désactivé</value><comment>Settings › Appearance › Artwork › artist page options: main source choice that turns logos off</comment></data>
+  <data name="Settings.ArtistLogoFallbackNone" xml:space="preserve"><value>Aucune</value><comment>Settings › Appearance › Artwork › artist page options: fallback choice for no fallback</comment></data>
+  <data name="Settings.FanartApiKey" xml:space="preserve"><value>Clé d'API fanart.tv</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key box (name of the service stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyDesc" xml:space="preserve"><value>fanart.tv demande une clé. Connectez-vous sur fanart.tv, créez une clé personnelle gratuite sur fanart.tv/get-an-api-key et collez-la ici. Ses logos sont créés par les utilisateurs de fanart.tv.</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint (address stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyOptionalDesc" xml:space="preserve"><value>Facultatif : Noctis a sa propre clé fanart.tv. Vous pouvez ajouter votre clé personnelle depuis fanart.tv/get-an-api-key.</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint when the build carries its own key (address stays as is)</comment></data>
+  <data name="Settings.TheAudioDbApiKey" xml:space="preserve"><value>Clé d'API TheAudioDB</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key box (name of the service stays as is)</comment></data>
+  <data name="Settings.TheAudioDbApiKeyDesc" xml:space="preserve"><value>TheAudioDB demande votre propre clé d'un compte payant (sa clé gratuite est réservée au développement d'applications). Vous la trouverez dans votre profil sur theaudiodb.com.</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key hint</comment></data>
+  <data name="Settings.ArtistPicture" xml:space="preserve"><value>Image de l'artiste</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture picker</comment></data>
+  <data name="Settings.ArtistPictureDesc" xml:space="preserve"><value>Un cercle, comme Apple Music, ou l'image sur toute la largeur de l'en-tête quand l'artiste n'a pas d'image large. Une petite image reste un cercle pour ne jamais être floue.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture hint</comment></data>
+  <data name="Settings.ArtistPictureCircle" xml:space="preserve"><value>Cercle</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, the round picture</comment></data>
+  <data name="Settings.ArtistPictureFullWidth" xml:space="preserve"><value>Pleine largeur</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, across the whole header</comment></data>
+  <data name="Settings.ArtistPageColour" xml:space="preserve"><value>Couleur de la page de l'artiste</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour switch</comment></data>
+  <data name="Settings.ArtistPageColourDesc" xml:space="preserve"><value>Teinte la page de l'artiste d'un peu de la couleur de son image, comme Apple Music.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour hint</comment></data>
+  <data name="ArtistDetail.ArtFrom" xml:space="preserve"><value>De {0}</value><comment>Tooltip on the artist page's logo or wide picture from another service: {0} is the service (fanart.tv, TheAudioDB)</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>Standard</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>Supprimer la vidéo de l'artiste</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>Chargement de la vidéo…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -5001,4 +5067,9 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Albums les plus écoutés</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Compte les écoutes faites sur ce téléphone. Les écoutes sur votre ordinateur ne sont pas incluses.</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Statistiques d’écoute, {0}. Écoutes : {1}. Temps d’écoute : {2}. Titres : {3}.</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>{0:N0} autre titre sur cet album|{0:N0} autres titres sur cet album</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>Tout ajouter à la liste d’envies</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>Titres</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Titres absents de votre bibliothèque</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Sous un album dont vous n’avez qu’une partie, affiche ses autres titres pour les ajouter à votre liste d’envies. Recherché sur Deezer à l’ouverture de l’album, jamais quand Deezer est désactivé dans Sources de métadonnées.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>

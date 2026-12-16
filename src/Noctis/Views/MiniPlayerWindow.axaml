@@ -257,6 +257,7 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="ToolTip.Tip" Value="{loc:T MiniPlayer.MoreTip}"/>
             <Setter Property="ToolTip.Placement" Value="Top"/>
+            <Setter Property="ToolTip.VerticalOffset" Value="-6"/>
             <Setter Property="Content">
                 <Template>
                     <Viewbox Width="16" Height="16">
@@ -1538,7 +1539,7 @@
 
                                                 <!-- Word-level karaoke layer (long lyrics: near the sung line only,
                                                      the resting stand-in below elsewhere) -->
-                                                <ItemsControl ItemsSource="{Binding LiveWords}"
+                                                <controls:LyricWordLayer ItemsSource="{Binding LiveWords}"
                                                               Classes="word-layer"
                                                               Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                               Classes.active="{Binding IsSweepFocused}"
@@ -1558,7 +1559,7 @@
                                                             <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                                         </ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>
-                                                </ItemsControl>
+                                                </controls:LyricWordLayer>
                                                 <controls:KaraokeRestingWords Words="{Binding Words}"
                                                                       RightToLeft="{Binding IsRightToLeft}"
                                                                               IsVisible="{Binding ShowRestingWords}"
@@ -1610,7 +1611,7 @@
                                             </Panel>
 
                                             <!-- Background vocals (adlibs): smaller karaoke row -->
-                                            <ItemsControl ItemsSource="{Binding BackgroundWords}"
+                                            <controls:LyricWordLayer ItemsSource="{Binding BackgroundWords}"
                                                           Classes="word-layer bg-vocals"
                                                           Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                           Classes.active="{Binding IsSweepFocused}"
@@ -1637,11 +1638,11 @@
                                                         <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
+                                            </controls:LyricWordLayer>
 
                                             <!-- Romanization, then translation (Apple TTML layers, issue #78),
                                                  mirroring the lyrics page. -->
-                                            <ItemsControl ItemsSource="{Binding TransliterationWords}"
+                                            <controls:LyricWordLayer ItemsSource="{Binding TransliterationWords}"
                                                           Classes="word-layer romanization"
                                                           Foreground="{Binding $parent[Window].((vm:MiniPlayerViewModel)DataContext).Lyrics.LyricsPrimaryFg}"
                                                           Classes.active="{Binding IsSweepFocused}"
@@ -1668,7 +1669,7 @@
                                                         <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding TransliterationSide, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding TransliterationIsRightToLeft}"/>
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
+                                            </controls:LyricWordLayer>
                                             <controls:LyricTextBlock Text="{Binding Transliteration}"
                                                        Classes="romanization-text"
                                                        FontWeight="Bold"

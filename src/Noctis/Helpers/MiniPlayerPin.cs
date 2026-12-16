@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Avalonia.Threading;
 using Noctis.Models;
+using Noctis.Services;
+using Tmds.DBus.Protocol;
 
 namespace Noctis.Helpers;
 
@@ -18,7 +22,8 @@ namespace Noctis.Helpers;
 /// <item>Desktop on Linux: EWMH _NET_WM_STATE_BELOW (<see cref="X11BelowState"/>), which
 /// Avalonia's X11 backend does not expose (it sets only _NET_WM_STATE_ABOVE for Topmost).
 /// Avalonia 12 has no Wayland backend; under a Wayland session the app runs on XWayland and
-/// the compositor's X11 window manager reads the same hint.</item>
+/// the compositor's X11 window manager reads the same hint. Not where a desktop-icons
+/// window covers that layer (GNOME on Wayland, <see cref="LinuxBelowLayer"/>, GitHub #315).</item>
 /// <item>macOS: Avalonia offers no level below normal; reaching NSWindow's level through the
 /// native handle is untested there, so Desktop is not offered.</item>
 /// </list>
@@ -27,19 +32,28 @@ public static class MiniPlayerLayers
 {
     /// <summary>Whether <paramref name="layer"/> does what it says on this platform.</summary>
     public static bool IsSupported(MiniPlayerLayer layer) => IsSupported(layer,
-        OperatingSystem.IsWindows(), OperatingSystem.IsLinux());
+        OperatingSystem.IsWindows(), OperatingSystem.IsLinux(),
+        // Asked only for Desktop on Linux: the probe is a D-Bus call on GNOME Wayland sessions.
+        linuxBelowReachable: layer == MiniPlayerLayer.Desktop && OperatingSystem.IsLinux() && LinuxBelowLayer.Reachable);
 
-    internal static bool IsSupported(MiniPlayerLayer layer, bool windows, bool linux) => layer switch
+    internal static bool IsSupported(MiniPlayerLayer layer, bool windows, bool linux,
+        bool linuxBelowReachable = true) => layer switch
     {
         MiniPlayerLayer.OnTop or MiniPlayerLayer.Normal => true,
-        MiniPlayerLayer.Desktop => windows || linux,
+        MiniPlayerLayer.Desktop => windows || (linux && linuxBelowReachable),
         _ => false,
     };
 
-    /// <summary>The stored choice where the platform honours it, else always on top (a
-    /// settings file synced from another computer must not leave a dead state).</summary>
-    public static MiniPlayerLayer Effective(MiniPlayerLayer stored) =>
-        IsSupported(stored) ? stored : MiniPlayerLayer.OnTop;
+    /// <summary>The stored choice where the platform honours it (a settings file synced from
+    /// another computer must not leave a dead state). A Desktop the platform cannot do opens as
+    /// a normal window, the nearest one that still lets other apps cover it; anything else
+    /// unknown opens on top.</summary>
+    public static MiniPlayerLayer Effective(MiniPlayerLayer stored) => Effective(stored, IsSupported(stored));
+
+    internal static MiniPlayerLayer Effective(MiniPlayerLayer stored, bool supported) =>
+        supported ? stored
+        : stored == MiniPlayerLayer.Desktop ? MiniPlayerLayer.Normal
+        : MiniPlayerLayer.OnTop;
 
     public static bool IsTopmost(MiniPlayerLayer layer) => layer == MiniPlayerLayer.OnTop;
 
@@ -114,6 +128,142 @@ public sealed class DesktopLayerKeeper : IDisposable
     private static extern IntPtr DefSubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+}
+
+/// <summary>
+/// Linux: whether a _NET_WM_STATE_BELOW window can be seen AND clicked (GitHub #315, Zorin OS,
+/// 1.8.0: "in Desktop mode the mini player becomes unresponsive, doesn't move, can't change
+/// songs"). Mutter puts a below window in META_LAYER_BOTTOM (1), between META_LAYER_DESKTOP (0)
+/// and META_LAYER_NORMAL (2) (src/x11/window-x11.c get_standalone_layer,
+/// src/core/window.c meta_window_get_default_layer, 43.8 and 46.2). The desktop-icons extension
+/// (DING, Zorin Desktop Icons) is a full-screen transparent window that takes every click on
+/// the desktop. On X11 it is _NET_WM_WINDOW_TYPE_DESKTOP (layer 0, under the mini player). On
+/// Wayland it is a plain Wayland window the extension only ever lower()s, which reorders
+/// within layer 2 (emulateX11WindowType.js); upstream DING switched to set_type(DESKTOP) only
+/// in 2026-09. So on GNOME Wayland the icons window lies over the mini player: it shows
+/// through, the icons window gets the clicks. Reproduced 12-16 with mutter 46.2 --wayland
+/// --headless: a below XWayland window under a maximized Wayland window got no press, the
+/// same window without below did; under mutter --x11 with a DESKTOP-type icons window it did.
+/// No window-manager hint puts an X11 window between the two, so Desktop is not offered there.
+/// </summary>
+public static class LinuxBelowLayer
+{
+    /// <summary>The desktop-icons extensions (Chromium checks the same four before it puts
+    /// shortcuts on a GNOME desktop: web_app_shortcut_linux.cc HasActiveDesktopIconsExtension).</summary>
+    internal static readonly string[] DesktopIconsExtensions =
+    {
+        "ding@rastersoft.com", "gtk4-ding@smedius.gitlab.com", "desktop-icons@csoriano",
+        "zorin-desktop-icons@zorinos.com",
+    };
+
+    /// <summary>org.gnome.Shell.Extensions state: ACTIVE (named ENABLED before GNOME 45).</summary>
+    internal const double ExtensionActive = 1;
+
+    private static bool? _reachable;
+
+    /// <summary>Asked once per run: only GNOME on Wayland pays for a D-Bus call.</summary>
+    public static bool Reachable => _reachable ??= Probe();
+
+    /// <summary>GNOME Shell (mutter) as a Wayland compositor: the only session with the problem.
+    /// X11 sessions, KDE, Cinnamon, XFCE and other compositors keep Desktop.</summary>
+    internal static bool IsGnomeWayland(string? sessionType, string? waylandDisplay, string? currentDesktop)
+    {
+        var wayland = string.Equals(sessionType, "wayland", StringComparison.OrdinalIgnoreCase)
+            || (string.IsNullOrEmpty(sessionType) && !string.IsNullOrEmpty(waylandDisplay));
+        if (!wayland || string.IsNullOrEmpty(currentDesktop)) return false;
+        // "GNOME", "ubuntu:GNOME", "zorin:GNOME", "GNOME-Classic:GNOME".
+        foreach (var name in currentDesktop.Split(':'))
+            if (string.Equals(name.Trim(), "GNOME", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    /// <summary>True when one of the desktop-icons extensions is running.</summary>
+    internal static bool CoveredByDesktopIcons(IEnumerable<KeyValuePair<string, double>> extensionStates)
+    {
+        foreach (var (uuid, state) in extensionStates)
+            if (state == ExtensionActive && Array.IndexOf(DesktopIconsExtensions, uuid) >= 0) return true;
+        return false;
+    }
+
+    /// <summary>The answer from the shell: its extensions (null = the shell did not answer in
+    /// time or the bus failed), or <paramref name="noShell"/> when nothing owns org.gnome.Shell.</summary>
+    internal static bool Decide(bool gnomeWayland, IReadOnlyList<KeyValuePair<string, double>>? extensions, bool noShell)
+    {
+        if (!gnomeWayland || noShell) return true;
+        // No answer: the icons are on by default on Ubuntu and Zorin, and a player that cannot be
+        // clicked is worse than one choice less.
+        if (extensions is null) return false;
+        return !CoveredByDesktopIcons(extensions);
+    }
+
+    private static bool Probe()
+    {
+        var gnomeWayland = IsGnomeWayland(Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"),
+            Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"),
+            Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
+        if (!gnomeWayland) return true;
+
+        IReadOnlyList<KeyValuePair<string, double>>? extensions = null;
+        var noShell = false;
+        try
+        {
+            // Off the UI thread: Tmds completes on its own threads, nothing waits on this context.
+            var query = Task.Run(ListExtensionsAsync);
+            if (query.Wait(TimeSpan.FromSeconds(1)))
+                extensions = query.Result;
+        }
+        catch (AggregateException ex) when (ex.InnerException is DBusErrorReplyException
+            { ErrorName: "org.freedesktop.DBus.Error.ServiceUnknown" or "org.freedesktop.DBus.Error.NameHasNoOwner" })
+        {
+            noShell = true;
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.UI, "MiniPlayer.DesktopLayerProbe", ex.GetBaseException().Message);
+        }
+
+        var reachable = Decide(gnomeWayland, extensions, noShell);
+        DebugLogger.Info(DebugLogger.Category.UI, "MiniPlayer.DesktopLayer",
+            noShell ? "GNOME Wayland without GNOME Shell on the bus: Desktop offered"
+            : reachable ? "GNOME Wayland, no desktop-icons extension: Desktop offered"
+            : extensions is null ? "GNOME Wayland, shell did not answer: Desktop not offered"
+            : "GNOME Wayland with a desktop-icons extension (its window covers below windows): Desktop not offered");
+        return reachable;
+    }
+
+    private static async Task<IReadOnlyList<KeyValuePair<string, double>>> ListExtensionsAsync()
+    {
+        var address = DBusAddress.Session;
+        if (string.IsNullOrEmpty(address)) throw new InvalidOperationException("no session bus");
+        using var connection = new DBusConnection(address);
+        await connection.ConnectAsync().ConfigureAwait(false);
+        return await connection.CallMethodAsync(CreateListExtensionsMessage(connection),
+            static (Message message, object? _) =>
+            {
+                // a{sa{sv}}: uuid -> properties, "state" a double.
+                var list = new List<KeyValuePair<string, double>>();
+                var reader = message.GetBodyReader();
+                var end = reader.ReadDictionaryStart();
+                while (reader.HasNext(end))
+                {
+                    var uuid = reader.ReadString();
+                    var props = reader.ReadDictionaryOfStringToVariantValue();
+                    if (props.TryGetValue("state", out var state) && state.Type == VariantValueType.Double)
+                        list.Add(new(uuid, state.GetDouble()));
+                }
+                return (IReadOnlyList<KeyValuePair<string, double>>)list;
+            }, null).ConfigureAwait(false);
+    }
+
+    private static MessageBuffer CreateListExtensionsMessage(DBusConnection connection)
+    {
+        using var writer = connection.GetMessageWriter();
+        // On org.gnome.Shell itself: org.gnome.Shell.Extensions is D-Bus activatable and would
+        // start the Extensions app (Chromium avoids it the same way).
+        writer.WriteMethodCallHeader(destination: "org.gnome.Shell", path: "/org/gnome/Shell",
+            @interface: "org.gnome.Shell.Extensions", member: "ListExtensions");
+        return writer.CreateMessage();
+    }
 }
 
 /// <summary>

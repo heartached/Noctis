@@ -46,7 +46,7 @@ public sealed class Loc : INotifyPropertyChanged
     /// Strings.*.resx files by LocalizationTests.KnownCultures_ListsEveryShippedTranslation.
     /// </summary>
     public static IReadOnlyList<string> KnownCultures { get; } =
-        new[] { "ar", "de", "es", "fa", "fr", "ja", "ko", "ru", "tr", "zh-Hans", "zh-Hant" };
+        new[] { "ar", "de", "es", "fa", "fr", "ja", "ko", "nl", "ru", "tr", "zh-Hans", "zh-Hant" };
 
     private static IReadOnlyList<string> DiscoverSupported()
     {
@@ -160,7 +160,7 @@ public sealed class Loc : INotifyPropertyChanged
 
     /// <summary>
     /// A count in words ("1 song", "5 песен"). The key's value holds the language's plural forms
-    /// separated by '|', in CLDR order: English, Spanish, French, Turkish, Persian one|other; Russian
+    /// separated by '|', in CLDR order: English, Dutch, Spanish, French, Turkish, Persian one|other; Russian
     /// one|few|many (1 песня, 2 песни, 5 песен); Arabic zero|one|two|few|many|other; Japanese,
     /// Korean and Chinese a single form. {0} is the count; <paramref name="args"/> are {1} on.
     /// A value with fewer forms than its language has uses its last one.
@@ -178,7 +178,7 @@ public sealed class Loc : INotifyPropertyChanged
     }
 
     /// <summary>The language whose plural rules apply: the translation the strings come from
-    /// (a Dutch phone reads the English fallback, so English rules).</summary>
+    /// (an Italian phone reads the English fallback, so English rules).</summary>
     private static string PluralLanguage()
     {
         try { return CultureInfo.GetCultureInfo(Resolve(Instance._culture.Name)).TwoLetterISOLanguageName; }

@@ -403,6 +403,7 @@ public static class MemoryTrim
                 return $"no compacting collection: {before.FragmentedBytes / 1048576} MB fragmented, heap {before.HeapSizeBytes / 1048576} MB";
             var pauseBefore = GC.GetTotalPauseDuration();
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GcWatch.Asking("MemoryTrim.Compact");
             GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
             var after = GC.GetGCMemoryInfo();
             return $"compacting collection after {(Now() - _idleSince) / 1000} s idle: heap {before.HeapSizeBytes / 1048576} MB -> " +
@@ -435,6 +436,7 @@ public static class MemoryTrim
             var index = GC.GetGCMemoryInfo(GCKind.Background).Index;
             // No compaction, and no LOH CompactOnce: that would ride along on the next blocking
             // gen2, which is exactly the pause this avoids.
+            GcWatch.Asking("MemoryTrim.BackgroundCollect");
             GC.Collect(2, GCCollectionMode.Forced, blocking: false, compacting: false);
             var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
             while (GC.GetGCMemoryInfo(GCKind.Background).Index == index)

@@ -126,6 +126,7 @@ public partial class PlaybackBarView : UserControl
     private Visual? _resizeReference;
     private Control? _resizeHost;
     private bool _isWidthCompact;
+    private PlayerViewModel? _optionsMenuPlayer;
 
     public PlaybackBarView()
     {
@@ -139,7 +140,22 @@ public partial class PlaybackBarView : UserControl
             // The rows' IsVisible bindings first resolve once the items are in the open
             // presenter: on a first open the lyrics-page group still counted as shown during
             // Opening and two separators met on the main bar. Settle again once open.
-            optionsMenu.Opened += (_, _) => MenuV2.RefreshLayout(optionsMenu.Items);
+            optionsMenu.Opened += (_, _) =>
+            {
+                MenuV2.RefreshLayout(optionsMenu.Items);
+                // Save Lyrics to File keeps the menu open and says "Saved" on its row.
+                if (DataContext is not PlayerViewModel vm) return;
+                vm.IsOptionsMenuOpen = true;
+                vm.CloseOptionsMenuRequested += optionsMenu.Hide;
+                _optionsMenuPlayer = vm;
+            };
+            optionsMenu.Closed += (_, _) =>
+            {
+                if (_optionsMenuPlayer is not { } vm) return;
+                _optionsMenuPlayer = null;
+                vm.CloseOptionsMenuRequested -= optionsMenu.Hide;
+                vm.OnOptionsMenuClosed();
+            };
         }
         if (QuickPlaylistButton.Flyout is MenuFlyout quickPlaylistMenu)
             quickPlaylistMenu.Opening += OnQuickPlaylistMenuOpening;
@@ -1424,6 +1440,13 @@ public partial class PlaybackBarView : UserControl
         vm.CommitVolume();
         if (_volumeInline) return; // the island's own slider already shows the level
         if (!VolumeFlyout.IsOpen || _volumeFlyoutExitTimer != null) OpenVolumeFlyout();
+        else if (_volumeFlyoutCloseTimer != null)
+        {
+            // A close was counting down: it now counts from this change (or not at all while
+            // the pointer is on it or the keyboard holds it).
+            CancelVolumeFlyoutClose();
+            ReevaluateVolumeFlyoutHover();
+        }
     }
 
     private void OnVolumeButtonKeyDown(object? sender, KeyEventArgs e)
@@ -1618,7 +1641,9 @@ public partial class PlaybackBarView : UserControl
     private const double IslandTimeWidth = 44;
     // Breathing room to the host's edges, matching the 8px margins the side panels use.
     private const double IslandEdgeMargin = 8;
-    private static readonly TimeSpan VolumeFlyoutCloseDelay = TimeSpan.FromMilliseconds(140);
+    // How long the volume capsule stays after the pointer leaves it (Discord 12-15: 140 ms took
+    // it away at any overshoot past the bar's ends or drift off its line).
+    private static readonly TimeSpan VolumeFlyoutCloseDelay = TimeSpan.FromMilliseconds(1500);
     // One duration and one curve for show AND hide: a reversal mid-flight (close while still
     // opening, reopen during the exit) simply retargets the running transitions from wherever
     // they are, with no curve swap that could restart them from an end value.

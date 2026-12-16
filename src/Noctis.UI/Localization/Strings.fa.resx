@@ -273,6 +273,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>نام هنرمندان، آلبوم‌ها و ژانرها را با رنگ تأکیدی نمایش می‌دهد.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>رنگ‌آمیزی پنجره با رنگ تأکیدی</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>به پس‌زمینهٔ پنجره سایهٔ ملایمی از رنگ تأکیدی می‌دهد.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
+  <data name="Settings.Borders" xml:space="preserve"><value>حاشیه‌ها</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>میزان پیدا بودن لبه‌های دور نوار پخش، نوار کناری، پنجره‌های بازشو و منوها.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersNone" xml:space="preserve"><value>هیچ</value><comment>Borders picker option: no outlines</comment></data>
+  <data name="Settings.BordersSubtle" xml:space="preserve"><value>ملایم</value><comment>Borders picker option: faint outlines</comment></data>
+  <data name="Settings.BordersNormal" xml:space="preserve"><value>معمولی</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
+  <data name="Settings.BordersStrong" xml:space="preserve"><value>پررنگ</value><comment>Borders picker option: stronger, wider outlines</comment></data>
   <data name="Playlist.DragCount" xml:space="preserve"><value>{0} آهنگ</value><comment>Pill on the floating drag card when several selected songs are dragged together; {0} = count (GitHub #125). Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Settings.AccentColor" xml:space="preserve"><value>رنگ تأکیدی</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PickPresetOpenPicker" xml:space="preserve"><value>رنگ دکمه‌ها، لغزنده‌ها و برجسته‌سازی‌ها را تغییر می‌دهد.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -527,6 +533,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>متن، دکمه‌ها و آیکون‌ها را بزرگ‌تر یا کوچک‌تر می‌کند.</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0}%</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}% (پیش‌فرض)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar" xml:space="preserve"><value>نوار عنوان</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>پیش‌فرض نوار عنوان سیستم را نگه می‌دارد. دو گزینهٔ دیگر آن را با پنجره یکی می‌کنند، با دکمه‌هایی به سبک Windows یا Mac.</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>پیش‌فرض نوار عنوان معمولی را نگه می‌دارد. دکمه‌های Mac آن را با پنجره یکی می‌کند و دکمه‌ها روی صفحه می‌مانند.</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
+  <data name="Settings.TitleBar.Default" xml:space="preserve"><value>پیش‌فرض</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>دکمه‌های Windows</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
+  <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>دکمه‌های Mac</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>
   <data name="Settings.MiniPlayerOpacity" xml:space="preserve"><value>کدری پخش‌کنندهٔ کوچک</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMuchDesktopShows" xml:space="preserve"><value>میزان پررنگی پس‌زمینهٔ پخش‌کنندهٔ کوچک را تنظیم می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>پس‌زمینهٔ مات</value><comment>Text in SettingsView.axaml</comment></data>
@@ -562,6 +574,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>آهنگ‌های پخش‌شده را در صف پخش، بالای آهنگ در حال پخش نگه می‌دارد.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>روشن ماندن پخش تصادفی</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>هنگام شروع یک آلبوم، لیست پخش یا آهنگ، پخش تصادفی را روشن نگه می‌دارد و موسیقی تازه را تصادفی پخش می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>قبلی آهنگ را از اول پخش می‌کند</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>زدن قبلی بعد از ۳ ثانیهٔ اول، آهنگ را از اول پخش می‌کند. وقتی خاموش باشد، قبلی همیشه به آهنگ قبل می‌رود.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>رد کردن سکوت</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>سکوت ابتدا و انتهای آهنگ‌ها را رد می‌کند. فایل‌های شما تغییر نمی‌کنند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>سطح سکوت</value><comment>Text in SettingsView.axaml</comment></data>
@@ -736,7 +750,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>متن‌های همگام کلمه‌به‌کلمه را همراه با دوئت‌ها پیدا می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>متن آهنگ‌هایی را که جامعهٔ Better Lyrics به اشتراک گذاشته‌اند پیدا می‌کند.</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>متن آهنگ‌هایی را که جامعهٔ Better Lyrics به اشتراک گذاشته‌اند پیدا می‌کند. Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcMuxHint" xml:space="preserve"><value>پس از منابع دیگر، از Deezer، KuGou، YouTube Music و Musixmatch یک‌جا پرس‌وجو می‌کند.</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
@@ -758,6 +772,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>افزودن پوشه</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>وارد کردن فایل‌های رهاشده</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>فایل‌هایی را که روی Noctis رها می‌کنید به پوشهٔ Imports آن منتقل می‌کند. در حالت خاموش، فایل‌ها سر جای خود می‌مانند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>رد کردن آهنگ‌هایی که از قبل دارید</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>فایل‌های تازهٔ آهنگی که کتابخانه‌تان از همان انتشار دارد اضافه نمی‌شوند. هیچ فایلی جابه‌جا یا حذف نمی‌شود.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>{0:N0} آهنگی که از قبل دارید رد شد.|{0:N0} آهنگی که از قبل دارید رد شدند.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>صفحهٔ لیست پخش</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>سرتیتر آلبوم</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>نام آلبوم را بالای هر دسته از آهنگ‌های یک آلبوم نشان می‌دهد.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -788,6 +805,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.ScanMusicFoldersWhen" xml:space="preserve"><value>هنگام اجرای Noctis پوشه‌های موسیقی شما را اسکن می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WatchFolders" xml:space="preserve"><value>پایش پوشه‌ها</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UpdateLibraryAutomaticallyAs" xml:space="preserve"><value>با تغییر فایل‌ها، کتابخانه را خودکار به‌روز می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>پنهان کردن آهنگ‌های درایوهای جداشده</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>آهنگ‌های کارت SD، درایو USB یا پوشهٔ شبکه‌ای که وصل نیست تا برگشتنش از کتابخانه بیرون می‌روند. چیزی حذف نمی‌شود.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>صندوق ورودی برای موسیقی جدید</value><comment>Settings › Library switch</comment></data>
   <data name="Settings.InboxHint" xml:space="preserve"><value>آهنگ‌های جدید را تا وقتی اضافه یا حذفشان کنید در صندوق ورودی نگه می‌دارد. در حالت خاموش، مستقیم به کتابخانه می‌روند.</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve"><value>استفاده از کاور جاسازی‌شده</value><comment>Text in SettingsView.axaml</comment></data>
@@ -803,6 +822,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.STORAGE" xml:space="preserve"><value>فضای ذخیره‌سازی</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.DiskUsage" xml:space="preserve"><value>فضای اشغال‌شده</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SpaceUsedByNoctis" xml:space="preserve"><value>فضایی را که داده‌های Noctis اشغال کرده‌اند نشان می‌دهد.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.StorageSizeUnreadable" xml:space="preserve"><value>خوانده نشد</value><comment>Settings › Advanced › Disk Usage: a size that could not be read (instead of a number)</comment></data>
   <data name="Settings.OpenDataFolder" xml:space="preserve"><value>باز کردن پوشهٔ داده‌ها</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibrarySize" xml:space="preserve"><value>حجم کتابخانه</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryData" xml:space="preserve"><value>داده‌های کتابخانه</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1333,7 +1353,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>افزودن همه</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>حذف…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>چیزی در انتظار نیست. آهنگ‌های تازه‌ای که در پوشه‌های موسیقی شما پیدا شوند، اینجا نمایش داده می‌شوند.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>آلبوم‌ها، تک‌آهنگ‌ها و EPهایی که می‌خواهید تهیه کنید. برای جست‌وجو، نام را با یک کلیک کپی کنید.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>آلبوم‌ها، تک‌آهنگ‌ها، EPها و آهنگ‌هایی که می‌خواهید تهیه کنید. برای جست‌وجو، نام را با یک کلیک کپی کنید.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} انتشار|{0:N0} انتشار</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>آلبوم‌ها</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>تک‌آهنگ‌ها و EPها</value><comment>WishlistView.axaml group title</comment></data>
@@ -1513,7 +1533,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
 با ذخیره کردن، متن روی صفحه جایگزین آن‌ها می‌شود. فایل متنی که Noctis ننوشته باشد، ابتدا به سطل زباله منتقل می‌شود.</value><comment>Save Lyrics to File prompt in LyricsViewModel; {0} = song title, {1} = quoted file names joined by Lyrics.SaveFilesJoin (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFilesJoin" xml:space="preserve"><value> و </value><comment>Joins the file names in Lyrics.SaveReplaceMany (keep the spaces)</comment></data>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve"><value>متن آهنگ درون فایل صوتی</value><comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment></data>
-  <data name="Lyrics.Saved" xml:space="preserve"><value>متن آهنگ ذخیره شد</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve"><value>ذخیره شد · یک فایل متن قدیمی نگه داشته شد، چون انتقال آن به سطل بازیافت ممکن نبود</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOldTrash" xml:space="preserve"><value>ذخیره شد · یک فایل متن قدیمی نگه داشته شد، چون انتقال آن به سطل زباله ممکن نبود</value><comment>Lyrics page status after Save Lyrics to File (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFailed" xml:space="preserve"><value>ذخیره ناموفق بود. مجوزهای فایل را بررسی کنید</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
@@ -3443,6 +3462,9 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Shortcuts.Action.ToggleFavorite" xml:space="preserve"><value>علاقه‌مندی آهنگ فعلی</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFullscreen" xml:space="preserve"><value>تمام‌صفحه روشن / خاموش</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Main.ExitFullScreen" xml:space="preserve"><value>خروج از تمام‌صفحه</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
+  <data name="Main.WindowMinimize" xml:space="preserve"><value>کوچک کردن</value><comment>Window button (screen readers): minimize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowMaximize" xml:space="preserve"><value>بزرگ کردن</value><comment>Window button (screen readers): maximize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowRestore" xml:space="preserve"><value>بازگردانی</value><comment>Window button (screen readers): back from maximized to the normal size (WindowCaptionButtons)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve"><value>جستجو در کتابخانه</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.CommandPalette" xml:space="preserve"><value>پالت فرمان</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.NewPlaylist" xml:space="preserve"><value>لیست پخش جدید</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
@@ -3686,6 +3708,16 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.DataFolderRestartManually" xml:space="preserve"><value>Noctis نتوانست خودش را دوباره راه‌اندازی کند. برای پایان کار، از Noctis خارج شوید و دوباره آن را اجرا کنید.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>داده‌های شما از {0} به اینجا منتقل شد.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>انتقال داده‌های شما ممکن نشد، پس چیزی تغییر نکرد: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
+  <data name="Settings.SettingsFile" xml:space="preserve"><value>فایل تنظیمات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>تنظیمات خود را در یک فایل ذخیره کنید یا از یک فایل بارگیری کنید، مثلاً در یک پوشه داده جدید. پوشه‌های موسیقی، حساب‌ها و تنظیمات مخصوص این رایانه تغییر نمی‌کنند.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExport" xml:space="preserve"><value>برون‌بری</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImport" xml:space="preserve"><value>درون‌بری</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>برون‌بری تنظیمات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>درون‌بری تنظیمات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExported" xml:space="preserve"><value>تنظیمات در {0} ذخیره شد.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} تنظیم درون‌بری شد. برای استفاده از آن‌ها Noctis را دوباره راه‌اندازی کنید. تنظیمات قبلی شما در {1} ذخیره شده است.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>این فایل یک فایل تنظیمات Noctis نیست.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>استفاده از فایل ممکن نشد: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} در دسترس نیست، پس Noctis فعلاً از پوشهٔ پیش‌فرض استفاده می‌کند. درایو را وصل کنید و Noctis را دوباره راه‌اندازی کنید.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorSame" xml:space="preserve"><value>Noctis همین حالا داده‌هایش را در آن پوشه نگه می‌دارد.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorInside" xml:space="preserve"><value>پوشه‌ای بیرون از پوشهٔ داده‌های Noctis انتخاب کنید.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
@@ -4562,6 +4594,8 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.UpdateHintScoop" xml:space="preserve"><value>به‌روزرسانی با: scoop update noctis</value><comment>How to update a Scoop install</comment></data>
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>نسخهٔ جدید را از GitHub دانلود کنید.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>فایل .deb جدید را از GitHub دانلود کنید و برای نصب بازش کنید.</value><comment>How to update a .deb install</comment></data>
+  <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} وصل نیست: آهنگ‌هایش تا برگشتنش پنهان‌اند. پوشه‌های دیگر اسکن شدند.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} موسیقی دیگری نسبت به قبل دارد: آهنگ‌هایش پنهان‌اند. برای شروع دوباره «پنهان کردن آهنگ‌های درایوهای جداشده» را خاموش کنید، یا پوشه را حذف و دوباره اضافه کنید.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>دسترسی به {0} ممکن نیست؛ کتابخانه بدون تغییر ماند. درایو را بررسی و سپس تازه‌سازی کنید.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>حافظهٔ پنهان کاورها پاک شد.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>پاک کردن حافظهٔ پنهان ناموفق بود: {0}</value><comment>Settings status line</comment></data>
@@ -4846,9 +4880,9 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>از ورود مرورگر شما برای عبور از بررسی ربات YouTube استفاده می‌کند. Firefox بهترین است و Chrome، Edge یا Brave باید کاملاً بسته باشند.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>مرورگر</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>در حال حاضر فقط ویدیوهای ذخیره‌شده پخش می‌شوند. برای دیدن این ویدیو، آن را ذخیره کنید.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>ذخیرهٔ این ویدیو</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>ذخیره در رایانه</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>این ویدیو را روی رایانهٔ شما نگه می‌دارد و از همان‌جا، هماهنگ با آهنگ و بدون پخش آنلاین، پخش می‌کند.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>حذف ویدیوی ذخیره‌شده</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>حذف از رایانه</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>در حال ذخیرهٔ ویدیو…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>ذخیره شد. اکنون از رایانهٔ شما پخش می‌شود.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>فقط پخش ویدیوهای ذخیره‌شده</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -4870,12 +4904,24 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="MusicVideo.Download" xml:space="preserve"><value>دانلود</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>ذخیره به‌عنوان ویدیوی پس‌زمینهٔ متن این آهنگ</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>نتایج جستجو</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
-  <data name="MusicVideo.SegResults" xml:space="preserve"><value>نتایج</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>پیوند</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>نتایج جستجو</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>چسباندن پیوند</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>استفاده</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>فعلی</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>در حال پخش</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>برای این آهنگ از ویدیو استفاده نشود</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>بدون ویدیو</value></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>موزیک‌ویدیو با آهنگ هم‌زمان شد</value></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>موزیک‌ویدیو پخش نمی‌شود</value></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube این ویدیو را فقط به بزرگسالانی که وارد شده‌اند نشان می‌دهد.</value></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>این ویدیو از YouTube حذف شده، خصوصی است یا در کشور شما در دسترس نیست.</value></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>ویدیو متوقف شد و دوباره بارگیری نشد.</value></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>ویدیوی این آهنگ</value></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>خودکار</value></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>تا وقتی «{0}» در تنظیمات روشن است، Noctis خودش ویدیو را از YouTube انتخاب می‌کند</value></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>انتخاب شما</value></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>ویدیویی که از نتایج یا با پیوند انتخاب کرده‌اید با این آهنگ پخش می‌شود</value></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>خاموش</value></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>پخش این ویدیو همراه آهنگ</value></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>بازگشت به حالت خودکار</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>انتخاب شما فراموش شود و تطبیق خودکار تصمیم بگیرد</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>هنوز چیزی انتخاب نشده: تطبیق خودکار تصمیم می‌گیرد.</value><comment>Music video dialog: the song has no choice yet</comment></data>
@@ -4898,6 +4944,26 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>ویدیوی Apple Music هنرمند را پشت صفحهٔ او پخش می‌کند. Noctis هنگام باز کردن هنرمند آن را جستجو می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>کیفیت ویدیوی هنرمند</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
   <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>وضوح ویدیوهای هنرمند را تعیین می‌کند (1080p, 2160p / 4K). 2160p حدود 1 GB حافظه و توان پردازندهٔ بیشتری مصرف می‌کند.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistLogos" xml:space="preserve"><value>لوگوی هنرمندان</value><comment>Settings › Appearance › Artwork › artist page options: title of the Artist Logos row</comment></data>
+  <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>نوشتهٔ خود هنرمند به جای نامش در صفحهٔ هنرمند، و تصویر پهن سربرگ وقتی Apple Music تصویری ندارد.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
+  <data name="Settings.ArtistLogoSource" xml:space="preserve"><value>منبع اصلی</value><comment>Settings › Appearance › Artwork › artist page options: main source picker</comment></data>
+  <data name="Settings.ArtistLogoSourceDesc" xml:space="preserve"><value>لوگوها اول از کجا بیایند.</value><comment>Settings › Appearance › Artwork › artist page options: main source hint</comment></data>
+  <data name="Settings.ArtistLogoFallback" xml:space="preserve"><value>منبع جایگزین</value><comment>Settings › Appearance › Artwork › artist page options: fallback source picker</comment></data>
+  <data name="Settings.ArtistLogoFallbackDesc" xml:space="preserve"><value>فقط وقتی پرسیده می‌شود که منبع اصلی چیزی برای هنرمند نداشته باشد.</value><comment>Settings › Appearance › Artwork › artist page options: fallback hint</comment></data>
+  <data name="Settings.ArtistLogoSourceOff" xml:space="preserve"><value>خاموش</value><comment>Settings › Appearance › Artwork › artist page options: main source choice that turns logos off</comment></data>
+  <data name="Settings.ArtistLogoFallbackNone" xml:space="preserve"><value>هیچ</value><comment>Settings › Appearance › Artwork › artist page options: fallback choice for no fallback</comment></data>
+  <data name="Settings.FanartApiKey" xml:space="preserve"><value>کلید API ‏fanart.tv</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key box (name of the service stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyDesc" xml:space="preserve"><value>fanart.tv کلید می‌خواهد. وارد fanart.tv شوید، در fanart.tv/get-an-api-key یک کلید شخصی رایگان بسازید و اینجا بچسبانید. لوگوهای آن را کاربران fanart.tv می‌سازند.</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint (address stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyOptionalDesc" xml:space="preserve"><value>اختیاری: Noctis کلید fanart.tv خودش را دارد. می‌توانید کلید شخصی خود را از fanart.tv/get-an-api-key اضافه کنید.</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint when the build carries its own key (address stays as is)</comment></data>
+  <data name="Settings.TheAudioDbApiKey" xml:space="preserve"><value>کلید API ‏TheAudioDB</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key box (name of the service stays as is)</comment></data>
+  <data name="Settings.TheAudioDbApiKeyDesc" xml:space="preserve"><value>TheAudioDB کلید خود شما از یک حساب پولی را می‌خواهد (کلید رایگانش فقط برای ساخت برنامه است). آن را در نمایهٔ خود در theaudiodb.com پیدا می‌کنید.</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key hint</comment></data>
+  <data name="Settings.ArtistPicture" xml:space="preserve"><value>تصویر هنرمند</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture picker</comment></data>
+  <data name="Settings.ArtistPictureDesc" xml:space="preserve"><value>دایره مانند Apple Music، یا تصویر در تمام پهنای سربرگ وقتی هنرمند تصویر پهن ندارد. تصویر کوچک دایره می‌ماند تا هرگز تار نشود.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture hint</comment></data>
+  <data name="Settings.ArtistPictureCircle" xml:space="preserve"><value>دایره</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, the round picture</comment></data>
+  <data name="Settings.ArtistPictureFullWidth" xml:space="preserve"><value>تمام‌عرض</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, across the whole header</comment></data>
+  <data name="Settings.ArtistPageColour" xml:space="preserve"><value>رنگ صفحهٔ هنرمند</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour switch</comment></data>
+  <data name="Settings.ArtistPageColourDesc" xml:space="preserve"><value>صفحهٔ هنرمند را مانند Apple Music کمی به رنگ تصویرش درمی‌آورد.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour hint</comment></data>
+  <data name="ArtistDetail.ArtFrom" xml:space="preserve"><value>از {0}</value><comment>Tooltip on the artist page's logo or wide picture from another service: {0} is the service (fanart.tv, TheAudioDB)</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>استاندارد</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>حذف ویدیوی هنرمند</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ArtistVideoLoading" xml:space="preserve"><value>در حال بارگذاری ویدیو…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -5001,4 +5067,9 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>آلبوم‌های برتر</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>پخش‌های این گوشی را می‌شمارد. پخش‌های رایانهٔ شما در آن نیست.</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>آمار شنیدن، {0}. پخش‌ها: {1}. زمان شنیدن: {2}. آهنگ‌ها: {3}.</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>{0:N0} آهنگ دیگر در این آلبوم|{0:N0} آهنگ دیگر در این آلبوم</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>افزودن همه به لیست آرزوها</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>آهنگ‌ها</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>آهنگ‌هایی که در کتابخانهٔ شما نیست</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>زیر آلبومی که فقط بخشی از آن را دارید، آهنگ‌های دیگرش را نشان می‌دهد تا بتوانید آن‌ها را به لیست آرزوها اضافه کنید. هنگام باز شدن آلبوم از Deezer پرسیده می‌شود، و هرگز وقتی Deezer در منابع متادیتا خاموش است.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>

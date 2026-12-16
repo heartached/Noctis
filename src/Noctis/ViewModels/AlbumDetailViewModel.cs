@@ -376,12 +376,13 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     public void SetOpenMoreByArtistAction(Action<string, System.Collections.Generic.IEnumerable<Album>> action)
         => _openMoreByArtistAction = action;
 
-    public AlbumDetailViewModel(Album album, PlayerViewModel player, IPersistenceService persistence, ILibraryService library, SidebarViewModel sidebar, ILastFmService lastFm, SettingsViewModel? settings = null)
+    public AlbumDetailViewModel(Album album, PlayerViewModel player, IPersistenceService persistence, ILibraryService library, SidebarViewModel sidebar, ILastFmService lastFm, SettingsViewModel? settings = null,
+        IAnimatedCoverService? animatedCovers = null)
     {
         _player = player;
         _library = library;
         _persistence = persistence;
-        _animatedCovers = new AnimatedCoverService(persistence);
+        _animatedCovers = animatedCovers ?? new AnimatedCoverService(persistence);
         _lastFm = lastFm;
         _sidebar = sidebar;
         _settings = settings;
@@ -396,7 +397,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // files plus any songs linked in from another album (AlbumLinks), in page order.
         Tracks.ReplaceAll(PageOrder(album));
         BuildDiscGroups();
-        AnimatedCoverPath = ResolveAlbumAnimatedCover();
+        LookUpAnimatedCover();
 
         // Drive the header via CachedImage so the cover paints from the shared LRU
         // cache on the first frame (no flash). The CachedImage control handles
@@ -460,6 +461,11 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
                     Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(TintWholePage)));
                 else if (e.PropertyName == nameof(SettingsViewModel.ShowStarRatings))
                     Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(ShowStarRatings)));
+                else if (e.PropertyName is nameof(SettingsViewModel.AlbumShowMissingSongs) or nameof(SettingsViewModel.DeezerEnabled))
+                {
+                    var property = e.PropertyName;
+                    Dispatcher.UIThread.Post(() => OnMissingSongsSettingChanged(property));
+                }
             };
             _settings.PropertyChanged += _settingsPropertyChangedHandler;
             // A theme switch flips the untinted page text between the variants' colours.
@@ -479,6 +485,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // this work (normalize titles, OrderBy(Random)) was the dominant cost
         // of opening an album.
         Dispatcher.UIThread.Post(BuildRelatedSections, DispatcherPriority.Background);
+        WarmLinkCandidates();
 
         // Fetch album description asynchronously; fail silently if unavailable.
         _ = LoadAlbumDescriptionAsync();
@@ -497,6 +504,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         OnPropertyChanged(nameof(HasGenreTokens));
         OnPropertyChanged(nameof(MoreByArtistTitle));
         BuildRelatedSections();
+        WarmLinkCandidates();
     }
 
     partial void OnAlbumDescriptionChanged(string value)
@@ -572,9 +580,43 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
 
     public bool ShowAddAlbumDescription => IsAlbumDescriptionLoaded && !HasAlbumDescription;
 
-    /// <summary>Resolves this album's animated cover from its first track (sidecar or managed cache).</summary>
-    private string? ResolveAlbumAnimatedCover()
-        => Album.Tracks.Count > 0 ? _animatedCovers.Resolve(Album.Tracks[0]) : null;
+    /// <summary>The header's loop: the album's animated cover, from its first track (sidecar or
+    /// managed cache). What is known without the music's drive shows at once (a loop seen before
+    /// shows straight away, no flicker), the music folder's cover.mp4 is looked for off the UI
+    /// thread (12-16: a sleeping external drive held the page's opening for seconds) and its
+    /// answer replaces it, unless a later lookup or another value came in meanwhile.</summary>
+    private void LookUpAnimatedCover()
+    {
+        var lookup = ++_animatedCoverLookup;
+        if (Album.Tracks.Count == 0)
+        {
+            AnimatedCoverPath = null;
+            AnimatedCoverChecked = Task.CompletedTask;
+            return;
+        }
+        var first = Album.Tracks[0];
+        var known = _animatedCovers.ResolveKnown(first);
+        AnimatedCoverPath = known;
+        AnimatedCoverChecked = CheckAsync();
+
+        async Task CheckAsync()
+        {
+            string? found;
+            try { found = await Task.Run(() => _animatedCovers.Resolve(first)); }
+            catch (Exception ex)
+            {
+                DebugLog.Write("AnimatedCover", $"album page lookup: {ex.Message}");
+                return;
+            }
+            if (lookup == _animatedCoverLookup && AnimatedCoverPath == known)
+                AnimatedCoverPath = found;
+        }
+    }
+
+    private int _animatedCoverLookup;
+
+    /// <summary>The music folder's check of <see cref="LookUpAnimatedCover"/> (tests await it).</summary>
+    internal Task AnimatedCoverChecked { get; private set; } = Task.CompletedTask;
 
     private void RefreshFromLibrary()
     {
@@ -624,12 +666,15 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
             Tracks.ReplaceAll(rows);
             BuildDiscGroups();
         }
-        AnimatedCoverPath = ResolveAlbumAnimatedCover();
+        LookUpAnimatedCover();
 
         // Refresh header art path. CachedImage in the XAML invalidates and
         // reloads via the shared LRU cache automatically on path change.
         var artPath = _persistence.GetArtworkPath(updatedAlbum.Id);
         HeaderArtPath = File.Exists(artPath) ? artPath : null;
+
+        // Songs added or renamed: compared again (from the cache: no request).
+        if (_tracklists != null) RequestMissingSongs();
     }
 
     partial void OnAlbumArtChanged(Bitmap? value)
@@ -1437,8 +1482,32 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     /// <summary>The albums this one could list the songs of (the header menu's Link Tracks From
     /// submenu, filled when the menu opens): the album artist's other albums, and releases
     /// crediting this album's artists whatever their album artist says (singles, EPs,
-    /// compilations; Discord 12-13, <see cref="AlbumLinks.Candidates(Album, IEnumerable{Album}, IEnumerable{Album})"/>).</summary>
-    public IReadOnlyList<Album> LinkCandidates => AlbumLinks.Candidates(Album, _library.GetAlbumsByArtist(Album.Artist), _library.Albums);
+    /// compilations; Discord 12-13, <see cref="AlbumLinks.Candidates(Album, IEnumerable{Album}, IEnumerable{Album})"/>).
+    /// Kept per album and library build (every rebuild hands out a new Album and album list):
+    /// the pass reads every song's credit, so it runs once after the page paints
+    /// (<see cref="WarmLinkCandidates"/>), not as the menu opens (12-16, "3 dots button freezes
+    /// before opening").</summary>
+    public IReadOnlyList<Album> LinkCandidates
+    {
+        get
+        {
+            var all = _library.Albums;
+            if (_linkCandidates is { } cached && ReferenceEquals(_linkCandidatesAlbum, Album) && ReferenceEquals(_linkCandidatesLibrary, all))
+                return cached;
+            _linkCandidatesAlbum = Album;
+            _linkCandidatesLibrary = all;
+            return _linkCandidates = AlbumLinks.Candidates(Album, _library.GetAlbumsByArtist(Album.Artist), all);
+        }
+    }
+
+    private IReadOnlyList<Album>? _linkCandidates;
+    private Album? _linkCandidatesAlbum;
+    private IReadOnlyList<Album>? _linkCandidatesLibrary;
+
+    /// <summary>Works out <see cref="LinkCandidates"/> once the page has painted (background
+    /// priority, as the related sections), so the ⋯ menu finds it ready.</summary>
+    private void WarmLinkCandidates()
+        => Dispatcher.UIThread.Post(() => { if (_isActive) _ = LinkCandidates; }, DispatcherPriority.Background);
 
     /// <summary>The albums whose songs this one lists too (Unlink Tracks From).</summary>
     public IReadOnlyList<Album> LinkedSourceAlbums => Album.LinkedAlbumIds
@@ -1598,6 +1667,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     public void Dispose()
     {
         _discFillGeneration++; // halt any in-flight track streaming
+        DisposeMissingSongs();
         StopAutoFetch();
         _player.PropertyChanged -= _playerPropertyChangedHandler;
         _library.LibraryUpdated -= _libraryUpdatedHandler;

@@ -790,8 +790,13 @@
                 </Border>
                 <Border Classes="library-stat" Grid.Column="{Binding InLibrarySinceColumn}" IsVisible="{Binding HasInLibrarySince}">
                     <StackPanel Spacing="1">
+                        <!-- The whole month and year, never "December 2…" (lead 12-16: a narrow tile
+                             beside a short Top Songs list, or a long month name in German or Russian):
+                             drawn smaller only when the tile is too narrow for it. -->
+                        <Viewbox x:Name="InLibrarySinceFit" Stretch="Uniform" StretchDirection="DownOnly"
+                                 HorizontalAlignment="Left">
                         <TextBlock Classes="fact-value" FontWeight="Bold"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1">
+                                   TextWrapping="NoWrap" MaxLines="1">
                             <TextBlock.Text>
                                 <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="yearmonth">
                                     <Binding Path="InLibrarySinceDate" />
@@ -799,6 +804,7 @@
                                 </MultiBinding>
                             </TextBlock.Text>
                         </TextBlock>
+                        </Viewbox>
                         <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.SinceTile}" />
                     </StackPanel>
                 </Border>
@@ -985,15 +991,18 @@
                          quarter down rather than the middle so the face stays (code-behind
                          UpdateHeroWide: Apple gives no crop hint for it). Held back while a
                          cached video is about to play, as the portrait is. -->
+                    <!-- Settings › Artwork (Discord 12-15): where Apple has none, the wide image of
+                         fanart.tv / TheAudioDB when one is a source, else the picture itself with
+                         Artist Picture at Full Width (ArtistDetailViewModel.HeroBandPath). -->
                     <ctrl:CachedImage x:Name="HeroWide"
-                                      SourcePath="{Binding HeroWidePath}"
+                                      SourcePath="{Binding HeroBandPath}"
                                       DecodeWidth="2048"
                                       Stretch="UniformToFill"
                                       VerticalAlignment="Top"
                                       RenderOptions.BitmapInterpolationMode="HighQuality">
                         <ctrl:CachedImage.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="HasHeroWide" />
+                                <Binding Path="HasHeroBand" />
                                 <Binding Path="!ArtistVideoPending" />
                             </MultiBinding>
                         </ctrl:CachedImage.IsVisible>
@@ -1091,7 +1100,7 @@
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding Path="HasImage" />
                             <Binding Path="!ArtistVideoPending" />
-                            <Binding Path="!HasHeroWide" />
+                            <Binding Path="!HasHeroBand" />
                         </MultiBinding>
                     </ctrl:CachedImage.IsVisible>
                 </ctrl:CachedImage>
@@ -1169,6 +1178,7 @@
                         </Button>
                         <!-- LineHeight >= Inter's natural 1.21em box (~51px at 42), else descenders (g, y, p) clip. -->
                         <TextBlock x:Name="HeroName"
+                                   ToolTip.Tip="{Binding HeroArtCredit}"
                                    Text="{Binding ArtistName}"
                                    FontSize="42"
                                    FontWeight="Bold"
@@ -1197,6 +1207,7 @@
                                               Margin="0,8,0,4"
                                               RenderOptions.BitmapInterpolationMode="HighQuality"
                                               AutomationProperties.Name="{Binding ArtistName}"
+                                              ToolTip.Tip="{Binding HeroArtCredit}"
                                               IsVisible="{Binding HasArtistLogo}" />
                             <Image x:Name="HeroLogoTinted"
                                    Stretch="Uniform"

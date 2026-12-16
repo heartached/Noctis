@@ -53,6 +53,22 @@ public sealed class MusicVideoChoice
     /// song, in ms (positive skips an intro that long). It belongs to this video: another video
     /// for the song starts at 0. Missing in older files: 0.</summary>
     public int VideoOffsetMs { get; set; }
+
+    /// <summary>The user set <see cref="VideoOffsetMs"/> in the menu (12-16): the line-up by sound
+    /// never changes it again. A non-zero offset from before 12-16 (no <see cref="AlignedVideoId"/>)
+    /// counts as the user's too.</summary>
+    public bool VideoOffsetByUser { get; set; }
+
+    /// <summary>The video the line-up by sound ran for (12-16), whatever it found: it does not run
+    /// again for it. Its offset, when it was sure, is <see cref="VideoOffsetMs"/>.</summary>
+    public string? AlignedVideoId { get; set; }
+
+    /// <summary>The line-up by sound may still run for <see cref="VideoId"/> and set its offset.</summary>
+    [JsonIgnore]
+    public bool NeedsAlignment =>
+        Kind == MusicVideoChoiceKind.Video && !string.IsNullOrEmpty(VideoId)
+        && !string.Equals(AlignedVideoId, VideoId, StringComparison.Ordinal)
+        && !VideoOffsetByUser && VideoOffsetMs == 0;
 }
 
 /// <summary>
@@ -107,12 +123,33 @@ public sealed class MusicVideoChoiceStore
             if (!Load().TryGetValue(KeyFor(trackId), out var c) || c.Kind != MusicVideoChoiceKind.Video
                 || !string.Equals(c.VideoId, videoId, StringComparison.Ordinal))
                 return false;
-            if (c.VideoOffsetMs != offsetMs)
+            if (c.VideoOffsetMs != offsetMs || !c.VideoOffsetByUser)
             {
                 c.VideoOffsetMs = offsetMs;
+                c.VideoOffsetByUser = true; // the user's: the line-up by sound leaves it alone
                 Save();
             }
             return true;
+        }
+    }
+
+    /// <summary>
+    /// The line-up by sound's outcome for the song's video <paramref name="videoId"/> (12-16):
+    /// <paramref name="offsetMs"/> becomes its offset, or with null (not sure) it stays; either
+    /// way the video is marked as lined up. Nothing is written, and false returned, when the
+    /// song's choice is no longer that video or the user has set its offset meanwhile.
+    /// </summary>
+    public bool SetAlignedOffset(Guid trackId, string videoId, int? offsetMs)
+    {
+        lock (_lock)
+        {
+            if (!Load().TryGetValue(KeyFor(trackId), out var c) || c.Kind != MusicVideoChoiceKind.Video
+                || !string.Equals(c.VideoId, videoId, StringComparison.Ordinal) || !c.NeedsAlignment)
+                return false;
+            c.AlignedVideoId = videoId;
+            if (offsetMs is { } ms) c.VideoOffsetMs = ms;
+            Save();
+            return offsetMs is not null;
         }
     }
 
@@ -192,5 +229,7 @@ public sealed class MusicVideoChoiceStore
         SavedFile = c.SavedFile,
         SavedVideoId = c.SavedVideoId,
         VideoOffsetMs = c.VideoOffsetMs,
+        VideoOffsetByUser = c.VideoOffsetByUser,
+        AlignedVideoId = c.AlignedVideoId,
     };
 }

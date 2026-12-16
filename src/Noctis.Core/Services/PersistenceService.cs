@@ -21,7 +21,7 @@ namespace Noctis.Services;
 /// </summary>
 public class PersistenceService : IPersistenceService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -155,6 +155,8 @@ public class PersistenceService : IPersistenceService
         settings.OtherComputerSecrets = null;
         settings.LastFmSessionKey = UnprotectOrKeep(settings, stored, LastFmSessionKeyField, settings.LastFmSessionKey, slot);
         settings.ListenBrainzToken = UnprotectOrKeep(settings, stored, ListenBrainzTokenField, settings.ListenBrainzToken, slot);
+        settings.FanartApiKey = UnprotectOrKeep(settings, stored, FanartApiKeyField, settings.FanartApiKey, slot);
+        settings.TheAudioDbApiKey = UnprotectOrKeep(settings, stored, TheAudioDbApiKeyField, settings.TheAudioDbApiKey, slot);
         foreach (var conn in settings.SourceConnections)
             conn.TokenOrPassword = UnprotectOrKeep(settings, stored, SourceConnectionField(conn.Id), conn.TokenOrPassword, slot);
         // Full paths into the data folder: after a data folder move (GitHub #165), or with the
@@ -329,6 +331,9 @@ public class PersistenceService : IPersistenceService
             var others = new JsonObject();
             ProtectField(obj, LastFmSessionKeyField, settings, LastFmSessionKeyField, others, ownCopies);
             ProtectField(obj, ListenBrainzTokenField, settings, ListenBrainzTokenField, others, ownCopies);
+            // The artist art keys the user typed (Settings › Artwork › Artist Logos).
+            ProtectField(obj, FanartApiKeyField, settings, FanartApiKeyField, others, ownCopies);
+            ProtectField(obj, TheAudioDbApiKeyField, settings, TheAudioDbApiKeyField, others, ownCopies);
             // Remote-source (Navidrome/WebDAV/SMB) passwords get the same
             // at-rest protection as the scrobbler tokens.
             if (obj["sourceConnections"] is System.Text.Json.Nodes.JsonArray connections)
@@ -699,6 +704,8 @@ public class PersistenceService : IPersistenceService
 
     internal const string LastFmSessionKeyField = "lastFmSessionKey";
     internal const string ListenBrainzTokenField = "listenBrainzToken";
+    internal const string FanartApiKeyField = "fanartApiKey";
+    internal const string TheAudioDbApiKeyField = "theAudioDbApiKey";
     internal static string SourceConnectionField(Guid id) => "sourceConnection:" + id.ToString("N");
 
     /// <summary>Copies kept per field for other computers; older ones beyond this are let go.</summary>
@@ -766,6 +773,8 @@ public class PersistenceService : IPersistenceService
         nameof(AppSettings.ExclusiveAudioEnabled),
         nameof(AppSettings.MultichannelOutput),
         nameof(AppSettings.UiScalePercent),
+        // What the window's title bar can be depends on the computer's system.
+        nameof(AppSettings.TitleBarStyle),
         // Programs on this computer's disks, and its graphics card.
         nameof(AppSettings.FfmpegPath),
         nameof(AppSettings.YtDlpPath),
@@ -839,6 +848,8 @@ public class PersistenceService : IPersistenceService
         {
             (LastFmSessionKeyField, settings.LastFmSessionKey ?? ""),
             (ListenBrainzTokenField, settings.ListenBrainzToken ?? ""),
+            (FanartApiKeyField, settings.FanartApiKey ?? ""),
+            (TheAudioDbApiKeyField, settings.TheAudioDbApiKey ?? ""),
         };
         foreach (var conn in settings.SourceConnections)
             if (conn != null) plain.Add((SourceConnectionField(conn.Id), conn.TokenOrPassword ?? ""));
@@ -876,6 +887,7 @@ public class PersistenceService : IPersistenceService
 
         static bool IsSettingsSecretField(string key) =>
             key == LastFmSessionKeyField || key == ListenBrainzTokenField ||
+            key == FanartApiKeyField || key == TheAudioDbApiKeyField ||
             key.StartsWith("sourceConnection:", StringComparison.Ordinal);
     }
 

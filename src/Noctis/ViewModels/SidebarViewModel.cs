@@ -780,7 +780,7 @@ public partial class SidebarViewModel : ViewModelBase
         if (pl.IsSmartPlaylist) return SmartPlaylistEvaluator.Evaluate(pl, _library.Tracks).Count;
         var shown = 0;
         foreach (var id in pl.TrackIds)
-            if (_library.GetTrackById(id) != null) shown++;
+            if (_library.GetTrackById(id) != null && !_library.IsOffline(id)) shown++;
         return shown;
     }
 
@@ -846,7 +846,7 @@ public partial class SidebarViewModel : ViewModelBase
             foreach (var trackId in pl.TrackIds)
             {
                 var t = _library.GetTrackById(trackId);
-                if (t != null) totalDuration += t.Duration;
+                if (t != null && !_library.IsOffline(trackId)) totalDuration += t.Duration;
             }
         }
         item.MetaText = $"{Loc.Plural("Count.Songs", item.TrackCount)} · {DurationText.PlaylistLength(totalDuration)}";

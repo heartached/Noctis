@@ -442,6 +442,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// a new list starts in its own order and turns Shuffle off.</summary>
     [ObservableProperty] private bool _keepShuffleOn;
 
+    /// <summary>Previous Restarts the Song (Settings > Playback, Discord 12-16; see
+    /// <see cref="Previous"/>). On by default.</summary>
+    [ObservableProperty] private bool _previousRestartsSong = true;
+
     /// <summary>Discord (Luwi): the Queue panel's History chip, a shortcut to Keep Played Songs
     /// so what just played shows above Now Playing without a trip to Settings. Goes through
     /// Settings when attached, which saves it and pushes it back here.</summary>
@@ -848,14 +852,61 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     private bool _canShareLyrics;
     /// <summary>The lyrics page shows synced online lyrics of a local file (GitHub #115): Save Lyrics to File ▸ LRC.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu))]
+    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu), nameof(ShowSaveLyricsLrc))]
     private bool _canSaveLyricsToFile;
     /// <summary>The lyrics page shows time-synced lyrics a .ttml can be made of: Save Lyrics to File ▸ TTML.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu))]
+    [NotifyPropertyChangedFor(nameof(HasSaveLyricsMenu), nameof(EnableSaveLyricsTtml))]
     private bool _canSaveLyricsAsTtml;
     /// <summary>Shows the Save Lyrics to File submenu: one of its formats can be saved.</summary>
-    public bool HasSaveLyricsMenu => CanSaveLyricsToFile || CanSaveLyricsAsTtml;
+    public bool HasSaveLyricsMenu => ShowSaveLyricsLrc || EnableSaveLyricsTtml;
+
+    /// <summary>Where "Saved" plays after Save Lyrics to File: on the menu row that was clicked or,
+    /// when the menu is gone by then (it asked before replacing a file), on the "…" button.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLrcSaveTicked), nameof(IsTtmlSaveTicked), nameof(IsSaveTickOnButton),
+        nameof(ShowSaveLyricsLrc), nameof(EnableSaveLyricsTtml), nameof(HasSaveLyricsMenu))]
+    private LyricsSaveTick _lyricsSaveTick;
+    public bool IsLrcSaveTicked => LyricsSaveTick == LyricsSaveTick.Lrc;
+    public bool IsTtmlSaveTicked => LyricsSaveTick == LyricsSaveTick.Ttml;
+    public bool IsSaveTickOnButton => LyricsSaveTick == LyricsSaveTick.Button;
+    /// <summary>The saved lyrics can't be saved again: both rows stay as they were while one says
+    /// "Saved", or it would vanish under its own tick and the menu would jump.</summary>
+    public bool ShowSaveLyricsLrc => IsLrcSaveTicked || IsTtmlSaveTicked ? _lrcOfferedAtSave : CanSaveLyricsToFile;
+    public bool EnableSaveLyricsTtml => IsLrcSaveTicked || IsTtmlSaveTicked ? _ttmlOfferedAtSave : CanSaveLyricsAsTtml;
+    private bool _lrcOfferedAtSave, _ttmlOfferedAtSave;
+
+    /// <summary>Set by the player bar: its "…" menu is on screen.</summary>
+    internal bool IsOptionsMenuOpen { get; set; }
+    /// <summary>The save is over (or asks something): the "…" menu it kept open can close.</summary>
+    internal event Action? CloseOptionsMenuRequested;
+    /// <summary>How long "Saved" stays, its 0.4 s drawing included.</summary>
+    internal TimeSpan LyricsSaveTickHold { get; set; } = TimeSpan.FromMilliseconds(1200);
+    private int _lyricsSaveTickRun;
+
+    internal async void OnLyricsSaveStep(LyricsSaveStep step, bool asTtml)
+    {
+        if (step != LyricsSaveStep.Saved)
+        {
+            // Ended also follows Saved; the tick closes the menu itself then.
+            if (LyricsSaveTick == LyricsSaveTick.None) CloseOptionsMenuRequested?.Invoke();
+            return;
+        }
+        var run = ++_lyricsSaveTickRun;
+        (_lrcOfferedAtSave, _ttmlOfferedAtSave) = (ShowSaveLyricsLrc, EnableSaveLyricsTtml);
+        LyricsSaveTick = !IsOptionsMenuOpen ? LyricsSaveTick.Button : asTtml ? LyricsSaveTick.Ttml : LyricsSaveTick.Lrc;
+        await Task.Delay(LyricsSaveTickHold);
+        if (run != _lyricsSaveTickRun) return;
+        // On a row the tick stays until the menu has faded out (OnOptionsMenuClosed).
+        if (IsOptionsMenuOpen && LyricsSaveTick != LyricsSaveTick.Button) CloseOptionsMenuRequested?.Invoke();
+        else LyricsSaveTick = LyricsSaveTick.None;
+    }
+
+    internal void OnOptionsMenuClosed()
+    {
+        IsOptionsMenuOpen = false;
+        if (LyricsSaveTick is LyricsSaveTick.Lrc or LyricsSaveTick.Ttml) LyricsSaveTick = LyricsSaveTick.None;
+    }
     /// <summary>The lyrics page's song is marked as having no lyrics (GitHub #162): the menu offers to unmark it.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanMarkNoLyrics))]
@@ -1161,8 +1212,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         DebugLogger.Info(DebugLogger.Category.Playback, "Previous", $"pos={Position.TotalSeconds:F1}s, historyLen={History.Count}");
         // GitHub #175: after Clear Queue the playing song is all there is, so Previous
-        // restarts it rather than reaching back past the clear.
-        if (Position.TotalSeconds > 3 || (_currentClearedFromQueue && CurrentTrack != null))
+        // restarts it rather than reaching back past the clear. With Previous Restarts the
+        // Song off, past 3 s it goes back too, and restarts only with no song to go back to.
+        var hasSongBefore = PlayedInThisQueue > 0 || _precedingInQueue.Count > 0 || History.Count > 0;
+        if ((Position.TotalSeconds > 3 && (PreviousRestartsSong || !hasSongBefore))
+            || (_currentClearedFromQueue && CurrentTrack != null))
         {
             // Restart current track
             CancelAutoMixTransition("user skipped");
@@ -1919,6 +1973,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         _saveLyrics = null;
         _saveLyricsTtml = null;
         _setNoLyrics = null;
+        LyricsSaveTick = LyricsSaveTick.None;
         IsLyricsMarkedNoLyrics = false;
         IsLyricsPageActive = false;
         IsLyricsSyncedActive = false;
@@ -4466,7 +4521,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         {
             AlbumArt = null;
             ArtworkAccentColor = null;
-            CurrentAnimatedCoverPath = _animatedCovers.Resolve(track);
+            LookUpAnimatedCover(track);
             return;
         }
 
@@ -4528,7 +4583,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             }, TaskScheduler.Default);
         }
 
-        CurrentAnimatedCoverPath = _animatedCovers.Resolve(track);
+        LookUpAnimatedCover(track);
     }
 
     /// <summary>
@@ -4537,7 +4592,47 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// now playing, mini-art) pick it up without a track change.
     /// </summary>
     public void RefreshAnimatedCover()
-        => CurrentAnimatedCoverPath = CurrentTrack != null ? _animatedCovers.Resolve(CurrentTrack) : null;
+    {
+        if (CurrentTrack != null) LookUpAnimatedCover(CurrentTrack);
+        else
+        {
+            _animatedCoverLookup++;
+            CurrentAnimatedCoverPath = null;
+        }
+    }
+
+    /// <summary>
+    /// The playing song's loop: what is known without the music's drive at once (a loop seen
+    /// before plays straight away), the music folder's cover.mp4 looked for off the UI thread
+    /// (12-16: a sleeping external drive held the UI thread for seconds as a song started) and its
+    /// answer taken unless a later lookup or another value (a song change, a loop released for an
+    /// edit) came in meanwhile.
+    /// </summary>
+    private void LookUpAnimatedCover(Track track)
+    {
+        var lookup = ++_animatedCoverLookup;
+        var known = _animatedCovers.ResolveKnown(track);
+        CurrentAnimatedCoverPath = known;
+        AnimatedCoverChecked = CheckAsync();
+
+        async Task CheckAsync()
+        {
+            string? found;
+            try { found = await Task.Run(() => _animatedCovers.Resolve(track)); }
+            catch (Exception ex)
+            {
+                DebugLog.Write("AnimatedCover", $"player lookup: {ex.Message}");
+                return;
+            }
+            if (lookup == _animatedCoverLookup && CurrentAnimatedCoverPath == known && ReferenceEquals(CurrentTrack, track))
+                CurrentAnimatedCoverPath = found;
+        }
+    }
+
+    private int _animatedCoverLookup;
+
+    /// <summary>The music folder's check of the playing song's loop (tests await it).</summary>
+    internal Task AnimatedCoverChecked { get; private set; } = Task.CompletedTask;
 
     private void TrimHistory()
     {
@@ -5357,8 +5452,9 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
 
             // If library is now empty, stop playback and clear everything — unless dropped
             // files are playing from outside the library (GitHub #84); the prune below
-            // then drops only the library entries.
-            if (_library.Tracks.Count == 0 &&
+            // then drops only the library entries. A library whose songs are all on a drive that
+            // is away is not empty: the queue keeps them (marked missing) until it is back.
+            if (_library.Tracks.Count == 0 && _library.OfflineTracks.Count == 0 &&
                 CurrentTrack?.IsExternal != true && !UpNext.Any(t => t.IsExternal))
             {
                 StopAndClear("libraryEmpty");

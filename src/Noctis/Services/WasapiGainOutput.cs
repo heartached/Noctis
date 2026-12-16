@@ -222,6 +222,8 @@ internal sealed class WasapiGainOutput : IDisposable
         (_buffer, _gain) = CreateInputChain(SampleRate, Channels);
         _device = device;
         _out = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: 50);
+        // The engine's session (see SessionVolumeReset): this sink applies the volume itself too.
+        SessionVolumeReset.Shared.ApplyTo(device);
         // Post-gain beat tap for the flowing-artwork lyrics background (see BeatMeter).
         // Mono Audio / Balance / sleep fade, like the engine sink (see ChannelMixProvider).
         ISampleProvider chain = new BeatTapProvider(new ChannelMixProvider(_gain, ChannelMixSettings.Shared), 50);

@@ -11,7 +11,7 @@
     <!-- Genres page (GitHub #220): one row per genre, laid out like the Artists page's list
          view (row-body box, stripe, hover, selection wash). A click opens the genre on the
          Albums grid; the row's Play / Shuffle buttons play the whole genre. The ListBox
-         virtualizes the rows (default VirtualizingStackPanel) and a row's height is fixed. -->
+         virtualizes the rows (RetainingVirtualizingStackPanel) and a row's height is fixed. -->
     <UserControl.Styles>
         <Style Selector="ListBox.genre-list ListBoxItem">
             <Setter Property="Padding" Value="0" />
@@ -91,6 +91,14 @@
                          Padding="0,0,0,115"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <!-- Rows scrolled off stay in the tree and take the next genre, as on the
+                         Artists list (12-16: Avalonia's panel built and styled every row scrolled
+                         in from scratch, ~6x the UI-thread work of an Artists list step). -->
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ctrl:RetainingVirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="m:GenreRow">
                             <Border Classes="row-body" Tapped="OnRowTapped" AutomationProperties.Name="{Binding DisplayName}">

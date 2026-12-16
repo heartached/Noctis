@@ -142,4 +142,60 @@ public class LastFmAlbumDescriptionsTests : IDisposable
             new HttpClient(new Handler((_, _) => throw new HttpRequestException("offline"))), CachePath, rememberFailedLookups: false));
         Assert.Null(await failing.GetDescriptionAsync("A", "B", CancellationToken.None));
     }
+
+    // ── Lead 12-16: Apple's After Hours text, paragraphs and an <i> title ──
+
+    private const string AfterHoursRaw =
+        "“…After Hours of the night.”<br />— The Weeknd<br /><br />Ever since The Weeknd emerged in 2011 with the mysterious " +
+        "and mesmerizing <i>House of Balloons</i>, the Toronto native has made a career of it.";
+
+    [Fact]
+    public void AppleText_ThePopupKeepsTheParagraphs_ThePreviewDoesNotGlueThem_NoSpaceBeforeTheComma()
+    {
+        var full = LastFmAlbumDescriptions.CleanAlbumContent(AfterHoursRaw);
+        Assert.Equal("“…After Hours of the night.”\n— The Weeknd\n\nEver since The Weeknd emerged in 2011 with the mysterious " +
+                     "and mesmerizing House of Balloons, the Toronto native has made a career of it.", full);
+
+        var preview = LastFmAlbumDescriptions.CleanAlbumSummary(AfterHoursRaw);
+        Assert.Equal("“…After Hours of the night.”\n— The Weeknd\nEver since The Weeknd emerged in 2011 with the mysterious " +
+                     "and mesmerizing House of Balloons, the Toronto native has made a career of it.", preview);
+        Assert.DoesNotContain(" ,", preview);
+        // The same from text already cleaned (the full one stored).
+        Assert.Equal(preview, LastFmAlbumDescriptions.CleanAlbumSummary(full));
+    }
+
+    [Theory]
+    [InlineData("A <b>bold</b> word, then <i>Title</i>.", "A bold word, then Title.")]
+    [InlineData("Read <a href=\"x\">this</a>, then that.", "Read this, then that.")]
+    [InlineData("Already stored House of Balloons , the Toronto native", "Already stored House of Balloons, the Toronto native")]
+    [InlineData("Ends with 3.5 . really", "Ends with 3.5 . really")]
+    [InlineData("Bonjour\u00A0! Ça va ?", "Bonjour ! Ça va ?")]
+    public void Summary_TagsLeaveNoSpaceBeforeACommaOrStop(string raw, string expected)
+        => Assert.Equal(expected, LastFmAlbumDescriptions.CleanAlbumSummary(raw));
+
+    /// <summary>An Apple text stored by an older build: its short text glued the paragraphs and put a
+    /// space before the comma. It is made again from the stored full text when read.</summary>
+    [Fact]
+    public async Task StoredAppleText_Heals_WhenRead()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
+        var stored = new Dictionary<string, object>
+        {
+            ["the weeknd::after hours"] = new
+            {
+                Summary = "“…After Hours of the night.” — The Weeknd Ever since The Weeknd emerged in 2011 with the mysterious and mesmerizing House of Balloons , the Toronto native has made a career of it.",
+                FullContent = LastFmAlbumDescriptions.CleanAlbumContent(AfterHoursRaw),
+                UserOverride = (string?)null,
+                Source = "apple",
+                UpdatedUtc = DateTime.UtcNow,
+            },
+        };
+        File.WriteAllText(CachePath, JsonSerializer.Serialize(stored));
+        var store = new LastFmAlbumDescriptions(new HttpClient(new Handler((_, _) => throw new HttpRequestException("offline"))), CachePath);
+
+        var preview = await store.GetAsync("The Weeknd", "After Hours", preferFullText: false);
+        Assert.Equal(LastFmAlbumDescriptions.CleanAlbumSummary(AfterHoursRaw), preview);
+        Assert.Contains("\n— The Weeknd\nEver since", preview);
+        Assert.Contains("\n\nEver since", await store.GetAsync("The Weeknd", "After Hours", preferFullText: true));
+    }
 }

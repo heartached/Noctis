@@ -897,6 +897,18 @@
                                             </StackPanel>
                                         </Grid>
                                     </ToggleButton>
+                                    <Border Classes="row-separator chipped" />
+                                    <!-- Previous Restarts the Song (Discord 12-16, the desktop's setting). -->
+                                    <ToggleButton Name="PreviousRestartsSwitch" Classes="switch-row" IsChecked="{Binding Shell.PreviousRestartsSong}"
+                                                  AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Classes="row-chip"><views:GridIcon StrokeThickness="1.8" Data="{DynamicResource SetIconPrevious}" /></Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
+                                                <TextBlock Classes="row-label" Text="{loc:T Settings.PreviousRestartsSong}" />
+                                                <TextBlock Classes="row-sub" Text="{loc:T Settings.PreviousRestartsSongHint}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </ToggleButton>
                                     <StackPanel Name="PickUpGroup" IsVisible="{Binding ShowPickUp}">
                                         <Border Classes="row-separator chipped" />
                                         <ToggleButton Name="PickUpSwitch" Classes="switch-row" IsChecked="{Binding History.PickUpOnComputer}"

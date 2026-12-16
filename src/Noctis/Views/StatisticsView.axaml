@@ -253,6 +253,12 @@
         <Style Selector="Button.stats-format:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
+        <!-- No hover grow (Discord, Halil 12-15): a row is as wide as its column, so the app-wide
+             Button:pointerover scale(1.045) pushed it ~13 px past each side, over the quality bar
+             beside it, and the grown text was cut at the column's edges. The fill is the hover. -->
+        <Style Selector="Button.stats-format:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
 
         <Style Selector="Border.bar-fill.neutral">
             <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />

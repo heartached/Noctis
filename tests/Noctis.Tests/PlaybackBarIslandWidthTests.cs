@@ -273,6 +273,9 @@ public class PlaybackBarIslandWidthTests
         var player = MakePlayer();
         player.IsLyricsPageActive = lyricsPage;
 
+        // The ring's width is an app resource (IslandOutlineThickness, Settings › Appearance ›
+        // Borders): without the app's styles the ring had no width and the row more room.
+        AddToPlaylistDialogTests.EnsureAppStyles();
         var bar = new PlaybackBarView { DataContext = player, CompactWhenLyricsPageActive = lyricsPage };
         var win = new Window { Width = 900, Height = 200, Content = bar };
         try

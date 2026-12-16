@@ -1139,7 +1139,7 @@
         <!-- Token field: identical treatment to the metadata editor's text fields. The inner
              PART_BorderElement gets the same CornerRadius so the rounded corners render clean
              (the earlier square-corner artifact came from leaving PART_BorderElement unstyled). -->
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field, StackPanel#AppearanceTabPanel TextBox.metadata-info-field">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="16,11" />
             <Setter Property="FontSize" Value="13" />
@@ -1148,18 +1148,18 @@
             <Setter Property="UseLayoutRounding" Value="True" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="UseLayoutRounding" Value="True" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
@@ -1685,6 +1685,7 @@
         <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="TextAlignment" Value="Center"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="MinHeight" Value="0"/>
@@ -3145,6 +3146,26 @@
                                               IsChecked="{Binding TintWindowWithAccent}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+
+                    <!-- Discord 12-15 (Halil): how strong the outlines round the bar, the sidebar,
+                         pop-ups, menus and glass panels are (BorderStrength) -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.Borders}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.BordersHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="BordersCombo"
+                                  AutomationProperties.Name="{loc:T Settings.Borders}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding BordersOptions}"
+                                  SelectedItem="{Binding SelectedBordersOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
@@ -3166,6 +3187,28 @@
                               Classes="pill-list"
                               ItemsSource="{Binding UiScaleOptions}"
                               SelectedItem="{Binding SelectedUiScaleOption}"
+                              MinWidth="180"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15 (DendyAly, Halil): the system's title bar, or the page up to the
+                 window's top edge with Windows' or macOS's buttons over it. Applied live
+                 (MainWindow.TitleBar.cs). Only where there is a choice: not on Linux. -->
+            <Border Classes="setting-row" IsVisible="{Binding IsTitleBarStyleChoiceOffered}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.TitleBar}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TitleBarHint, MacVariant=True}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="TitleBarStyleCombo"
+                              AutomationProperties.Name="{loc:T Settings.TitleBar}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding TitleBarStyleOptions}"
+                              SelectedItem="{Binding SelectedTitleBarStyleOption}"
                               MinWidth="180"
                               VerticalAlignment="Center"
                               CornerRadius="999"
@@ -3594,6 +3637,132 @@
                 </controls:CollapsibleContent>
             </StackPanel>
             </controls:CollapsibleContent>
+            <!-- Discord 12-15 (Halil, Duckyvictus): where the artist page's lettering of the name
+                 comes from, and the wide header picture where Apple Music has none; a main source
+                 and a fallback, like the lyrics sources. Apple Music and no fallback by default.
+                 The keyed services show their key box while picked. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                <StackPanel Spacing="2" Margin="0,0,12,0">
+                    <TextBlock Text="{loc:T Settings.ArtistLogos}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:T Settings.ArtistLogosDesc}"
+                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Border Classes="sub-card" Margin="0,12,0,0">
+                <StackPanel Classes="sub-setting">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistLogoSource}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistLogoSourceDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistLogoSourceCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoSource}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistLogoSourceOptions}"
+                                  SelectedItem="{Binding SelectedArtistLogoSourceOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <Border Classes="sub-divider"/>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistLogoFallback}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistLogoFallbackDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistLogoFallbackCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoFallback}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistLogoFallbackOptions}"
+                                  SelectedItem="{Binding SelectedArtistLogoFallbackOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsFanartKey}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="sub-divider"/>
+                    <StackPanel Spacing="6" Margin="0,12">
+                        <TextBlock Text="{loc:T Settings.FanartApiKey}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding FanartApiKeyHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBox x:Name="FanartApiKeyBox"
+                                 AutomationProperties.Name="{loc:T Settings.FanartApiKey}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding FanartApiKey}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.FanartApiKey}"
+                                 Width="300"
+                                 Margin="0,4,0,0"
+                                 HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsTheAudioDbKey}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="sub-divider"/>
+                    <StackPanel Spacing="6" Margin="0,12">
+                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKey}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKeyDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBox x:Name="TheAudioDbApiKeyBox"
+                                 AutomationProperties.Name="{loc:T Settings.TheAudioDbApiKey}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding TheAudioDbApiKey}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.TheAudioDbApiKey}"
+                                 Width="300"
+                                 Margin="0,4,0,0"
+                                 HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+                </Border>
+                </StackPanel>
+            </Border>
+            <!-- Discord 12-15 (Duckyvictus): the artist picture as Apple Music's circle (the
+                 default) or across the whole header when there is no wide image. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.ArtistPicture}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ArtistPictureDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="ArtistPictureStyleCombo"
+                              AutomationProperties.Name="{loc:T Settings.ArtistPicture}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding ArtistPictureStyleOptions}"
+                              SelectedItem="{Binding SelectedArtistPictureStyleOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15 (Duckyvictus): the artist page tinted by its picture's colour, as
+                 Apple Music's is. Off by default. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ArtistPageColour}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ArtistPageColourDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ArtistPageColour}"
+                                          IsChecked="{Binding ArtistPageTintEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row">
                 <!-- Toggle + its Tint strength slider share a spacing-free panel so the gap folds
                      with the body (see the Crossfade block). -->
@@ -6258,6 +6427,20 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Discord 12-16: Previous past 3 s starts the song over, or goes back (PlayerViewModel.Previous). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.PreviousRestartsSong}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PreviousRestartsSongHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}"
+                                          IsChecked="{Binding PreviousRestartsSong}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <!-- GitHub #154: what a queued song whose file is gone does when playback passes it. -->
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
@@ -6953,6 +7136,20 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Owner 12-16: new files of a song the library already has (same release) stay out. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.SkipKnownSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.SkipKnownSongsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.SkipKnownSongs}"
+                                          IsChecked="{Binding SkipKnownSongs}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -7013,6 +7210,20 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Discord (jfoifs): a music folder on an SD card / USB drive that is not always there. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.HideDisconnectedDrives}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HideDisconnectedDrivesHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.HideDisconnectedDrives}"
+                                          IsChecked="{Binding HideSongsOnDisconnectedDrives}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <!-- Discord request (MusicBee's Inbox): new songs found in the music folders wait
                  on the sidebar's Inbox page until added to the library or deleted. -->
             <Border Classes="setting-row">
@@ -7060,6 +7271,20 @@
                     <controls:LottieToggle Grid.Column="1"
                                           AutomationProperties.Name="{loc:T Settings.AlbumSongHearts}"
                                           IsChecked="{Binding AlbumShowSongHearts}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15: the album's songs the library lacks, under its songs (off for Duckyvictus). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.AlbumMissingSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AlbumMissingSongsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AlbumMissingSongs}"
+                                          IsChecked="{Binding AlbumShowMissingSongs}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -7865,8 +8090,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.LibrarySize}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding TotalFileSize}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageLibrarySize}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageLibrarySizePending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -7874,8 +8106,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.LibraryData}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageLibraryData}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageLibraryData}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageLibraryDataPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -7883,8 +8122,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.ArtworkCache}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageArtwork}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageArtwork}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageArtworkPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -7892,8 +8138,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.Playlists}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StoragePlaylists}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StoragePlaylists}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStoragePlaylistsPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -7901,8 +8154,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.Settings}"
                                        FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageSettings}"
-                                       FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageSettings}" HorizontalAlignment="Right"
+                                           FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageSettingsPending}"/>
+                            </Panel>
                         </Grid>
                         <Border Classes="sub-divider"/>
 
@@ -7910,8 +8170,15 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,11">
                             <TextBlock Grid.Column="0" Text="{loc:T Settings.Total}"
                                        FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding StorageTotal}"
-                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <!-- The loading circle until the size is counted (owner 12-16), right-aligned
+                                 where the number goes; the row keeps its height either way. -->
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StorageTotal}" HorizontalAlignment="Right"
+                                           FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Ellipse Classes="loading-spinner"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsStorageTotalPending}"/>
+                            </Panel>
                         </Grid>
                     </StackPanel>
                     </Border>
@@ -8028,6 +8295,58 @@
                     </StackPanel>
                     </controls:CollapsibleContent>
                     </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- Settings File (GitHub #312): the settings alone, to a file and back. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.SettingsFile}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.SettingsFileHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                    VerticalAlignment="Center"
+                                    IsEnabled="{Binding !IsSettingsImportRestartNeeded}">
+                            <Button AutomationProperties.Name="{loc:T Settings.SettingsExportPickTitle}"
+                                    Command="{Binding ExportSettingsCommand}"
+                                    Classes="pill-action"
+                                    Padding="14,8"
+                                    CornerRadius="999"
+                                    Cursor="Hand">
+                                <TextBlock Text="{loc:T Settings.SettingsExport}" FontSize="13"
+                                           VerticalAlignment="Center"/>
+                            </Button>
+                            <Button AutomationProperties.Name="{loc:T Settings.SettingsImportPickTitle}"
+                                    Command="{Binding ImportSettingsCommand}"
+                                    Classes="pill-action"
+                                    Padding="14,8"
+                                    CornerRadius="999"
+                                    Cursor="Hand">
+                                <TextBlock Text="{loc:T Settings.SettingsImport}" FontSize="13"
+                                           VerticalAlignment="Center"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <controls:CollapsibleContent IsOpen="{Binding IsSettingsFileInfoVisible}" Lift="10" Motion="Glide">
+                    <TextBlock Margin="0,10,0,0" Text="{Binding SettingsFileStatus}"
+                               FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsSettingsFileErrorVisible}" Lift="10" Motion="Glide">
+                    <TextBlock Margin="0,10,0,0" Text="{Binding SettingsFileStatus}"
+                               FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsSettingsImportRestartNeeded}" Lift="10" Motion="Glide">
+                    <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="pill-action"
+                                AutomationProperties.Name="{loc:T Settings.DataFolderRestartNow}"
+                                Command="{Binding RestartAfterSettingsImportCommand}"
+                                Padding="14,8" CornerRadius="999" Cursor="Hand">
+                            <TextBlock Text="{loc:T Settings.DataFolderRestartNow}" FontSize="13" FontWeight="SemiBold"/>
+                        </Button>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             </StackPanel>
@@ -8462,11 +8781,14 @@
                         <!-- The account this profile signs devices in with: under the name, beside
                              the one profile picture (no second avatar). -->
                         <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
-                        <TextBlock Margin="14,0,14,10" x:Name="AccountIdentityLine" FontSize="12" Opacity="0.6" TextTrimming="CharacterEllipsis">
-                            <Run Text="{Binding PrimaryAccountName}" FontWeight="SemiBold"/>
-                            <Run Text=" · "/>
-                            <Run Text="{Binding PrimaryAccountSince}"/>
-                        </TextBlock>
+                        <!-- One line each, centred (owner 12-16): side by side, the date was cut off
+                             ("Since November 2…") beside a longer email. -->
+                        <StackPanel x:Name="AccountIdentityLine" Margin="14,0,14,10" Spacing="2">
+                            <TextBlock Text="{Binding PrimaryAccountName}" FontSize="12" FontWeight="SemiBold" Opacity="0.6"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PrimaryAccountName}"/>
+                            <TextBlock Text="{Binding PrimaryAccountSince}" FontSize="12" Opacity="0.6"
+                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
                         </controls:CollapsibleContent>
                         </StackPanel>
                         </Border>

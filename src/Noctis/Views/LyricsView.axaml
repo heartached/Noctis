@@ -936,11 +936,14 @@
                                         HorizontalAlignment="Stretch"
                                         Margin="0,12,0,0"/>
 
-                <!-- Bottom action row: Alternate source + save status (Share moved into player-bar ⋯ menu) -->
+                <!-- Bottom action row: Alternate source + save status (Share moved into player-bar ⋯ menu).
+                     The save status lies over the row's foot instead of in it: shown, it made the
+                     row taller and the centred column moved up (owner 12-16). Its negative bottom
+                     margin cancels its height, so it takes no room; it shows under the row. -->
+                <Panel Margin="0,24,0,0">
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
-                            Spacing="8"
-                            Margin="0,24,0,0">
+                            Spacing="8">
                     <!-- Switch to alternate lyrics source -->
                     <Button Classes="pill-btn"
                             Padding="10,5"
@@ -990,13 +993,6 @@
                         <TextBlock Text="{loc:T Lyrics.PreviewUnsaved}" FontSize="11" Foreground="{Binding LyricsPrimaryFg}" VerticalAlignment="Center"/>
                     </Border>
 
-                    <!-- Save status text -->
-                    <TextBlock Text="{Binding SaveStatusText}"
-                               FontSize="11"
-                               Foreground="{Binding LyricsSubtleFg}"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding SaveStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
                     <!-- lrc.red's API asks to be credited: "Lyrics from lrc.red" under its lyrics,
                          "Word-synced by lrc.red's model" after its model timed them. -->
                     <TextBlock Text="{Binding LyricsCreditText}"
@@ -1005,6 +1001,18 @@
                                VerticalAlignment="Center"
                                IsVisible="{Binding LyricsCreditText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
+                    <!-- Save status text -->
+                    <TextBlock x:Name="SaveStatusLine"
+                               Text="{Binding SaveStatusText}"
+                               FontSize="11"
+                               Height="16"
+                               Margin="0,0,0,-20"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Bottom"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{Binding LyricsSubtleFg}"
+                               IsVisible="{Binding SaveStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </Panel>
             </StackPanel>
         </Border>
 
@@ -1267,7 +1275,7 @@
                                              base layer at full opacity — indistinguishable from plain line text.
                                              Very long lyrics build it only near the sung line; elsewhere the
                                              resting control below draws the same words in the same places. -->
-                                        <ItemsControl ItemsSource="{Binding LiveWords}"
+                                        <controls:LyricWordLayer ItemsSource="{Binding LiveWords}"
                                                       Classes="word-layer"
                                                       Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                       Classes.active="{Binding IsSweepFocused}"
@@ -1287,7 +1295,7 @@
                                                     <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
-                                        </ItemsControl>
+                                        </controls:LyricWordLayer>
                                         <controls:KaraokeRestingWords Words="{Binding Words}"
                                                                       RightToLeft="{Binding IsRightToLeft}"
                                                                       IsVisible="{Binding ShowRestingWords}"
@@ -1350,7 +1358,7 @@
                                          gets the full glow/base/sweep treatment; font size tracks
                                          the responsive lyrics size at 60%. Present whenever the
                                          line has one, so wrap geometry never changes on activation. -->
-                                    <ItemsControl ItemsSource="{Binding BackgroundWords}"
+                                    <controls:LyricWordLayer ItemsSource="{Binding BackgroundWords}"
                                                   Classes="word-layer bg-vocals"
                                                   Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
@@ -1377,13 +1385,13 @@
                                                 <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                    </controls:LyricWordLayer>
 
                                     <!-- Romanization, then translation (Apple TTML layers, issue #78), under the
                                          adlibs at the adlib row's 60% size. Word-timed romanization sweeps like the
                                          adlib row; untimed romanization and translations are static text that
                                          lights and dims with the line. Each row also answers its Settings toggle. -->
-                                    <ItemsControl ItemsSource="{Binding TransliterationWords}"
+                                    <controls:LyricWordLayer ItemsSource="{Binding TransliterationWords}"
                                                   Classes="word-layer romanization"
                                                   Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
@@ -1410,7 +1418,7 @@
                                                 <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding TransliterationSide, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding TransliterationIsRightToLeft}"/>
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                    </controls:LyricWordLayer>
                                     <controls:LyricTextBlock Text="{Binding Transliteration}"
                                                Classes="romanization-text"
                                                FontWeight="Bold"
@@ -1539,6 +1547,20 @@
                                     Preload="{Binding Player.LyricsBackgroundPreloadsVideo}"
                                     IsActive="{Binding Player.ShowsMusicVideoFullSize}" />
         </Grid>
+
+        <!-- Title Bar (Discord 12-15): while the main window's title bar is merged into the page
+             (WindowTitleBar.IsMerged, inherited from MainWindow) this page's backdrop fills the
+             band at the top, so the window drags from here. Under the switch below, over the
+             backdrops and the full-size video; hidden with the system bar. -->
+        <Border x:Name="TitleBarDragStrip"
+                Grid.ColumnSpan="2"
+                Grid.RowSpan="2"
+                ZIndex="5"
+                VerticalAlignment="Top"
+                Height="32"
+                Background="Transparent"
+                WindowDecorationProperties.ElementRole="TitleBar"
+                IsVisible="{Binding $self.(helpers:WindowTitleBar.IsMerged)}"/>
 
         <!-- Audio / Video switch: shown while the song has a music video (Settings → Lyrics
              Studio → Music videos on). Video plays the clip full size; Audio is the normal

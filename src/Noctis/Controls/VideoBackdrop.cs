@@ -1225,6 +1225,7 @@ public sealed class VideoBackdrop : Control
                 Interlocked.Exchange(ref _slowReset, 1); // the slow check starts over
             }
             if (MusicVideoTrace.IsOn && wasPaused != paused) MusicVideoTrace.Write($"{TraceName} paused={paused}");
+            if (paused && !wasPaused) _drift.Reset(); // a drift window covers play only
             _clock.SetPlaying(!paused, Environment.TickCount64);
             if (!paused) Interlocked.Exchange(ref _pausedSeekTarget, long.MinValue);
             var pausing = paused && !wasPaused;
@@ -1275,6 +1276,16 @@ public sealed class VideoBackdrop : Control
         }
 
         private int _syncInFlight;
+
+        // 12-16: how far the clip is from the song, summed up in the log every 30 s of play.
+        private readonly MusicVideoDriftLog _drift = new();
+
+        private void NoteDrift(long driftMs, bool corrected)
+        {
+            if (_drift.Add(driftMs, corrected, _appliedRate, Environment.TickCount64) is { } line)
+                DebugLogger.Info(DebugLogger.Category.Playback, "MusicVideo.Drift", TraceName + " " + line);
+        }
+
         // A stream (11-25 follow-ups): seeks and failure checks go through the gate, see
         // StreamSyncGate. Null for a local clip, which keeps the plain path below.
         private readonly string? _source;
@@ -1348,6 +1359,7 @@ public sealed class VideoBackdrop : Control
                     if (length > 0) _lengthMs = length; // 0 once ended — keep the last known
                     var video = VideoTime();
                     var plan = PlanSync(Player.State == VLCState.Ended, video, targetMs, _lengthMs, SyncToleranceMs, force);
+                    if (!force && !_paused) NoteDrift(targetMs - video, plan != SyncAction.None);
                     if (plan != SyncAction.None) Interlocked.Increment(ref SyncSeeksForTests);
                     if (plan != SyncAction.None && MusicVideoTrace.IsOn)
                         MusicVideoTrace.Write($"{TraceName} seek {plan} to={targetMs} video={video} vlc={Player.Time} force={force}");
@@ -1398,6 +1410,7 @@ public sealed class VideoBackdrop : Control
                         var video = VideoTime();
                         var (action, to) = gate.Plan(target, jumped, Player.State == VLCState.Ended, video,
                             _lengthMs, !_paused, _rate);
+                        if (!jumped && !_paused && !gate.IsAwaitingFrame) NoteDrift(target - video, action != SyncAction.None);
                         if (action == SyncAction.None)
                         {
                             Nudge(target - video);

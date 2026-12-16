@@ -28,6 +28,55 @@ public interface ILibraryService
     Task SetFolderHiddenAsync(string folderPath, bool hidden) => Task.CompletedTask;
 
     /// <summary>
+    /// Music folders whose drive is away right now (Settings › Hide songs when their drive is
+    /// disconnected). Never saved: the app finds them again at start.
+    /// </summary>
+    IReadOnlyList<string> OfflineFolders => Array.Empty<string>();
+
+    /// <summary>
+    /// The songs under <see cref="OfflineFolders"/> (minus hidden folders). Out of
+    /// <see cref="Tracks"/>, albums and artists, but <see cref="GetTrackById"/> still finds them
+    /// (the queue, playlists, plays and sync must never take them for deleted songs).
+    /// </summary>
+    IReadOnlyList<Track> OfflineTracks => Array.Empty<Track>();
+
+    /// <summary>True for a song in <see cref="OfflineTracks"/>: lists that resolve ids
+    /// (playlists, Home's played rows) leave it out while its drive is away.</summary>
+    bool IsOffline(Guid trackId) => false;
+
+    /// <summary>
+    /// Takes the songs under <paramref name="folders"/> out of every list (an empty set brings
+    /// them all back). Nothing is deleted, rescanned or saved: the indexes rebuild from the
+    /// tracks in memory and <see cref="LibraryUpdated"/> fires. No-op when the set is unchanged.
+    /// </summary>
+    Task SetOfflineFoldersAsync(IReadOnlyCollection<string> folders) => Task.CompletedTask;
+
+    /// <summary>The volume each music folder was last seen on (null: not kept).</summary>
+    FolderVolumes? FolderVolumes => null;
+
+    /// <summary>A scan kept these music folders away because they are on another volume than
+    /// before (another card in the slot): their songs stay hidden, as they were.</summary>
+    event EventHandler<string[]>? FoldersHeldBack { add { } remove { } }
+
+    /// <summary>The paths of the library's own songs under <paramref name="folder"/>.</summary>
+    IReadOnlyList<string> KnownFilesUnder(string folder) => Array.Empty<string>();
+
+    /// <summary>Songs of a whole drive stored as "W:Artist\song.mp3" before 12-16 got their full path
+    /// and id as the library loaded: old id → new id, for what the library does not reach (the play
+    /// log). Empty when nothing was healed.</summary>
+    IReadOnlyDictionary<Guid, Guid> HealedTrackIds => new Dictionary<Guid, Guid>();
+
+    /// <summary>The play log follows <see cref="HealedTrackIds"/> now: the ids need not be applied again.</summary>
+    Task ForgetHealedTrackIdsAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// <see cref="ScanAsync"/> over <paramref name="folder"/> alone (one of <paramref name="folders"/>,
+    /// the music folders): its new, changed and removed files apply; every other song stays as it
+    /// is, nothing else is walked (a drive come back must not wake the others).
+    /// </summary>
+    Task RescanFolderAsync(IEnumerable<string> folders, string folder, CancellationToken ct = default) => Task.CompletedTask;
+
+    /// <summary>
     /// Songs waiting in the Inbox (<see cref="Track.IsInInbox"/>, AppSettings.InboxEnabled),
     /// minus those under a hidden folder. They are not in <see cref="Tracks"/>, albums or
     /// artists, but <see cref="GetTrackById"/> still finds them so they play, queue and
@@ -49,6 +98,32 @@ public interface ILibraryService
     /// </summary>
     Task ImportDiscoveredFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default)
         => ImportFilesAsync(filePaths, ct);
+
+    /// <summary>
+    /// <see cref="ImportFilesAsync"/> for files dropped on Noctis: with "Skip songs you already
+    /// have" on (AppSettings.SkipKnownSongs), a file that is the same song as one in the library
+    /// stays out. Returns each file that stayed out with the path of the copy it stayed out for
+    /// (a drop onto a playlist puts that copy in its place).
+    /// </summary>
+    async Task<IReadOnlyDictionary<string, string>> ImportDroppedFilesAsync(IEnumerable<string> filePaths,
+        CancellationToken ct = default, IProgress<int>? progress = null)
+    {
+        await ImportFilesAsync(filePaths, ct, progress);
+        return new Dictionary<string, string>();
+    }
+
+    /// <summary>
+    /// "Skip songs you already have" for a drop that moves its files into the Imports folder: the
+    /// files (not in the library yet) that are the same song as one in it, asked before anything
+    /// is moved, each with the path of the copy it stays out for. Empty while the setting is off.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>> FindSongsYouHaveAsync(IReadOnlyCollection<string> filePaths,
+        CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+
+    /// <summary>A scan or import left out this many files with "Skip songs you already have" on
+    /// (raised only when there were some).</summary>
+    event EventHandler<int>? KnownSongsSkipped { add { } remove { } }
 
     /// <summary>All albums, aggregated from tracks.</summary>
     IReadOnlyList<Album> Albums { get; }
@@ -362,6 +437,15 @@ public interface ILibraryService
     Task<int> ApplyArtistCreditJoinAsync(CancellationToken ct = default);
 
     /// <summary>
+    /// "Keep these names together" (Discord, Riri 12-15): re-reads the artist tags of local songs
+    /// whose stored credit splits into the pieces of a kept name in a row ("Leo, need" for
+    /// "Leo/need": a slash-split ID3v2.3 frame or a multi-value tag read before the name was
+    /// kept), so the name is joined back. Only Artist / AlbumArtist (and AlbumId) change; a
+    /// joined credit no longer matches, so a repeat reads no file. Returns the songs changed.
+    /// </summary>
+    Task<int> RejoinProtectedNamesAsync(CancellationToken ct = default) => Task.FromResult(0);
+
+    /// <summary>
     /// GitHub #187: songs indexed before <see cref="Track.ArtistAsTagged"/> existed whose
     /// artist may hold names merged in from the title get the tag's own credit re-read, so
     /// "Show artists as written in the tags" shows it. Bounded to those songs, local files
@@ -377,6 +461,13 @@ public interface ILibraryService
     /// pass is running returns 0. Returns the number of albums that gained a cover.
     /// </summary>
     Task<int> BackfillMissingArtworkAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// GitHub #312: the album cover file at <paramref name="coverPath"/> is there but could not be
+    /// decoded. Writes it again from the album's song file when that picture differs from the
+    /// file's bytes; true when the cover was rewritten. Album covers only; anything else is false.
+    /// </summary>
+    Task<bool> RepairCoverAsync(string coverPath) => Task.FromResult(false);
 
     /// <summary>
     /// Reads the ReplayGain tags of those of <paramref name="tracks"/> never read yet, now, on

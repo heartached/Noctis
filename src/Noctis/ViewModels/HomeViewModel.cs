@@ -767,7 +767,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         List<Track> Resolve(List<Guid> ids)
         {
             // Inbox songs resolve by id (they play) but are not in the library yet.
-            var tracks = ids.Select(_library.GetTrackById).OfType<Track>().Where(t => !t.IsInInbox).ToList();
+            // Nor are the songs of a drive that is away (Hide songs when their drive is disconnected).
+            var tracks = ids.Select(_library.GetTrackById).OfType<Track>().Where(t => !t.IsInInbox && !_library.IsOffline(t.Id)).ToList();
             return tracks.Count >= HomeRowsBuilder.MinRowItems ? tracks : new List<Track>();
         }
 
@@ -1168,7 +1169,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         Dictionary<Guid, Track>? external = null;
         return BuildRecentFromLog(events,
             id => _library.GetTrackById(id) is { } t
-                ? (t.IsInInbox ? null : t) // played from the Inbox: not in the library yet
+                ? (t.IsInInbox || _library.IsOffline(t.Id) ? null : t) // played from the Inbox: not in the library yet; its drive away
                 : (external ??= _player.GetExternalTracksById()).GetValueOrDefault(id),
             scan);
     }

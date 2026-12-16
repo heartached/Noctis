@@ -52,6 +52,10 @@ public sealed class LastFmAlbumDescriptions
     // "…Apple Music. ." — Last.fm puts the sentence period OUTSIDE the "Read more" anchor, so
     // once the anchor text is removed a lone period trails the real one. Collapse it.
     private static readonly Regex OrphanPeriodRegex = new("(?<=[.!?…])\\s+\\.(?=\\s|$)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    // "<i>House of Balloons</i>, the Toronto native" read "House of Balloons , the …" (lead 12-16):
+    // the summary replaced every tag by a space. A comma or full stop never takes a space before it
+    // in any language; stored text is mended with this.
+    private static readonly Regex SpaceBeforeCommaRegex = new("(?<=[\\p{L}”’\"')\\]])[ \\t]+(?=[,.](?:\\s|$))", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <param name="http">Client for the album.getinfo GETs; the caller owns its timeout policy.</param>
     /// <param name="cachePath">The JSON cache file (the desktop's is cache/lastfm_album_descriptions.json under the data root).</param>
@@ -99,8 +103,12 @@ public sealed class LastFmAlbumDescriptions
                     return cached.UserOverride;
 
                 // Re-clean cached text in case earlier versions stored trailing "Read more..." fragments.
-                cached.Summary = CleanAlbumSummary(cached.Summary) ?? string.Empty;
                 cached.FullContent = CleanAlbumContent(cached.FullContent) ?? string.Empty;
+                // Apple's short text is its full one cut down: made again from the full text, an
+                // older entry gets its paragraph breaks back (lead 12-16). Last.fm's is its own.
+                cached.Summary = (cached.Source == SourceApple && cached.FullContent.Length > 0
+                    ? CleanAlbumSummary(cached.FullContent)
+                    : CleanAlbumSummary(cached.Summary)) ?? string.Empty;
 
                 var cachedValue = SelectDescription(cached, preferFullText);
                 var shouldUpgradeToFull = preferFullText &&
@@ -513,7 +521,11 @@ public sealed class LastFmAlbumDescriptions
             || t.Equals("Extended", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The wiki summary as one paragraph, without tags or Last.fm's footer.</summary>
+    /// <summary>
+    /// The short text for the album page: without tags or Last.fm's footer, its paragraphs on
+    /// lines of their own with no blank line between them (lead 12-16: Apple's "…of the night.”
+    /// — The Weeknd" and "Ever since…" ran together as one sentence when the breaks were spaces).
+    /// </summary>
     public static string? CleanAlbumSummary(string? rawSummary)
     {
         return CleanAlbumText(rawSummary, preserveParagraphs: false);
@@ -535,60 +547,51 @@ public sealed class LastFmAlbumDescriptions
             return null;
 
         // Tags come off first: the "Read more" phrase sits inside an <a>, and stripping the
-        // phrase while the anchor is still there strands the sentence period after it.
+        // phrase while the anchor is still there strands the sentence period after it. A line
+        // break or block end is a break; any other tag (<i>, <a>) goes without a trace, so the
+        // text around it stays as written ("Balloons</i>," is "Balloons,").
         var decoded = WebUtility.HtmlDecode(rawText);
-        string cleaned;
+        var lineBreakNormalized = decoded.Replace("\r\n", "\n").Replace('\r', '\n');
+        lineBreakNormalized = HtmlLineBreakRegex.Replace(lineBreakNormalized, "\n");
+        lineBreakNormalized = HtmlTagRegex.Replace(lineBreakNormalized, string.Empty);
 
-        if (!preserveParagraphs)
+        var inputLines = lineBreakNormalized.Split('\n');
+        var outputLines = new List<string>(inputLines.Length);
+        foreach (var line in inputLines)
         {
-            var withoutTags = HtmlTagRegex.Replace(decoded, " ");
-            cleaned = MultiWhitespaceRegex.Replace(withoutTags, " ").Trim();
-        }
-        else
-        {
-            var lineBreakNormalized = decoded.Replace("\r\n", "\n").Replace('\r', '\n');
-            lineBreakNormalized = HtmlLineBreakRegex.Replace(lineBreakNormalized, "\n");
-            lineBreakNormalized = HtmlTagRegex.Replace(lineBreakNormalized, string.Empty);
-
-            var inputLines = lineBreakNormalized.Split('\n');
-            var outputLines = new List<string>(inputLines.Length);
-            foreach (var line in inputLines)
+            var normalized = MultiWhitespaceRegex.Replace(line, " ").Trim();
+            if (normalized.Length == 0)
             {
-                var normalized = MultiWhitespaceRegex.Replace(line, " ").Trim();
-                if (normalized.Length == 0)
-                {
-                    if (outputLines.Count > 0 && outputLines[^1].Length > 0)
-                        outputLines.Add(string.Empty);
-                    continue;
-                }
-
-                outputLines.Add(normalized);
+                if (outputLines.Count > 0 && outputLines[^1].Length > 0)
+                    outputLines.Add(string.Empty);
+                continue;
             }
 
-            while (outputLines.Count > 0 && outputLines[^1].Length == 0)
-                outputLines.RemoveAt(outputLines.Count - 1);
-
-            cleaned = string.Join("\n", outputLines);
-            cleaned = BlankLineRegex.Replace(cleaned, "\n\n");
+            outputLines.Add(normalized);
         }
+
+        while (outputLines.Count > 0 && outputLines[^1].Length == 0)
+            outputLines.RemoveAt(outputLines.Count - 1);
+
+        var cleaned = string.Join("\n", outputLines);
+        cleaned = BlankLineRegex.Replace(cleaned, "\n\n");
 
         cleaned = LastFmReadMoreRegex.Replace(cleaned, string.Empty);
         cleaned = LastFmLicenseRegex.Replace(cleaned, string.Empty);
         cleaned = OrphanPeriodRegex.Replace(cleaned, string.Empty);
+        cleaned = SpaceBeforeCommaRegex.Replace(cleaned, string.Empty);
 
+        var lines = cleaned
+            .Split('\n')
+            .Select(l => MultiWhitespaceRegex.Replace(l, " ").Trim())
+            .ToList();
         if (!preserveParagraphs)
         {
-            cleaned = MultiWhitespaceRegex.Replace(cleaned, " ").Trim();
+            // One line per paragraph: the page's preview has four lines, a blank one would waste one.
+            cleaned = string.Join("\n", lines.Where(l => l.Length > 0));
         }
         else
         {
-            var lines = cleaned
-                .Replace("\r\n", "\n")
-                .Replace('\r', '\n')
-                .Split('\n')
-                .Select(l => l.TrimEnd())
-                .ToList();
-
             while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[^1]))
                 lines.RemoveAt(lines.Count - 1);
 

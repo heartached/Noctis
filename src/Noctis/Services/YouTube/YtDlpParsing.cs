@@ -192,6 +192,8 @@ public static partial class YtDlpParsing
     public static bool IsBlockedError(string? stderr)
     {
         if (string.IsNullOrWhiteSpace(stderr)) return false;
+        // "Sign in to confirm your age" is the video's age gate, not a block an update lifts (12-16).
+        if (IsAgeRestrictedError(stderr) && !IsBotCheckError(stderr)) return false;
         return stderr.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase)
                || stderr.Contains("403: Forbidden", StringComparison.OrdinalIgnoreCase)
                || stderr.Contains("Sign in to confirm you", StringComparison.OrdinalIgnoreCase)
@@ -289,6 +291,19 @@ public static partial class YtDlpParsing
             "-f", $"bestvideo{cap}[protocol^=http]/bestvideo{cap}/best{cap}",
             "-S", $"res:{h},+vcodec:avc,proto",
         };
+        AddJsRuntime(args, jsRuntime);
+        args.Add(url);
+        return args;
+    }
+
+    /// <summary>
+    /// The direct URL of the video's smallest audio-only stream (12-16, the line-up by sound:
+    /// mono 8 kHz is all it reads, so the smallest is enough: ~50 kbit/s, 1-2 MB for a song),
+    /// else the smallest file with sound.
+    /// </summary>
+    public static IReadOnlyList<string> AudioUrlArgs(string url, string? jsRuntime = null)
+    {
+        var args = new List<string> { "--no-warnings", "--no-playlist", "-g", "-f", "wa/w" };
         AddJsRuntime(args, jsRuntime);
         args.Add(url);
         return args;
@@ -427,6 +442,24 @@ public static partial class YtDlpParsing
                || stderr.Contains("not available in your country", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// The video is age-restricted: YouTube shows it only to a signed-in adult ("Sign in to confirm
+    /// your age. This video may be inappropriate for some users."). The video's own matter, like a
+    /// removed one (12-16: it was read as the bot check, which paused every song's video for 30
+    /// minutes and blamed this computer's address).
+    /// </summary>
+    public static bool IsAgeRestrictedError(string? stderr)
+    {
+        if (string.IsNullOrWhiteSpace(stderr)) return false;
+        return stderr.Contains("confirm your age", StringComparison.OrdinalIgnoreCase)
+               || stderr.Contains("age-restricted", StringComparison.OrdinalIgnoreCase)
+               || stderr.Contains("inappropriate for some users", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>This video cannot be played here at all (gone, private, blocked in this country,
+    /// age-restricted): asking again does not help, another video might.</summary>
+    public static bool IsUnplayableHere(string? stderr) => IsVideoGoneError(stderr) || IsAgeRestrictedError(stderr);
+
     // ── Bot check / browser sign-in (11-25) ──────────────────────────────────
 
     /// <summary>
@@ -438,9 +471,11 @@ public static partial class YtDlpParsing
     {
         if (string.IsNullOrWhiteSpace(stderr)) return false;
         var text = stderr.Replace('’', '\'');
-        return text.Contains("confirm you're not a bot", StringComparison.OrdinalIgnoreCase)
-               || text.Contains("confirm you are not a bot", StringComparison.OrdinalIgnoreCase)
-               || text.Contains("Sign in to confirm", StringComparison.OrdinalIgnoreCase);
+        if (text.Contains("confirm you're not a bot", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("confirm you are not a bot", StringComparison.OrdinalIgnoreCase))
+            return true;
+        // Another "Sign in to confirm …" wording counts too, except the age gate (12-16).
+        return text.Contains("Sign in to confirm", StringComparison.OrdinalIgnoreCase) && !IsAgeRestrictedError(text);
     }
 
     public const string DefaultCookieBrowser = "firefox";
@@ -604,7 +639,8 @@ public static partial class YtDlpParsing
 
     private static bool IsCookieRelatedLine(string line)
     {
-        if (IsBotCheckError(line)) return false;
+        // Both YouTube answers end in "Use --cookies-from-browser or --cookies": not a sign-in failure.
+        if (IsBotCheckError(line) || IsAgeRestrictedError(line)) return false;
         var l = line.ToLowerInvariant();
         return CookieContext.Any(l.Contains) || l.Contains("browser") && l.Contains("profile");
     }

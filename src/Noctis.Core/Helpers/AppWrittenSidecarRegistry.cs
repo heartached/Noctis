@@ -73,7 +73,10 @@ public sealed class AppWrittenSidecarRegistry
             {
                 var json = File.ReadAllText(_filePath);
                 var list = JsonSerializer.Deserialize<List<string>>(json);
-                _paths = new HashSet<string>(list ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+                // A sidecar of a song scanned from a whole drive before 12-16 was registered as
+                // "W:Artist\song.lrc"; the song is at "W:\Artist\song.mp3" now (RootPaths).
+                _paths = new HashSet<string>((list ?? new List<string>()).Select(RootPaths.HealDriveRelative),
+                    StringComparer.OrdinalIgnoreCase);
                 return;
             }
         }

@@ -2339,7 +2339,26 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         return lines.Count == 0 ? null : Services.LyricsStudio.TimedLyricsBuilder.BuildTtml(lines);
     }
 
+    /// <summary>Where a Save Lyrics to File is, for the menu row that started it: it stays open and
+    /// plays "Saved" itself (owner 12-16), instead of a line of text on the page.</summary>
+    internal event Action<LyricsSaveStep, bool>? LyricsSaveStepChanged;
+
+    private bool _savingLyricsToFile;
+
     private async Task SaveLyricsToFileCore(bool asTtml)
+    {
+        // The menu row stays open while it saves: a second click on it is not a second save.
+        if (_savingLyricsToFile) return;
+        _savingLyricsToFile = true;
+        try { await SaveLyricsToFileNow(asTtml); }
+        finally
+        {
+            _savingLyricsToFile = false;
+            LyricsSaveStepChanged?.Invoke(LyricsSaveStep.Ended, asTtml);
+        }
+    }
+
+    private async Task SaveLyricsToFileNow(bool asTtml)
     {
         if (_currentTrack is not { } track || IsPreviewActive) return;
         string synced, plain;
@@ -2384,6 +2403,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 var trash = OperatingSystem.IsWindows() ? "" : "Trash";
                 var message = Localization.Loc.T((changed.Count == 1 ? "Lyrics.SaveReplaceOne" : "Lyrics.SaveReplaceMany") + trash,
                     track.Title, string.Join(Localization.Loc.T("Lyrics.SaveFilesJoin"), changed));
+                LyricsSaveStepChanged?.Invoke(LyricsSaveStep.Asking, asTtml);
                 bool confirmed;
                 try { confirmed = await ConfirmReplaceLyrics(message); } catch { confirmed = false; }
                 if (!confirmed) return;
@@ -2402,14 +2422,18 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             DebugLogger.Info(DebugLogger.Category.Lyrics, "SaveLyricsToFile",
                 $"ttml={asTtml}, target={mode}, written={outcome.SidecarWritten}, tags={outcome.TagsQueued}, replacedForeign={outcome.ReplacedForeignSidecar}, keptForeign={outcome.KeptForeignSidecar}");
 
+            // Before the reload below, which takes the Save items away: the row holds its place for this.
+            var clean = outcome.Saved && !outcome.KeptForeignSidecar;
+            if (clean) LyricsSaveStepChanged?.Invoke(LyricsSaveStep.Saved, asTtml);
+
             // Show what is on disk now; the reload also ends the online state (and the Save item).
+            // The lines saved are the ones on screen: they stay put unless the file reads otherwise.
             if (ReferenceEquals(_currentTrack, track))
-                LoadLyricsForTrack(track);
-            ShowStatusText(
-                outcome.KeptForeignSidecar ? Localization.Loc.T(OperatingSystem.IsWindows() ? "Lyrics.SaveKeptOld" : "Lyrics.SaveKeptOldTrash")
-                : outcome.Saved ? Localization.Loc.T("Lyrics.Saved")
-                : Localization.Loc.T("Lyrics.SaveFailed"),
-                outcome.Saved && !outcome.KeptForeignSidecar ? 3000 : 5000);
+                ReloadSavedLyrics(track);
+            if (!clean)
+                ShowStatusText(
+                    outcome.KeptForeignSidecar ? Localization.Loc.T(OperatingSystem.IsWindows() ? "Lyrics.SaveKeptOld" : "Lyrics.SaveKeptOldTrash")
+                    : Localization.Loc.T("Lyrics.SaveFailed"), 5000);
         }
         catch (Exception ex)
         {
@@ -3035,6 +3059,43 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         (a ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .SequenceEqual((b ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    /// <summary>The line on screen and the one a file saved from it reads as: the same to the eye and
+    /// the ear. A .ttml has no soft wraps and no space after a line's last word, and each parser
+    /// cuts times its own way (39.16 s read as 39.1599999), so texts compare by their words and
+    /// times within a millisecond.</summary>
+    private static bool SameSavedLine(LyricLine a, LyricLine b) =>
+        Near(a.Timestamp, b.Timestamp) && Near(LastEnd(a), LastEnd(b))
+        && SameWords(a.Text, b.Text) && a.Voice == b.Voice
+        && a.IsIntroPlaceholder == b.IsIntroPlaceholder && a.IsInterlude == b.IsInterlude && a.IsBackgroundOnly == b.IsBackgroundOnly
+        && a.BlankLineBefore == b.BlankLineBefore && a.BlankLineAfter == b.BlankLineAfter
+        && a.Translation == b.Translation && a.Transliteration == b.Transliteration
+        && Near(a.BackgroundEndTimestamp, b.BackgroundEndTimestamp) && Near(a.TransliterationEndTimestamp, b.TransliterationEndTimestamp)
+        && SameSavedWords(a.Words, b.Words) && SameSavedWords(a.BackgroundWords, b.BackgroundWords)
+        && SameSavedWords(a.TransliterationWords, b.TransliterationWords);
+
+    /// <summary>A .ttml's line lasts until its backing vocals end, an .elrc's until its own words do.</summary>
+    private static TimeSpan? LastEnd(LyricLine l) =>
+        l.BackgroundEndTimestamp is { } back && (l.EndTimestamp is not { } end || back > end) ? back : l.EndTimestamp;
+
+    private static bool Near(TimeSpan? a, TimeSpan? b) =>
+        a is { } x && b is { } y ? Math.Abs((x - y).TotalMilliseconds) < 1 : a is null && b is null;
+
+    private static bool SameSavedWords(IReadOnlyList<WordTiming>? a, IReadOnlyList<WordTiming>? b)
+    {
+        if (a is null || b is null) return a is null && b is null;
+        if (a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+        {
+            WordTiming x = a[i], y = b[i];
+            var last = i == a.Count - 1;
+            if ((last ? x.Text.TrimEnd() != y.Text.TrimEnd() : x.Text != y.Text) || !Near(x.Start, y.Start) || !Near(x.End, y.End)
+                || x.IsEmphasis != y.IsEmphasis || x.IsLastInLine != y.IsLastInLine
+                || (x.Syllables?.Count ?? 0) != (y.Syllables?.Count ?? 0))
+                return false;
+        }
+        return true;
+    }
+
     private static bool SameWords(IReadOnlyList<WordTiming>? a, IReadOnlyList<WordTiming>? b)
     {
         if (a is null || b is null) return a is null && b is null;
@@ -3597,6 +3658,130 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         // The task is kept so SearchLyricsForTrack can await the probe's outcome.
         _localProbeTask = LoadLocalLyricsAsync(track, generation,
             _previewTrackId == track.Id ? _previewText : null);
+    }
+
+    /// <summary>
+    /// The reload after Save Lyrics to File (owner 12-16: the whole lyrics column went blank for a
+    /// moment after a save of the very lines on screen). The save, remove and source state ends up
+    /// as after <see cref="LoadLyricsForTrack"/>, but the files are read first, without the fade:
+    /// when they read as the lines shown, those lines stay (no fade, no rebuild, the active line,
+    /// word sweep and scroll untouched); otherwise the page reloads as before.
+    /// </summary>
+    private void ReloadSavedLyrics(Track track)
+    {
+        if (IsLyricsWindowed || IsPreviewActive || LyricLines.Count == 0)
+        {
+            LoadLyricsForTrack(track);
+            return;
+        }
+        DebugLogger.Info(DebugLogger.Category.Lyrics, "ReloadSavedLyrics", $"title={track.Title}, id={track.Id}");
+        ResetLrcRedSync(cancel: _lrcRedSyncTrackId is { } syncing && syncing != track.Id);
+        _currentOnlineResult = null;
+        _alternateOnlineResult = null;
+        _alternateSource = null;
+        _lrcRedModelResult = null;
+        ShowSearchButton = false;
+        SearchFailedMessage = string.Empty;
+        IsSearching = false;
+        CanSaveToFile = false;
+        CanSaveTtmlToFile = false;
+        _localSyncedForSave = null;
+        CanRemoveLyrics = false;
+        IsMarkedNoLyrics = false;
+        SaveStatusText = string.Empty;
+        HasAlternateLyrics = false;
+        LyricsSourceName = string.Empty;
+        AlternateLyricsLabel = string.Empty;
+        var generation = ++_searchGeneration;
+        _localProbeTask = ReloadSavedLyricsAsync(track, generation);
+    }
+
+    private async Task ReloadSavedLyricsAsync(Track track, int generation)
+    {
+        var joinSplitWords = _player.LyricsJoinSplitWords;
+        var uiLanguage = Localization.Loc.Instance.Culture.Name;
+        string loadedLyrics = string.Empty, loadedSyncedLyrics = string.Empty;
+        var probe = await Task.Run(() =>
+        {
+            loadedLyrics = track.Lyrics;
+            loadedSyncedLyrics = track.SyncedLyrics;
+            return track.NoLyrics
+                ? new LocalLyricsProbe(null, null, NoLyricsSource, FromCache: false)
+                : ProbeLocalLyricSources(track, joinSplitWords, uiLanguage);
+        });
+        if (generation != _searchGeneration) return;
+
+        var applied = new TaskCompletionSource();
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                if (generation != _searchGeneration) return;
+                if (KeepLinesOnScreen(track, probe))
+                {
+                    _loadedLyrics = loadedLyrics;
+                    _loadedSyncedLyrics = loadedSyncedLyrics;
+                    DebugLogger.Info(DebugLogger.Category.Lyrics, "ReloadSavedLyrics:Kept", $"source={probe.Source}");
+                    MaybeUpgradePlainLyrics();
+                }
+                else
+                {
+                    DebugLogger.Info(DebugLogger.Category.Lyrics, "ReloadSavedLyrics:Differs", $"source={probe.Source}");
+                    LoadLyricsForTrack(track);
+                }
+            }
+            finally
+            {
+                applied.SetResult();
+            }
+        });
+        await applied.Task;
+    }
+
+    /// <summary>
+    /// Takes a probe whose lines are the ones on screen (<see cref="SameSavedLine"/>, after the
+    /// same intro and interlude dots <see cref="ApplyLocalLyricsResult"/> adds) by setting only
+    /// the state <see cref="ApplyLocalLyricsResult"/> sets beside its lines; false (nothing
+    /// changed) when the lines differ. The Plain tab's rows are refreshed when they differ and are
+    /// not the ones on screen.
+    /// </summary>
+    private bool KeepLinesOnScreen(Track track, LocalLyricsProbe probe)
+    {
+        if (probe.Lines is not { Count: > 0 } lines || probe.Source == PreviewSource || IsLyricsWindowed) return false;
+        var synced = lines.Any(l => l.IsSynced);
+        if (synced != _hasSyncedLyrics || LyricsLineWindow.IsWindowed(lines.Count)) return false;
+        if (synced)
+        {
+            LrcParser.InsertIntroPlaceholderIfNeeded(lines);
+            LrcParser.InsertInterludePlaceholders(lines);
+        }
+        else
+        {
+            foreach (var line in lines) line.IsActive = true;
+        }
+        if (lines.Count != LyricLines.Count) return false;
+        for (var i = 0; i < lines.Count; i++)
+            if (!SameSavedLine(LyricLines[i], lines[i])) return false;
+
+        var rows = !string.IsNullOrWhiteSpace(probe.UnsyncedPlain) ? PlainTextRows(probe.UnsyncedPlain) : UnsyncedRows(lines);
+        var sameRows = rows.Count == UnsyncedLines.Count;
+        for (var i = 0; sameRows && i < rows.Count; i++)
+        {
+            LyricLine a = rows[i], b = UnsyncedLines[i];
+            sameRows = SameWords(a.Text, b.Text) && a.Translation == b.Translation && a.Transliteration == b.Transliteration;
+        }
+        if (!sameRows)
+        {
+            if (!IsSyncTabSelected) return false;
+            UnsyncedLines.ReplaceAll(rows);
+        }
+
+        LastAppliedSource = probe.Source;
+        IsPreviewActive = false;
+        LyricsSourceName = string.Empty;
+        if (probe.FromCache) CanRemoveLyrics = true;
+        OfferTtmlSave(track, synced ? probe.SyncedText : null);
+        return true;
     }
 
     // Completes only after the probe result has been APPLIED on the UI thread —
@@ -4195,6 +4380,12 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
             ShowUnsyncedMirror(sourceLyrics);
             return;
         }
+        UnsyncedLines.ReplaceAll(UnsyncedRows(sourceLyrics));
+    }
+
+    /// <summary>The Plain tab's rows for synced <paramref name="sourceLyrics"/> (not windowed).</summary>
+    private static List<LyricLine> UnsyncedRows(List<LyricLine> sourceLyrics)
+    {
         var batch = new List<LyricLine>(sourceLyrics.Count);
         foreach (var line in sourceLyrics)
         {
@@ -4214,7 +4405,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 IsActive = true,
             });
         }
-        UnsyncedLines.ReplaceAll(batch);
+        return batch;
     }
 
     /// <summary>Plain lyrics on both tabs: the Plain tab gets copies of the lines shown.</summary>
@@ -4228,13 +4419,15 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
 
     /// <summary>Populates the Unsync tab from a Lyricsfile's `plain` block (preserves blank-line
     /// spacing), up to a list's worth of lines (a window's Plain tab mirrors the window instead).</summary>
-    private void PopulateUnsyncedFromPlainText(string plain)
+    private void PopulateUnsyncedFromPlainText(string plain) => UnsyncedLines.ReplaceAll(PlainTextRows(plain));
+
+    private static List<LyricLine> PlainTextRows(string plain)
     {
         var split = LrcParser.SplitPlain(plain, LrcParser.ListMaxLines);
         var batch = new List<LyricLine>(split.Length);
         foreach (var line in split)
             batch.Add(new LyricLine { Text = LrcParser.SoftWrap(line), IsActive = true });
-        UnsyncedLines.ReplaceAll(batch);
+        return batch;
     }
 
     /// <summary>

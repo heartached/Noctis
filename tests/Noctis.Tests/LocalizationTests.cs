@@ -80,6 +80,7 @@ public class LocalizationTests
     [InlineData("zh-CN", "zh-Hans")]
     [InlineData("ru-RU", "ru")]
     [InlineData("de-AT", "de")]
+    [InlineData("nl-BE", "nl")]
     [InlineData("pt-BR", "en")] // no Portuguese → English
     public void Resolve_MapsASettingToAShippedTranslation(string setting, string expected)
         => Assert.Equal(expected, Loc.Resolve(setting));
@@ -122,6 +123,20 @@ public class LocalizationTests
     /// so a key that differs from another only by case is silently dropped from the compiled
     /// resources and renders as its raw key (Settings.Username next to Settings.USERNAME did).
     /// </summary>
+    /// <summary>Unison's lyrics are ODbL: showing them asks for this credit, and it stands nowhere
+    /// else in the app. Shortening the settings texts dropped it once (8d15476cf, in 1.8.0).</summary>
+    [Fact]
+    public void UnisonHint_KeepsItsLicenceCredit_InEveryLanguage()
+    {
+        var files = Directory.GetFiles(Path.Combine(FindRepoRoot(), "src", "Noctis.UI", "Localization"), "Strings*.resx");
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var hint = XDocument.Load(file).Descendants("data").Single(d => (string?)d.Attribute("name") == "Settings.UnisonHint").Element("value")!.Value;
+            Assert.True(hint.Contains("Unison (unison.boidu.dev)"), Path.GetFileName(file));
+        }
+    }
+
     [Fact]
     public void EnglishKeys_AreUniqueIgnoringCase()
     {

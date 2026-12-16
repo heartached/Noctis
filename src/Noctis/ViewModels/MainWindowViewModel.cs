@@ -32,6 +32,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IListenBrainzService _listenBrainz;
     /// <summary>GitHub #197: plays wait here until Last.fm / ListenBrainz has taken them.</summary>
     private readonly ScrobbleQueue _scrobbleQueue;
+
+    /// <summary>Music folders on drives that come and go (Discord, jfoifs); made once the library
+    /// has loaded (InitializeAsync).</summary>
+    private OfflineFoldersCoordinator? _offlineFolders;
     private readonly ISyncService _syncService;
     private readonly ArtistImageService _artistImageService;
     private readonly LoonClient _loon;
@@ -1307,6 +1311,18 @@ public partial class MainWindowViewModel : ViewModelBase
         // Load persisted library
         await _library.LoadAsync();
         Services.StartupTrace.Mark("library-loaded");
+        // Songs of a whole drive stored without its root got their full path and id (the library
+        // moved its playlists, queue and links): the play log follows, saved, before the note goes.
+        if (_library.HealedTrackIds is { Count: > 0 } healed)
+        {
+            try
+            {
+                _playHistory.RemapTrackIds(healed);
+                await _playHistory.FlushAsync();
+                await _library.ForgetHealedTrackIdsAsync();
+            }
+            catch (Exception ex) { DebugLog.Write("Library", $"drive root heal: play log not moved: {ex.Message}"); }
+        }
 
         // Don't refresh every content ViewModel up front — Navigate() below
         // refreshes the destination page on its own, and the rest can warm
@@ -1361,6 +1377,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // Begin continuous folder watching now that settings + library are loaded.
         try { App.Services?.GetService<ILibraryWatcherService>()?.Refresh(); }
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Watcher start failed: {ex.Message}"); }
+        StartDriveCheck();
 
         // Freeze finished years now rather than waiting for someone to open Wrap. The
         // play log caps at 10,000 events; a user who opens Wrap for the first time months
@@ -1494,6 +1511,14 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             if (e.PropertyName == nameof(PlayerViewModel.State))
                 Services.MemoryTrim.SetAudioPlaying(Player.IsPlaying);
+        };
+        // One session-log line per gen2 collection while music plays (reason, memory load,
+        // fragmentation before, pause): what sets off the blocking gen2s behind audio cut-offs.
+        Services.GcWatch.SetPlaying(Player.IsPlaying);
+        Player.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.State))
+                Services.GcWatch.SetPlaying(Player.IsPlaying);
         };
         Services.MemoryTrim.RequestAfterIdle("startup");
 
@@ -1700,8 +1725,38 @@ public partial class MainWindowViewModel : ViewModelBase
         catch (Exception ex) { Debug.WriteLine($"[MainWindowVM] Shutdown pause failed: {ex.Message}"); }
     }
 
+    /// <summary>
+    /// Discord (jfoifs): music folders on an SD card, USB drive or share that come and go. With
+    /// Hide Songs on Disconnected Drives on, their songs leave the lists while away; with it or
+    /// Watch Folders on, a folder back is watched again and scanned on its own.
+    /// </summary>
+    private void StartDriveCheck()
+    {
+        try
+        {
+            var watcher = App.Services?.GetService<ILibraryWatcherService>();
+            _offlineFolders = new OfflineFoldersCoordinator(_library, () => Settings.GetSettings(),
+                () => watcher?.Refresh(),
+                (lost, returned) => Dispatcher.UIThread.Post(() => Player.MarkFolderAvailability(lost, returned)));
+            if (watcher != null) watcher.WatchFailed += (_, _) => _offlineFolders?.Nudge();
+            Settings.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(SettingsViewModel.HideSongsOnDisconnectedDrives)
+                    or nameof(SettingsViewModel.WatchFoldersEnabled))
+                    _ = _offlineFolders?.SettingsChangedAsync();
+            };
+            Settings.MusicFoldersChanged += (_, _) => _ = _offlineFolders?.SettingsChangedAsync();
+            _ = _offlineFolders.StartAsync();
+        }
+        catch (Exception ex) { DebugLog.Write("Drives", $"drive check start failed: {ex.Message}"); }
+    }
+
+    /// <summary>Windows told of volumes arriving or leaving (their drive roots, e.g. "E:\").</summary>
+    public void NotifyVolumesChanged(IReadOnlyCollection<string> volumes) => _offlineFolders?.Nudge(volumes);
+
     public async Task ShutdownAsync()
     {
+        try { _offlineFolders?.Dispose(); } catch { /* best-effort */ }
         // Silence playback first. The saves below run for seconds after the window
         // is already gone, and nothing else stops the audio engine before process
         // exit — so the track audibly kept playing after the app "closed".
@@ -1824,6 +1879,7 @@ public partial class MainWindowViewModel : ViewModelBase
             // Maps each original file path to its final imported path (managed-root copy
             // or as-is), so we can resolve a folder's tracks after import.
             var originalToFinal = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            IReadOnlyDictionary<string, string> skippedKnown = new Dictionary<string, string>();
 
             foreach (var rawPath in input)
             {
@@ -1929,10 +1985,14 @@ public partial class MainWindowViewModel : ViewModelBase
                 var importTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var beforeCount = _library.Tracks.Count;
                 var copyProcessed = 0;
+                // Skip songs you already have: decided before anything is moved, so a file left
+                // out stays where it was.
+                skippedKnown = await _library.FindSongsYouHaveAsync(files.ToList(), ct);
                 foreach (var file in files)
                 {
                     ct.ThrowIfCancellationRequested();
                     DropImportStatus = Loc.T("Main.DropImportingFiles", ++copyProcessed, files.Count);
+                    if (skippedKnown.ContainsKey(file)) continue;
 
                     // Files already inside configured library roots can be imported as-is.
                     if (libraryRoots.Any(root => IsPathUnderRoot(file, root)))
@@ -1986,6 +2046,9 @@ public partial class MainWindowViewModel : ViewModelBase
             // the album grid keeps its placeholder until the next launch.
             if (await BackfillDroppedFolderArtAsync(originalToFinal, ct))
                 _library.NotifyMetadataChanged();
+            // A file Skip songs you already have left out stands for the copy it stayed out for:
+            // a playlist (or a folder's playlist) gets that copy at the file's place.
+            MapSkippedToKeptCopies(originalToFinal, skippedKnown);
 
             RefreshViewsAfterDropImport();
 
@@ -2003,6 +2066,11 @@ public partial class MainWindowViewModel : ViewModelBase
                 DropImportStatus = moved.Count == 1
                     ? Loc.T("Main.DropMovedOne", destFolder ?? string.Empty)
                     : Loc.Plural("Main.DropMovedMany", moved.Count, destFolder ?? string.Empty);
+                try { await Task.Delay(2500, ct); } catch (OperationCanceledException) { }
+            }
+            if (skippedKnown.Count > 0)
+            {
+                DropImportStatus = SettingsViewModel.SkippedKnownSongsText(skippedKnown.Count);
                 try { await Task.Delay(2500, ct); } catch (OperationCanceledException) { }
             }
 
@@ -2123,6 +2191,24 @@ public partial class MainWindowViewModel : ViewModelBase
             : Loc.T("Main.DropAddedToPlaylistMany", r.Added, name);
     }
 
+    /// <summary>Points each file Skip songs you already have left out at the copy it stayed out for,
+    /// at that copy's final place when it came in with the same drop (moved into Imports).</summary>
+    internal static void MapSkippedToKeptCopies(IDictionary<string, string> originalToFinal,
+        IReadOnlyDictionary<string, string> skipped)
+    {
+        foreach (var (file, kept) in skipped)
+            originalToFinal[file] = originalToFinal.TryGetValue(kept, out var final) ? final : kept;
+    }
+
+    /// <summary>What the pill says after an in-place drop: what happened, then how many files Skip
+    /// songs you already have left out.</summary>
+    internal static string DropOutcome(DroppedFilesService.Result result, Func<DroppedFilesService.Result, string> describe)
+    {
+        var skipped = result.Skipped > 0 ? SettingsViewModel.SkippedKnownSongsText(result.Skipped) : null;
+        if (result.Tracks.Count == 0) return skipped ?? Loc.T("Main.DropNoAudio");
+        return skipped == null ? describe(result) : describe(result) + " " + skipped;
+    }
+
     /// <summary>One in-place drop under the drop-import pill: progress while the files are
     /// read, then what happened (<paramref name="describe"/>, or "no audio found").</summary>
     private async Task RunInPlaceDropAsync(
@@ -2144,7 +2230,7 @@ public partial class MainWindowViewModel : ViewModelBase
             });
             var result = await run(progress);
             RefreshViewsAfterDropImport();
-            outcome = result.Tracks.Count == 0 ? Loc.T("Main.DropNoAudio") : describe(result);
+            outcome = DropOutcome(result, describe);
         }
         catch (Exception ex)
         {
@@ -3389,6 +3475,11 @@ public partial class MainWindowViewModel : ViewModelBase
         detail.SetOpenGenreAction(OpenGenre);
         detail.SetSearchLyricsAction(SearchLyricsForTrack);
         detail.SetOpenMoreByArtistAction(OpenMoreByArtistPage);
+        // Discord 12-15: the album's songs the library lacks, looked up once the page shows.
+        detail.AttachMissingSongs(
+            App.Services?.GetService(typeof(AlbumTracklistService)) as AlbumTracklistService,
+            App.Services?.GetService(typeof(WishlistService)) as WishlistService,
+            id => _artistImageService?.GetPinnedDeezerId(id));
         CurrentView = detail;
         HighlightSidebarSection("albums");
         TopBar.ShowAlbumDetailBackButton(GetCurrentAlbumDetailBackButtonText(), GoBackInHistoryCommand);
@@ -3721,11 +3812,14 @@ public partial class MainWindowViewModel : ViewModelBase
 
         _lyricsVm.PropertyChanged -= OnLyricsVmPropertyChanged;
         _lyricsVm.PropertyChanged += OnLyricsVmPropertyChanged;
+        _lyricsVm.LyricsSaveStepChanged -= Player.OnLyricsSaveStep;
+        _lyricsVm.LyricsSaveStepChanged += Player.OnLyricsSaveStep;
     }
 
     private void UnwireLyricsPageFromPlayer()
     {
         _lyricsVm.PropertyChanged -= OnLyricsVmPropertyChanged;
+        _lyricsVm.LyricsSaveStepChanged -= Player.OnLyricsSaveStep;
         Player.ClearLyricsPageActions();
     }
 
@@ -4094,12 +4188,13 @@ public partial class MainWindowViewModel : ViewModelBase
                normalizedPath.StartsWith(normalizedRoot + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
+    // A dropped drive ("W:\") stays "W:\": trimmed to "W:", its files were listed (and imported)
+    // as "W:Artist\song.mp3".
     private static string? TryNormalizePath(string path)
     {
         try
         {
-            return Path.GetFullPath(path)
-                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return RootPaths.TrimTrailingSeparators(Path.GetFullPath(path));
         }
         catch
         {
