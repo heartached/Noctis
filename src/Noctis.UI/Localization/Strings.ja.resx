@@ -3420,7 +3420,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>すべて追加</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>削除…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>待機中の曲はありません。音楽フォルダーで見つかった新しい曲がここに表示されます。</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>手に入れたいアルバム、シングル、EP です。名前をワンクリックでコピーして検索できます。</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>手に入れたいアルバム、シングル、EP、曲です。名前をワンクリックでコピーして検索できます。</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} 件のリリース</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>アルバム</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>シングルと EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -10093,4 +10093,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>トップアルバム</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>このスマートフォンでの再生を数えます。コンピュータでの再生は含まれません。</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>再生統計、{0}。再生回数: {1}。再生時間: {2}。曲: {3}。</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>このアルバムのほかの {0:N0} 曲</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>すべてほしいものリストに追加</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>曲</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>ライブラリにない曲</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>一部の曲しかないアルバムの下に、ほかの曲を表示してほしいものリストに追加できます。アルバムを開いたときに Deezer で調べます。メタデータソースで Deezer がオフのときは調べません。</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>

@@ -16,7 +16,7 @@ public class AlbumTracklistServiceTests
     private static readonly string Dir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Deezer", "MissingSongs");
 
     /// <summary>Deezer with The Weeknd's real answers (artist list and the After Hours editions).</summary>
-    private sealed class DeezerFake : HttpMessageHandler
+    internal sealed class DeezerFake : HttpMessageHandler
     {
         public bool Offline;
         public List<string> Urls { get; } = new();
@@ -43,7 +43,7 @@ public class AlbumTracklistServiceTests
             => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
     }
 
-    private static AlbumTracklistService Create(HttpMessageHandler handler, TestPersistenceService persistence)
+    internal static AlbumTracklistService Create(HttpMessageHandler handler, IPersistenceService persistence)
     {
         var http = new HttpClient(handler);
         return new AlbumTracklistService(http, persistence, new ArtistDiscographyService(http, persistence));

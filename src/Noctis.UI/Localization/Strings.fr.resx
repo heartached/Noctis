@@ -1325,7 +1325,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Tout ajouter</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Supprimer…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Rien en attente. Les nouveaux titres trouvés dans vos dossiers de musique s'affichent ici.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles et EP que vous voulez vous procurer. Copiez un nom en un clic pour le rechercher.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles, EP et titres que vous voulez vous procurer. Copiez un nom en un clic pour le rechercher.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} sortie|{0:N0} sorties</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>Albums</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Singles et EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -5001,4 +5001,9 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Albums les plus écoutés</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Compte les écoutes faites sur ce téléphone. Les écoutes sur votre ordinateur ne sont pas incluses.</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Statistiques d’écoute, {0}. Écoutes : {1}. Temps d’écoute : {2}. Titres : {3}.</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>{0:N0} autre titre sur cet album|{0:N0} autres titres sur cet album</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>Tout ajouter à la liste d’envies</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>Titres</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Titres absents de votre bibliothèque</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Sous un album dont vous n’avez qu’une partie, affiche ses autres titres pour les ajouter à votre liste d’envies. Recherché sur Deezer à l’ouverture de l’album, jamais quand Deezer est désactivé dans Sources de métadonnées.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>

@@ -3389,6 +3389,11 @@ public partial class MainWindowViewModel : ViewModelBase
         detail.SetOpenGenreAction(OpenGenre);
         detail.SetSearchLyricsAction(SearchLyricsForTrack);
         detail.SetOpenMoreByArtistAction(OpenMoreByArtistPage);
+        // Discord 12-15: the album's songs the library lacks, looked up once the page shows.
+        detail.AttachMissingSongs(
+            App.Services?.GetService(typeof(AlbumTracklistService)) as AlbumTracklistService,
+            App.Services?.GetService(typeof(WishlistService)) as WishlistService,
+            id => _artistImageService?.GetPinnedDeezerId(id));
         CurrentView = detail;
         HighlightSidebarSection("albums");
         TopBar.ShowAlbumDetailBackButton(GetCurrentAlbumDetailBackButtonText(), GoBackInHistoryCommand);

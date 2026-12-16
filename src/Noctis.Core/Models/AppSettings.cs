@@ -86,6 +86,12 @@ public class AppSettings : IJsonOnDeserializing
     /// (<see cref="OnDeserializing"/>).</summary>
     public bool AlbumShowSongHearts { get; set; } = true;
 
+    /// <summary>Album pages list, under the songs, the songs of a partly owned album the library
+    /// does not have (Discord 12-15, Otter; off for Duckyvictus). Looked up on Deezer when an
+    /// album page opens, only for an album the tags show is incomplete, cached 30 days, and
+    /// never while Deezer is switched off under Metadata providers; on by default.</summary>
+    public bool AlbumShowMissingSongs { get; set; } = true;
+
     /// <summary>File paths explicitly removed from the library. Skipped during rescans.</summary>
     public List<string> ExcludedFilePaths { get; set; } = new();
 

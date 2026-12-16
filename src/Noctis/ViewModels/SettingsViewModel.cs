@@ -1266,6 +1266,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _playlistShowFavoriteColumn = true;
     /// <summary>Album page song rows: clickable heart on every row (Discord 11-24, sina).</summary>
     [ObservableProperty] private bool _albumShowSongHearts = true;
+    /// <summary>Album page: the songs of the album the library lacks (Discord 12-15, Otter).</summary>
+    [ObservableProperty] private bool _albumShowMissingSongs = true;
     [ObservableProperty] private bool _trackTitleMarqueeEnabled = true;
     [ObservableProperty] private bool _artistMarqueeEnabled = true;
     [ObservableProperty] private bool _coverFlowMarqueeEnabled = true;
@@ -4121,6 +4123,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaylistShowAddedColumn = _settings.PlaylistShowAddedColumn;
             PlaylistShowFavoriteColumn = _settings.PlaylistShowFavoriteColumn;
             AlbumShowSongHearts = _settings.AlbumShowSongHearts;
+            AlbumShowMissingSongs = _settings.AlbumShowMissingSongs;
             CrossfadeDuration = Math.Clamp(_settings.CrossfadeDuration, 1, 12);
             SongTransitionsEnabled = _settings.SongTransitionsEnabled;
             TransitionStyle = string.IsNullOrWhiteSpace(_settings.TransitionStyle) ? "Crossfade" : _settings.TransitionStyle;
@@ -4833,6 +4836,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.PlaylistShowAddedColumn = PlaylistShowAddedColumn;
         _settings.PlaylistShowFavoriteColumn = PlaylistShowFavoriteColumn;
         _settings.AlbumShowSongHearts = AlbumShowSongHearts;
+        _settings.AlbumShowMissingSongs = AlbumShowMissingSongs;
         _settings.TransitionStyle = TransitionStyle ?? "Crossfade";
         _settings.SongTransitionStrength = SongTransitionStrength ?? "Balanced";
         _settings.SongTransitionBeatMatch = SongTransitionBeatMatch;
@@ -6228,6 +6232,7 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnPlaylistShowAddedColumnChanged(bool value) { _settings.PlaylistShowAddedColumn = value; if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnPlaylistShowFavoriteColumnChanged(bool value) { _settings.PlaylistShowFavoriteColumn = value; if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumShowSongHeartsChanged(bool value) { _settings.AlbumShowSongHearts = value; if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnAlbumShowMissingSongsChanged(bool value) { _settings.AlbumShowMissingSongs = value; if (_settingsLoaded) _ = SaveAsync(); }
 
     partial void OnSongTransitionsEnabledChanged(bool value)
     {
@@ -10013,6 +10018,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaylistShowAddedColumn = defaultSettings.PlaylistShowAddedColumn;
             PlaylistShowFavoriteColumn = defaultSettings.PlaylistShowFavoriteColumn;
             AlbumShowSongHearts = defaultSettings.AlbumShowSongHearts;
+            AlbumShowMissingSongs = defaultSettings.AlbumShowMissingSongs;
             ShowArtworkColumn = defaultSettings.ShowArtworkColumn;
             ShowGenreColumn = defaultSettings.ShowGenreColumn;
             ShowRatingColumn = defaultSettings.ShowRatingColumn;

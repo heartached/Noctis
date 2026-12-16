@@ -3420,7 +3420,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>全部加入</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>刪除…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>目前沒有待處理的項目。在音樂資料夾中發現的新歌曲會顯示在這裡。</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>你想入手的專輯、單曲和 EP。一鍵複製名稱即可搜尋。</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>你想入手的專輯、單曲、EP 和歌曲。一鍵複製名稱即可搜尋。</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} 個發行</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>專輯</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>單曲和 EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -10093,4 +10093,9 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>熱門專輯</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>統計在這支手機上的播放。不包括電腦上的播放。</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>收聽統計，{0}。播放：{1}。收聽時間：{2}。歌曲：{3}。</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>這張專輯還有 {0:N0} 首歌曲</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>全部加入願望清單</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>歌曲</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>不在資料庫中的歌曲</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>在只有部分歌曲的專輯下方列出其餘歌曲，方便加入願望清單。開啟專輯時在 Deezer 上查詢；在詮釋資料來源中關閉 Deezer 時從不查詢。</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>

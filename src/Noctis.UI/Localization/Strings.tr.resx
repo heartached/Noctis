@@ -1323,7 +1323,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Tümünü Ekle</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Sil…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Bekleyen bir şey yok. Müzik klasörlerinde bulunan yeni şarkılar burada görünür.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Edinmek istediğin albümler, single'lar ve EP'ler. Aramak için bir adı tek tıkla kopyala.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Edinmek istediğin albümler, single'lar, EP'ler ve şarkılar. Aramak için bir adı tek tıkla kopyala.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} yayın|{0:N0} yayın</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>Albümler</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Single'lar ve EP'ler</value><comment>WishlistView.axaml group title</comment></data>
@@ -5055,4 +5055,9 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>En Çok Dinlenen Albümler</value></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Bu telefonda yapılan dinlemeleri sayar. Bilgisayarınızdaki dinlemeler dahil değildir.</value></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Dinleme İstatistikleri, {0}. Dinlemeler: {1}. Dinleme süresi: {2}. Şarkılar: {3}.</value></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>Bu albümde {0:N0} şarkı daha|Bu albümde {0:N0} şarkı daha</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>Tümünü İstek Listesine Ekle</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>Şarkılar</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Kitaplığında olmayan şarkılar</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Yalnızca bir kısmına sahip olduğun bir albümün altında diğer şarkılarını gösterir; böylece onları istek listene ekleyebilirsin. Albüm açıldığında Deezer'da aranır; Meta veri kaynakları'nda Deezer kapalıyken asla aranmaz.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>
