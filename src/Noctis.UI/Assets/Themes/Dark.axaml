@@ -39,6 +39,15 @@
     <SolidColorBrush x:Key="AppSidebarBackground" Color="#1C1C1C" />
     <SolidColorBrush x:Key="AppMainBackground" Color="#000000" />
     <Color x:Key="AppMainBackgroundColor">#000000</Color>
+    <!-- The sidebar rail (Discord 12-15, Duckyvictus: "too light grey" since 1.8). It wears the
+         player bar's look on every theme (owner 12-08), but the bar's #202020 and white wash
+         made it a #1E1E1E pill (#2F2F2F at full Glass Opacity) on this pure black page, where
+         1.7.4 drew it in the theme's own black island fill (IslandBackground below), level with
+         the page. The rail takes this theme's black and no wash: as dark as before, with the
+         bar's shape, ring (Settings › Appearance › Borders) and text. Other themes have neither
+         key and take the bar's colour and wash (MainWindow.SidebarSurface.cs). -->
+    <Color x:Key="SidebarRailColor">#000000</Color>
+    <SolidColorBrush x:Key="SidebarRailLiftBrush" Color="#00FFFFFF" />
     <SolidColorBrush x:Key="TrackListStripeBrush" Color="#08FFFFFF" />
     <SolidColorBrush x:Key="TrackListHoverBrush" Color="#14FFFFFF" />
 
