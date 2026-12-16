@@ -634,7 +634,12 @@ public partial class ArtistDetailView : UserControl
         Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        // The language can be set off the UI thread (StatisticsView posts its refresh too).
+        if (CheckAccess()) (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
+        else Avalonia.Threading.Dispatcher.UIThread.Post(() => (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts());
+    }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {

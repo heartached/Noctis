@@ -752,6 +752,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         && !name.EndsWith("StatusIsError", StringComparison.Ordinal)
         && !(name.StartsWith("Is", StringComparison.Ordinal)
              && (name.EndsWith("TabSelected", StringComparison.Ordinal) || name.EndsWith("TabVisible", StringComparison.Ordinal)))
+        // Disk Usage: its sizes and loading circles live on the sheet alone (12-16).
+        && !name.StartsWith("Storage", StringComparison.Ordinal) && !name.StartsWith("IsStorage", StringComparison.Ordinal)
         && name is not (nameof(SettingsViewModel.SelectedSettingsTab) or nameof(SettingsViewModel.SelectedTabTitle)
             or nameof(SettingsViewModel.SelectedTabDescription) or nameof(SettingsViewModel.SearchQuery)
             or nameof(SettingsViewModel.DevLogText) or nameof(SettingsViewModel.DevLogsCopied));
