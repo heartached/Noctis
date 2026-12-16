@@ -46,6 +46,8 @@ public static class SettingsTransfer
         nameof(AppSettings.NoctisServerEnabled), nameof(AppSettings.NoctisServerPort), nameof(AppSettings.NoctisServerPublicUrl),
         nameof(AppSettings.LocalApiEnabled), nameof(AppSettings.LocalApiPort),
         nameof(AppSettings.WebRemoteEnabled), nameof(AppSettings.WebRemotePort),
+        // Where Discord covers are hosted: a file from somebody else must not point it at their server.
+        nameof(AppSettings.LoonServerUrl),
         nameof(AppSettings.IncludePrereleaseUpdates), nameof(AppSettings.AutoInstallUpdates),
         nameof(AppSettings.Volume),
         // Plugins: installed per data folder, and what they may do is a decision made there.

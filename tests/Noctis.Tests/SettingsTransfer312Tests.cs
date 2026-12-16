@@ -84,6 +84,8 @@ public class SettingsTransfer312Tests : IDisposable
         Assert.NotEmpty(names);
         var secretLike = new Regex("Token|Password|Secret|SessionKey|Credential|Cookie|ApiKey|Pairing", RegexOptions.IgnoreCase);
         Assert.DoesNotContain(names, n => secretLike.IsMatch(n));
+        // Nor an address or a program of this computer: a file from somebody else could name theirs.
+        Assert.DoesNotContain(names, n => n.EndsWith("Url", StringComparison.Ordinal) || n.EndsWith("Path", StringComparison.Ordinal));
         foreach (var local in PersistenceService.ComputerLocalSettings)
             Assert.DoesNotContain(local, names);
         foreach (var kept in SettingsTransfer.KeptOnThisComputer)
