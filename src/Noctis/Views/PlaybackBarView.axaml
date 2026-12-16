@@ -2062,7 +2062,11 @@
                                 <!-- 12-13: the output device's name (Discord 12-10) was only in the
                                      Volume button's tip, which never got to show: the pop-up opens
                                      over the button after 110 ms and switches that tip off (#96).
-                                     The pop-up itself names it, above the capsule. -->
+                                     The pop-up itself names it, above the capsule.
+                                     12-16 (Discord, 1.8.0): with Avalonia's default 20px drop the tip
+                                     lay over the bar's line and, on Windows, its window took the
+                                     pointer: the capsule saw it leave and closed ~1 s after opening.
+                                     The bar's own -6 (#52) keeps it clear above. -->
                                 <Border x:Name="VolumeCapsule"
                                         HorizontalAlignment="Right"
                                         Width="34"
@@ -2071,6 +2075,7 @@
                                         ClipToBounds="True"
                                         ToolTip.Tip="{Binding OutputDeviceName}"
                                         ToolTip.Placement="Top"
+                                        ToolTip.VerticalOffset="-6"
                                         ToolTip.ServiceEnabled="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                         PointerEntered="OnVolumeFlyoutPointerEntered"
                                         PointerExited="OnVolumeFlyoutPointerExited"
