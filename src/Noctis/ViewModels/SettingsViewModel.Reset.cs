@@ -62,6 +62,8 @@ namespace Noctis.ViewModels;
 ///     are parked, AccountFeatures.Enabled = false, but the pairing is live.)
 ///   app_written_sidecars.json: which files next to the user's music Noctis wrote, so they
 ///     can still be cleaned up later.
+///   session_volume_reset.txt: the output devices whose Windows mixer level was put back to 100 %
+///     once (SessionVolumeReset); forgotten, the user's own mixer level would be overwritten.
 ///   local-api.json, auto-update.json, .instance.lock, session.log: runtime state of this
 ///     session (the Local API token, the updater's queue, already settled by the reset's
 ///     AutoInstallUpdates = false, the single-instance lock, the crash journal).
@@ -103,6 +105,8 @@ public partial class SettingsViewModel
         "folder-volumes.json",
         // The files Skip songs you already have left out (SkippedSongLedger; read afresh by every scan).
         "skipped_songs.json",
+        // Old to new ids of songs stored without their drive's root (LibraryService.DriveRootHeal): no library, nothing to move.
+        "healed-track-ids.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>

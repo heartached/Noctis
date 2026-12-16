@@ -199,7 +199,7 @@ public class ResetEverythingTests : IDisposable
             [".days.json"] = "wrap_archive.days.json (cleared)",
             // Kept on purpose (SettingsViewModel.Reset.cs, KEPT).
             [".instance.lock"] = "kept", ["session.log"] = "kept", ["local-api.json"] = "kept",
-            ["auto-update.json"] = "kept", ["app_written_sidecars.json"] = "kept", ["users.db"] = "kept",
+            ["auto-update.json"] = "kept", ["app_written_sidecars.json"] = "kept", ["session_volume_reset.txt"] = "kept", ["users.db"] = "kept",
             ["server.pfx"] = "kept", ["server.pfx.key"] = "kept", ["sync.db"] = "kept",
             ["yt-dlp-update.json"] = "kept (tools/)", ["plugin.json"] = "kept (plugins/)",
             ["ggml-tiny.bin"] = "kept (models/)", ["ggml-base.bin"] = "kept (models/)",
