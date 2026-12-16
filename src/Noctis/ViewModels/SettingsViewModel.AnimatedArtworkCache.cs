@@ -69,6 +69,7 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(SelectedAnimatedArtworkQualityOption));
         ArtistVideoQualityOptions = BuildArtistVideoQualityOptions();
         OnPropertyChanged(nameof(SelectedArtistVideoQualityOption));
+        RelabelArtistArtStrings();
         UpdateAnimatedArtworkCacheUsageText();
     }
 
@@ -215,6 +216,7 @@ public partial class SettingsViewModel
         AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(_settings.AnimatedArtworkCacheMb);
         AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(_settings.AnimatedArtworkQuality);
         ArtistVideoQuality = ArtistVideoQualities.Normalize(_settings.ArtistVideoQuality);
+        LoadArtistArtSettings();
         // Start-up: downloads a crash or a killed app left half-done go first, then the copies of
         // one loop kept for several songs of an album (GitHub #287), off the UI thread.
         var files = AnimatedArtworkCacheFiles;
@@ -275,5 +277,6 @@ public partial class SettingsViewModel
         _settings.AnimatedArtworkCacheMb = AppSettings.SnapAnimatedArtworkCacheMb(AnimatedArtworkCacheMb);
         _settings.AnimatedArtworkQuality = AnimatedArtworkQualities.Normalize(AnimatedArtworkQuality);
         _settings.ArtistVideoQuality = ArtistVideoQualities.Normalize(ArtistVideoQuality);
+        SaveArtistArtSettings();
     }
 }

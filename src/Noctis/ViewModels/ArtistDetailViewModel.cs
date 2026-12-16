@@ -669,6 +669,10 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // Apple Music's picture and wide header image (owner 12-05), after the video lookup,
         // whose page read it then reuses.
         AppleHeaderTask = LoadAppleHeaderAsync();
+        // Settings › Artwork › Artist Logos / Picture / Page Colour (Discord 12-15): the other
+        // services' wide image where Apple has none, after Apple's header.
+        WatchArtistArtSettings();
+        StartExternalWide();
 
         // A scan's progressive fill publishes only the tracks found SO FAR every 1.5 s, so
         // rebuilding on it shrank the lists mid-scan and re-ran Classify each time; the
@@ -1243,7 +1247,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     partial void OnHeroArtPathChanged(string? value)
     {
         var generation = ++_heroGeneration;
-        if (string.IsNullOrEmpty(value)) { HeroBackgroundBrush = null; return; }
+        if (string.IsNullOrEmpty(value)) { HeroBackgroundBrush = null; HeroEdgeColor = null; return; }
         var path = value;
         _ = Task.Run(() =>
         {
@@ -1252,6 +1256,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             {
                 if (generation != _heroGeneration) return;
                 HeroBackgroundBrush = color is { } c ? BuildHeroBrush(c) : null;
+                HeroEdgeColor = color;
             });
         });
     }
@@ -1740,6 +1745,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     {
         StopArtistVideo();
         UnwatchArtistVideoSettings();
+        UnwatchArtistArtSettings();
         _cts.Cancel();
         _cts.Dispose();
         _songsGeneration++; // stops an in-flight Songs-tab slice fill

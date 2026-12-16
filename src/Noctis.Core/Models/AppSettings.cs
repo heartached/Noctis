@@ -570,6 +570,32 @@ public class AppSettings : IJsonOnDeserializing
     /// quality has its own cache file, so two computers sharing a data folder keep theirs.</summary>
     public string ArtistVideoQuality { get; set; } = ArtistVideoQualities.Default;
 
+    /// <summary>Settings › Artwork › Artist Logos (Discord 12-15): where the artist page's
+    /// lettering of the name comes from, one of <see cref="ArtistArtSources.All"/>; also the wide
+    /// header image where Apple Music has none. Apple Music by default.</summary>
+    public string ArtistLogoSource { get; set; } = ArtistArtSources.DefaultMain;
+
+    /// <summary>The source asked only when <see cref="ArtistLogoSource"/> has nothing for the
+    /// artist. None by default, so nothing changes by itself.</summary>
+    public string ArtistLogoFallback { get; set; } = ArtistArtSources.DefaultFallback;
+
+    /// <summary>The user's own fanart.tv personal API key (sent as client_key). Protected at
+    /// rest and kept per computer like the scrobbler tokens (PersistenceService).</summary>
+    public string FanartApiKey { get; set; } = "";
+
+    /// <summary>The user's own TheAudioDB API key (its free key may only be used for
+    /// development). Protected at rest and kept per computer like <see cref="FanartApiKey"/>.</summary>
+    public string TheAudioDbApiKey { get; set; } = "";
+
+    /// <summary>Settings › Artwork › Artist Picture (Discord 12-15, Duckyvictus): the artist
+    /// page shows the picture as a circle (Apple Music's look, the default) or across the whole
+    /// header when there is no wide image, one of <see cref="ArtistPictureStyles.All"/>.</summary>
+    public string ArtistPictureStyle { get; set; } = ArtistPictureStyles.Default;
+
+    /// <summary>Settings › Artwork › Artist Page Colour: the artist page takes on a little of its
+    /// picture's colour, as Apple Music's does. Off by default.</summary>
+    public bool ArtistPageTintEnabled { get; set; }
+
     /// <summary>The cap of that cache in MB; one of <see cref="AnimatedArtworkCacheSizeChoices"/>.</summary>
     public int AnimatedArtworkCacheMb { get; set; } = 1024;
 

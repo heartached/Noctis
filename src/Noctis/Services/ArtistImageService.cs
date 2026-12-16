@@ -921,7 +921,7 @@ public class ArtistImageService
     public bool IsAppleSourced(Guid artistId) => ReadAppleMarker(artistId) is { Length: > 0 };
 
     /// <summary>The user picked this artist's picture (a file, an album cover, a Deezer account).</summary>
-    private bool IsPicked(Guid artistId)
+    internal bool IsPicked(Guid artistId)
         => File.Exists(GetCustomMarkerPath(artistId)) || GetPinnedDeezerId(artistId) != null;
 
     /// <summary>An Apple check is due: an automatic picture (or none yet) whose last check is older

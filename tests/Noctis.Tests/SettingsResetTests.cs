@@ -169,6 +169,9 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.PlaylistNewBadgeDays)] = _ => 14,
         [nameof(AppSettings.AnimatedArtworkQuality)] = _ => AnimatedArtworkQualities.P2160,
         [nameof(AppSettings.ArtistVideoQuality)] = _ => ArtistVideoQualities.P2160,
+        [nameof(AppSettings.ArtistLogoSource)] = _ => ArtistArtSources.Fanart, // Discord 12-15: "zz" loads as Apple Music
+        [nameof(AppSettings.ArtistLogoFallback)] = _ => ArtistArtSources.TheAudioDb,
+        [nameof(AppSettings.ArtistPictureStyle)] = _ => ArtistPictureStyles.FullWidth,
         [nameof(AppSettings.MusicVideoQuality)] = _ => MusicVideoQualities.P2160,
         [nameof(AppSettings.AlbumPageTintStrength)] = _ => 50,
         [nameof(AppSettings.UpmixMode)] = _ => "Surround",

@@ -1139,7 +1139,7 @@
         <!-- Token field: identical treatment to the metadata editor's text fields. The inner
              PART_BorderElement gets the same CornerRadius so the rounded corners render clean
              (the earlier square-corner artifact came from leaving PART_BorderElement unstyled). -->
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field, StackPanel#AppearanceTabPanel TextBox.metadata-info-field">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="16,11" />
             <Setter Property="FontSize" Value="13" />
@@ -1148,18 +1148,18 @@
             <Setter Property="UseLayoutRounding" Value="True" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="UseLayoutRounding" Value="True" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
+        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
@@ -3594,6 +3594,132 @@
                 </controls:CollapsibleContent>
             </StackPanel>
             </controls:CollapsibleContent>
+            <!-- Discord 12-15 (Halil, Duckyvictus): where the artist page's lettering of the name
+                 comes from, and the wide header picture where Apple Music has none; a main source
+                 and a fallback, like the lyrics sources. Apple Music and no fallback by default.
+                 The keyed services show their key box while picked. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                <StackPanel Spacing="2" Margin="0,0,12,0">
+                    <TextBlock Text="{loc:T Settings.ArtistLogos}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:T Settings.ArtistLogosDesc}"
+                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Border Classes="sub-card" Margin="0,12,0,0">
+                <StackPanel Classes="sub-setting">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistLogoSource}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistLogoSourceDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistLogoSourceCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoSource}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistLogoSourceOptions}"
+                                  SelectedItem="{Binding SelectedArtistLogoSourceOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <Border Classes="sub-divider"/>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistLogoFallback}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistLogoFallbackDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistLogoFallbackCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoFallback}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistLogoFallbackOptions}"
+                                  SelectedItem="{Binding SelectedArtistLogoFallbackOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsFanartKey}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="sub-divider"/>
+                    <StackPanel Spacing="6" Margin="0,12">
+                        <TextBlock Text="{loc:T Settings.FanartApiKey}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding FanartApiKeyHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBox x:Name="FanartApiKeyBox"
+                                 AutomationProperties.Name="{loc:T Settings.FanartApiKey}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding FanartApiKey}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.FanartApiKey}"
+                                 Width="300"
+                                 Margin="0,4,0,0"
+                                 HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsTheAudioDbKey}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="sub-divider"/>
+                    <StackPanel Spacing="6" Margin="0,12">
+                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKey}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKeyDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBox x:Name="TheAudioDbApiKeyBox"
+                                 AutomationProperties.Name="{loc:T Settings.TheAudioDbApiKey}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding TheAudioDbApiKey}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.TheAudioDbApiKey}"
+                                 Width="300"
+                                 Margin="0,4,0,0"
+                                 HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+                </Border>
+                </StackPanel>
+            </Border>
+            <!-- Discord 12-15 (Duckyvictus): the artist picture as Apple Music's circle (the
+                 default) or across the whole header when there is no wide image. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.ArtistPicture}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ArtistPictureDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="ArtistPictureStyleCombo"
+                              AutomationProperties.Name="{loc:T Settings.ArtistPicture}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding ArtistPictureStyleOptions}"
+                              SelectedItem="{Binding SelectedArtistPictureStyleOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15 (Duckyvictus): the artist page tinted by its picture's colour, as
+                 Apple Music's is. Off by default. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ArtistPageColour}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ArtistPageColourDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ArtistPageColour}"
+                                          IsChecked="{Binding ArtistPageTintEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row">
                 <!-- Toggle + its Tint strength slider share a spacing-free panel so the gap folds
                      with the body (see the Crossfade block). -->

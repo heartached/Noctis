@@ -306,8 +306,12 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.Equal((1, 0, 1), (_lookups, _logoLookups, _logoDownloads));
     }
 
+    /// <summary>Discord 12-15 (Settings › Artwork › Artist Logos): the lettering no longer
+    /// goes with the video. Videos off keeps Apple Music's lettering on the still header (it came
+    /// only with the video before); the Artist Logos source Off takes it away, Apple Music brings
+    /// it back, all without another page read.</summary>
     [AvaloniaFact]
-    public async Task EitherSwitchOff_NoLogo()
+    public async Task VideosOff_KeepTheLettering_ArtistLogosOff_TakesIt()
     {
         var page = await OpenAsync();
         Assert.True(page.HasArtistLogo);
@@ -315,9 +319,19 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             .GetField("_settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(page)!;
         settings.ArtistVideos = false;
         Dispatcher.UIThread.RunJobs();
+        await page.ArtistLogoTask;
+        Assert.False(page.HasArtistVideo);
+        Assert.True(page.HasArtistLogo);
+
+        settings.ArtistLogoSource = Noctis.Models.ArtistArtSources.None;
+        Dispatcher.UIThread.RunJobs();
+        await page.ArtistLogoTask;
         Assert.False(page.HasArtistLogo);
-        page.StartArtistVideo();
-        Assert.False(page.HasArtistLogo);
+        settings.ArtistLogoSource = Noctis.Models.ArtistArtSources.Apple;
+        Dispatcher.UIThread.RunJobs();
+        await page.ArtistLogoTask;
+        Assert.True(page.HasArtistLogo);
+        Assert.Equal((0, 1), (_logoLookups, _logoDownloads));
     }
 
     // ── Does the logo read on the surface under the name ──
