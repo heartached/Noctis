@@ -351,7 +351,11 @@
                     </ItemsControl.MinWidth>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="m:LyricLine">
-                            <!-- Reads its line (UIA read "Avalonia.Controls.StackPanel", 10-13). -->
+                            <!-- Reads its line (UIA read "Avalonia.Controls.StackPanel", 10-13).
+                                 Every line takes clicks: the panel draws each one at 0.3 at least
+                                 (OpacityFloor), so the view model's IsClickable (false at opacity 0,
+                                 for the page and the mini player) made lines 10+ away from the sung
+                                 one visible but dead (owner 12-16). -->
                             <Button Background="Transparent"
                                     Classes="panel-lyric-line-btn"
                                     AutomationProperties.Name="{Binding Converter={x:Static helpers:AccessibleNames.ItemName}}"
@@ -363,7 +367,6 @@
                                     RenderTransformOrigin="{Binding Side, Converter={StaticResource VoiceOrigin}}"
                                     HorizontalContentAlignment="Left"
                                     Cursor="Hand"
-                                    IsHitTestVisible="{Binding IsClickable}"
                                     Command="{Binding $parent[ItemsControl].((vm:LyricsViewModel)DataContext).SeekToLineCommand}"
                                     CommandParameter="{Binding}"
                                     Effect="{Binding BlurRadius, Converter={StaticResource BlurToEffect}}">
