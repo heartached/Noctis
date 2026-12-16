@@ -39,6 +39,7 @@ public class LocalizedDurationsTests
     [InlineData("tr", "1 sa 10 dk", "42 dk", "55 dk 51 sn")]
     [InlineData("ar", "1 س 10 د", "42 د", "55 د 51 ث")]
     [InlineData("fa", "1 ساعت 10 دقیقه", "42 دقیقه", "55 دقیقه 51 ثانیه")]
+    [InlineData("nl", "1 u 10 min", "42 min", "55 min 51 s")]
     [InlineData("ko", "1시간 10분", "42분", "55분 51초")]
     [InlineData("es", "1 h 10 min", "42 min", "55 min 51 s")]
     [InlineData("zh-Hans", "1 小时 10 分钟", "42 分钟", "55 分 51 秒")]
@@ -81,6 +82,7 @@ public class LocalizedDurationsTests
     [InlineData("en", "52h 10m", "42 min")]
     [InlineData("de", "52 Std. 10 Min.", "42 Min.")]
     [InlineData("ru", "52 ч 10 мин", "42 мин")]
+    [InlineData("nl", "52 u 10 min", "42 min")]
     public void PlaylistAndArtistTotals_ReadInTheAppLanguage(string culture, string hours, string minutes)
     {
         Assert.Equal(hours, DurationText.HoursMinutes(TimeSpan.FromMinutes(52 * 60 + 10.9), In(culture)));
@@ -132,6 +134,7 @@ public class LocalizedDurationsTests
     [InlineData("en", "3 hr 7 min", "42 min")]
     [InlineData("de", "3 Std. 7 Min.", "42 Min.")]
     [InlineData("ru", "3 ч 7 мин", "42 мин")]
+    [InlineData("nl", "3 u 7 min", "42 min")]
     public void PlaylistLength_IsTheLongForm_InTheAppLanguage(string culture, string hours, string minutes)
     {
         Assert.Equal(hours, DurationText.PlaylistLength(TimeSpan.FromMinutes(3 * 60 + 7.9), In(culture)));
