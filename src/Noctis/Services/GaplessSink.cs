@@ -311,14 +311,15 @@ public sealed class GaplessSink : IDisposable
     /// kind (bg = background gen2, blocking otherwise; "compacted" when it moved objects), its
     /// longest pause, the bytes it promoted, the heap and committed memory after it, and the latency
     /// mode in force. The 11-29 field log showed 102 stalls of 25-54 ms, every one a GC, with no way
-    /// to tell what the collections were. Internal for tests.
+    /// to tell what the collections were. "gcIndex" is the collection's number, the same as in the
+    /// GC line GcWatch writes for a gen2 while music plays (its reason and memory load). Internal for tests.
     /// </summary>
     internal static string LastGcLine(GCMemoryInfo info, System.Runtime.GCLatencyMode mode)
     {
         var maxPause = 0.0;
         foreach (var p in info.PauseDurations) maxPause = Math.Max(maxPause, p.TotalMilliseconds);
         return string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"lastGc=gen{info.Generation}{(info.Concurrent ? " bg" : "")}{(info.Compacted ? " compacted" : "")}, " +
+            $"lastGc=gen{info.Generation}{(info.Concurrent ? " bg" : "")}{(info.Compacted ? " compacted" : "")}, gcIndex={info.Index}, " +
             $"lastPauseMs={maxPause:F1}, promotedMB={info.PromotedBytes / 1048576.0:F1}, " +
             $"heapMB={info.HeapSizeBytes / 1048576}, committedMB={info.TotalCommittedBytes / 1048576}, " +
             $"fragmentedMB={info.FragmentedBytes / 1048576}, latency={mode}");

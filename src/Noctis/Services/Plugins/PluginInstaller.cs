@@ -180,6 +180,7 @@ public static class PluginInstaller
             }
             catch (Exception) when (attempt < 4)
             {
+                GcWatch.Asking("PluginInstaller.Delete");
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 Thread.Sleep(100 * (attempt + 1));
