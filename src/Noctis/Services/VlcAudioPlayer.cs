@@ -40,6 +40,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     // clip — the first buffers are dropped while the audio device spins up.
     private const int TrackStartFadeMs = 40;
     // ── Volume application (default, non-OS-session path) ──
+    // With the gapless engine (Windows, Linux) none of the ramp below runs: the level goes
+    // straight to the engine's per-sample output stage (TryApplyLevelPerSample). The ramp
+    // serves LibVLC's own outputs only: VLC's Windows session with the engine off, and the
+    // player volume on macOS.
     // Raw per-pixel slider writes go to player.Volume, which --aout=mmdevice
     // applies via the Windows audio session (ISimpleAudioVolume). Each session
     // change is ramped by the OS over ~10-20ms; hammering it every few ms during
@@ -113,14 +117,19 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private MediaPlayer _player;
     private MediaPlayer _standbyPlayer;
 
-    // Windows: drives the user's volume through the OS audio session (ramped
-    // smoothly, click-free) instead of LibVLC's abrupt float_mixer gain. When
-    // non-null, LibVLC's own volume is pinned at 100 and only used as the
-    // transient fade layer for crossfades. Null on non-Windows / COM failure →
-    // the code falls back to the LibVLC (debounced) volume path. See
-    // WindowsSessionVolume for why. Linux with the gapless engine: the engine's
-    // own output stage (GaplessSink.LevelControl), driven the same way.
-    private readonly IOutputLevel? _sessionVolume;
+    // Where the user's volume goes instead of LibVLC's abrupt float_mixer gain. With the
+    // gapless engine (Windows, Linux): the engine's own output stage
+    // (GaplessSink.LevelControl), per sample and at once — every slider value is written
+    // straight through, and the engine's Windows session stays at 100 %
+    // (SessionVolumeReset). Engine off on Windows (LibVLC renders natively, no stage of
+    // ours): VLC's OS audio session (_osSessionVolume), fed by the paced ramp below,
+    // because big session steps crackle. When non-null, LibVLC's own volume is pinned at
+    // 100 and only used as the transient fade layer for crossfades. Null on macOS / COM
+    // failure → the LibVLC player-volume ramp. Set by WireGaplessEngine and
+    // RebuildOutputModeLocked as the engine comes and goes.
+    private volatile IOutputLevel? _sessionVolume;
+    // Windows, LibVLC's own output only (see above); null elsewhere and on the WASAPI test path.
+    private readonly WindowsSessionVolume? _osSessionVolume;
 
     // Experimental Windows-only per-sample-gain output (NOCTIS_WASAPI=1, off by
     // default). When non-null it OWNS volume — applied click-free at any drag
@@ -849,20 +858,22 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _wasapiOut = wasapi;
         ApplyMuteToOwner(); // the sink now owns mute; VLC must be unmuted behind it
 
-        // Volume is driven through the Windows audio session as a FLOAT level via
-        // a fine click-free ramp (see the NOCTIS_VOL_RAMP_* notes above). When
+        // With LibVLC's own output (the engine off), volume is driven through VLC's
+        // Windows audio session as a FLOAT level via a fine click-free ramp (see the
+        // NOCTIS_VOL_RAMP_* notes above); WireGaplessEngine below moves it into the
+        // engine's output stage when the engine runs. When
         // active, LibVLC's own integer volume is pinned at 100 and used only as
         // the transient fade layer for crossfades. Null on non-Windows / COM
         // failure → fall back to the integer player-volume ramp.
         // NOCTIS_OSVOL=0 forces the integer fallback for A/B testing. Skipped
         // entirely when the WASAPI sink owns volume.
-        _sessionVolume = _wasapiOut != null || Environment.GetEnvironmentVariable("NOCTIS_OSVOL") == "0"
+        _osSessionVolume = _wasapiOut != null || Environment.GetEnvironmentVariable("NOCTIS_OSVOL") == "0"
             ? null
             : WindowsSessionVolume.TryCreate();
-        if (_sessionVolume != null)
+        _sessionVolume = _osSessionVolume;
+        if (_osSessionVolume != null)
         {
-            if (_sessionVolume is WindowsSessionVolume wsv)
-                wsv.SetDevice(_outputDeviceId);
+            _osSessionVolume.SetDevice(_outputDeviceId);
             try { _player.Volume = 100; } catch { }
             try { _standbyPlayer.Volume = 100; } catch { }
         }
@@ -881,11 +892,6 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // cut-off tail on Bluetooth. The sink renders into one pulse stream instead;
         // no pulse server (or libpulse-simple) falls back the same way.
         WireGaplessEngine();
-        // Linux engine: no OS session carries the engine's stream, so the user's level
-        // goes to the sink's own output stage — through the same session-volume paths
-        // Windows uses (ramp, fades, reasserts), with the players pinned at 100 above.
-        if (_sessionVolume == null && _gaplessSink != null && !OperatingSystem.IsWindows())
-            _sessionVolume = _gaplessSink.LevelControl;
 
         // Start the keep-alive immediately: construction happens at app launch,
         // which is exactly the window before the reported first-play stutter.
@@ -937,7 +943,6 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             _gaplessEngine = false;
             return;
         }
-        _gaplessSink.Rebuilt += OnGaplessSinkRebuilt;
         _enginePlayers[0] = _player;
         _enginePlayers[1] = _standbyPlayer;
         // Per-slot state of the players (and the sink) this wiring replaces.
@@ -985,6 +990,10 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     _enginePlayers[s].SetAudioFormat("S16N", (uint)_gaplessSink.SampleRate, (uint)_gaplessSink.Channels);
                 _enginePlayers[s].Volume = 100;
             }
+            // The user's volume moves into the engine's output stage (all paths that drive
+            // _sessionVolume — slider, fades, reasserts — now reach it), at the current level.
+            _sessionVolume = _gaplessSink.LevelControl;
+            ReapplySessionVolume();
             DebugLogger.Info(
                 DebugLogger.Category.Playback,
                 "GaplessEngine.Wired",
@@ -1012,6 +1021,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             // libvlc may already hold thunks. Dropping the sink is enough —
             // EnginePlay no-ops when _gaplessSink is null.
             DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.WireFailed", ex.Message);
+            _sessionVolume = _osSessionVolume;
             try { _gaplessSink.Dispose(); } catch { }
             _gaplessSink = null;
             _gaplessEngine = false;
@@ -1186,6 +1196,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         }
 
         // Drag released — set the exact final target; the ramp converges to it.
+        if (TryApplyLevelPerSample(CurvedVolumeToLevelMilli(target))) return;
         Volatile.Write(ref _rampTargetMilli, CurvedVolumeToLevelMilli(target));
         EnsureVolumeRampWorker();
     }
@@ -1330,9 +1341,29 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             return;
         }
 
+        // The engine's output stage slews each value per sample itself: no ramp.
+        if (TryApplyLevelPerSample(CurvedVolumeToLevelMilli(target))) return;
+
         // Default: fine click-free ramp toward the latest target.
         Volatile.Write(ref _rampTargetMilli, CurvedVolumeToLevelMilli(target));
         EnsureVolumeRampWorker();
+    }
+
+    /// <summary>
+    /// Writes <paramref name="milli"/> straight to a level that slews per sample (the engine's
+    /// output stage), heard within that stage's ~15 ms slew plus the device buffer. The ramp
+    /// state follows, so a worker still running from before the engine was wired converges at
+    /// once and every fade starts from the true level. False when the level is the Windows
+    /// session or LibVLC's player volume: those keep the paced ramp.
+    /// </summary>
+    private bool TryApplyLevelPerSample(int milli)
+    {
+        if (_sessionVolume is not { AppliesPerSample: true } stage) return false;
+        milli = Math.Clamp(milli, 0, 1000);
+        Volatile.Write(ref _rampTargetMilli, milli);
+        stage.SetLevel(milli / 1000.0);
+        Volatile.Write(ref _rampCurrentMilli, milli);
+        return true;
     }
 
     // Legacy settle-debounce: never writes mid-drag; the value lands once the
@@ -2155,8 +2186,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // Self-retargeting sinks.
         _gaplessSink?.SetDevice(deviceId);
         _keepAlive?.SetDevice(deviceId);
-        if (_sessionVolume is WindowsSessionVolume wsv)
-            wsv.SetDevice(deviceId);
+        _osSessionVolume?.SetDevice(deviceId);
 
         if (_outputModeExclusiveBuilt)
         {
@@ -2243,6 +2273,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         if (_gaplessEngine)
         {
             _gaplessEngine = false;
+            // The volume leaves the engine's stage with it: the exclusive sink owns it, or
+            // VLC's session if the engine cannot be wired again below.
+            _sessionVolume = _osSessionVolume;
             EngineClearAll();
             try { _gaplessSink?.Dispose(); } catch { }
             _gaplessSink = null;
@@ -6640,7 +6673,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// </summary>
     private bool ReapplySessionVolume()
     {
-        if (_sessionVolume == null) return false;
+        // A callback sink (Exclusive Mode, its shared fallback) applies the volume itself; its
+        // shared fallback sits in the engine's session, which must stay at 100 %.
+        if (_sessionVolume == null || ActiveCallbackSink != null) return false;
         var target = ApplyReplayGainScalar(ApplyVolumeCurve(Math.Clamp(_userVolume + _volumeAdjust, 0, 100)));
         var milli = CurvedVolumeToLevelMilli(target);
         var ok = _sessionVolume.SetLevel(milli / 1000.0);
@@ -6683,44 +6718,6 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 }
                 catch { /* player transitioning */ }
                 Thread.Sleep(50);
-            }
-        });
-    }
-
-    /// <summary>
-    /// The gapless sink rebuilt its WASAPI stream (device unplug/switch): the
-    /// new stream's session opens at Windows' default level on the new device,
-    /// ignoring the user's volume until re-asserted — same 100%-blip mechanism
-    /// as a track-open, so run the same invalidate-and-poll reassert. The sink holds
-    /// the new output silent until the level landed on the rendering session (or the
-    /// reassert gave up), so the new session's own level is never heard.
-    /// </summary>
-    private void OnGaplessSinkRebuilt()
-    {
-        var sink = _gaplessSink;
-        if (_sessionVolume == null)
-        {
-            sink?.ReleaseRebuildHold();
-            return;
-        }
-        ThreadPool.QueueUserWorkItem(_ =>
-        {
-            try
-            {
-                _sessionVolume.Invalidate();
-                for (var waited = 0; waited < 1500; waited += 20)
-                {
-                    if (_disposed) return;
-                    if (ReapplySessionVolume() && _sessionVolume.HoldsActiveSession) return;
-                    _sessionVolume.Invalidate();
-                    Thread.Sleep(20);
-                }
-                DebugLogger.Warn(DebugLogger.Category.Playback, "SessionVolume.ReassertGaveUp",
-                    $"origin=rebuild, heldActive={_sessionVolume.HoldsActiveSession}");
-            }
-            finally
-            {
-                sink?.ReleaseRebuildHold();
             }
         });
     }
@@ -8184,7 +8181,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             try { w.Dispose(); } catch { } // drains what is queued (bounded wait)
         }
 
-        _sessionVolume?.Dispose();
+        _osSessionVolume?.Dispose();
         _wasapiOut?.Dispose();
         lock (_exclusiveSinkLock)
         {
