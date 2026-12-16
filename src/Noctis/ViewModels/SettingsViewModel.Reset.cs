@@ -97,6 +97,8 @@ public partial class SettingsViewModel
         "artwork_none.json",
         // GitHub #283: songs whose BPM/key analysis found nothing confident (the coordinator forgets its copy below).
         "bpm_key_settled.json",
+        // GitHub #312: the settings an import replaced (Settings › Advanced › Settings File).
+        "settings.before-import.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>

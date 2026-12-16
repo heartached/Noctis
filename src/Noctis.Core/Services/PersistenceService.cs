@@ -21,7 +21,7 @@ namespace Noctis.Services;
 /// </summary>
 public class PersistenceService : IPersistenceService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

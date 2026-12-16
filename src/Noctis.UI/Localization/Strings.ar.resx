@@ -8768,6 +8768,16 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.DataFolderRestartManually" xml:space="preserve"><value>تعذّر على Noctis إعادة التشغيل. أغلق Noctis وشغّله مجددًا للإكمال.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>تم نقل بياناتك إلى هنا من {0}.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>تعذّر نقل بياناتك، لذا لم يتغير شيء: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
+  <data name="Settings.SettingsFile" xml:space="preserve"><value>ملف الإعدادات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>احفظ إعداداتك في ملف أو حمّلها من ملف، مثلًا في مجلد بيانات جديد. تبقى مجلدات الموسيقى والحسابات وإعدادات هذا الكمبيوتر الخاصة كما هي.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExport" xml:space="preserve"><value>تصدير</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImport" xml:space="preserve"><value>استيراد</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>تصدير الإعدادات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>استيراد الإعدادات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExported" xml:space="preserve"><value>تم حفظ الإعدادات في {0}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImported" xml:space="preserve"><value>تم استيراد {0} من الإعدادات. أعد تشغيل Noctis لاستخدامها. إعداداتك السابقة محفوظة في {1}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>هذا الملف ليس ملف إعدادات Noctis.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>تعذّر استخدام الملف: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>لا يمكن الوصول إلى {0}، لذا يستخدم Noctis المجلد الافتراضي حاليًا. وصّل محرك الأقراص وأعد تشغيل Noctis.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorSame" xml:space="preserve"><value>يحفظ Noctis بياناته في هذا المجلد بالفعل.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorInside" xml:space="preserve"><value>اختر مجلدًا خارج مجلد بيانات Noctis.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
