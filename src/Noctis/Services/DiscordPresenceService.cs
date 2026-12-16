@@ -336,6 +336,12 @@ public sealed class DiscordPresenceService : IDiscordPresenceService
                     End = now + (duration.Value - position),
                 };
             }
+            else if (!isPlaying)
+            {
+                // Ends now: Discord clamps a finished track, so the bar stays at the paused position.
+                var now = DateTime.UtcNow;
+                presence.Timestamps = new Timestamps { Start = now - position, End = now };
+            }
 
             // SkipIdenticalPresence compares every field except StatusDisplay, so a change of
             // the status line alone (Settings while paused: no timestamps to differ) was
