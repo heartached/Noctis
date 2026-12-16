@@ -26,6 +26,8 @@ internal sealed class SkippedSongLedger
         public string Artist { get; set; } = string.Empty;
         public string Album { get; set; } = string.Empty;
         public int Disc { get; set; }
+        /// <summary>Null in a list saved before 12-16's track number rule: that file is read again.</summary>
+        public int? TrackNumber { get; set; }
         public long DurationMs { get; set; }
         public bool Explicit { get; set; }
         public ReleaseType ReleaseType { get; set; }
@@ -115,6 +117,7 @@ internal sealed class SkippedSongLedger
         Artist = skipped.Artist,
         Album = skipped.Album,
         Disc = skipped.DiscNumber,
+        TrackNumber = skipped.TrackNumber,
         DurationMs = (long)skipped.Duration.TotalMilliseconds,
         Explicit = skipped.IsExplicit,
         ReleaseType = skipped.ReleaseType,
@@ -136,6 +139,7 @@ internal sealed class SkippedSongLedger
         Artist = e.Artist,
         Album = e.Album,
         DiscNumber = e.Disc,
+        TrackNumber = e.TrackNumber ?? 0,
         Duration = TimeSpan.FromMilliseconds(e.DurationMs),
         IsExplicit = e.Explicit,
         ReleaseType = e.ReleaseType,

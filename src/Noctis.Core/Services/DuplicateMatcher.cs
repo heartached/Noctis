@@ -161,13 +161,29 @@ public static class DuplicateMatcher
 /// The songs a scan or import already has, by <see cref="DuplicateMatcher"/>'s song key, for
 /// "Skip songs you already have". A kept song (in the library) always stays; a new one (found
 /// by this pass) gives way to a better copy of it found later in the same pass, by
-/// <see cref="DuplicateMatcher.PickKeep"/>'s order, so the pass keeps the same copy whatever
-/// order its files were read in. One dictionary lookup per file, no pairwise pass.
+/// <see cref="DuplicateMatcher.PickKeep"/>'s order. One dictionary lookup per file, no pairwise pass.
+/// <para>On top of <see cref="DuplicateMatcher.IsSameSong"/>, track numbers (lead review 12-16: an
+/// album's "Interlude" 3 and 9, same title and length, are two songs):</para>
+/// <list type="bullet">
+/// <item>Two files in one folder whose track numbers are both known and differ are two songs, and
+/// a folder's new files never stay out for each other.</item>
+/// <item>When either folder holds more than one song on the key (the library's album, or the new
+/// folder: <see cref="CountPending"/> counts a pass's files before it decides any), a copy matches
+/// only the one with its own track number.</item>
+/// <item>One song on the key on both sides: the numbers do not matter (a deluxe edition numbers it
+/// differently and is still the same song).</item>
+/// </list>
 /// Not thread-safe: the caller locks.
 /// </summary>
 public sealed class KnownSongIndex
 {
-    private readonly Dictionary<string, List<(Track Track, bool Kept)>> _byKey = new(StringComparer.Ordinal);
+    private sealed record Entry(Track Track, bool Kept, string Folder);
+
+    private readonly Dictionary<string, List<Entry>> _byKey = new(StringComparer.Ordinal);
+    /// <summary>Songs per key in each folder, library and new apart. Only ever grows: a file that
+    /// stayed out is still in its folder, so the answer does not depend on the order of decisions.</summary>
+    private readonly Dictionary<(string Key, string Folder, bool Kept), int> _folderCounts = new();
+    private readonly HashSet<(Guid Id, bool Kept)> _counted = new();
     private readonly int _tolerance;
 
     public KnownSongIndex(int durationToleranceSeconds = DuplicateMatcher.DefaultDurationToleranceSeconds)
@@ -181,14 +197,37 @@ public sealed class KnownSongIndex
     /// <summary>A song this pass found: a better copy found later replaces it.</summary>
     public void AddNew(Track track) => Add(track, kept: false);
 
+    /// <summary>A file this pass will offer: counted in its folder before anything is decided.</summary>
+    public void CountPending(Track track)
+    {
+        var key = KeyOf(track);
+        if (key.Length > 0) CountIn(track, key, FolderOf(track), kept: false);
+    }
+
     private void Add(Track track, bool kept)
     {
-        if (track.Duration <= TimeSpan.Zero) return;
-        var key = DuplicateMatcher.SongKey(track);
+        var key = KeyOf(track);
         if (key.Length == 0) return;
-        if (!_byKey.TryGetValue(key, out var list)) _byKey[key] = list = new List<(Track, bool)>(1);
-        list.Add((track, kept));
+        var folder = FolderOf(track);
+        CountIn(track, key, folder, kept);
+        if (!_byKey.TryGetValue(key, out var list)) _byKey[key] = list = new List<Entry>(1);
+        list.Add(new Entry(track, kept, folder));
         Count++;
+    }
+
+    private void CountIn(Track track, string key, string folder, bool kept)
+    {
+        if (!_counted.Add((track.Id, kept))) return;
+        _folderCounts[(key, folder, kept)] = _folderCounts.GetValueOrDefault((key, folder, kept)) + 1;
+    }
+
+    private static string KeyOf(Track track)
+        => track.Duration > TimeSpan.Zero ? DuplicateMatcher.SongKey(track) : string.Empty;
+
+    private static string FolderOf(Track track)
+    {
+        var folder = Path.GetDirectoryName(track.FilePath) ?? string.Empty;
+        return OperatingSystem.IsLinux() ? folder : folder.ToUpperInvariant();
     }
 
     public void Remove(Track track)
@@ -196,6 +235,29 @@ public sealed class KnownSongIndex
         var key = DuplicateMatcher.SongKey(track);
         if (_byKey.TryGetValue(key, out var list) && list.RemoveAll(e => ReferenceEquals(e.Track, track)) > 0)
             Count--;
+    }
+
+    /// <summary>Whether <paramref name="candidate"/> (a new file) is the same song as the library's
+    /// <paramref name="kept"/>, by this index's folder counts.</summary>
+    public bool SameSong(Track candidate, Track kept)
+    {
+        var key = KeyOf(candidate);
+        return key.Length > 0 && key == KeyOf(kept)
+               && SameSong(candidate, FolderOf(candidate), kept, FolderOf(kept), otherKept: true, key);
+    }
+
+    private bool SameSong(Track candidate, string candidateFolder, Track other, string otherFolder, bool otherKept, string key)
+    {
+        if (!DuplicateMatcher.SameSongOnKey(candidate, other, _tolerance)) return false;
+        var known = candidate.TrackNumber > 0 && other.TrackNumber > 0;
+        if (string.Equals(candidateFolder, otherFolder, StringComparison.Ordinal))
+        {
+            if (!otherKept) return false;
+            if (known && candidate.TrackNumber != other.TrackNumber) return false;
+        }
+        var several = _folderCounts.GetValueOrDefault((key, candidateFolder, false)) > 1
+                      || _folderCounts.GetValueOrDefault((key, otherFolder, otherKept)) > 1;
+        return !several || (known && candidate.TrackNumber == other.TrackNumber);
     }
 
     /// <summary>The copy <paramref name="candidate"/> is the same song as, or null: a kept song
@@ -208,14 +270,15 @@ public sealed class KnownSongIndex
     /// <summary>As <see cref="Match"/>, saying whether the copy is a kept one.</summary>
     public (Track? Track, bool Kept) Find(Track candidate, Func<Track, bool>? isPresent = null)
     {
-        if (candidate.Duration <= TimeSpan.Zero) return (null, false);
-        var key = DuplicateMatcher.SongKey(candidate);
+        var key = KeyOf(candidate);
         if (key.Length == 0 || !_byKey.TryGetValue(key, out var list)) return (null, false);
+        var folder = FolderOf(candidate);
         Track? kept = null, fresh = null;
-        foreach (var (t, isKept) in list)
+        foreach (var e in list)
         {
-            if (t.Id == candidate.Id || !DuplicateMatcher.SameSongOnKey(t, candidate, _tolerance)) continue;
-            if (isKept)
+            var t = e.Track;
+            if (t.Id == candidate.Id || !SameSong(candidate, folder, t, e.Folder, e.Kept, key)) continue;
+            if (e.Kept)
             {
                 if (kept != null && !DuplicateMatcher.KeepsBefore(t, kept)) continue;
                 if (isPresent != null && !isPresent(t)) continue;

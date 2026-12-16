@@ -36,7 +36,24 @@ public partial class LibraryService
     private sealed class KnownSongPass
     {
         private readonly object _gate = new();
-        private readonly KnownSongIndex _walk = new();
+        private readonly IEnumerable<Track> _library;
+        private KnownSongIndex? _walkIndex;
+
+        /// <summary>The library's songs, indexed on the first new file a pass meets: a scan that finds
+        /// nothing new never builds it (8,400 songs: 50-180 ms). Callers hold <see cref="_gate"/> or
+        /// run alone.</summary>
+        private KnownSongIndex Walk
+        {
+            get
+            {
+                if (_walkIndex != null) return _walkIndex;
+                var index = new KnownSongIndex();
+                foreach (var t in _library)
+                    if (t.SourceType == SourceType.Local && !string.IsNullOrWhiteSpace(t.FilePath))
+                        index.AddKept(t);
+                return _walkIndex = index;
+            }
+        }
         private readonly SkippedSongLedger _ledger;
         private readonly string _dataDirectory;
 
@@ -50,9 +67,7 @@ public partial class LibraryService
         {
             _dataDirectory = dataDirectory;
             _ledger = useLedger ? SkippedSongLedger.Load(dataDirectory) : SkippedSongLedger.Empty();
-            foreach (var t in library)
-                if (t.SourceType == SourceType.Local && !string.IsNullOrWhiteSpace(t.FilePath))
-                    _walk.AddKept(t);
+            _library = library;
         }
 
         /// <summary>The walk met a file the library does not hold: when it was skipped before and is
@@ -61,10 +76,11 @@ public partial class LibraryService
         {
             if (Release.Contains(entry.Path)) return false;
             var remembered = _ledger.Find(entry.Path, entry.Length, entry.LastWriteTimeUtc);
-            if (remembered == null) return false;
+            // Remembered before track numbers were: read it again, judged by today's rule.
+            if (remembered?.TrackNumber == null) return false;
             var stub = SkippedSongLedger.ToTrack(remembered, id);
             Track? match;
-            lock (_gate) match = _walk.Match(stub);
+            lock (_gate) match = Walk.Match(stub);
             if (match == null) return false;
             Held.Add(new HeldSong(stub, entry, remembered, null));
             return true;
@@ -77,8 +93,8 @@ public partial class LibraryService
             Track? match;
             lock (_gate)
             {
-                match = Release.Contains(entry.Path) ? null : _walk.Match(track);
-                if (match == null) _walk.AddNew(track);
+                match = Release.Contains(entry.Path) ? null : Walk.Match(track);
+                if (match == null) Walk.AddNew(track);
             }
             if (match == null) return false;
             Held.Add(new HeldSong(track, entry, null, artworkHash));
@@ -102,6 +118,8 @@ public partial class LibraryService
                 if (wasInLibrary(t)) index.AddKept(t);
                 else index.AddNew(t);
             }
+            // Every held file counts in its folder before any is decided (track number rule).
+            foreach (var held in Held) index.CountPending(held.Track);
             foreach (var held in Held.OrderBy(h => h.Track.FilePath, StringComparer.OrdinalIgnoreCase).ThenBy(h => h.Track.Id))
             {
                 var keptFor = index.Offer(held.Track, out var replaced);
@@ -129,20 +147,36 @@ public partial class LibraryService
             return dropped;
         }
 
-        /// <summary>An import's file the library does not hold: null when it goes in, else the copy
-        /// it stays out for. A kept copy counts only while its file is there (one existence check,
-        /// for a file that matched). <paramref name="replaced"/>: an earlier file of this import it
-        /// is better than, which stays out in its stead.</summary>
-        public Track? Offer(Track track, out Track? replaced)
+        private readonly List<(Track Track, string? ArtworkHash)> _deferred = new();
+
+        /// <summary>An import's file the library does not hold: decided by <see cref="ResolveDeferred"/>
+        /// once every file of the import is read, so a new album folder's files are judged together.</summary>
+        public void Defer(Track track, string? artworkHash) => _deferred.Add((track, artworkHash));
+
+        /// <summary>The import's deferred files that go in. A kept copy counts only while its file is
+        /// there (one existence check, for a file that matched); of two new copies the better one
+        /// goes in. Decided in path order, after every file is counted in its folder.</summary>
+        public List<(Track Track, string? ArtworkHash)> ResolveDeferred()
         {
-            var keptFor = _walk.Offer(track, out replaced, isPresent: k => File.Exists(k.FilePath));
-            if (keptFor != null) Skipped.Add((track, keptFor, null));
-            if (replaced is { } r)
+            foreach (var (track, _) in _deferred) Walk.CountPending(track);
+            var accepted = new List<(Track Track, string? ArtworkHash)>();
+            foreach (var (track, hash) in _deferred.OrderBy(d => d.Track.FilePath, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.Track.Id))
             {
-                Skipped.RemoveAll(s => s.Skipped.Id == r.Id);
-                Skipped.Add((r, track, null));
+                var keptFor = Walk.Offer(track, out var replaced, isPresent: k => File.Exists(k.FilePath));
+                if (keptFor != null)
+                {
+                    Skipped.Add((track, keptFor, null));
+                    continue;
+                }
+                accepted.Add((track, hash));
+                if (replaced is { } r)
+                {
+                    accepted.RemoveAll(a => a.Track.Id == r.Id);
+                    Skipped.Add((r, track, null));
+                }
             }
-            return keptFor;
+            _deferred.Clear();
+            return accepted;
         }
 
         /// <summary>
@@ -226,8 +260,9 @@ public partial class LibraryService
                 catch (Exception ex) { DebugLog.Write("Library", $"Skip songs you already have: '{path}' unreadable: {ex.Message}"); continue; }
                 if (track == null) continue;
                 track.Id = TrackIdForPath(path);
-                pass.Offer(track, out _);
+                pass.Defer(track, null);
             }
+            pass.ResolveDeferred();
             // Nothing to remember: these files are outside the music folders until they are moved in.
             LogSkipped(pass.Skipped.Select(s => (s.Skipped.FilePath, s.Kept.FilePath)).ToList());
             return pass.Skipped.Select(s => s.Skipped.FilePath).ToHashSet(PathComparison.Comparer);

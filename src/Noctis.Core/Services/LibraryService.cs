@@ -1571,7 +1571,6 @@ public partial class LibraryService : ILibraryService
         var skipPass = mayskip && settings.SkipKnownSongs
             ? new KnownSongPass(VisibleTracks(_tracks), _persistence.DataDirectory, useLedger: true)
             : null;
-        var replacedIds = new HashSet<Guid>();
         // Inbox: only a file the folder watcher found, under a music folder that already held
         // songs (the same rule as a scan). A drop, download or conversion is the user's own add.
         var inboxRoots = discovered && settings.InboxEnabled
@@ -1696,13 +1695,25 @@ public partial class LibraryService : ILibraryService
             track.Id = trackId;
             if (existing == null && skipPass != null)
             {
-                if (skipPass.Offer(track, out var replaced) != null) continue;
-                if (replaced != null)
-                {
-                    replacedIds.Add(replaced.Id);
-                    trackById.Remove(replaced.Id);
-                }
+                // Skip songs you already have: decided once every file of this import is read.
+                skipPass.Defer(track, TrackArtwork.Fingerprint(embeddedArt));
+                continue;
             }
+            Take(track, existing, filePath, TrackArtwork.Fingerprint(embeddedArt));
+        }
+
+        if (skipPass != null)
+        {
+            foreach (var (track, artworkHash) in skipPass.ResolveDeferred())
+            {
+                ct.ThrowIfCancellationRequested();
+                Take(track, null, track.FilePath, artworkHash);
+            }
+        }
+
+        // A file read for this import goes into the library.
+        void Take(Track track, Track? existing, string filePath, string? artworkHash)
+        {
             if (existing != null)
             {
                 CopyMutableTrackState(existing, track);
@@ -1719,7 +1730,7 @@ public partial class LibraryService : ILibraryService
                 RestoreReturningUserState(track, journal);
                 firstSeen.Add(track);
             }
-            track.ArtworkHash = TrackArtwork.Fingerprint(embeddedArt);
+            track.ArtworkHash = artworkHash;
 
             var artPath = _persistence.GetArtworkPath(track.AlbumId);
             if (!File.Exists(artPath))
@@ -1759,11 +1770,6 @@ public partial class LibraryService : ILibraryService
             ct.ThrowIfCancellationRequested();
         }
 
-        if (replacedIds.Count > 0)
-        {
-            imported = new ConcurrentBag<Track>(imported.Where(t => !replacedIds.Contains(t.Id)));
-            firstSeen = new ConcurrentBag<Track>(firstSeen.Where(t => !replacedIds.Contains(t.Id)));
-        }
         var skippedKnown = skipPass?.Finish(_ => true) ?? 0;
         RaiseKnownSongsSkipped(skippedKnown);
 

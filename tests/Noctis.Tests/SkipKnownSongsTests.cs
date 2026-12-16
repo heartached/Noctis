@@ -24,7 +24,7 @@ public class SkipKnownSongsTests : IDisposable
     /// <summary>An MP3 of <paramref name="frames"/> frames (128 kbps, or 192 with <paramref name="better"/>;
     /// about 26 ms a frame) tagged with the song.</summary>
     private static void WriteMp3(string path, string title, string album = "Fixture Album", int frames = 80,
-        bool better = false, string artist = "Tester")
+        bool better = false, string artist = "Tester", uint track = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var frame = new byte[better ? 626 : 417];
@@ -34,6 +34,7 @@ public class SkipKnownSongsTests : IDisposable
         using (var f = TagLib.File.Create(path))
         {
             f.Tag.Title = title; f.Tag.Performers = new[] { artist }; f.Tag.Album = album;
+            if (track > 0) f.Tag.Track = track;
             TestTagFiles.Save(f);
         }
         File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
@@ -264,6 +265,65 @@ public class SkipKnownSongsTests : IDisposable
         Assert.Contains(after, Paths(library));
     }
 
+    /// <summary>Lead review 12-16: an album with two songs of one title and length ("Interlude"
+    /// 3 and 9) keeps both: two files in one folder with different track numbers are two songs.</summary>
+    [Fact]
+    public async Task SameFolder_Interludes3And9_BothComeIn_NewOrAdded()
+    {
+        WriteMp3(Path.Combine(Music, "Album", "03.mp3"), "Interlude", track: 3);
+        WriteMp3(Path.Combine(Music, "Album", "09.mp3"), "Interlude", track: 9);
+        var library = await LibraryAsync(skip: true);
+        await library.ScanAsync(new[] { Music });
+        Assert.Equal(2, library.AllTracks.Count);
+
+        // One already in the library, its sibling added later.
+        WriteMp3(Path.Combine(Music, "Other", "03.mp3"), "Skit", album: "Other Album", track: 3);
+        await library.ScanAsync(new[] { Music });
+        WriteMp3(Path.Combine(Music, "Other", "09.mp3"), "Skit", album: "Other Album", track: 9);
+        await library.ScanAsync(new[] { Music });
+        Assert.Equal(4, library.AllTracks.Count);
+    }
+
+    /// <summary>A second copy of that whole album in another folder: both interludes stay out,
+    /// each against the copy with its own number.</summary>
+    [Fact]
+    public async Task SecondCopyOfTheAlbum_BothInterludesSkipped_EachAgainstItsOwnNumber()
+    {
+        var kept3 = Path.Combine(Music, "A", "03.mp3");
+        var kept9 = Path.Combine(Music, "A", "09.mp3");
+        WriteMp3(kept3, "Interlude", track: 3);
+        WriteMp3(kept9, "Interlude", track: 9);
+        var library = await LibraryAsync(skip: true);
+        await library.ScanAsync(new[] { Music });
+
+        WriteMp3(Path.Combine(Music, "B", "03.mp3"), "Interlude", track: 3);
+        WriteMp3(Path.Combine(Music, "B", "09.mp3"), "Interlude", track: 9);
+        await library.ScanAsync(new[] { Music });
+
+        Assert.Equal(new[] { kept3, kept9 }, Paths(library));
+        using var ledger = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Data, "skipped_songs.json")));
+        var keptFor = ledger.RootElement.GetProperty("Skipped").EnumerateArray()
+            .ToDictionary(e => e.GetProperty("Path").GetString()!, e => e.GetProperty("KeptPath").GetString()!, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(kept3, keptFor[Path.Combine(Music, "B", "03.mp3")], ignoreCase: true);
+        Assert.Equal(kept9, keptFor[Path.Combine(Music, "B", "09.mp3")], ignoreCase: true);
+    }
+
+    /// <summary>A deluxe edition numbers the song differently: still a duplicate when the title is
+    /// on one song only on both sides.</summary>
+    [Fact]
+    public async Task DeluxeRenumbering_StillADuplicate()
+    {
+        var kept = Path.Combine(Music, "Album", "05.mp3");
+        WriteMp3(kept, "Hello", track: 5);
+        var library = await LibraryAsync(skip: true);
+        await library.ScanAsync(new[] { Music });
+
+        WriteMp3(Path.Combine(Music, "Deluxe", "07.mp3"), "Hello", album: "Fixture Album (Deluxe Edition)", track: 7);
+        await library.ScanAsync(new[] { Music });
+
+        Assert.Equal(new[] { kept }, Paths(library));
+    }
+
     [Fact]
     public async Task OverlappingFolders_SameFolderTwice_OtherCase_TrailingSlash_NoDuplicates()
     {
@@ -364,8 +424,8 @@ public class SameSongRuleTests
     [Fact]
     public void Index_KeptSongStays_NewSongGivesWayToABetterCopy_InAnyOrder()
     {
-        var lossless = T(@"C:\z.flac", codec: "flac", bitrate: 900);
-        var mp3 = T(@"C:\a.mp3");
+        var lossless = T(@"C:\B\z.flac", codec: "flac", bitrate: 900);
+        var mp3 = T(@"C:\A\a.mp3");
         foreach (var order in new[] { new[] { mp3, lossless }, new[] { lossless, mp3 } })
         {
             var index = new KnownSongIndex();
@@ -383,7 +443,70 @@ public class SameSongRuleTests
         Assert.Same(mp3, library.Offer(lossless, out var none));
         Assert.Null(none);
         // A kept copy whose file is gone does not count.
-        Assert.Null(library.Offer(T(@"C:\c.flac", codec: "flac"), out _, isPresent: _ => false));
+        Assert.Null(library.Offer(T(@"C:\C\c.flac", codec: "flac"), out _, isPresent: _ => false));
+    }
+
+    private static Track N(string path, int number, string title = "Interlude")
+    {
+        var t = T(path, title: title);
+        t.TrackNumber = number;
+        return t;
+    }
+
+    /// <summary>Lead review 12-16: a new album folder with two songs of one title, a library copy of
+    /// that album, in every order: each new song against the copy with its own number, never
+    /// against its sibling; a renumbered single song still matches.</summary>
+    [Fact]
+    public void Index_SameFolderNumbers_AndFolderCounts_InAnyOrder()
+    {
+        var a3 = N(@"C:\A\03.mp3", 3);
+        var a9 = N(@"C:\A\09.mp3", 9);
+        var b3 = N(@"C:\B\03.mp3", 3);
+        var b9 = N(@"C:\B\09.mp3", 9);
+        var c3 = N(@"C:\C\03.mp3", 3);
+        var c9 = N(@"C:\C\09.mp3", 9);
+
+        // Same folder, numbers differ: two songs, both new or one kept.
+        Assert.False(new KnownSongIndex().SameSong(a3, a9));
+        var lib = new KnownSongIndex();
+        lib.AddKept(a3);
+        Assert.Null(lib.Offer(a9, out _));
+
+        foreach (var order in new[] { new[] { b3, b9, c3, c9 }, new[] { c9, b9, c3, b3 }, new[] { b9, c3, b3, c9 } })
+        {
+            var index = new KnownSongIndex();
+            index.AddKept(a3);
+            index.AddKept(a9);
+            foreach (var t in order) index.CountPending(t);
+            var skippedFor = new Dictionary<Track, Track>();
+            foreach (var t in order)
+                if (index.Offer(t, out _) is { } keptFor) skippedFor[t] = keptFor;
+            Assert.Same(a3, skippedFor[b3]);
+            Assert.Same(a9, skippedFor[b9]);
+            Assert.Same(a3, skippedFor[c3]);
+            Assert.Same(a9, skippedFor[c9]);
+        }
+
+        // Two new copies of the album, no library copy: one of each number goes in, the same in any order.
+        foreach (var order in new[] { new[] { b3, b9, c3, c9 }, new[] { c9, c3, b9, b3 } })
+        {
+            var index = new KnownSongIndex();
+            foreach (var t in order) index.CountPending(t);
+            var kept = new List<Track>();
+            foreach (var t in order.OrderBy(t => t.FilePath, StringComparer.OrdinalIgnoreCase))
+            {
+                if (index.Offer(t, out var replaced) == null) kept.Add(t);
+                if (replaced != null) kept.Remove(replaced);
+            }
+            Assert.Equal(new[] { b3, b9 }, kept.OrderBy(t => t.FilePath).ToArray());
+        }
+
+        // Renumbered (deluxe), one song of that title on each side: a duplicate.
+        var deluxeLib = new KnownSongIndex();
+        deluxeLib.AddKept(N(@"C:\A\05.mp3", 5, "Hello"));
+        var deluxe = N(@"C:\D\07.mp3", 7, "Hello");
+        deluxeLib.CountPending(deluxe);
+        Assert.NotNull(deluxeLib.Offer(deluxe, out _));
     }
 
     [Fact]
