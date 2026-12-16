@@ -288,6 +288,8 @@ public partial class App : Application
             var analysisCoordinator = Services!.GetRequiredService<Noctis.Services.AudioAnalysis.AudioAnalysisCoordinator>();
             var library = Services!.GetRequiredService<ILibraryService>();
             library.LibraryUpdated += (_, _) => analysisCoordinator.StartBackfill();
+            // GitHub #312: a cover file that is there but cannot be decoded is written again from its song.
+            global::Noctis.Services.ArtworkCache.Undecodable += path => _ = library.RepairCoverAsync(path);
             // Automatic ReplayGain for new files (GitHub #148); a no-op while the setting is off.
             var autoReplayGain = Services!.GetRequiredService<ReplayGainAutoScanService>();
             autoReplayGain.Attach();

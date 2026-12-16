@@ -1008,7 +1008,8 @@ public class LibraryService : ILibraryService
             // SaveArtwork refuses the shared "Unknown Album" bucket, so probing its
             // representative would re-read the same file on every pass for nothing.
             .Where(g => g.Key != Track.UnknownAlbumBucketId)
-            .Where(g => !File.Exists(_persistence.GetArtworkPath(g.Key)))
+            // An empty cover file (a write cut off by a power loss) is no cover: GitHub #312.
+            .Where(g => !IsCoverFile(_persistence.GetArtworkPath(g.Key)))
             .ToList();
         if (artGroups.Count == 0) return 0;
 
@@ -1139,6 +1140,46 @@ public class LibraryService : ILibraryService
         _persistence.SaveArtwork(albumId, freshBytes);
         ArtworkFileReplaced?.Invoke(artPath);
         return true;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> RepairCoverAsync(string coverPath)
+    {
+        if (string.IsNullOrEmpty(coverPath)) return Task.FromResult(false);
+        var artworkDir = Path.GetDirectoryName(_persistence.GetArtworkPath(Guid.Empty));
+        if (!Guid.TryParse(Path.GetFileNameWithoutExtension(coverPath), out var albumId)
+            || albumId == Track.UnknownAlbumBucketId
+            || !string.Equals(Path.GetDirectoryName(coverPath), artworkDir, StringComparison.OrdinalIgnoreCase)
+            || !_albumIndex.TryGetValue(albumId, out var album))
+            return Task.FromResult(false);
+        var tracks = album.Tracks.Where(t => t.SourceType == SourceType.Local).ToList();
+        return Task.Run(() =>
+        {
+            try
+            {
+                if (Album.SelectArtworkRepresentative(tracks) is not { } rep) return false;
+                var fresh = _metadata.ExtractAlbumArt(rep.FilePath);
+                if (fresh is not { Length: > 0 }) return false;
+                // The same bytes again (a picture in the song that cannot be decoded either): leave it.
+                var path = _persistence.GetArtworkPath(albumId);
+                try
+                {
+                    var info = new FileInfo(path);
+                    if (info.Exists && info.Length == fresh.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(fresh))
+                        return false;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* rewritten below */ }
+                _persistence.SaveArtwork(albumId, fresh);
+                ArtworkFileReplaced?.Invoke(path);
+                DebugLog.Write("Library", $"artwork: {album.Name}: the cached cover could not be read, written again from its song");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Write("Library", $"artwork: repair of {album.Name} failed: {ex.Message}");
+                return false;
+            }
+        });
     }
 
     /// <summary>
@@ -1403,9 +1444,8 @@ public class LibraryService : ILibraryService
                     total += extracted;
                     if (extracted > 0 && !linked.Token.IsCancellationRequested)
                     {
-                        // Persist the rebuilt indexes: the launch fast path restores each
-                        // album's ArtworkPath straight from the index cache without checking
-                        // disk, so an unpersisted heal would look lost again on next start.
+                        // Persist the rebuilt indexes, so the next launch's fast path starts
+                        // from them (it reads which covers exist from the folder, GitHub #312).
                         await RebuildIndexesAsync(reuseUnchangedAlbums: true);
                         LibraryUpdated?.Invoke(this, EventArgs.Empty);
                     }
@@ -2927,13 +2967,7 @@ public class LibraryService : ILibraryService
             // Pre-collect unique album IDs and batch-check artwork existence
             // using a directory listing instead of N individual File.Exists calls
             var albumIds = tracks.Select(t => t.AlbumId).Distinct().ToList();
-            var artworkDir = Path.GetDirectoryName(persistence.GetArtworkPath(Guid.Empty));
-            var existingArtFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (artworkDir != null && Directory.Exists(artworkDir))
-            {
-                foreach (var file in Directory.EnumerateFiles(artworkDir, "*.jpg"))
-                    existingArtFiles.Add(file);
-            }
+            var existingArtFiles = ListCoverFiles(persistence);
 
             var artworkExists = new HashSet<Guid>();
             var artworkPaths = new Dictionary<Guid, string>(albumIds.Count);
@@ -5387,6 +5421,37 @@ public class LibraryService : ILibraryService
     }
 
     /// <summary>
+    /// The album cover files on disk (full paths, as <see cref="IPersistenceService.GetArtworkPath"/>
+    /// gives them): one listing of the cover folder instead of a probe per album.
+    /// </summary>
+    private static HashSet<string> ListCoverFiles(IPersistenceService persistence)
+    {
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var artworkDir = Path.GetDirectoryName(persistence.GetArtworkPath(Guid.Empty));
+        if (artworkDir != null && Directory.Exists(artworkDir))
+        {
+            // Empty files left out (see IsCoverFile): the album then waits for the heal's new one.
+            foreach (var file in new DirectoryInfo(artworkDir).EnumerateFiles("*.jpg"))
+                if (file.Length > 0) files.Add(Path.Combine(artworkDir, file.Name));
+        }
+        return files;
+    }
+
+    /// <summary>A cover file that is there and not empty (one probe, no read).</summary>
+    private static bool IsCoverFile(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists && info.Length > 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Tries to restore album/artist indexes from the cached indexes.json.
     /// Returns true if cache was valid and indexes were restored successfully.
     /// </summary>
@@ -5422,6 +5487,14 @@ public class LibraryService : ILibraryService
             {
                 if (cache.TrackIdHash != ComputeTrackIdHash(tracks))
                     return false;
+
+                // GitHub #312: which albums have a cover is read from the cover folder, as a
+                // rebuild does, not taken from the cache. A cover saved after indexes.json was
+                // last written (the app closed during the artwork heal, or during a scan's cover
+                // pass, while covers were filling in) was on disk while the cache still said
+                // "none": every later start showed that album without its cover, and the heal,
+                // which skips albums whose cover file exists, never rebuilt the index.
+                var coverFiles = ListCoverFiles(_persistence);
 
                 // Cache is valid — restore indexes without expensive rebuild
                 var trackIndex = new Dictionary<Guid, Track>(tracks.Count);
@@ -5465,9 +5538,10 @@ public class LibraryService : ILibraryService
                         TotalDuration = TimeSpan.FromTicks(entry.TotalDurationTicks),
                         // Re-derived, not the cached full path: indexes.json written before a
                         // data folder move (GitHub #165), or on another computer, names the old
-                        // folder, and every cover went blank until a rebuild. The cache only
-                        // says whether the album has art; where it lives is the current folder.
-                        ArtworkPath = entry.ArtworkPath is null ? null : _persistence.GetArtworkPath(entry.Id),
+                        // folder, and every cover went blank until a rebuild. Whether there is
+                        // one is the cover folder's word too (GitHub #312, above).
+                        ArtworkPath = coverFiles.Contains(_persistence.GetArtworkPath(entry.Id))
+                            ? _persistence.GetArtworkPath(entry.Id) : null,
                         Tracks = albumTracks
                     };
 

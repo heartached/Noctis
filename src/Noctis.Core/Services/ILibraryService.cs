@@ -388,6 +388,13 @@ public interface ILibraryService
     Task<int> BackfillMissingArtworkAsync(CancellationToken ct = default);
 
     /// <summary>
+    /// GitHub #312: the album cover file at <paramref name="coverPath"/> is there but could not be
+    /// decoded. Writes it again from the album's song file when that picture differs from the
+    /// file's bytes; true when the cover was rewritten. Album covers only; anything else is false.
+    /// </summary>
+    Task<bool> RepairCoverAsync(string coverPath) => Task.FromResult(false);
+
+    /// <summary>
     /// Reads the ReplayGain tags of those of <paramref name="tracks"/> never read yet, now, on
     /// a background thread, instead of when the startup pass reaches them (GitHub #158: the
     /// Songs list's ReplayGain column asks for the rows on screen). No-op for the rest.
