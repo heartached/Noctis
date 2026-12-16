@@ -460,7 +460,7 @@ public sealed class DiscordPresenceService : IDiscordPresenceService
     private static readonly TimeSpan PausedAtStartHorizon = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// The paused card's time bar (GitHub #311). Without timestamps Discord draws its own green
+    /// The paused card's time bar (GitHub #311; PR #313 by AnonymousWP). Without timestamps Discord draws its own green
     /// counter from when it got the activity, which reads as a song playing from 0:00. With
     /// both it draws a Listening bar of (end - start) with clamp(now - start, 0, end - start)
     /// played (its web client, read 2026-12-16), so a bar only stands still at one of its two

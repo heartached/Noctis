@@ -521,6 +521,7 @@ public class DiscordStatusDisplayTests : IDisposable
         var paused = await NextActivityAsync(pipe);
         Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)paused["state"]);
         AssertStillBar(paused);
+        Assert.Equal(2, (int)paused["type"]!); // Listening, the type that draws a bar
 
         vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
         var sent = await NextActivityAsync(pipe);
