@@ -28,6 +28,40 @@ public interface ILibraryService
     Task SetFolderHiddenAsync(string folderPath, bool hidden) => Task.CompletedTask;
 
     /// <summary>
+    /// Music folders whose drive is away right now (Settings › Hide songs when their drive is
+    /// disconnected). Never saved: the app finds them again at start.
+    /// </summary>
+    IReadOnlyList<string> OfflineFolders => Array.Empty<string>();
+
+    /// <summary>
+    /// The songs under <see cref="OfflineFolders"/> (minus hidden folders). Out of
+    /// <see cref="Tracks"/>, albums and artists, but <see cref="GetTrackById"/> still finds them
+    /// (the queue, playlists, plays and sync must never take them for deleted songs).
+    /// </summary>
+    IReadOnlyList<Track> OfflineTracks => Array.Empty<Track>();
+
+    /// <summary>True for a song in <see cref="OfflineTracks"/>: lists that resolve ids
+    /// (playlists, Home's played rows) leave it out while its drive is away.</summary>
+    bool IsOffline(Guid trackId) => false;
+
+    /// <summary>
+    /// Takes the songs under <paramref name="folders"/> out of every list (an empty set brings
+    /// them all back). Nothing is deleted, rescanned or saved: the indexes rebuild from the
+    /// tracks in memory and <see cref="LibraryUpdated"/> fires. No-op when the set is unchanged.
+    /// </summary>
+    Task SetOfflineFoldersAsync(IReadOnlyCollection<string> folders) => Task.CompletedTask;
+
+    /// <summary>The paths of the library's own songs under <paramref name="folder"/>.</summary>
+    IReadOnlyList<string> KnownFilesUnder(string folder) => Array.Empty<string>();
+
+    /// <summary>
+    /// <see cref="ScanAsync"/> over <paramref name="folder"/> alone (one of <paramref name="folders"/>,
+    /// the music folders): its new, changed and removed files apply; every other song stays as it
+    /// is, nothing else is walked (a drive come back must not wake the others).
+    /// </summary>
+    Task RescanFolderAsync(IEnumerable<string> folders, string folder, CancellationToken ct = default) => Task.CompletedTask;
+
+    /// <summary>
     /// Songs waiting in the Inbox (<see cref="Track.IsInInbox"/>, AppSettings.InboxEnabled),
     /// minus those under a hidden folder. They are not in <see cref="Tracks"/>, albums or
     /// artists, but <see cref="GetTrackById"/> still finds them so they play, queue and

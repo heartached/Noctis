@@ -347,6 +347,15 @@ public class AppSettings : IJsonOnDeserializing
     public bool WatchFoldersEnabled { get; set; } = true;
 
     /// <summary>
+    /// Hide songs when their drive is disconnected (Discord, jfoifs): a music folder on an SD
+    /// card, USB drive or share that is away takes its songs out of every list, nothing
+    /// deleted; back, they return and that folder alone is scanned. Which folders are away is
+    /// never saved. Off by default: off, a folder that is away leaves its songs listed and a scan
+    /// is abandoned, as before.
+    /// </summary>
+    public bool HideSongsOnDisconnectedDrives { get; set; }
+
+    /// <summary>
     /// Inbox for new music (Discord request, MusicBee's Inbox): songs a scan or the folder
     /// watcher finds for the first time in a music folder that already holds songs wait in
     /// the Inbox, out of the library views, until added to the library or deleted. A new
