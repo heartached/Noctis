@@ -72,7 +72,7 @@ public partial class MiniPlayerViewModel : ViewModelBase, IDisposable
         if (StyleForm is { } styled)
             Form = styled;
 
-        // Where the platform cannot do the stored layer, always on top (MiniPlayerLayers).
+        // Where the platform cannot do the stored layer, the nearest one it can (MiniPlayerLayers).
         _layer = MiniPlayerLayers.Effective(Settings.MiniPlayerLayerMode);
         // The stored pin stays as it was under another layer: back on top, it applies again.
         _isPinned = MiniPlayerPin.IsSupported && Settings.MiniPlayerPinned;
