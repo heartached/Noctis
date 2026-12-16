@@ -568,6 +568,8 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>Houdt afgespeelde nummers in de wachtrij boven het nummer dat speelt.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>Shuffle aan laten</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>Laat Shuffle aan als je een album, afspeellijst of nummer start, en shufflet de nieuwe muziek.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>Vorige start het nummer opnieuw</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>Druk je na de eerste 3 seconden op Vorige, dan begint het nummer opnieuw. Staat dit uit, dan gaat Vorige altijd naar het vorige nummer.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>Stilte overslaan</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>Slaat de stilte aan het begin en einde van nummers over. Je bestanden worden niet gewijzigd.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>Stilteniveau</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1339,7 +1341,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>Alles toevoegen</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>Verwijderen…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
   <data name="Inbox.Empty" xml:space="preserve"><value>Er wacht niets. Nieuwe nummers die in je muziekmappen worden gevonden, verschijnen hier.</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles en EP's die je wilt hebben. Kopieer een naam met één klik om hem op te zoeken.</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>Albums, singles, EP's en nummers die je wilt hebben. Kopieer een naam met één klik om hem op te zoeken.</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} uitgave|{0:N0} uitgaven</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>Albums</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>Singles en EP's</value><comment>WishlistView.axaml group title</comment></data>
@@ -1519,7 +1521,6 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
 Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekstbestand dat Noctis niet zelf heeft gemaakt, gaat eerst naar de Prullenmand.</value><comment>Save Lyrics to File prompt in LyricsViewModel; {0} = song title, {1} = quoted file names joined by Lyrics.SaveFilesJoin (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFilesJoin" xml:space="preserve"><value> en </value><comment>Joins the file names in Lyrics.SaveReplaceMany (keep the spaces)</comment></data>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve"><value>de songtekst in het audiobestand</value><comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment></data>
-  <data name="Lyrics.Saved" xml:space="preserve"><value>Songtekst opgeslagen</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve"><value>Opgeslagen · een oud songtekstbestand is bewaard omdat het niet naar de Prullenbak kon</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
   <data name="Lyrics.SaveKeptOldTrash" xml:space="preserve"><value>Opgeslagen · een oud songtekstbestand is bewaard omdat het niet naar de Prullenmand kon</value><comment>Lyrics page status after Save Lyrics to File (macOS/Linux)</comment></data>
   <data name="Lyrics.SaveFailed" xml:space="preserve"><value>Opslaan mislukt — controleer de bestandsrechten</value><comment>Lyrics page status after Save Lyrics to File</comment></data>
@@ -3704,6 +3705,16 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Settings.DataFolderRestartManually" xml:space="preserve"><value>Noctis kon zichzelf niet opnieuw starten. Sluit Noctis af en start het opnieuw om af te ronden.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>Je gegevens zijn hierheen verplaatst vanuit {0}.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>Je gegevens konden niet worden verplaatst, dus er is niets veranderd: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
+  <data name="Settings.SettingsFile" xml:space="preserve"><value>Instellingenbestand</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>Sla je instellingen op in een bestand of laad ze uit een bestand, bijvoorbeeld in een nieuwe gegevensmap. Je muziekmappen, accounts en de eigen instellingen van deze computer blijven zoals ze zijn.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExport" xml:space="preserve"><value>Exporteren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImport" xml:space="preserve"><value>Importeren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>Instellingen exporteren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>Instellingen importeren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsExported" xml:space="preserve"><value>Instellingen opgeslagen in {0}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} instellingen geïmporteerd. Start Noctis opnieuw om ze te gebruiken. Je vorige instellingen staan in {1}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>Dit bestand is geen instellingenbestand van Noctis.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>Kan het bestand niet gebruiken: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} is niet bereikbaar, dus Noctis gebruikt voorlopig de standaardmap. Sluit de schijf aan en start Noctis opnieuw.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorSame" xml:space="preserve"><value>Noctis bewaart zijn gegevens al in die map.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderErrorInside" xml:space="preserve"><value>Kies een map buiten de gegevensmap van Noctis.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
@@ -4864,9 +4875,9 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>Gebruikt de login van je browser om langs de botcontrole van YouTube te komen. Firefox werkt het best, en Chrome, Edge of Brave moet helemaal afgesloten zijn.</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>Browser</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>Er spelen nu alleen opgeslagen video's af. Sla deze op om hem te zien.</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Deze video opslaan</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
+  <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>Opslaan op computer</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve"><value>Bewaart deze video op je computer en speelt hem daarvandaan af, gelijk met het nummer, zonder te streamen.</value><comment>Tooltip of Save this video</comment></data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Opgeslagen video verwijderen</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
+  <data name="MusicVideo.RemoveSaved" xml:space="preserve"><value>Van computer verwijderen</value><comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment></data>
   <data name="MusicVideo.Saving" xml:space="preserve"><value>De video opslaan…</value><comment>Status while the video is downloaded</comment></data>
   <data name="MusicVideo.Saved" xml:space="preserve"><value>Opgeslagen. Hij speelt nu vanaf je computer.</value><comment>Status once the video is saved</comment></data>
   <data name="Settings.MusicVideoOnlySaved" xml:space="preserve"><value>Alleen opgeslagen video's afspelen</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
@@ -4888,12 +4899,24 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="MusicVideo.Download" xml:space="preserve"><value>Downloaden</value><comment>Music video dialog: download the pasted video</comment></data>
   <data name="MusicVideo.DownloadTip" xml:space="preserve"><value>Opslaan als achtergrondvideo voor de songtekst van dit nummer</value><comment>Tooltip of Download</comment></data>
   <data name="MusicVideo.Results" xml:space="preserve"><value>Zoekresultaten</value><comment>Music video dialog: heading of the YouTube search results</comment></data>
-  <data name="MusicVideo.SegResults" xml:space="preserve"><value>Resultaten</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
-  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Link</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
+  <data name="MusicVideo.SegResults" xml:space="preserve"><value>Zoekresultaten</value><comment>Music Video from YouTube dialog: page switch segment, the YouTube search results</comment></data>
+  <data name="MusicVideo.SegLink" xml:space="preserve"><value>Link plakken</value><comment>Music Video from YouTube dialog: page switch segment, paste a YouTube link</comment></data>
   <data name="MusicVideo.Use" xml:space="preserve"><value>Gebruiken</value><comment>Music video dialog: use this search result</comment></data>
-  <data name="MusicVideo.Current" xml:space="preserve"><value>Huidig</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
+  <data name="MusicVideo.Current" xml:space="preserve"><value>Speelt nu</value><comment>Music video dialog: badge on the video the song plays now</comment></data>
   <data name="MusicVideo.NoVideo" xml:space="preserve"><value>Geen video gebruiken voor dit nummer</value><comment>Music video dialog button</comment></data>
   <data name="MusicVideo.NoVideoShort" xml:space="preserve"><value>Geen video</value><comment>Music video dialog: short label of the Don't use a video button</comment></data>
+  <data name="MusicVideo.AlignedToast" xml:space="preserve"><value>Videoclip gelijkgezet met het nummer</value><comment>Pill above the island: the YouTube music video was lined up with the song by its sound (12-16); the detail line is the offset</comment></data>
+  <data name="MusicVideo.CantPlayToast" xml:space="preserve"><value>De videoclip kan niet worden afgespeeld</value><comment>Pill above the island: the song's music video from YouTube cannot play (12-16); the detail line says why</comment></data>
+  <data name="MusicVideo.AgeRestricted" xml:space="preserve"><value>YouTube toont deze video alleen aan ingelogde volwassenen.</value><comment>Why a YouTube music video cannot play: the video is age-restricted (12-16)</comment></data>
+  <data name="MusicVideo.VideoUnavailable" xml:space="preserve"><value>Deze video is van YouTube verwijderd, privé of niet beschikbaar in je land.</value><comment>Why a YouTube music video cannot play: removed, private or blocked in the country (12-16)</comment></data>
+  <data name="MusicVideo.StreamLost" xml:space="preserve"><value>De video is gestopt en kon niet opnieuw worden geladen.</value><comment>Why a YouTube music video stopped: it broke while playing and the retries failed (12-16)</comment></data>
+  <data name="MusicVideo.ModeLabel" xml:space="preserve"><value>Video bij dit nummer</value><comment>Music Video from YouTube dialog: label of the choice Automatic | Your pick | Off (12-16)</comment></data>
+  <data name="MusicVideo.ModeAutomatic" xml:space="preserve"><value>Automatisch</value><comment>Music Video from YouTube dialog: choice segment, Noctis picks the video (12-16)</comment></data>
+  <data name="MusicVideo.ModeAutomaticTip" xml:space="preserve"><value>Noctis kiest zelf de video op YouTube zolang "{0}" in Instellingen aan staat</value><comment>Tooltip of the Automatic segment; {0} = the Settings toggle Find music videos automatically (12-16)</comment></data>
+  <data name="MusicVideo.ModeChosen" xml:space="preserve"><value>Jouw keuze</value><comment>Music Video from YouTube dialog: choice segment, the video the user picked plays (12-16)</comment></data>
+  <data name="MusicVideo.ModeChosenTip" xml:space="preserve"><value>De video die je uit de resultaten of via een link hebt gekozen, speelt bij dit nummer</value><comment>Tooltip of the Your pick segment (12-16)</comment></data>
+  <data name="MusicVideo.ModeOff" xml:space="preserve"><value>Uit</value><comment>Music Video from YouTube dialog: choice segment, no video for this song (12-16)</comment></data>
+  <data name="MusicVideo.UseTip" xml:space="preserve"><value>Deze video bij het nummer afspelen</value><comment>Tooltip of a search result's Use button (12-16)</comment></data>
   <data name="MusicVideo.BackToAutomatic" xml:space="preserve"><value>Terug naar automatisch</value><comment>Music video dialog button: forget the user's choice</comment></data>
   <data name="MusicVideo.BackToAutomaticTip" xml:space="preserve"><value>Je keuze vergeten en de automatische match laten beslissen</value><comment>Tooltip of Back to automatic</comment></data>
   <data name="MusicVideo.CurrentAutomatic" xml:space="preserve"><value>Nog niets gekozen: de automatische match beslist.</value><comment>Music video dialog: the song has no choice yet</comment></data>
@@ -5001,4 +5024,9 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="Mobile.Stats.TopAlbums" xml:space="preserve"><value>Topalbums</value><comment>Listening Stats page: list header</comment></data>
   <data name="Mobile.Stats.PhoneOnly" xml:space="preserve"><value>Telt wat er op deze telefoon is afgespeeld. Wat je op je computer afspeelt, telt niet mee.</value><comment>Listening Stats page footnote: only the phone's own play log is counted</comment></data>
   <data name="Mobile.Stats.CardName" xml:space="preserve"><value>Luisterstatistieken, {0}. Afgespeeld: {1}. Luistertijd: {2}. Nummers: {3}.</value><comment>Home's Listening Stats card, what a screen reader says. {0} period, {1} plays, {2} time, {3} songs</comment></data>
+  <data name="AlbumDetail.MoreSongs" xml:space="preserve"><value>Nog {0:N0} nummer op dit album|Nog {0:N0} nummers op dit album</value><comment>Album page: the folded line under the songs of a partly owned album (Discord 12-15). Plural forms (see Loc.Plural); {0} = songs the library lacks</comment></data>
+  <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>Alles toevoegen aan verlanglijst</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
+  <data name="Wishlist.Songs" xml:space="preserve"><value>Nummers</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Nummers die niet in je bibliotheek staan</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Toont onder een album waarvan je maar een deel hebt de andere nummers, zodat je ze aan je verlanglijst kunt toevoegen. Ze worden bij Deezer opgezocht als het album opent, nooit als Deezer uit staat onder Metadatabronnen.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
 </root>
