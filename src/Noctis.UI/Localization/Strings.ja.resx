@@ -669,6 +669,12 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>ウィンドウの背景にアクセントカラーをほんのり加えます。</value>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
+  <data name="Settings.Borders" xml:space="preserve"><value>枠線</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>再生バー、サイドバー、ポップアップ、メニューの輪郭の見え方。</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersNone" xml:space="preserve"><value>なし</value><comment>Borders picker option: no outlines</comment></data>
+  <data name="Settings.BordersSubtle" xml:space="preserve"><value>控えめ</value><comment>Borders picker option: faint outlines</comment></data>
+  <data name="Settings.BordersNormal" xml:space="preserve"><value>標準</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
+  <data name="Settings.BordersStrong" xml:space="preserve"><value>強め</value><comment>Borders picker option: stronger, wider outlines</comment></data>
   <data name="Playlist.DragCount" xml:space="preserve">
     <value>{0} 曲</value>
     <comment>Pill on the floating drag card when several selected songs are dragged together; {0} = count (GitHub #125)</comment>

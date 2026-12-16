@@ -473,7 +473,7 @@
         <Border x:Name="IslandBorder"
                 Classes="island"
                 BorderBrush="{DynamicResource IslandOutlineBrush}"
-                BorderThickness="1.5"
+                BorderThickness="{DynamicResource IslandOutlineThickness}"
                 CornerRadius="999"
                 Padding="12,0,12,0"
                 HorizontalAlignment="Center"

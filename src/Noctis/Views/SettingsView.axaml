@@ -3145,6 +3145,26 @@
                                               IsChecked="{Binding TintWindowWithAccent}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+
+                    <!-- Discord 12-15 (Halil): how strong the outlines round the bar, the sidebar,
+                         pop-ups, menus and glass panels are (BorderStrength) -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.Borders}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.BordersHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="BordersCombo"
+                                  AutomationProperties.Name="{loc:T Settings.Borders}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding BordersOptions}"
+                                  SelectedItem="{Binding SelectedBordersOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 

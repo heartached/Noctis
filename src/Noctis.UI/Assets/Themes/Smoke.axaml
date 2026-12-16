@@ -157,6 +157,13 @@
     <SolidColorBrush x:Key="QueueDrawerForeground" Color="#F1F2F6" />
     <!-- Context menu v2 (ContextMenu.v2, 10-09): translucent tints over the menu card. -->
     <SolidColorBrush x:Key="MenuV2BorderBrush" Color="#17FFFFFF" />
+    <!-- Pop-up card rim (PillDialog.axaml), 1px: brighter along the top edge, as
+         light catching the card. Settings › Appearance › Borders scales it. -->
+    <LinearGradientBrush x:Key="PillDialogRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#38FFFFFF" />
+        <GradientStop Offset="0.25" Color="#14FFFFFF" />
+        <GradientStop Offset="1" Color="#0AFFFFFF" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#A6FFFFFF" />
