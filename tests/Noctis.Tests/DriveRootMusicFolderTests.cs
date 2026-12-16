@@ -466,6 +466,35 @@ public class DriveRootMusicFolderTests : IDisposable
         Assert.Equal("la la la", ByTitle(again.Tracks, "S2").Lyrics);
     }
 
+    /// <summary>The file is in the library twice, under "W:Artist" and added again under its full path:
+    /// one song, with the plays, rating, favorite and lyrics of both.</summary>
+    [Fact]
+    public async Task LegacyLibrary_SongAlsoAtItsFullPath_BecomesOne_WithTheStateOfBoth()
+    {
+        var root = FreeDriveRoot();
+        var drive = new VirtualDrive(root, _cardDir);
+        var (persistence, _) = await LegacyLibraryAsync(root, drive, hide: false, skipKnown: false);
+        var rows = await persistence.LoadLibraryAsync();
+        var old = rows.Single(t => t.Title == "S1");
+        var full = RootPaths.HealDriveRelative(old.FilePath);
+        rows.Add(new Track
+        {
+            Id = LibraryService.TrackIdForPath(full), FilePath = full, Title = old.Title, Artist = old.Artist, Album = old.Album,
+            AlbumArtist = old.AlbumArtist, AlbumId = old.AlbumId, Duration = old.Duration, FileSize = old.FileSize,
+            LastModified = old.LastModified, PlayCount = 2,
+        });
+        await persistence.SaveLibraryAsync(rows);
+
+        var library = await ReloadedAsync(persistence, drive);
+
+        var s1 = Assert.Single(library.Tracks, t => t.Title == "S1");
+        Assert.Equal(LibraryService.TrackIdForPath(full), s1.Id);
+        Assert.Equal(15, s1.PlayCount);
+        Assert.True(s1.IsFavorite);
+        Assert.Equal(4, s1.Rating);
+        Assert.Equal(15, Assert.Single((await ReloadedAsync(persistence, drive)).Tracks, t => t.Title == "S1").PlayCount);
+    }
+
     [Fact]
     public async Task LegacyLibrary_HealsWithTheDriveAway_ItsSongsStayHidden_AndComeBackWhenItReturns()
     {

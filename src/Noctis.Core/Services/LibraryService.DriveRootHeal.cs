@@ -66,6 +66,9 @@ public partial class LibraryService
                 // The library holds the file at its full path already (added again since): one song.
                 remap[t.Id] = id;
                 merged.Add(t);
+                var kept = _tracks.First(x => x.Id == id);
+                KeepUserState(kept, t);
+                if (!healed.Contains(kept)) healed.Add(kept); // its state goes to the journal below
                 continue;
             }
             if (id != t.Id)
@@ -111,6 +114,26 @@ public partial class LibraryService
         }
         HealedTrackIds = remap;
         _healApplied = ok;
+    }
+
+    /// <summary>What the user put on <paramref name="gone"/>, one file's second row, joins the row that
+    /// stays. Plays add up: each row counted its own, as the play log does once both ids are one.</summary>
+    internal static void KeepUserState(Track kept, Track gone)
+    {
+        kept.PlayCount += gone.PlayCount;
+        if (gone.LastPlayed is { } played && (kept.LastPlayed is not { } last || played > last)) kept.LastPlayed = played;
+        if (gone.DateAdded < kept.DateAdded) kept.DateAdded = gone.DateAdded;
+        if (kept.Rating == 0) kept.Rating = gone.Rating;
+        if (gone.IsFavorite && !kept.IsFavorite)
+        {
+            kept.IsFavorite = true;
+            kept.FavoritedAt = gone.FavoritedAt;
+        }
+        kept.IsDisliked |= gone.IsDisliked && !kept.IsFavorite;
+        kept.SnoozedUntil ??= gone.SnoozedUntil;
+        if (kept.SavedPositionMs == 0) kept.SavedPositionMs = gone.SavedPositionMs;
+        if (string.IsNullOrWhiteSpace(kept.Lyrics) && !string.IsNullOrWhiteSpace(gone.Lyrics)) kept.Lyrics = gone.Lyrics;
+        if (string.IsNullOrWhiteSpace(kept.SyncedLyrics) && !string.IsNullOrWhiteSpace(gone.SyncedLyrics)) kept.SyncedLyrics = gone.SyncedLyrics;
     }
 
     private static async Task<bool> TryHealAsync(string what, Task step)
