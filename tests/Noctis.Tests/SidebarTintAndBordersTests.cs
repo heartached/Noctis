@@ -59,18 +59,18 @@ public class SidebarTintAndBordersTests
     // ── Item 1: the Dark theme's rail ──
 
     [AvaloniaTheory]
-    [InlineData(0.4)]
-    [InlineData(1.0)]
-    [InlineData(0.0)]
-    public void DarkTheme_RailIsLevelWithTheBlackPage_AtAnyGlassOpacity(double opacity)
+    [InlineData(0.4, "#FF0C0C0C")] // 1.8.0: #1E1E1E; 1.7.4: #000000 (no shape), its bar #0C0C0C
+    [InlineData(1.0, "#FF1E1E1E")] // 1.8.0: #2F2F2F
+    [InlineData(0.0, "#FF000000")]
+    public void DarkTheme_RailIsMuchDarkerThanIn180_AndStillAPill(double opacity, string expected)
     {
         using var t = Theme("Dark");
         using var s = SidebarAutoHideTests.Start(() => new AppSettings { Theme = "Dark", PlaybackBarBackgroundOpacity = opacity });
         ArtistAboutSheetTests.PumpFor(300);
 
         Assert.Equal(Colors.Black, Page(t.Host));
-        Assert.Equal(Color.Parse("#FF000000"), Rail(s));                          // 1.7.4: #000000 (1.8.0: #1E1E1E at 0.4)
-        Assert.Equal(Color.Parse("#FF000000"), s.Window.SidebarSurfaceColor);       // no wash on Dark's rail
+        Assert.Equal(Color.Parse(expected), Rail(s));
+        Assert.Equal(Color.Parse(expected), s.Window.SidebarSurfaceColor);       // no wash on Dark's rail
         var lift = s.Window.FindControl<Border>("SidebarLift")!;
         Assert.Equal(0, ((ISolidColorBrush)lift.Background!).Color.A);
         // Still the bar's look: its round ends and its white text on the dark rail.

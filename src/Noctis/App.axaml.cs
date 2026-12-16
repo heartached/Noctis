@@ -778,7 +778,7 @@ public partial class App : Application
             RunWithTransitionsSuppressed(MainWindowOrNull(), () => SetAccent(_activeAccentHex));
     }
 
-    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders (None, Subtle, Normal,
+    /// <summary>Discord 12-15 (Halil): Settings â€º Appearance â€º Borders (None, Subtle, Normal,
     /// Strong; Normal by default). Set through <see cref="SetBorders"/>.</summary>
     public string Borders { get; private set; } = Noctis.Services.BorderStrength.Normal;
 
