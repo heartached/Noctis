@@ -1293,6 +1293,12 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>يكبّر النصوص والأزرار والأيقونات أو يصغّرها.</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0}%</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}% (افتراضي)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar" xml:space="preserve"><value>شريط العنوان</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>الافتراضي يُبقي شريط عنوان النظام. الخياران الآخران يدمجانه في النافذة، مع أزرار بنمط Windows أو Mac.</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>الافتراضي يُبقي شريط العنوان العادي. أزرار Mac يدمجه في النافذة، مع بقاء الأزرار فوق الصفحة.</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
+  <data name="Settings.TitleBar.Default" xml:space="preserve"><value>افتراضي</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>أزرار Windows</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
+  <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>أزرار Mac</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>
   <data name="Settings.MiniPlayerOpacity" xml:space="preserve">
     <value>عتامة المشغّل المصغّر</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -8442,6 +8448,9 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <comment>Settings › Shortcuts (GitHub #131)</comment>
   </data>
   <data name="Main.ExitFullScreen" xml:space="preserve"><value>الخروج من وضع ملء الشاشة</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
+  <data name="Main.WindowMinimize" xml:space="preserve"><value>تصغير</value><comment>Window button (screen readers): minimize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowMaximize" xml:space="preserve"><value>تكبير</value><comment>Window button (screen readers): maximize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowRestore" xml:space="preserve"><value>استعادة</value><comment>Window button (screen readers): back from maximized to the normal size (WindowCaptionButtons)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve">
     <value>البحث في المكتبة</value>
     <comment>Settings › Shortcuts (GitHub #131)</comment>

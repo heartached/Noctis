@@ -527,6 +527,12 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>Увеличивает или уменьшает текст, кнопки и значки.</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0}%</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}% (по умолчанию)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar" xml:space="preserve"><value>Заголовок окна</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>«По умолчанию» оставляет системный заголовок. Другие варианты сливают его с окном, с кнопками в стиле Windows или Mac.</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>«По умолчанию» оставляет обычный заголовок. «Кнопки Mac» сливает его с окном, кнопки остаются над страницей.</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
+  <data name="Settings.TitleBar.Default" xml:space="preserve"><value>По умолчанию</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
+  <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>Кнопки Windows</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
+  <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>Кнопки Mac</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>
   <data name="Settings.MiniPlayerOpacity" xml:space="preserve"><value>Непрозрачность мини-плеера</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HowMuchDesktopShows" xml:space="preserve"><value>Задаёт, насколько плотным выглядит фон мини-плеера.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>Матовый фон</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3450,6 +3456,9 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Shortcuts.Action.ToggleFavorite" xml:space="preserve"><value>Добавить текущий трек в избранное</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.ToggleFullscreen" xml:space="preserve"><value>Полноэкранный режим</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Main.ExitFullScreen" xml:space="preserve"><value>Выйти из полноэкранного режима</value><comment>Window button shown in full screen, next to Close (GitHub #289, MainWindow.axaml)</comment></data>
+  <data name="Main.WindowMinimize" xml:space="preserve"><value>Свернуть</value><comment>Window button (screen readers): minimize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowMaximize" xml:space="preserve"><value>Развернуть</value><comment>Window button (screen readers): maximize the main window (WindowCaptionButtons)</comment></data>
+  <data name="Main.WindowRestore" xml:space="preserve"><value>Восстановить</value><comment>Window button (screen readers): back from maximized to the normal size (WindowCaptionButtons)</comment></data>
   <data name="Shortcuts.Action.SearchLibrary" xml:space="preserve"><value>Поиск в медиатеке</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.CommandPalette" xml:space="preserve"><value>Палитра команд</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Action.NewPlaylist" xml:space="preserve"><value>Новый плейлист</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>

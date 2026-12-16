@@ -183,6 +183,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.HomeRecentAlbumsCount)] = _ => 10,
         [nameof(AppSettings.HomeNewAlbumsCount)] = _ => 20,
         [nameof(AppSettings.UiScalePercent)] = _ => 125,
+        [nameof(AppSettings.TitleBarStyle)] = _ => nameof(TitleBarStyle.Mac), // "zz" loads as Default
         [nameof(AppSettings.BackgroundBlurAmount)] = _ => 0.5, // 0.1 * 0.9 + 0.01 is the default again
         [nameof(AppSettings.NowPlayingArtworkStyle)] = _ => nameof(ArtworkMedium.Vinyl),
         [nameof(AppSettings.MiniPlayerStyle)] = _ => nameof(MiniPlayerStyle.Pill),

@@ -1063,6 +1063,10 @@ public class AppSettings : IJsonOnDeserializing
     public static int SnapUiScale(int percent) =>
         UiScaleChoices.MinBy(c => Math.Abs((long)c - percent));
 
+    /// <summary>The main window's title bar (Discord 12-15): <see cref="TitleBarStyleSettings"/>
+    /// names, "Default" = the system's bar. Per computer: what a platform can draw differs.</summary>
+    public string TitleBarStyle { get; set; } = TitleBarStyleSettings.DefaultSetting;
+
     /// <summary>Opacity of the white track box (song info card) inside the playback bar
     /// (0 = no box, 1 = solid white). Default 0.07 is the reference LCD's soft lift.</summary>
     public double PlaybackBarTrackBoxOpacity { get; set; } = 0.07;

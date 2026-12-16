@@ -1,0 +1,242 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Noctis.Localization"
+             x:Class="Noctis.Views.WindowCaptionButtons"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Top"
+             Focusable="False"
+             ClipToBounds="False">
+    <!-- Settings › Appearance › Title Bar (Discord 12-15): the window's own buttons while its
+         title bar is merged into the page (WindowTitleBar). No background: only the buttons take
+         the pointer; the page's band around them is the window's drag area (TitleBarDragArea).
+         Each button carries its WindowDecorationProperties.ElementRole, so Windows hit-tests it
+         as its caption button: HTMAXBUTTON brings the Windows 11 snap layouts, and the pointer
+         is still passed on to the button for its hover and click. Not tab stops, like the
+         system's caption buttons: the keyboard has Alt+Space, Win+arrows and Alt+F4. -->
+    <UserControl.Styles>
+        <!-- Windows: Windows 11's caption buttons. Flat 46 × 32, a 10 px one-pixel glyph, a faint
+             wash of the glyph's own colour on hover (so it reads on every theme and over the
+             lyrics page's pictures), red under Close. -->
+        <Style Selector="Button.caption-win">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel Background="Transparent">
+                        <Border Name="PART_Wash" Background="{TemplateBinding Foreground}" Opacity="0"/>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.caption-win:pointerover /template/ Border#PART_Wash">
+            <Setter Property="Opacity" Value="0.08"/>
+        </Style>
+        <Style Selector="Button.caption-win:pressed /template/ Border#PART_Wash">
+            <Setter Property="Opacity" Value="0.05"/>
+        </Style>
+        <Style Selector="Button.caption-win.close:pointerover /template/ Border#PART_Wash">
+            <Setter Property="Background" Value="#C42B1C"/>
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Button.caption-win.close:pressed /template/ Border#PART_Wash">
+            <Setter Property="Background" Value="#C42B1C"/>
+            <Setter Property="Opacity" Value="0.9"/>
+        </Style>
+        <Style Selector="Button.caption-win Path.glyph">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+        </Style>
+        <!-- The window in the background: the glyphs fade, as Windows' own do. -->
+        <Style Selector=":is(UserControl).inactive Button.caption-win Path.glyph">
+            <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+        <Style Selector="Button.caption-win:pointerover Path.glyph">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Button.caption-win.close:pointerover Path.glyph">
+            <Setter Property="Stroke" Value="White"/>
+        </Style>
+        <Style Selector="Button.caption-win.close:pressed Path.glyph">
+            <Setter Property="Stroke" Value="White"/>
+        </Style>
+        <Style Selector="Path.restore-glyph">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector=":is(UserControl).maximized Path.restore-glyph">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector=":is(UserControl).maximized Path.maximize-glyph">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+
+        <!-- Mac: macOS's traffic lights. 12 px lights with a hairline ring a shade darker; their
+             glyphs show while the pointer is on any of the three; grey while the window is in the
+             background, in colour again under the pointer. -->
+        <Style Selector="Button.caption-mac">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel Background="Transparent">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.caption-mac Ellipse.light">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="StrokeThickness" Value="0.5"/>
+        </Style>
+        <Style Selector="Button.caption-mac.close Ellipse.light">
+            <Setter Property="Fill" Value="#FF5F57"/>
+            <Setter Property="Stroke" Value="#E2463F"/>
+        </Style>
+        <Style Selector="Button.caption-mac.minimize Ellipse.light">
+            <Setter Property="Fill" Value="#FEBC2E"/>
+            <Setter Property="Stroke" Value="#E1A116"/>
+        </Style>
+        <Style Selector="Button.caption-mac.zoom Ellipse.light">
+            <Setter Property="Fill" Value="#28C840"/>
+            <Setter Property="Stroke" Value="#14AE2C"/>
+        </Style>
+        <Style Selector="Button.caption-mac:pressed Ellipse.light">
+            <Setter Property="Opacity" Value="0.75"/>
+        </Style>
+        <Style Selector=":is(UserControl).inactive Button.caption-mac Ellipse.light">
+            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+            <Setter Property="Stroke" Value="Transparent"/>
+            <Setter Property="Opacity" Value="0.22"/>
+        </Style>
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac Ellipse.light">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac.close Ellipse.light">
+            <Setter Property="Fill" Value="#FF5F57"/>
+            <Setter Property="Stroke" Value="#E2463F"/>
+        </Style>
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac.minimize Ellipse.light">
+            <Setter Property="Fill" Value="#FEBC2E"/>
+            <Setter Property="Stroke" Value="#E1A116"/>
+        </Style>
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac.zoom Ellipse.light">
+            <Setter Property="Fill" Value="#28C840"/>
+            <Setter Property="Stroke" Value="#14AE2C"/>
+        </Style>
+        <Style Selector="Button.caption-mac Path.mac-glyph">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <Style Selector="StackPanel#MacButtons:pointerover Button.caption-mac Path.mac-glyph">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Path.zoom-restore">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector=":is(UserControl).maximized Path.zoom-restore">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector=":is(UserControl).maximized Path.zoom-maximize">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <StackPanel x:Name="WindowsButtons"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    IsVisible="False">
+            <Button x:Name="WindowsMinimizeButton"
+                    Classes="caption-win"
+                    WindowDecorationProperties.ElementRole="MinimizeButton"
+                    AutomationProperties.Name="{loc:T Main.WindowMinimize}"
+                    Click="OnMinimizeClick">
+                <Path Classes="glyph" Data="M0,5.5 H10"/>
+            </Button>
+            <Button x:Name="WindowsMaximizeButton"
+                    Classes="caption-win"
+                    WindowDecorationProperties.ElementRole="MaximizeButton"
+                    AutomationProperties.Name="{loc:T Main.WindowMaximize}"
+                    Click="OnMaximizeClick">
+                <Panel>
+                    <Path Classes="glyph maximize-glyph" Data="M1.5,0.5 H8.5 A1,1 0 0 1 9.5,1.5 V8.5 A1,1 0 0 1 8.5,9.5 H1.5 A1,1 0 0 1 0.5,8.5 V1.5 A1,1 0 0 1 1.5,0.5 Z"/>
+                    <Path Classes="glyph restore-glyph" Data="M2.5,2.5 V1.5 A1,1 0 0 1 3.5,0.5 H8.5 A1,1 0 0 1 9.5,1.5 V6.5 A1,1 0 0 1 8.5,7.5 H7.5 M1.5,2.5 H6.5 A1,1 0 0 1 7.5,3.5 V8.5 A1,1 0 0 1 6.5,9.5 H1.5 A1,1 0 0 1 0.5,8.5 V3.5 A1,1 0 0 1 1.5,2.5 Z"/>
+                </Panel>
+            </Button>
+            <Button x:Name="WindowsCloseButton"
+                    Classes="caption-win close"
+                    WindowDecorationProperties.ElementRole="CloseButton"
+                    AutomationProperties.Name="{loc:T Common.Close}"
+                    Click="OnCloseClick">
+                <Path Classes="glyph" Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5"/>
+            </Button>
+        </StackPanel>
+
+        <StackPanel x:Name="MacButtons"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Margin="8,0,0,0"
+                    IsVisible="False">
+            <Button x:Name="MacCloseButton"
+                    Classes="caption-mac close"
+                    WindowDecorationProperties.ElementRole="CloseButton"
+                    AutomationProperties.Name="{loc:T Common.Close}"
+                    Click="OnCloseClick">
+                <Panel>
+                    <Ellipse Classes="light"/>
+                    <Path Classes="mac-glyph" Stroke="#7A0F0A" StrokeThickness="1.2"
+                          Data="M3.9,3.9 L8.1,8.1 M8.1,3.9 L3.9,8.1"/>
+                </Panel>
+            </Button>
+            <Button x:Name="MacMinimizeButton"
+                    Classes="caption-mac minimize"
+                    WindowDecorationProperties.ElementRole="MinimizeButton"
+                    AutomationProperties.Name="{loc:T Main.WindowMinimize}"
+                    Click="OnMinimizeClick">
+                <Panel>
+                    <Ellipse Classes="light"/>
+                    <Path Classes="mac-glyph" Stroke="#8A5300" StrokeThickness="1.3"
+                          Data="M3.3,6 H8.7"/>
+                </Panel>
+            </Button>
+            <Button x:Name="MacZoomButton"
+                    Classes="caption-mac zoom"
+                    WindowDecorationProperties.ElementRole="MaximizeButton"
+                    AutomationProperties.Name="{loc:T Main.WindowMaximize}"
+                    Click="OnMaximizeClick">
+                <Panel>
+                    <Ellipse Classes="light"/>
+                    <Path Classes="mac-glyph zoom-maximize" Fill="#0B5E16"
+                          Data="M3.6,8.4 V4.9 L7.1,8.4 Z M8.4,3.6 V7.1 L4.9,3.6 Z"/>
+                    <Path Classes="mac-glyph zoom-restore" Fill="#0B5E16"
+                          Data="M5.6,5.6 H2.6 L5.6,2.6 Z M6.4,6.4 H9.4 L6.4,9.4 Z"/>
+                </Panel>
+            </Button>
+        </StackPanel>
+    </Panel>
+</UserControl>
