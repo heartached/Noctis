@@ -403,7 +403,7 @@
                                     <!-- Word-level karaoke layer — same three-layer structure as
                                          the lyrics page (glow / dimmed base / gradient sweep), and the
                                          same resting stand-in away from the sung line in long lyrics. -->
-                                    <ItemsControl ItemsSource="{Binding LiveWords}"
+                                    <controls:LyricWordLayer ItemsSource="{Binding LiveWords}"
                                                   Classes="word-layer"
                                                   Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
@@ -423,7 +423,7 @@
                                                 <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                    </controls:LyricWordLayer>
                                     <controls:KaraokeRestingWords Words="{Binding Words}"
                                                                       RightToLeft="{Binding IsRightToLeft}"
                                                                   IsVisible="{Binding ShowRestingWords}"
@@ -462,7 +462,7 @@
 
                                 <!-- Background vocals (adlibs): smaller karaoke row under the
                                      main words, mirroring the lyrics page. -->
-                                <ItemsControl ItemsSource="{Binding BackgroundWords}"
+                                <controls:LyricWordLayer ItemsSource="{Binding BackgroundWords}"
                                               Classes="word-layer bg-vocals"
                                               Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                               Classes.active="{Binding IsSweepFocused}"
@@ -489,11 +489,11 @@
                                             <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
-                                </ItemsControl>
+                                </controls:LyricWordLayer>
 
                                 <!-- Romanization, then translation (Apple TTML layers, issue #78),
                                      mirroring the lyrics page. -->
-                                <ItemsControl ItemsSource="{Binding TransliterationWords}"
+                                <controls:LyricWordLayer ItemsSource="{Binding TransliterationWords}"
                                               Classes="word-layer romanization"
                                               Foreground="{Binding $parent[views:LyricsPanelView].LinePrimaryFg}"
                                               Classes.active="{Binding IsSweepFocused}"
@@ -520,7 +520,7 @@
                                             <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding TransliterationSide, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding TransliterationIsRightToLeft}"/>
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
-                                </ItemsControl>
+                                </controls:LyricWordLayer>
                                 <controls:LyricTextBlock Text="{Binding Transliteration}"
                                            Classes="romanization-text"
                                            FontWeight="Bold"

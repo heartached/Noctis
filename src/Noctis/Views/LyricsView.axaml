@@ -1275,7 +1275,7 @@
                                              base layer at full opacity — indistinguishable from plain line text.
                                              Very long lyrics build it only near the sung line; elsewhere the
                                              resting control below draws the same words in the same places. -->
-                                        <ItemsControl ItemsSource="{Binding LiveWords}"
+                                        <controls:LyricWordLayer ItemsSource="{Binding LiveWords}"
                                                       Classes="word-layer"
                                                       Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                       Classes.active="{Binding IsSweepFocused}"
@@ -1295,7 +1295,7 @@
                                                     <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
-                                        </ItemsControl>
+                                        </controls:LyricWordLayer>
                                         <controls:KaraokeRestingWords Words="{Binding Words}"
                                                                       RightToLeft="{Binding IsRightToLeft}"
                                                                       IsVisible="{Binding ShowRestingWords}"
@@ -1358,7 +1358,7 @@
                                          gets the full glow/base/sweep treatment; font size tracks
                                          the responsive lyrics size at 60%. Present whenever the
                                          line has one, so wrap geometry never changes on activation. -->
-                                    <ItemsControl ItemsSource="{Binding BackgroundWords}"
+                                    <controls:LyricWordLayer ItemsSource="{Binding BackgroundWords}"
                                                   Classes="word-layer bg-vocals"
                                                   Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
@@ -1385,13 +1385,13 @@
                                                 <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding Voice, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding IsRightToLeft}"/>
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                    </controls:LyricWordLayer>
 
                                     <!-- Romanization, then translation (Apple TTML layers, issue #78), under the
                                          adlibs at the adlib row's 60% size. Word-timed romanization sweeps like the
                                          adlib row; untimed romanization and translations are static text that
                                          lights and dims with the line. Each row also answers its Settings toggle. -->
-                                    <ItemsControl ItemsSource="{Binding TransliterationWords}"
+                                    <controls:LyricWordLayer ItemsSource="{Binding TransliterationWords}"
                                                   Classes="word-layer romanization"
                                                   Foreground="{Binding $parent[UserControl].((vm:LyricsViewModel)DataContext).LyricsPrimaryFg}"
                                                   Classes.active="{Binding IsSweepFocused}"
@@ -1418,7 +1418,7 @@
                                                 <controls:LyricWrapPanel Orientation="Horizontal" ItemsAlignment="{Binding TransliterationSide, Converter={StaticResource VoiceItemsAlign}}" RightToLeft="{Binding TransliterationIsRightToLeft}"/>
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                    </controls:LyricWordLayer>
                                     <controls:LyricTextBlock Text="{Binding Transliteration}"
                                                Classes="romanization-text"
                                                FontWeight="Bold"

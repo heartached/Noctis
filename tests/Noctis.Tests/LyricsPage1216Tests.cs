@@ -130,10 +130,11 @@ public class LyricsPage1216Tests
         }
     }
 
-    internal static List<string> WalkPeers(Control root, ITestOutputHelper? log = null)
+    internal static List<string> WalkPeers(Control root, ITestOutputHelper? log = null, bool lastFirst = false,
+        HashSet<AutomationPeer>? seenOut = null)
     {
         var failures = new List<string>();
-        var seen = new HashSet<AutomationPeer>();
+        var seen = seenOut ?? new HashSet<AutomationPeer>();
         var count = 0;
         void Visit(AutomationPeer peer, int depth)
         {
@@ -191,7 +192,7 @@ public class LyricsPage1216Tests
             Ask("expand", () => { if (peer.GetProvider<IExpandCollapseProvider>() is { } p) _ = p.ExpandCollapseState; });
             IReadOnlyList<AutomationPeer> children = Array.Empty<AutomationPeer>();
             Ask("children", () => children = peer.GetChildren());
-            foreach (var child in children)
+            foreach (var child in lastFirst ? children.Reverse() : children)
             {
                 if (seen.Contains(child))
                 {
@@ -274,8 +275,11 @@ public class LyricsPage1216Tests
             var all = vm.LyricLines;
             for (var i = 3; i < 20; i++)
             {
-                // A screen reader looks at the page, then the song moves on a line.
-                Assert.Empty(WalkPeers(win));
+                // A screen reader looks at the page, then the song moves on a line. Every other
+                // look goes from the last line up (reading backwards), so a line that took cells
+                // lists them before the line that let them go lists its own again (lead 12-16:
+                // the probe ended at a sung line's word list).
+                Assert.Empty(WalkPeers(win, lastFirst: i % 2 == 0));
                 LongLyricsWindowTests.PlayAt(vm, all[i].Timestamp!.Value + TimeSpan.FromMilliseconds(300));
                 PumpFor(20);
             }
@@ -312,5 +316,51 @@ public class LyricsPage1216Tests
             Assert.True(failures.Count == 0, string.Join("\n", failures.Take(8)));
         }
         finally { main.Close(); }
+    }
+
+    /// <summary>
+    /// Lead 12-16 (probe on the live page after ~45 s of word-synced playback, then paused): the
+    /// window's FindAll failed for good at a sung line's word list. A UI Automation client holds
+    /// the elements it has seen; when the song moves on, word cells move from one line's word list
+    /// to another's (RecycledCellTemplate), the new list names them first, and when a held old
+    /// list is asked for its children again Avalonia sets the moved cells' parent to none, though
+    /// they stand in the new list. That break in the tree stays until the new list changes.
+    /// </summary>
+    [AvaloniaFact]
+    public void LyricsPage_HeldPeersOfMovedWordCells_LeaveNoBreakInTheTree()
+    {
+        var (lines, _) = TtmlParser.Parse(LyricsWordLayerGarbageTests.SongTtml(80));
+        var vm = LongLyricsKit.MakeViewModel();
+        var view = new LyricsView { DataContext = vm };
+        var template = (Noctis.Helpers.RecycledCellTemplate)view.Resources["WordCellTemplate"]!;
+        var win = new Window { Width = 1100, Height = 800, Content = view };
+        win.Show();
+        try
+        {
+            vm.LyricLines.ReplaceAll(lines!);
+            typeof(LyricsViewModel).GetField("_hasSyncedLyrics", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(vm, true);
+            PumpFor(60);
+            ((DispatcherTimer)typeof(LyricsViewModel).GetField("_lyricsSyncTimer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .GetValue(vm)!).Stop();
+
+            var held = new HashSet<AutomationPeer>();
+            var all = vm.LyricLines;
+            var failures = new List<string>();
+            for (var i = 3; i < 20 && failures.Count == 0; i++)
+            {
+                WalkPeers(win, seenOut: held);                 // the client sees the page
+                LongLyricsWindowTests.PlayAt(vm, all[i].Timestamp!.Value + TimeSpan.FromMilliseconds(300));
+                PumpFor(20);
+                WalkPeers(win, seenOut: held);                 // the lists the cells moved to name them
+                foreach (var peer in held.ToList()) peer.GetChildren();   // the held old lists asked again
+                failures = WalkPeers(win);
+            }
+            Assert.True(failures.Count == 0, string.Join("\n", failures.Take(8)));
+            Assert.True(template.Reused > 10, $"reused {template.Reused}");
+            // The word cells are not in the tree at all: the line's button reads the line.
+            Assert.DoesNotContain(held.OfType<ControlAutomationPeer>(), p => p.Owner.FindAncestorOfType<Noctis.Controls.LyricWordLayer>() is not null);
+            Assert.Contains(held.OfType<ControlAutomationPeer>(), p => p.Owner is Noctis.Controls.LyricWordLayer);
+        }
+        finally { win.Close(); }
     }
 }
