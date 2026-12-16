@@ -336,6 +336,10 @@ public sealed class DiscordPresenceService : IDiscordPresenceService
                     End = now + (duration.Value - position),
                 };
             }
+            else if (!isPlaying)
+            {
+                presence.Timestamps = PausedTimestamps(position, duration, DateTime.UtcNow);
+            }
 
             // SkipIdenticalPresence compares every field except StatusDisplay, so a change of
             // the status line alone (Settings while paused: no timestamps to differ) was
@@ -448,7 +452,39 @@ public sealed class DiscordPresenceService : IDiscordPresenceService
     internal static bool StatusDisplayChanged(RichPresence? current, RichPresence next)
         => current != null && current.StatusDisplay != next.StatusDisplay;
 
-    // Discord can't freeze a running timer, so a paused card carries the position as text.
+    /// <summary>How far before now the paused bar ends, so a viewer whose clock runs up to this
+    /// much behind still sees the bar standing still.</summary>
+    private static readonly TimeSpan PausedBarSlack = TimeSpan.FromMinutes(1);
+
+    /// <summary>How far ahead a bar paused at 0:00 starts: it stands at 0:00 until then.</summary>
+    private static readonly TimeSpan PausedAtStartHorizon = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// The paused card's time bar (GitHub #311). Without timestamps Discord draws its own green
+    /// counter from when it got the activity, which reads as a song playing from 0:00. With
+    /// both it draws a Listening bar of (end - start) with clamp(now - start, 0, end - start)
+    /// played (its web client, read 2026-12-16), so a bar only stands still at one of its two
+    /// ends: the bar ends at the paused position, standing at it for as long as the pause lasts.
+    /// At the very start it stands at 0:00 of the song's length instead; with neither a
+    /// position nor a length there is no bar to draw (null, as before).
+    /// </summary>
+    internal static Timestamps? PausedTimestamps(TimeSpan position, TimeSpan? duration, DateTime nowUtc)
+    {
+        if (position >= TimeSpan.FromSeconds(1))
+        {
+            var end = nowUtc - PausedBarSlack;
+            return new Timestamps { Start = end - position, End = end };
+        }
+        if (duration is { TotalSeconds: > 0 } length)
+        {
+            var start = nowUtc + PausedAtStartHorizon;
+            return new Timestamps { Start = start, End = start + length };
+        }
+        return null;
+    }
+
+    // The paused position as text too: the bar stands still (PausedTimestamps), but its right
+    // end is the position, not the song's length.
     internal static string BuildPausedState(string artist, TimeSpan position)
     {
         var time = position.TotalHours >= 1
