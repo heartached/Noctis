@@ -26,6 +26,11 @@ namespace Noctis.Services;
 /// also follows default-device changes (wired ⇄ Bluetooth) for free.
 ///
 /// Windows-only. <see cref="TryCreate"/> returns null on other platforms.
+///
+/// Since 12-2026 only the paths where LibVLC renders to Windows itself (the gapless engine
+/// off) use it: they write VLC's own session. With the engine on, the volume is applied in
+/// the engine's output stage (<see cref="GaplessSink.LevelControl"/>) and the engine's session
+/// stays at 100 % (<see cref="SessionVolumeReset"/>).
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsSessionVolume : IOutputLevel
@@ -53,6 +58,9 @@ internal sealed class WindowsSessionVolume : IOutputLevel
     /// <summary>True when the session the last <see cref="SetLevel"/> wrote to was
     /// resolved as the ACTIVE (currently-rendering) session, not a stale idle one.</summary>
     public bool HoldsActiveSession => _heldActive;
+
+    /// <summary>The OS steps the session per write: big steps crackle, so the player paces them.</summary>
+    public bool AppliesPerSample => false;
 
     public static WindowsSessionVolume? TryCreate()
     {

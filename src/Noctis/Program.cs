@@ -157,6 +157,8 @@ internal class Program
             VlcAudioPlayer.OutputDeviceAtLaunch = PersistenceService.ReadStringSettingAtLaunch(
                 AppPaths.DataRoot, nameof(Noctis.Models.AppSettings.AudioOutputDeviceId));
             VlcAudioPlayer.DecoderFallbackListPathAtLaunch = Path.Combine(AppPaths.DataRoot, "mp3_decoder_fallback.txt");
+            // The engine opens its output inside the player's constructor (see SessionVolumeReset).
+            SessionVolumeReset.Shared = new SessionVolumeReset(Path.Combine(AppPaths.DataRoot, "session_volume_reset.txt"));
             // The interface size (GitHub #145) before the main window is built, so it opens at
             // its size instead of jumping there when the settings load lands.
             Noctis.Helpers.UiScale.SetFactor(Noctis.Models.AppSettings.SnapUiScale(

@@ -29,9 +29,9 @@ namespace Noctis.Services;
 // format differs, so the VLC-facing format stays fixed).
 //
 // Linux (GitHub #127) runs the same chain into one PulseAudio stream
-// (PulseSimpleWavePlayer) at a fixed engine rate. There is no session handle on
-// that stream, so the user's volume is applied in the chain (OutputLevelProvider,
-// see LevelControl), and the sound server follows default-sink changes itself.
+// (PulseSimpleWavePlayer) at a fixed engine rate, and the sound server follows
+// default-sink changes itself. On both the user's volume is applied in the chain
+// (OutputLevelProvider, see LevelControl); the Windows session stays at 100 %.
 public sealed class GaplessSink : IDisposable
 {
     private readonly object _gate = new();
@@ -78,29 +78,6 @@ public sealed class GaplessSink : IDisposable
     public GaplessSpliceProvider Provider { get; }
     public int SampleRate { get; }
     public int Channels { get; }
-
-    /// <summary>
-    /// Raised after the output was rebuilt on a (new) device. The fresh WASAPI
-    /// stream registers a brand-new audio session at Windows' default level —
-    /// the owner must re-assert the user volume or playback jumps to 100%. The
-    /// new output renders silence until the owner calls <see cref="ReleaseRebuildHold"/>
-    /// (at most <see cref="RebuildHoldMaxMs"/>).
-    /// </summary>
-    public event Action? Rebuilt;
-
-    // Fail-safe for the rebuild hold: past it the audio plays at whatever level the
-    // new session has rather than not at all. The owner's re-assert gives up at 1.5 s.
-    private const int RebuildHoldMaxMs = 2000;
-    private long _rebuildHoldStart; // Stopwatch timestamp of the pending hold
-
-    /// <summary>Ends the silence a rebuild put on the new output (see <see cref="Rebuilt"/>),
-    /// once the user volume is on the new session or the owner gave up on it.</summary>
-    public void ReleaseRebuildHold()
-    {
-        if (_muteGate.ReleaseHold())
-            DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.RebuildHoldReleased",
-                $"heldMs={Stopwatch.GetElapsedTime(Interlocked.Read(ref _rebuildHoldStart)).TotalMilliseconds:0}");
-    }
 
     /// <param name="multichannel">Settings → Audio → Multichannel output, already off while
     /// Headphone surround is on: run the engine at the startup device's 4–8 channel layout.</param>
@@ -191,9 +168,8 @@ public sealed class GaplessSink : IDisposable
         // muted player shows a still backdrop, stamped with this sink's output depth
         // so the visual beat lands when the audible one does.
         renderSource = new BeatTapProvider(renderSource, RequestedOutputLatencyMs);
-        // The user's volume where no OS session carries it (Linux, see LevelControl).
-        // After the beat tap, like the Windows session level, so the visuals do not
-        // follow the slider. A pass-through at level 1, which Windows never leaves.
+        // The user's volume (see LevelControl). After the beat tap, so the visuals do not
+        // follow the slider. A pass-through at level 1 (slider 100, no ReplayGain boost).
         _level = new OutputLevelProvider(renderSource);
         renderSource = _level;
         // Always-on stall probe: the render thread is MANAGED — a scheduler
@@ -333,7 +309,9 @@ public sealed class GaplessSink : IDisposable
 
     /// <summary>
     /// The user's volume as an <see cref="IOutputLevel"/> applied in this sink's render
-    /// chain, for platforms without an OS session handle on the engine's stream (Linux).
+    /// chain, on Windows and Linux alike. It used to ride the Windows process session, which
+    /// crackles under big steps, so the player fed it through a paced ramp (1.7 s for 0 to
+    /// 100); here every value is slewed per sample in ~15 ms and survives output rebuilds.
     /// </summary>
     internal IOutputLevel LevelControl => new SinkLevel(_level);
 
@@ -342,6 +320,8 @@ public sealed class GaplessSink : IDisposable
         // The stage is always the one rendering, rebuilds included (it sits upstream
         // of the output that gets replaced).
         public bool HoldsActiveSession => true;
+
+        public bool AppliesPerSample => true;
 
         public bool SetLevel(double value)
         {
@@ -508,6 +488,8 @@ public sealed class GaplessSink : IDisposable
             device = ResolveDesiredDevice(out id)
                      ?? throw new InvalidOperationException("no render endpoint available");
             wasapiOut = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: OutputLatencyMs);
+            // Before the first sample: older versions left the user's volume on this session.
+            SessionVolumeReset.Shared.ApplyTo(device);
         }
         else
         {
@@ -698,14 +680,6 @@ public sealed class GaplessSink : IDisposable
                     (newOut, newDevice, id) = CreateOutput();
                     // New render thread: re-apply priority + MMCSS on first read.
                     _probe.RearmBoost();
-                    // The new session opens at its own level, not the user's: render silence
-                    // from the first sample until the owner re-asserted the volume. Without a
-                    // subscriber nothing would release it.
-                    if (Rebuilt != null)
-                    {
-                        Interlocked.Exchange(ref _rebuildHoldStart, Stopwatch.GetTimestamp());
-                        _muteGate.Hold(RebuildHoldMaxMs);
-                    }
                     if (_desiredPlaying) newOut.Play();
                     lock (_gate)
                     {
@@ -729,9 +703,6 @@ public sealed class GaplessSink : IDisposable
                         // and it had to be started a second time (field log 11-20, Bluetooth).
                         if (_desiredPlaying) _idle.Touch(Environment.TickCount64);
                     }
-                    try { Rebuilt?.Invoke(); } catch { /* subscriber's problem, not the sink's */ }
-                    // After the volume re-assert is kicked off: the format read is COM work
-                    // that must not widen the fresh session's 100% window.
                     if (DebugLogger.IsEnabled)
                         DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.SinkRebuilt",
                             $"attempt={attempt}, playing={_desiredPlaying}, {DesiredDeviceFormats()}");
