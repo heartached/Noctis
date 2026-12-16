@@ -144,6 +144,51 @@ public class CoversAfterReopen312Tests : IDisposable
     }
 
     /// <summary>
+    /// A cover file left empty (the computer lost power right after a cover was written: the
+    /// rename was on disk, its bytes were not). It counted as a cover, so no pass ever wrote it
+    /// again. The next start writes it again from the song.
+    /// </summary>
+    [Fact]
+    public async Task AnEmptyCoverFile_IsWrittenAgainFromTheSong_AtTheNextStart()
+    {
+        await SetUpLibraryAsync([Song("One", 1, PicturePng(10)), Song("Two", 1, PicturePng(200))]);
+        var first = Open();
+        await RunAsync(first);
+        AssertEveryAlbumShowsItsCover(first.Library, 2);
+        var emptied = first.Library.Albums[0].ArtworkPath!;
+        File.WriteAllBytes(emptied, []);
+
+        var next = Open();
+        await RunAsync(next);
+        AssertEveryAlbumShowsItsCover(next.Library, 2);
+        Assert.True(new FileInfo(emptied).Length > 0);
+    }
+
+    /// <summary>
+    /// A cover file that is there but holds no picture the decoder reads: the app reports it when a
+    /// tile fails to decode it (ArtworkCache.Undecodable) and the library writes it again from the
+    /// song. A song whose own picture cannot be decoded either is not rewritten again and again.
+    /// </summary>
+    [Fact]
+    public async Task ADamagedCoverFile_IsWrittenAgainFromTheSong_WhenRepaired()
+    {
+        await SetUpLibraryAsync([Song("One", 1, PicturePng(10))]);
+        var s = Open();
+        await RunAsync(s);
+        var path = s.Library.Albums.Single().ArtworkPath!;
+        File.WriteAllBytes(path, new byte[4096]);   // zero-filled: a write the disk never finished
+
+        Assert.True(await s.Library.RepairCoverAsync(path));
+        AssertEveryAlbumShowsItsCover(s.Library, 1);
+        // The cover now holds what the song holds: nothing to repair.
+        Assert.False(await s.Library.RepairCoverAsync(path));
+        // Not an album cover of this library: left alone.
+        Assert.False(await s.Library.RepairCoverAsync(Path.Combine(DataDir, "artwork", $"{Guid.NewGuid()}.jpg")));
+        Assert.False(await s.Library.RepairCoverAsync(Path.Combine(_root, "elsewhere.jpg")));
+        await WaitForIndexCacheWritesAsync();
+    }
+
+    /// <summary>
     /// The app closed while the startup artwork heal was saving covers (the covers fill in live
     /// while it runs). The cover files were on disk, but indexes.json still said "no cover" for
     /// those albums: the launch fast path took that word without looking at the folder, and the

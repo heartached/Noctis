@@ -327,6 +327,29 @@ public static class ArtworkCache
             Invalidate(path);
     }
 
+    /// <summary>
+    /// GitHub #312: raised (any thread, once per path a session) when a cover file that is there
+    /// could not be decoded. The app has the library write that album's cover again from its song
+    /// (<c>ILibraryService.RepairCoverAsync</c>); a damaged file was otherwise kept for good, since
+    /// every pass that heals covers skips an album whose cover file exists.
+    /// </summary>
+    public static event Action<string>? Undecodable;
+
+    private static readonly ConcurrentDictionary<string, byte> ReportedUndecodable = new(StringComparer.OrdinalIgnoreCase);
+
+    private static void NoteUndecodable(string path)
+    {
+        try
+        {
+            if (Undecodable is not { } handler || !File.Exists(path) || !ReportedUndecodable.TryAdd(path, 0)) return;
+            handler(path);
+        }
+        catch
+        {
+            // A report only: the placeholder stays either way.
+        }
+    }
+
     /// <summary>Raised by <see cref="ForgetFolder"/>: controls showing a cover under the folder reload.</summary>
     public static event Action<string>? FolderInvalidated;
 
@@ -517,6 +540,7 @@ public static class ArtworkCache
             // the downscaled copy the thumbnail cache kept from an earlier decode.
             using var decoded = ArtworkThumbnailCache.DecodeToWidth(path, width);
             bitmap = decoded is null ? null : Helpers.SkiaArtworkDecoder.ToAvaloniaBitmap(decoded);
+            if (bitmap is null) NoteUndecodable(path);
         }
         if (bitmap is null)
             return null;
@@ -725,6 +749,7 @@ public static class ArtworkCache
         Noctis.Controls.CachedImage.WaitForLoadsForTests(TimeSpan.FromSeconds(30));
         ClearingForTests?.Invoke();
         MissingOnLoad.Clear();
+        ReportedUndecodable.Clear();
         foreach (var key in Cache.Keys.ToList())
         {
             if (Cache.TryRemove(key, out var removed))
