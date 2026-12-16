@@ -80,6 +80,7 @@ public class LocalizationTests
     [InlineData("zh-CN", "zh-Hans")]
     [InlineData("ru-RU", "ru")]
     [InlineData("de-AT", "de")]
+    [InlineData("nl-BE", "nl")]
     [InlineData("pt-BR", "en")] // no Portuguese → English
     public void Resolve_MapsASettingToAShippedTranslation(string setting, string expected)
         => Assert.Equal(expected, Loc.Resolve(setting));

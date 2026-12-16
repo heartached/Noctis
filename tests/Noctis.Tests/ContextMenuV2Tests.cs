@@ -554,6 +554,7 @@ public class ContextMenuV2Tests
     [InlineData("es")]
     [InlineData("fr")]
     [InlineData("fa")]
+    [InlineData("nl")]
     public void V2Menus_LongTranslations_StayInsideTheCard(string culture)
     {
         EnsureAppStyles();

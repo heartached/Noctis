@@ -31,6 +31,7 @@ public class LocalizedDatesTests
     [InlineData("en", "May 14, 2026", "May 14, 2026", "September 7, 1999", "September 1999")]
     [InlineData("de", "14. Mai 2026", "14. Mai 2026", "7. September 1999", "September 1999")]
     [InlineData("fr", "14 mai 2026", "14 mai 2026", "7 septembre 1999", "septembre 1999")]
+    [InlineData("nl", "14 mei 2026", "14 mei 2026", "7 september 1999", "september 1999")]
     [InlineData("ja", "2026年5月14日", "2026年5月14日", "1999年9月7日", "1999年9月")]
     [InlineData("ar", "14 مايو 2026", "14 مايو 2026", "7 سبتمبر 1999", "سبتمبر 1999")]
     public void Dates_UseTheLanguagesOwnWordsAndOrder(string culture, string releaseLong, string releaseShort, string born, string bornMonth)

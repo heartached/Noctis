@@ -144,7 +144,7 @@ problems on that repository.
 
 **Languages**
 
-English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
+English, Arabic, Dutch, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
 
 </td>
 </tr>
