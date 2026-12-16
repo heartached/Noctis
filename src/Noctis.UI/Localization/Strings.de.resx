@@ -561,6 +561,8 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>Behält gespielte Songs in der Warteschlange über dem laufenden Song.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>Zufallswiedergabe beibehalten</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>Lässt die Zufallswiedergabe an, wenn du ein Album, eine Playlist oder einen Song startest, und mischt die neue Musik.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>Zurück startet den Song neu</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>Tippst du nach den ersten 3 Sekunden auf Zurück, beginnt der Song von vorn. Ausgeschaltet springt Zurück immer zum Song davor.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>Stille überspringen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>Überspringt die Stille am Anfang und Ende von Songs. Deine Dateien bleiben unverändert.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>Stillepegel</value><comment>Text in SettingsView.axaml</comment></data>

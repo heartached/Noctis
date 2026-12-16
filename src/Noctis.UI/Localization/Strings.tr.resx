@@ -559,6 +559,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   </data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>Karıştırmayı Açık Tut</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>Bir albüm, çalma listesi veya şarkı başlattığında Karıştır'ı açık tutar ve yeni müziği karıştırır.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>Önceki Şarkıyı Baştan Başlatır</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>İlk 3 saniyeden sonra Önceki'ye basmak şarkıyı baştan başlatır. Kapalıyken Önceki her zaman bir önceki şarkıya gider.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>Sessizliği Atla</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>Şarkıların başındaki ve sonundaki sessizliği atlar. Dosyaların değiştirilmez.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>Sessizlik Seviyesi</value><comment>Text in SettingsView.axaml</comment></data>

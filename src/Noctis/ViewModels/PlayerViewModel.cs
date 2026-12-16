@@ -442,6 +442,10 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// a new list starts in its own order and turns Shuffle off.</summary>
     [ObservableProperty] private bool _keepShuffleOn;
 
+    /// <summary>Previous Restarts the Song (Settings > Playback, Discord 12-16; see
+    /// <see cref="Previous"/>). On by default.</summary>
+    [ObservableProperty] private bool _previousRestartsSong = true;
+
     /// <summary>Discord (Luwi): the Queue panel's History chip, a shortcut to Keep Played Songs
     /// so what just played shows above Now Playing without a trip to Settings. Goes through
     /// Settings when attached, which saves it and pushes it back here.</summary>
@@ -1161,8 +1165,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     {
         DebugLogger.Info(DebugLogger.Category.Playback, "Previous", $"pos={Position.TotalSeconds:F1}s, historyLen={History.Count}");
         // GitHub #175: after Clear Queue the playing song is all there is, so Previous
-        // restarts it rather than reaching back past the clear.
-        if (Position.TotalSeconds > 3 || (_currentClearedFromQueue && CurrentTrack != null))
+        // restarts it rather than reaching back past the clear. With Previous Restarts the
+        // Song off, past 3 s it goes back too, and restarts only with no song to go back to.
+        var hasSongBefore = PlayedInThisQueue > 0 || _precedingInQueue.Count > 0 || History.Count > 0;
+        if ((Position.TotalSeconds > 3 && (PreviousRestartsSong || !hasSongBefore))
+            || (_currentClearedFromQueue && CurrentTrack != null))
         {
             // Restart current track
             CancelAutoMixTransition("user skipped");

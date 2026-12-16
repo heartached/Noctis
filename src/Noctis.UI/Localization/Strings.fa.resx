@@ -562,6 +562,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.KeepPlayedInQueueHint" xml:space="preserve"><value>آهنگ‌های پخش‌شده را در صف پخش، بالای آهنگ در حال پخش نگه می‌دارد.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>روشن ماندن پخش تصادفی</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>هنگام شروع یک آلبوم، لیست پخش یا آهنگ، پخش تصادفی را روشن نگه می‌دارد و موسیقی تازه را تصادفی پخش می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>قبلی آهنگ را از اول پخش می‌کند</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>زدن قبلی بعد از ۳ ثانیهٔ اول، آهنگ را از اول پخش می‌کند. وقتی خاموش باشد، قبلی همیشه به آهنگ قبل می‌رود.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>رد کردن سکوت</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>سکوت ابتدا و انتهای آهنگ‌ها را رد می‌کند. فایل‌های شما تغییر نمی‌کنند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>سطح سکوت</value><comment>Text in SettingsView.axaml</comment></data>
