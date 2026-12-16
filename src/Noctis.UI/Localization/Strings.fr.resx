@@ -269,6 +269,12 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Affiche les noms d'artiste, d'album et de genre dans la couleur d'accentuation.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Teinter la fenêtre avec la couleur d'accentuation</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Donne au fond de la fenêtre une légère nuance de la couleur d'accentuation.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
+  <data name="Settings.Borders" xml:space="preserve"><value>Bordures</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>Visibilité des contours de la barre de lecture, de la barre latérale, des fenêtres et des menus.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersNone" xml:space="preserve"><value>Aucune</value><comment>Borders picker option: no outlines</comment></data>
+  <data name="Settings.BordersSubtle" xml:space="preserve"><value>Discrètes</value><comment>Borders picker option: faint outlines</comment></data>
+  <data name="Settings.BordersNormal" xml:space="preserve"><value>Normales</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
+  <data name="Settings.BordersStrong" xml:space="preserve"><value>Marquées</value><comment>Borders picker option: stronger, wider outlines</comment></data>
   <data name="Playlist.DragCount" xml:space="preserve"><value>{0} titres</value><comment>Pill on the floating drag card when several selected songs are dragged together; {0} = count (GitHub #125)</comment></data>
   <data name="Settings.AccentColor" xml:space="preserve"><value>Couleur d'accentuation</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PickPresetOpenPicker" xml:space="preserve"><value>Change la couleur des boutons, des curseurs et des surlignages.</value><comment>Text in SettingsView.axaml</comment></data>

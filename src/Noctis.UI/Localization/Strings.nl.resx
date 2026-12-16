@@ -277,6 +277,12 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Toont namen van artiesten, albums en genres in de accentkleur.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Venster kleuren met accentkleur</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Geeft de vensterachtergrond een lichte tint van de accentkleur.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
+  <data name="Settings.Borders" xml:space="preserve"><value>Randen</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>Hoe zichtbaar de randen rond de afspeelbalk, zijbalk, pop-ups en menu's zijn.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersNone" xml:space="preserve"><value>Geen</value><comment>Borders picker option: no outlines</comment></data>
+  <data name="Settings.BordersSubtle" xml:space="preserve"><value>Subtiel</value><comment>Borders picker option: faint outlines</comment></data>
+  <data name="Settings.BordersNormal" xml:space="preserve"><value>Normaal</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
+  <data name="Settings.BordersStrong" xml:space="preserve"><value>Sterk</value><comment>Borders picker option: stronger, wider outlines</comment></data>
   <data name="Playlist.DragCount" xml:space="preserve"><value>{0} nummers</value><comment>Pill on the floating drag card when several selected songs are dragged together; {0} = count (GitHub #125). Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Settings.AccentColor" xml:space="preserve"><value>Accentkleur</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PickPresetOpenPicker" xml:space="preserve"><value>Wijzigt de kleur van knoppen, schuifregelaars en markeringen.</value><comment>Text in SettingsView.axaml</comment></data>

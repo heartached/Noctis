@@ -45,6 +45,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <controls:GlassPanel Name="PluginGlass"
+                                     EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                      UseAppGlass="False" IsGlassActive="True"
                                      BlurRadius="18" GlassTintOpacity="0.72"
                                      Background="{TemplateBinding Background}"
@@ -159,7 +160,7 @@
     <Style Selector="Border.plugin-dialog">
         <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PillDialogRimBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}" />
         <Setter Property="CornerRadius" Value="26" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="BoxShadow" Value="0 18 48 0 #66000000" />

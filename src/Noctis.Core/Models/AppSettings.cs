@@ -189,6 +189,11 @@ public class AppSettings : IJsonOnDeserializing
     /// colour (App.SetAccent via AccentWindowTint). Off keeps the theme's own colours.</summary>
     public bool TintWindowWithAccent { get; set; }
 
+    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders, how strong the outlines
+    /// round the player bar, the sidebar, pop-ups, menus and the glass panels are: "None",
+    /// "Subtle", "Normal" (the themes as drawn) or "Strong" (App.SetBorders via BorderStrength).</summary>
+    public string Borders { get; set; } = "Normal";
+
     /// <summary>Settings › Appearance › App Icon: id of the window/taskbar/tray icon
     /// ("classic", "blush", "sky", ...). Unknown ids fall back to classic.</summary>
     public string AppIcon { get; set; } = "classic";

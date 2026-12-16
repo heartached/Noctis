@@ -1,3 +1,4 @@
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -12,6 +13,9 @@ namespace Noctis.Services;
 /// around the page (PageSurround), every page, menus, dialogs and the mini player. Liquid
 /// Glass reads the shaded colour back from the Application (MainWindow.ApplyLiquidGlass).
 /// Album Page Colour and the lyrics page paint their own colours over these, so they win.
+/// The surfaces that sit on the window take the same step (<see cref="SurfaceKeys"/>, Discord
+/// 12-15: the sidebar rail stayed grey under a tinted window): the player bar's and the rail's
+/// fill, the menus and side panels, the queue drawer.
 /// </summary>
 internal static class AccentWindowTint
 {
@@ -30,6 +34,14 @@ internal static class AccentWindowTint
     /// <summary>The theme surfaces that take the shade.</summary>
     internal static readonly string[] Keys = { "AppMainBackground", "AppMainBackgroundColor", "AppWindowBackgroundBrush" };
 
+    /// <summary>The surfaces on the window that take the same shade: the island family's fill
+    /// (player bar, idle pill, volume pill; the rail is built from it, or from the theme's
+    /// SidebarRailColor), the island brush the small pills paint, the menus' / tooltips' / lyrics
+    /// panel's AppSidebarBackground and the queue drawer. In 1.7.4 the rail painted IslandBackground
+    /// (94 % opaque), so it never showed the shade either.</summary>
+    internal static readonly string[] SurfaceKeys =
+        { "IslandBackgroundColor", "IslandBackground", "SidebarRailColor", "AppSidebarBackground", "QueueDrawerBackground" };
+
     /// <summary>Adds the shaded variants of <see cref="Keys"/>, read from <paramref name="source"/>
     /// for <paramref name="variant"/>, to <paramref name="target"/>. A key the theme lacks, or
     /// paints with a brush this can't shade, is left alone. One step for every key, sized on the
@@ -41,7 +53,7 @@ internal static class AccentWindowTint
             ? pc
             : isLightTheme ? Colors.White : Color.FromRgb(0x25, 0x25, 0x25);
         var t = StrengthFor(page, accent, isLightTheme);
-        foreach (var key in Keys)
+        foreach (var key in Keys.Concat(SurfaceKeys))
         {
             if (!source.TryGetResource(key, variant, out var value)) continue;
             if (Tint(value, accent, t) is { } tinted) target[key] = tinted;

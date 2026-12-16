@@ -815,10 +815,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                         ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
                     else if (e.PropertyName == nameof(SettingsViewModel.TintWindowWithAccent))
                         ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
+                    else if (e.PropertyName == nameof(SettingsViewModel.Borders))
+                        (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 };
                 vm.Settings.PropertyChanged += _artworkAccentSettingsHandler;
                 ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
                 ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
+                (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 _accentWindowTintGlassHandler = (_, _) => RefreshLiquidGlassForAccentTint();
                 App.AccentApplied += _accentWindowTintGlassHandler;
                 _themeResourcesApplyingHandler = (_, _) => FollowThemeWithLiquidGlass();

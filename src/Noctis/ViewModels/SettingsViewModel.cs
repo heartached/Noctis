@@ -795,6 +795,49 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders (MainWindow applies it
+    /// through App.SetBorders). One of <see cref="BorderStrength.Levels"/>.</summary>
+    [ObservableProperty] private string _borders = BorderStrength.Normal;
+
+    partial void OnBordersChanged(string value)
+    {
+        var level = BorderStrength.Normalize(value);
+        if (level != value)
+        {
+            Borders = level;
+            return;
+        }
+        OnPropertyChanged(nameof(SelectedBordersOption));
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>One row of the Borders picker.</summary>
+    public sealed record BordersOption(string Level, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<BordersOption> BordersOptions
+    {
+        get => _bordersOptions;
+        private set => SetProperty(ref _bordersOptions, value);
+    }
+    private IReadOnlyList<BordersOption> _bordersOptions = BuildBordersOptions();
+
+    private static IReadOnlyList<BordersOption> BuildBordersOptions() =>
+        BorderStrength.Levels.Select(l => new BordersOption(l, Loc.T("Settings.Borders" + l))).ToArray();
+
+    public BordersOption? SelectedBordersOption
+    {
+        get => BordersOptions.FirstOrDefault(o => o.Level == Borders);
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            Borders = value.Level;
+        }
+    }
+
     /// <summary>Drives the custom colour-picker flyout.</summary>
     [ObservableProperty] private Avalonia.Media.Color _pickerColor = Avalonia.Media.Color.Parse("#E74856");
 
@@ -1698,6 +1741,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedUiScaleOption));
         TitleBarStyleOptions = BuildTitleBarStyleOptions();
         OnPropertyChanged(nameof(SelectedTitleBarStyleOption));
+        BordersOptions = BuildBordersOptions();
+        OnPropertyChanged(nameof(SelectedBordersOption));
         RelabelAnimatedArtworkStrings();
         SystemDarkThemeOptions = BuildSystemDarkThemeOptions();
         OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
@@ -4177,6 +4222,7 @@ public partial class SettingsViewModel : ViewModelBase
             AccentFollowsArtwork = _settings.AccentFollowsArtwork;
             AccentTrackLinks = _settings.AccentTrackLinks;
             TintWindowWithAccent = _settings.TintWindowWithAccent;
+            Borders = BorderStrength.Normalize(_settings.Borders);
             AppIcon = AppIconService.Normalize(_settings.AppIcon);
             AppIconService.Apply(AppIcon); // also when it equals the field default (no change event)
             try
@@ -4887,6 +4933,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AccentFollowsArtwork = AccentFollowsArtwork;
         _settings.AccentTrackLinks = AccentTrackLinks;
         _settings.TintWindowWithAccent = TintWindowWithAccent;
+        _settings.Borders = BorderStrength.Normalize(Borders);
         _settings.AppIcon = AppIconService.Normalize(AppIcon);
 
         _settings.ScanOnStartup = ScanOnStartup;
@@ -10079,6 +10126,7 @@ public partial class SettingsViewModel : ViewModelBase
             AccentFollowsArtwork = defaultSettings.AccentFollowsArtwork;
             AccentTrackLinks = defaultSettings.AccentTrackLinks;
             TintWindowWithAccent = defaultSettings.TintWindowWithAccent;
+            Borders = BorderStrength.Normalize(defaultSettings.Borders);
             AppIcon = AppIconService.Normalize(defaultSettings.AppIcon);
             try
             {

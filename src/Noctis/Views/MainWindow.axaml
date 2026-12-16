@@ -1019,6 +1019,7 @@
                                      CornerRadius="16"
                                      Background="{DynamicResource QueueDrawerBackground}"
                                      GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}"
+                                     EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                      BlurRadius="14"
                                      IsVisible="False"
                                      Fade="0"
@@ -2165,7 +2166,7 @@
             Height="44"
             CornerRadius="999"
             BorderBrush="{DynamicResource IslandOutlineBrush}"
-            BorderThickness="1.5"
+            BorderThickness="{DynamicResource IslandOutlineThickness}"
             ZIndex="30">
         <controls:GlassPanel x:Name="IdleIslandGlass" CornerRadius="999" BlurRadius="14" EdgeThickness="0">
             <controls:GlassPanel.Background>
@@ -2253,13 +2254,17 @@
              the page beside the rail that its blur reads (see GlassReach). -->
         <!-- Tint follows Settings › Glass Opacity, like the queue drawer and the islands
              (it was a fixed 0.55, so sidebar and queue never matched). -->
+        <!-- No glass edge of its own (12-16): the ring below is the rail's one outline, as the
+             island's is (#253: the two stacked into a double stroke with Liquid Glass on). -->
         <controls:GlassPanel x:Name="SidebarGlass"
                              Background="{DynamicResource IslandBackground}"
                              CornerRadius="30"
+                             EdgeThickness="0"
                              GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}">
             <Panel>
-                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView). -->
-                <Border CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
+                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView); the theme's
+                     SidebarRailLiftBrush instead where it has one (MainWindow.SidebarSurface.cs). -->
+                <Border x:Name="SidebarLift" CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
                 <Border x:Name="SidebarScope" CornerRadius="30" ClipToBounds="True">
                     <views:SidebarView x:Name="SidebarPane"
                                        HorizontalAlignment="Stretch"
@@ -2269,7 +2274,7 @@
         </controls:GlassPanel>
         <!-- The island's ring (IslandBorder in PlaybackBarView), drawn over the fill so the
              rail's width and layout stay as they were. -->
-        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="1.5"
+        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="{DynamicResource IslandOutlineThickness}"
                 IsHitTestVisible="False"/>
         </Panel>
     </Border>
@@ -2369,8 +2374,8 @@
         <Border Name="SettingsCard"
                 MaxWidth="1000" MaxHeight="720" Margin="24,24"
                 Opacity="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="1"
+                BorderBrush="{DynamicResource SheetOutlineBrush}"
+                BorderThickness="{DynamicResource OutlineThickness}"
                 CornerRadius="22"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
@@ -2459,8 +2464,8 @@
         </controls:GlassPanel>
         <Border Name="ArtistAboutCard"
                 Opacity="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="1"
+                BorderBrush="{DynamicResource SheetOutlineBrush}"
+                BorderThickness="{DynamicResource OutlineThickness}"
                 CornerRadius="22"
                 RenderTransformOrigin="50%,50%"
                 RenderTransform="scale(0.96)"

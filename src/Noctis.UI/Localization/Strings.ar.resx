@@ -669,6 +669,12 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>يمنح خلفية النافذة لمسة خفيفة من لون التمييز.</value>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
+  <data name="Settings.Borders" xml:space="preserve"><value>الحدود</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>مدى وضوح الحواف حول شريط التشغيل والشريط الجانبي والنوافذ المنبثقة والقوائم.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersNone" xml:space="preserve"><value>بلا</value><comment>Borders picker option: no outlines</comment></data>
+  <data name="Settings.BordersSubtle" xml:space="preserve"><value>خفيفة</value><comment>Borders picker option: faint outlines</comment></data>
+  <data name="Settings.BordersNormal" xml:space="preserve"><value>عادية</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
+  <data name="Settings.BordersStrong" xml:space="preserve"><value>قوية</value><comment>Borders picker option: stronger, wider outlines</comment></data>
   <data name="Playlist.DragCount" xml:space="preserve">
     <value>{0} أغنية|{0} أغنية|{0} أغنيتان|{0} أغانٍ|{0} أغنية|{0} أغنية</value>
     <comment>Pill on the floating drag card when several selected songs are dragged together; {0} = count (GitHub #125)</comment>
