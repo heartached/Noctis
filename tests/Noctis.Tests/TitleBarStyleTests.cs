@@ -265,6 +265,38 @@ public class TitleBarStyleTests : IDisposable
         }
     }
 
+    /// <summary>The window in the background: Windows glyphs fade as Windows' own do, the Mac
+    /// lights turn grey; the pointer on them brings them back. Restore glyph while maximized.</summary>
+    [AvaloniaFact]
+    public void Buttons_FollowTheWindowsStateAndActivity()
+    {
+        var caption = new WindowCaptionButtons { ButtonStyle = TitleBarStyle.Windows };
+        var w = new Window { Width = 400, Height = 200, Content = caption };
+        w.Show();
+        ArtistAboutSheetTests.Pump();
+        var glyphs = caption.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+            .Where(p => p.Classes.Contains("glyph") && p.IsEffectivelyVisible).ToList();
+        Assert.Equal(3, glyphs.Count);
+        Assert.All(glyphs, g => Assert.Equal(1, g.Opacity));
+        caption.Classes.Set("inactive", true);
+        ArtistAboutSheetTests.Pump(1);
+        Assert.All(glyphs, g => Assert.Equal(0.45, g.Opacity));
+
+        caption.ButtonStyle = TitleBarStyle.Mac;
+        ArtistAboutSheetTests.Pump(1);
+        var lights = caption.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().ToList();
+        Assert.Equal(3, lights.Count);
+        Assert.All(lights, l => Assert.Equal(0.22, l.Opacity));
+
+        caption.Classes.Set("inactive", false);
+        w.WindowState = WindowState.Maximized;
+        ArtistAboutSheetTests.Pump();
+        Assert.Contains("maximized", caption.Classes);
+        Assert.Equal(Noctis.Localization.Loc.T("Main.WindowRestore"),
+            Avalonia.Automation.AutomationProperties.GetName(caption.GetVisualDescendants().OfType<Button>().First(b => b.Name == "MacZoomButton")));
+        w.Close();
+    }
+
     [AvaloniaFact]
     public void TheWindowDrags_FromTheBarsBackgroundAndTitle_NotFromItsButtons()
     {

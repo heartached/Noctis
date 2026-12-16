@@ -93,8 +93,9 @@ public class TitleBarStyleShotsTests
                 if (scene.Extra == "inactive")
                 {
                     var caption = b.Window.FindControl<WindowCaptionButtons>("WindowCaption")!;
+                    // The headless window counts as active: the class is set by hand right before the frame.
                     caption.Classes.Set("inactive", true);
-                    ArtistAboutSheetTests.PumpFor(100);
+                    ArtistAboutSheetTests.Pump(1);
                 }
                 b.Window.CaptureRenderedFrame()!.Save(Path.Combine(dir, scene.Name + ".png"));
             }

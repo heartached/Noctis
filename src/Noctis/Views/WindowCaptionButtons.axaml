@@ -60,7 +60,7 @@
             <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
         </Style>
         <!-- The window in the background: the glyphs fade, as Windows' own do. -->
-        <Style Selector="UserControl.inactive Button.caption-win Path.glyph">
+        <Style Selector=":is(UserControl).inactive Button.caption-win Path.glyph">
             <Setter Property="Opacity" Value="0.45"/>
         </Style>
         <Style Selector="Button.caption-win:pointerover Path.glyph">
@@ -75,10 +75,10 @@
         <Style Selector="Path.restore-glyph">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="UserControl.maximized Path.restore-glyph">
+        <Style Selector=":is(UserControl).maximized Path.restore-glyph">
             <Setter Property="IsVisible" Value="True"/>
         </Style>
-        <Style Selector="UserControl.maximized Path.maximize-glyph">
+        <Style Selector=":is(UserControl).maximized Path.maximize-glyph">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
 
@@ -124,23 +124,23 @@
         <Style Selector="Button.caption-mac:pressed Ellipse.light">
             <Setter Property="Opacity" Value="0.75"/>
         </Style>
-        <Style Selector="UserControl.inactive Button.caption-mac Ellipse.light">
+        <Style Selector=":is(UserControl).inactive Button.caption-mac Ellipse.light">
             <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
             <Setter Property="Stroke" Value="Transparent"/>
             <Setter Property="Opacity" Value="0.22"/>
         </Style>
-        <Style Selector="UserControl.inactive StackPanel#MacButtons:pointerover Button.caption-mac Ellipse.light">
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac Ellipse.light">
             <Setter Property="Opacity" Value="1"/>
         </Style>
-        <Style Selector="UserControl.inactive StackPanel#MacButtons:pointerover Button.caption-mac.close Ellipse.light">
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac.close Ellipse.light">
             <Setter Property="Fill" Value="#FF5F57"/>
             <Setter Property="Stroke" Value="#E2463F"/>
         </Style>
-        <Style Selector="UserControl.inactive StackPanel#MacButtons:pointerover Button.caption-mac.minimize Ellipse.light">
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac.minimize Ellipse.light">
             <Setter Property="Fill" Value="#FEBC2E"/>
             <Setter Property="Stroke" Value="#E1A116"/>
         </Style>
-        <Style Selector="UserControl.inactive StackPanel#MacButtons:pointerover Button.caption-mac.zoom Ellipse.light">
+        <Style Selector=":is(UserControl).inactive StackPanel#MacButtons:pointerover Button.caption-mac.zoom Ellipse.light">
             <Setter Property="Fill" Value="#28C840"/>
             <Setter Property="Stroke" Value="#14AE2C"/>
         </Style>
@@ -156,10 +156,10 @@
         <Style Selector="Path.zoom-restore">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="UserControl.maximized Path.zoom-restore">
+        <Style Selector=":is(UserControl).maximized Path.zoom-restore">
             <Setter Property="IsVisible" Value="True"/>
         </Style>
-        <Style Selector="UserControl.maximized Path.zoom-maximize">
+        <Style Selector=":is(UserControl).maximized Path.zoom-maximize">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
     </UserControl.Styles>
