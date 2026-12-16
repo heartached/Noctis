@@ -173,6 +173,45 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win2); // owner 12-1
         }
     }
 
+    /// <summary>Owner 12-16: "Since November 2…" was cut off beside the email. Name, email and date
+    /// stand under each other, centred in the box, the date whole at every width.</summary>
+    [AvaloniaTheory]
+    [InlineData(1400, "en")]
+    [InlineData(820, "en")]
+    [InlineData(820, "de")]
+    public async Task AccountCard_DateIsWhole_AndTheLinesAreCentred(double width, string culture)
+    {
+        Assert.SkipUnless(AccountFeatures.Enabled, "account features are parked (AccountFeatures off)");
+        EnsureAppStyles();
+        var vm = await WithAccount();
+        Localization.Loc.Instance.SetCulture(culture); // after the load, which applies the saved language
+        vm.ProfileName = "heartached";
+        var view = new SettingsView { DataContext = vm };
+        var win = new Window { Width = width, Height = 900, Content = view, RequestedThemeVariant = ThemeVariant.Dark, Background = Brushes.Black };
+        try
+        {
+            win.Show();
+            vm.SelectedSettingsTab = SettingsViewModel.TabAccountDevices;
+            Assert.True(PumpUntil(() => view.FindControl<StackPanel>("AccountIdentityLine") is { IsEffectivelyVisible: true, Bounds.Height: > 20 }));
+            PumpUntil(() => false, 500);
+            var box = view.FindControl<Border>("ProfileBox")!;
+            var lines = view.FindControl<StackPanel>("AccountIdentityLine")!.Children.Cast<TextBlock>().ToList();
+            Assert.Equal(new[] { vm.PrimaryAccountName, vm.PrimaryAccountSince }, lines.Select(l => l.Text));
+            var date = lines[1];
+            Assert.StartsWith(culture == "de" ? "Seit " : "Since ", date.Text);
+            Assert.False(date.TextLayout.TextLines.Any(l => l.HasCollapsed));
+            foreach (var line in lines)
+            {
+                var mid = line.TranslatePoint(new Point(line.Bounds.Width / 2, 0), box)!.Value.X;
+                Assert.InRange(mid, box.Bounds.Width / 2 - 1.5, box.Bounds.Width / 2 + 1.5);
+            }
+            Assert.Equal(TextAlignment.Center, box.GetVisualDescendants().OfType<TextBox>().Single().TextAlignment);
+            if (Environment.GetEnvironmentVariable("NOCTIS_SHOTS") is { Length: > 0 } dir)
+                win.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"account {width} {culture}.png"));
+        }
+        finally { Localization.Loc.Instance.SetCulture("en"); win.Close(); }
+    }
+
     [Fact]
     public void AccountCard_ActionsBesideTheName_EmailInTheNameBox_NoInlineForm()
     {

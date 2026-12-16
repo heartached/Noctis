@@ -1685,6 +1685,7 @@
         <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="TextAlignment" Value="Center"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="MinHeight" Value="0"/>
@@ -8462,11 +8463,14 @@
                         <!-- The account this profile signs devices in with: under the name, beside
                              the one profile picture (no second avatar). -->
                         <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
-                        <TextBlock Margin="14,0,14,10" x:Name="AccountIdentityLine" FontSize="12" Opacity="0.6" TextTrimming="CharacterEllipsis">
-                            <Run Text="{Binding PrimaryAccountName}" FontWeight="SemiBold"/>
-                            <Run Text=" · "/>
-                            <Run Text="{Binding PrimaryAccountSince}"/>
-                        </TextBlock>
+                        <!-- One line each, centred (owner 12-16): side by side, the date was cut off
+                             ("Since November 2…") beside a longer email. -->
+                        <StackPanel x:Name="AccountIdentityLine" Margin="14,0,14,10" Spacing="2">
+                            <TextBlock Text="{Binding PrimaryAccountName}" FontSize="12" FontWeight="SemiBold" Opacity="0.6"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PrimaryAccountName}"/>
+                            <TextBlock Text="{Binding PrimaryAccountSince}" FontSize="12" Opacity="0.6"
+                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
                         </controls:CollapsibleContent>
                         </StackPanel>
                         </Border>
