@@ -6,7 +6,7 @@ namespace Noctis.Helpers;
 /// <summary>
 /// Shared album-title normalization used for grouping different editions/issues of the
 /// same release (e.g. "(Deluxe Edition)", "(Reissue)", "[Remastered]", " - Single").
-/// This is the single source of truth used by both <see cref="ViewModels.AlbumDetailViewModel"/>'s
+/// This is the single source of truth used by both AlbumDetailViewModel's
 /// "Other Versions" section and the optional album-grid edition collapsing.
 /// </summary>
 public static class AlbumTitle

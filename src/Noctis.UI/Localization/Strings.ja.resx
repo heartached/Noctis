@@ -1928,6 +1928,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   </data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>ドロップしたファイルを取り込む</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Noctis にドロップしたファイルを取り込み用フォルダーに移動します。オフの場合、ファイルは元の場所に残ります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>既にある曲をスキップ</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>ライブラリに同じリリースで既にある曲の新しいファイルは追加されません。ファイルが移動・削除されることはありません。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>既にある曲を {0:N0} 曲スキップしました。</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>プレイリストページ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>アルバムの見出し</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>同じアルバムの曲のまとまりごとに、上にアルバム名を表示します。</value><comment>Text in SettingsView.axaml</comment></data>

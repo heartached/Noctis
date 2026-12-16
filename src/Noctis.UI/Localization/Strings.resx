@@ -764,6 +764,9 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>Add Folder</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>Import dropped files</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Moves files you drop on Noctis into its Imports folder. Turned off, they stay where they are.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>Skip songs you already have</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>New files of a song your library already has, from the same release, are not added. No file is moved or deleted.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>{0:N0} song you already have was skipped.|{0:N0} songs you already have were skipped.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>Playlist page</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>Album headers</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>Shows the album name above each group of songs from the same album.</value><comment>Text in SettingsView.axaml</comment></data>

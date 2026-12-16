@@ -1928,6 +1928,9 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   </data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>استيراد الملفات المُفلتة</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>ينقل الملفات التي تُفلتها على Noctis إلى مجلد الاستيراد الخاص به. عند الإيقاف تبقى في مكانها.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>تخطي الأغاني الموجودة لديك</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>لا تُضاف الملفات الجديدة لأغنية موجودة في مكتبتك من الإصدار نفسه. لا يُنقل أي ملف ولا يُحذف.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>لم يتم تخطي أي أغنية.|تم تخطي أغنية واحدة موجودة لديك.|تم تخطي أغنيتين موجودتين لديك.|تم تخطي {0:N0} أغانٍ موجودة لديك.|تم تخطي {0:N0} أغنية موجودة لديك.|تم تخطي {0:N0} أغنية موجودة لديك.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>صفحة قائمة التشغيل</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>عناوين الألبومات</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>يعرض اسم الألبوم فوق كل مجموعة أغانٍ من الألبوم نفسه.</value><comment>Text in SettingsView.axaml</comment></data>

@@ -1928,6 +1928,9 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   </data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>匯入拖入的檔案</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>將拖曳到 Noctis 上的檔案移入其匯入資料夾。關閉後，檔案保留在原位置。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>略過已有的歌曲</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>資料庫中已有同一發行版本的歌曲時，不會加入它的新檔案。不會移動或刪除任何檔案。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>已略過 {0:N0} 首你已有的歌曲。</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>播放清單頁面</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>專輯標題</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>在來自同一專輯的每組歌曲上方顯示專輯名稱。</value><comment>Text in SettingsView.axaml</comment></data>

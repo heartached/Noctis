@@ -751,6 +751,9 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>Añadir carpeta</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>Importar archivos soltados</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Mueve los archivos que sueltas en Noctis a su carpeta Importaciones. Desactivado, se quedan donde están.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>Omitir canciones que ya tienes</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>No se añaden archivos nuevos de una canción que tu biblioteca ya tiene del mismo lanzamiento. Ningún archivo se mueve ni se elimina.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>Se omitió {0:N0} canción que ya tienes.|Se omitieron {0:N0} canciones que ya tienes.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>Página de playlist</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>Encabezados de álbum</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>Muestra el nombre del álbum encima de cada grupo de canciones del mismo álbum.</value><comment>Text in SettingsView.axaml</comment></data>

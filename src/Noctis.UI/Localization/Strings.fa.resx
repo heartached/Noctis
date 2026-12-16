@@ -758,6 +758,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.AddFolder" xml:space="preserve"><value>افزودن پوشه</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>وارد کردن فایل‌های رهاشده</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>فایل‌هایی را که روی Noctis رها می‌کنید به پوشهٔ Imports آن منتقل می‌کند. در حالت خاموش، فایل‌ها سر جای خود می‌مانند.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>رد کردن آهنگ‌هایی که از قبل دارید</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>فایل‌های تازهٔ آهنگی که کتابخانه‌تان از همان انتشار دارد اضافه نمی‌شوند. هیچ فایلی جابه‌جا یا حذف نمی‌شود.</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>{0:N0} آهنگی که از قبل دارید رد شد.|{0:N0} آهنگی که از قبل دارید رد شدند.</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>صفحهٔ لیست پخش</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>سرتیتر آلبوم</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeadersHint" xml:space="preserve"><value>نام آلبوم را بالای هر دسته از آهنگ‌های یک آلبوم نشان می‌دهد.</value><comment>Text in SettingsView.axaml</comment></data>

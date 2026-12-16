@@ -3524,6 +3524,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _watchFoldersEnabled = true;
 
+    /// <summary>Settings › Folders and scanning › Skip songs you already have (AppSettings.SkipKnownSongs).</summary>
+    [ObservableProperty] private bool _skipKnownSongs;
+
     /// <summary>Settings › Library › Inbox for New Music (AppSettings.InboxEnabled).</summary>
     [ObservableProperty] private bool _inboxEnabled;
 
@@ -3834,6 +3837,18 @@ public partial class SettingsViewModel : ViewModelBase
         // pressing Refresh to fix silent playback learned nothing. Remember the roots;
         // RunScanCoreAsync turns them into the status line once ScanAsync returns.
         _library.ScanAborted += (_, roots) => _scanAbortedRoots = roots;
+        // Skip songs you already have: a Settings scan says how many at its end; a scan or import
+        // started elsewhere (on start, the folder watcher, a drop) says it on its own.
+        _library.KnownSongsSkipped += (_, count) =>
+        {
+            Interlocked.Add(ref _skippedKnownSongs, count);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsScanning) return;
+                var skipped = Interlocked.Exchange(ref _skippedKnownSongs, 0);
+                if (skipped > 0) SetScanStatus(SkippedKnownSongsText(skipped));
+            });
+        };
 
         // GitHub #190: songs grouped after a later scan are written in the background; the
         // status line says so, and how many files could not be saved.
@@ -4099,6 +4114,7 @@ public partial class SettingsViewModel : ViewModelBase
 
             ScanOnStartup = _settings.ScanOnStartup;
             WatchFoldersEnabled = _settings.WatchFoldersEnabled;
+            SkipKnownSongs = _settings.SkipKnownSongs;
             InboxEnabled = _settings.InboxEnabled;
             UseEmbeddedArtwork = _settings.UseEmbeddedArtwork;
             OrganizePattern = _settings.OrganizePattern;
@@ -4795,6 +4811,7 @@ public partial class SettingsViewModel : ViewModelBase
 
         _settings.ScanOnStartup = ScanOnStartup;
         _settings.WatchFoldersEnabled = WatchFoldersEnabled;
+        _settings.SkipKnownSongs = SkipKnownSongs;
         _settings.InboxEnabled = InboxEnabled;
         _settings.UseEmbeddedArtwork = UseEmbeddedArtwork;
         _settings.OrganizePattern = OrganizePattern;
@@ -6063,6 +6080,12 @@ public partial class SettingsViewModel : ViewModelBase
         _ = SaveAsync();
         // Start/stop the filesystem watchers to match the new preference.
         App.Services?.GetService<ILibraryWatcherService>()?.Refresh();
+    }
+
+    partial void OnSkipKnownSongsChanged(bool value)
+    {
+        _settings.SkipKnownSongs = value;
+        if (_settingsLoaded) _ = SaveAsync();
     }
 
     partial void OnInboxEnabledChanged(bool value)
@@ -9560,6 +9583,12 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Roots the library reported unreachable during the scan in flight (see ctor).</summary>
     private string[]? _scanAbortedRoots;
 
+    /// <summary>Files Skip songs you already have left out since the status line last said so (see ctor).</summary>
+    private int _skippedKnownSongs;
+
+    /// <summary>"12 songs you already have were skipped."</summary>
+    internal static string SkippedKnownSongsText(int count) => Loc.Plural("Library.SkippedKnownSongs", count);
+
     /// <summary>Status line for a scan the library abandoned because these folders were unreachable.</summary>
     internal static string ScanAbortedStatus(IReadOnlyList<string> roots) =>
         Loc.T("Settings.ScanAbortedUnreachable", string.Join(", ", roots));
@@ -9579,6 +9608,7 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             _scanAbortedRoots = null;
+            Interlocked.Exchange(ref _skippedKnownSongs, 0);
             await _library.ScanAsync(MusicFolders, cts.Token);
             if (cts.IsCancellationRequested) return;
 
@@ -9590,9 +9620,13 @@ public partial class SettingsViewModel : ViewModelBase
                 return;
             }
 
-            SetScanStatus(_library.Tracks.Count == 0
+            // The skipped count stays up (no autoClear): it is the one thing the scan did not do.
+            var skippedKnown = Interlocked.Exchange(ref _skippedKnownSongs, 0);
+            var found = _library.Tracks.Count == 0
                 ? Loc.T("Settings.NoTracksFound")
-                : $"{_library.Tracks.Count} tracks found.", autoClear: true);
+                : $"{_library.Tracks.Count} tracks found.";
+            SetScanStatus(skippedKnown > 0 ? found + " " + SkippedKnownSongsText(skippedKnown) : found,
+                autoClear: skippedKnown == 0);
             RefreshLibraryStats();
             // Fire-and-forget async variant: the forced artwork-cache walk scales
             // with library size and froze the UI right as the scan finished.
@@ -9850,6 +9884,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Preferences
             ScanOnStartup = true;
             WatchFoldersEnabled = true;
+            SkipKnownSongs = defaultSettings.SkipKnownSongs;
             InboxEnabled = defaultSettings.InboxEnabled;
             UseEmbeddedArtwork = defaultSettings.UseEmbeddedArtwork;
             OrganizePattern = "{AlbumArtist}/{Album}/{TrackNo} {Title}";

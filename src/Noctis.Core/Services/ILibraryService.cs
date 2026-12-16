@@ -50,6 +50,30 @@ public interface ILibraryService
     Task ImportDiscoveredFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default)
         => ImportFilesAsync(filePaths, ct);
 
+    /// <summary>
+    /// <see cref="ImportFilesAsync"/> for files dropped on Noctis: with "Skip songs you already
+    /// have" on (AppSettings.SkipKnownSongs), a file that is the same song as one in the library
+    /// stays out. Returns how many stayed out.
+    /// </summary>
+    async Task<int> ImportDroppedFilesAsync(IEnumerable<string> filePaths, CancellationToken ct = default,
+        IProgress<int>? progress = null)
+    {
+        await ImportFilesAsync(filePaths, ct, progress);
+        return 0;
+    }
+
+    /// <summary>
+    /// "Skip songs you already have" for a drop that moves its files into the Imports folder: the
+    /// files (not in the library yet) that are the same song as one in it, asked before anything
+    /// is moved. Empty while the setting is off.
+    /// </summary>
+    Task<IReadOnlySet<string>> FindSongsYouHaveAsync(IReadOnlyCollection<string> filePaths, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>());
+
+    /// <summary>A scan or import left out this many files with "Skip songs you already have" on
+    /// (raised only when there were some).</summary>
+    event EventHandler<int>? KnownSongsSkipped { add { } remove { } }
+
     /// <summary>All albums, aggregated from tracks.</summary>
     IReadOnlyList<Album> Albums { get; }
 
