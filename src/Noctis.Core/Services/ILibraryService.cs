@@ -61,6 +61,14 @@ public interface ILibraryService
     /// <summary>The paths of the library's own songs under <paramref name="folder"/>.</summary>
     IReadOnlyList<string> KnownFilesUnder(string folder) => Array.Empty<string>();
 
+    /// <summary>Songs of a whole drive stored as "W:Artist\song.mp3" before 12-16 got their full path
+    /// and id as the library loaded: old id → new id, for what the library does not reach (the play
+    /// log). Empty when nothing was healed.</summary>
+    IReadOnlyDictionary<Guid, Guid> HealedTrackIds => new Dictionary<Guid, Guid>();
+
+    /// <summary>The play log follows <see cref="HealedTrackIds"/> now: the ids need not be applied again.</summary>
+    Task ForgetHealedTrackIdsAsync() => Task.CompletedTask;
+
     /// <summary>
     /// <see cref="ScanAsync"/> over <paramref name="folder"/> alone (one of <paramref name="folders"/>,
     /// the music folders): its new, changed and removed files apply; every other song stays as it

@@ -177,7 +177,13 @@ public sealed class FolderVolumes
 
     public const string FileName = "folder-volumes.json";
 
-    private static string Key(string folder) => folder.TrimEnd('/', '\\');
+    // "W:\" and "W:" (saved before 12-16) are one key; "/" stays "/" (trimmed to nothing, it was
+    // never read back).
+    private static string Key(string folder)
+    {
+        var key = folder.TrimEnd('/', '\\');
+        return key.Length == 0 && folder.Length > 0 ? folder[..1] : key;
+    }
 
     private Dictionary<string, string> Map()
     {

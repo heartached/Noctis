@@ -42,9 +42,7 @@ public static class FolderTreeBuilder
             var trackDir = NormalizePath(Path.GetDirectoryName(track.FilePath) ?? string.Empty);
             if (string.IsNullOrEmpty(trackDir)) continue;
 
-            var root = normalizedRoots.FirstOrDefault(r =>
-                trackDir.Equals(r, StringComparison.OrdinalIgnoreCase) ||
-                trackDir.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+            var root = normalizedRoots.FirstOrDefault(r => IsSameOrUnder(trackDir, r));
             if (root == null) continue;
 
             var node = EnsureNode(rootNodes[root], trackDir, root, childIndex);
@@ -91,9 +89,11 @@ public static class FolderTreeBuilder
         return result;
     }
 
+    // A drive root keeps its separator ("W:\", NormalizePath): everything on the drive is under it.
     private static bool IsSameOrUnder(string dir, string root) =>
         dir.Equals(root, StringComparison.OrdinalIgnoreCase) ||
-        dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        dir.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
 
     private static FolderNode EnsureNode(
         FolderNode rootNode,
@@ -167,12 +167,13 @@ public static class FolderTreeBuilder
         return total;
     }
 
+    // "W:\" stays "W:\": trimmed to "W:", its folders were named "W:Artist" (Path.Combine), a
+    // drive-relative path, and hiding one hid nothing.
     private static string NormalizePath(string path)
     {
         try
         {
-            return Path.GetFullPath(path)
-                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return RootPaths.TrimTrailingSeparators(Path.GetFullPath(path));
         }
         catch
         {

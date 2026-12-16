@@ -51,7 +51,13 @@ internal sealed class SkippedSongLedger
     {
         _byPath = new Dictionary<string, Entry>(PathComparison.Comparer);
         foreach (var e in entries)
-            if (!string.IsNullOrWhiteSpace(e.Path)) _byPath[e.Path] = e;
+        {
+            if (string.IsNullOrWhiteSpace(e.Path)) continue;
+            // Written by a scan of a whole drive before 12-16: "W:Artist\song.mp3" (RootPaths).
+            e.Path = RootPaths.HealDriveRelative(e.Path);
+            e.KeptPath = RootPaths.HealDriveRelative(e.KeptPath);
+            _byPath[e.Path] = e;
+        }
     }
 
     public IReadOnlyCollection<Entry> Entries => _byPath.Values;
