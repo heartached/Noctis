@@ -6883,6 +6883,23 @@ public partial class SettingsViewModel : ViewModelBase
         // which may no longer split; re-read those tracks in the background.
         if (!string.Equals(joinBefore, ArtistCredit.JoinText, StringComparison.Ordinal))
             _ = ApplyArtistCreditJoinToLibraryAsync();
+        // A kept name ("Leo/need") stored split by an earlier read ("Leo, need") only joins back
+        // from the file; the pass reads just those songs (Discord, Riri 12-15).
+        _ = RejoinProtectedNamesInLibraryAsync();
+    }
+
+    private async Task RejoinProtectedNamesInLibraryAsync()
+    {
+        try
+        {
+            var changed = await _library.RejoinProtectedNamesAsync();
+            if (changed > 0)
+                SetScanStatus(ArtistCreditsUpdatedText(changed), autoClear: true);
+        }
+        catch (Exception)
+        {
+            // Non-fatal: the next start repeats the pass.
+        }
     }
 
     private async Task ApplyArtistCreditJoinToLibraryAsync()

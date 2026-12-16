@@ -362,6 +362,15 @@ public interface ILibraryService
     Task<int> ApplyArtistCreditJoinAsync(CancellationToken ct = default);
 
     /// <summary>
+    /// "Keep these names together" (Discord, Riri 12-15): re-reads the artist tags of local songs
+    /// whose stored credit splits into the pieces of a kept name in a row ("Leo, need" for
+    /// "Leo/need": a slash-split ID3v2.3 frame or a multi-value tag read before the name was
+    /// kept), so the name is joined back. Only Artist / AlbumArtist (and AlbumId) change; a
+    /// joined credit no longer matches, so a repeat reads no file. Returns the songs changed.
+    /// </summary>
+    Task<int> RejoinProtectedNamesAsync(CancellationToken ct = default) => Task.FromResult(0);
+
+    /// <summary>
     /// GitHub #187: songs indexed before <see cref="Track.ArtistAsTagged"/> existed whose
     /// artist may hold names merged in from the title get the tag's own credit re-read, so
     /// "Show artists as written in the tags" shows it. Bounded to those songs, local files
