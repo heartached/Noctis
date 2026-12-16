@@ -51,6 +51,13 @@ public interface ILibraryService
     /// </summary>
     Task SetOfflineFoldersAsync(IReadOnlyCollection<string> folders) => Task.CompletedTask;
 
+    /// <summary>The volume each music folder was last seen on (null: not kept).</summary>
+    FolderVolumes? FolderVolumes => null;
+
+    /// <summary>A scan kept these music folders away because they are on another volume than
+    /// before (another card in the slot): their songs stay hidden, as they were.</summary>
+    event EventHandler<string[]>? FoldersHeldBack { add { } remove { } }
+
     /// <summary>The paths of the library's own songs under <paramref name="folder"/>.</summary>
     IReadOnlyList<string> KnownFilesUnder(string folder) => Array.Empty<string>();
 

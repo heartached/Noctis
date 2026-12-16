@@ -3837,6 +3837,7 @@ public partial class SettingsViewModel : ViewModelBase
         // pressing Refresh to fix silent playback learned nothing. Remember the roots;
         // RunScanCoreAsync turns them into the status line once ScanAsync returns.
         _library.ScanAborted += (_, roots) => _scanAbortedRoots = roots;
+        _library.FoldersHeldBack += (_, roots) => _scanHeldBackRoots = roots;
 
         // GitHub #190: songs grouped after a later scan are written in the background; the
         // status line says so, and how many files could not be saved.
@@ -9573,8 +9574,13 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Roots the library reported unreachable during the scan in flight (see ctor).</summary>
     private string[]? _scanAbortedRoots;
+    // Music folders a scan kept away as another card (Hide Songs on Disconnected Drives).
+    private string[]? _scanHeldBackRoots;
 
     /// <summary>Status line for a scan the library abandoned because these folders were unreachable.</summary>
+    internal static string ScanHeldBackStatus(IReadOnlyList<string> roots) =>
+        Loc.T("Settings.ScanHeldBackOtherMusic", string.Join(", ", roots));
+
     internal static string ScanAbortedStatus(IReadOnlyList<string> roots) =>
         Loc.T("Settings.ScanAbortedUnreachable", string.Join(", ", roots));
 
@@ -9593,9 +9599,17 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             _scanAbortedRoots = null;
+            _scanHeldBackRoots = null;
             await _library.ScanAsync(MusicFolders, cts.Token);
             if (cts.IsCancellationRequested) return;
 
+            if (_scanHeldBackRoots is { Length: > 0 } heldBack)
+            {
+                // The one way out must be said in words: nothing else tells why the songs stay hidden.
+                SetScanStatus(ScanHeldBackStatus(heldBack));
+                RefreshLibraryStats();
+                return;
+            }
             if (_scanAbortedRoots is { Length: > 0 } unreachable)
             {
                 // Stays up (no autoClear): this is the one thing the user must read.

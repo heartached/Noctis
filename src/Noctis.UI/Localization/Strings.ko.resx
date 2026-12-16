@@ -9647,6 +9647,7 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>GitHub에서 새 버전을 다운로드하세요.</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>GitHub에서 새 .deb 파일을 다운로드한 뒤 열어서 설치하세요.</value><comment>How to update a .deb install</comment></data>
   <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0}이(가) 연결되어 있지 않습니다. 다시 연결될 때까지 노래가 숨겨집니다. 다른 폴더는 검색했습니다.</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0}에 이전과 다른 음악이 있습니다. 노래가 숨겨져 있습니다. 처음부터 하려면 '연결이 끊긴 드라이브의 노래 숨기기'를 끄거나, 폴더를 제거한 뒤 다시 추가하세요.</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>{0}에 연결할 수 없습니다 — 라이브러리를 변경하지 않았습니다. 드라이브를 확인한 뒤 새로 고치세요.</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>아트워크 캐시를 지웠습니다.</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>캐시를 지우지 못했습니다: {0}</value><comment>Settings status line</comment></data>

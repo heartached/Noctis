@@ -39,7 +39,8 @@ public sealed class OfflineFoldersCoordinator : IDisposable
         _settings = settings;
         _refreshWatcher = refreshWatcher;
         _markQueue = markQueue;
-        _monitor = monitor ?? new FolderAvailabilityMonitor(LocalFolderAvailabilityProbe.Instance, library.KnownFilesUnder);
+        _monitor = monitor ?? new FolderAvailabilityMonitor(LocalFolderAvailabilityProbe.Instance, library.KnownFilesUnder,
+            volumes: library.FolderVolumes);
         _monitor.Changed += OnChanged;
         _library.ScanAborted += OnScanAborted;
     }

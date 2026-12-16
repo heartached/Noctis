@@ -9647,6 +9647,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.UpdateHintPortable" xml:space="preserve"><value>請從 GitHub 下載新版本。</value><comment>How to update a portable copy</comment></data>
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>從 GitHub 下載新的 .deb 並開啟以安裝。</value><comment>How to update a .deb install</comment></data>
   <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} 未連接：其中的歌曲在重新連接前已隱藏。其他資料夾已掃描。</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} 中的音樂與之前不同：其中的歌曲已隱藏。要重新開始，請關閉「隱藏已中斷磁碟機上的歌曲」，或移除該資料夾後重新加入。</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>無法存取 {0} — 資料庫保持不變。請檢查磁碟機後重新整理。</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>已清除封面快取。</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>無法清除快取：{0}</value><comment>Settings status line</comment></data>

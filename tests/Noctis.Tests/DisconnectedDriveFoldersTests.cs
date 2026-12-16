@@ -82,11 +82,12 @@ public class DisconnectedDriveFoldersTests : IDisposable
         new(new MetadataService(), persistence, new SqliteLibraryIndexService(persistence), new NoOpAudit());
 
     /// <summary>The card and the disk scanned; A1 a favorite with plays and a rating.</summary>
-    private async Task<(LibraryService Library, PersistenceService Persistence)> ScannedAsync(bool hide)
+    private async Task<(LibraryService Library, PersistenceService Persistence)> ScannedAsync(bool hide, IFolderAvailabilityProbe? probe = null)
     {
         var persistence = new PersistenceService(DataDir);
         await SaveSettingsAsync(persistence, hide);
         var library = NewLibrary(persistence);
+        if (probe != null) library.FolderProbe = probe;
         await library.ScanAsync(new[] { _card, _disk });
         Assert.Equal(5, library.Tracks.Count);
         var a1 = ByTitle(library.Tracks, "A1")!;
@@ -226,20 +227,149 @@ public class DisconnectedDriveFoldersTests : IDisposable
         Assert.Equal(new[] { "A1", "A2", "D1", "M1", "M2" }, Titles(library.AllTracks));
     }
 
+    /// <summary>The real file system, with the volume a folder is on (and whether it is a fixed
+    /// drive) chosen by the test: no real drive is swapped.</summary>
+    private sealed class VolumeProbe : IFolderAvailabilityProbe
+    {
+        public string? Volume = "vol:CARD";
+        public bool Fixed;
+        public bool FolderExists(string folder) => Directory.Exists(folder);
+        public bool FileExists(string path) => File.Exists(path);
+        public IReadOnlyCollection<string> MountedVolumes() => Array.Empty<string>();
+        public bool IsOnRemovableDrive(string folder) => false;
+        public string? Card;
+        // The card's folder is on Volume; every other folder on one disk.
+        public string? VolumeId(string folder) => Card != null && FolderPathMatch.IsSame(folder, Card) ? Volume : "vol:DISK";
+        public bool IsOnFixedDrive(string folder) => Fixed;
+        public bool HasEntries(string folder) => Directory.EnumerateFileSystemEntries(folder).Any();
+    }
+
+    [Fact]
+    public async Task ScanOfAFolderReorganisedOutsideTheApp_SameVolume_IsScannedAsUsual_NotHeldBack()
+    {
+        // Review 12-16: Picard / a file manager moved and renamed every file, so none of the known
+        // paths exists any more. The card is the same: a normal scan, as with the switch off.
+        var probe = new VolumeProbe { Card = _card };
+        var (library, _) = await ScannedAsync(hide: true, probe);
+        string[]? heldBack = null;
+        library.FoldersHeldBack += (_, r) => heldBack = r;
+        var sorted = Path.Combine(_card, "Sorted");
+        Directory.Move(Path.Combine(_card, "Card Album"), Path.Combine(_root, "tmp-album"));
+        Directory.Move(Path.Combine(_card, "Mixed"), Path.Combine(_root, "tmp-mixed"));
+        Directory.CreateDirectory(sorted);
+        Directory.Move(Path.Combine(_root, "tmp-album"), Path.Combine(sorted, "Carder - Card Album"));
+        Directory.Move(Path.Combine(_root, "tmp-mixed"), Path.Combine(sorted, "Mixer - Mixed Album"));
+
+        await library.ScanAsync(new[] { _card, _disk });
+
+        Assert.Null(heldBack);
+        Assert.Equal(new[] { "A1", "A2", "D1", "M1", "M2" }, Titles(library.Tracks));
+        Assert.All(library.Tracks.Where(t => t.Artist != "Disker" && t.Title != "M2"),
+            t => Assert.StartsWith(sorted, t.FilePath, StringComparison.OrdinalIgnoreCase));
+    }
+
     [Theory]
     [InlineData(true)]  // another card in the slot, a folder of the same name with other songs
     [InlineData(false)] // a blank card / an empty Linux mount point: the folder, empty
-    public async Task ScanWithAnotherCardInTheSlot_SwitchOn_KeepsTheKnownSongs_AndTakesNothingFromIt(bool otherSongs)
+    public async Task ScanWithAnotherCardInTheSlot_SwitchOn_KeepsTheKnownSongs_TakesNothingFromIt_AndSaysSo(bool otherSongs)
     {
-        var (library, _) = await ScannedAsync(hide: true);
+        var probe = new VolumeProbe { Card = _card };
+        var (library, _) = await ScannedAsync(hide: true, probe);
+        string[]? heldBack = null;
+        library.FoldersHeldBack += (_, r) => heldBack = r;
         CardOut();
         Directory.CreateDirectory(_card);
         if (otherSongs) WriteMp3(Path.Combine(_card, "Stranger", "01 S1.mp3"), "S1", "Stranger Album", "Stranger");
+        probe.Volume = "vol:OTHER";
 
         await library.ScanAsync(new[] { _card, _disk });
 
         Assert.Equal(new[] { "A1", "A2", "D1", "M1", "M2" }, Titles(library.AllTracks));
         AssertA1StateKept(ByTitle(library.AllTracks, "A1"));
+        Assert.True(FolderPathMatch.IsSame(_card, Assert.Single(heldBack!)));
+        var status = SettingsViewModel.ScanHeldBackStatus(heldBack!);
+        Assert.Contains(heldBack![0], status);
+        Assert.DoesNotContain("Settings.", status);
+    }
+
+    [Fact]
+    public async Task VolumeRemembered_SurvivesARestart_AndARemovedFolderIsForgotten()
+    {
+        var probe = new VolumeProbe { Card = _card };
+        var (library, persistence) = await ScannedAsync(hide: true, probe);
+        var file = new FolderVolumes(Path.Combine(DataDir, FolderVolumes.FileName));
+        Assert.Equal("vol:CARD", file.Get(_card));
+
+        await SaveSettingsAsync(persistence, hide: true);
+        var settings = await persistence.LoadSettingsAsync();
+        settings.MusicFolders = new List<string> { _disk };
+        await persistence.SaveSettingsAsync(settings);
+        await library.ScanAsync(new[] { _disk });
+        Assert.Null(new FolderVolumes(Path.Combine(DataDir, FolderVolumes.FileName)).Get(_card));
+    }
+
+    // ── The same-folder rules (FolderPresence.Check) ──
+
+    private static (FakeProbe Probe, FolderVolumes Volumes) Rules(string? volumeNow, string? volumeBefore, bool fixedDrive = false, bool empty = false)
+    {
+        var probe = new FakeProbe();
+        probe.Folders.Add(CardRoot);
+        if (volumeNow != null) probe.VolumeIds[CardRoot] = volumeNow;
+        probe.Fixed = fixedDrive;
+        probe.Empty = empty;
+        var volumes = new FolderVolumes(null);
+        if (volumeBefore != null) volumes.Remember(CardRoot, volumeBefore);
+        return (probe, volumes);
+    }
+
+    private static readonly string[] Known = { CardRoot + @"\A\01.mp3", CardRoot + @"\A\02.mp3" };
+
+    [Fact]
+    public void Rules_SameVolume_IsTheSameFolder_WhateverItsFilesAreCalledNow()
+    {
+        var (probe, volumes) = Rules("vol:1", "vol:1");
+        Assert.Equal(FolderPresence.State.Present, FolderPresence.Check(probe, CardRoot, Known, volumes));
+    }
+
+    [Fact]
+    public void Rules_AnotherKnownVolume_IsAnotherCard_EvenWithTheSameFileNames()
+    {
+        var (probe, volumes) = Rules("vol:2", "vol:1");
+        probe.Files.UnionWith(Known);
+        Assert.Equal(FolderPresence.State.Other, FolderPresence.Check(probe, CardRoot, Known, volumes));
+        Assert.Equal("vol:1", volumes.Get(CardRoot));
+    }
+
+    [Theory]
+    [InlineData(null, "vol:1")]
+    [InlineData("vol:1", null)]
+    [InlineData(null, null)]
+    public void Rules_AVolumeUnknown_AKnownSongThere_IsTheSameFolder_AndItsVolumeIsRemembered(string? now, string? before)
+    {
+        var (probe, volumes) = Rules(now, before);
+        probe.Files.Add(Known[1]);
+        Assert.Equal(FolderPresence.State.Present, FolderPresence.Check(probe, CardRoot, Known, volumes));
+        Assert.Equal(now ?? before, volumes.Get(CardRoot));
+    }
+
+    [Theory]
+    [InlineData(true, false, FolderPresence.State.Present)] // a fixed drive's folder with something in it
+    [InlineData(true, true, FolderPresence.State.Other)]    // a fixed drive's folder, empty
+    [InlineData(false, false, FolderPresence.State.Other)]  // a card with other songs, its volume unknown
+    [InlineData(false, true, FolderPresence.State.Other)]   // an empty (Linux) mount point
+    public void Rules_VolumeUnknown_NoKnownSongThere(bool fixedDrive, bool empty, FolderPresence.State expected)
+    {
+        var (probe, volumes) = Rules(null, null, fixedDrive, empty);
+        Assert.Equal(expected, FolderPresence.Check(probe, CardRoot, Known, volumes));
+    }
+
+    [Fact]
+    public void Rules_NoKnownSongs_TheFolderIsEnough_AndMissingIsMissing()
+    {
+        var (probe, volumes) = Rules("vol:2", "vol:1");
+        Assert.Equal(FolderPresence.State.Present, FolderPresence.Check(probe, CardRoot, Array.Empty<string>(), volumes));
+        probe.Folders.Clear();
+        Assert.Equal(FolderPresence.State.Missing, FolderPresence.Check(probe, CardRoot, Known, volumes));
     }
 
     [Fact]
@@ -373,6 +503,12 @@ public class DisconnectedDriveFoldersTests : IDisposable
         public bool FileExists(string path) { lock (this) return Files.Contains(path); }
         public IReadOnlyCollection<string> MountedVolumes() { lock (this) return Volumes.ToArray(); }
         public bool IsOnRemovableDrive(string folder) => false;
+        public readonly Dictionary<string, string> VolumeIds = new(StringComparer.OrdinalIgnoreCase);
+        public bool Fixed;
+        public bool Empty;
+        public string? VolumeId(string folder) => VolumeIds.TryGetValue(folder, out var v) ? v : null;
+        public bool IsOnFixedDrive(string folder) => Fixed;
+        public bool HasEntries(string folder) => !Empty;
         public int Calls(string folder) => FolderCalls.TryGetValue(folder, out var n) ? n : 0;
     }
 

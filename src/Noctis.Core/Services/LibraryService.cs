@@ -304,6 +304,9 @@ public class LibraryService : ILibraryService
         var hideOffline = settings.HideSongsOnDisconnectedDrives;
         var scanPastUnavailable = ScanPastUnavailableFolders || hideOffline;
         var walkedRoots = new List<string>();
+        var heldBackRoots = new List<string>();
+        // A folder taken out of the music folders: its volume is forgotten.
+        if (onlyRoots == null) FolderVolumes.KeepOnly(includeRoots);
         // Mirror the roots so folder-derived metadata (untagged files) never
         // credits a library root folder itself as an artist or album.
         MetadataService.MusicRootFolders = includeRoots.ToArray();
@@ -592,12 +595,26 @@ public class LibraryService : ILibraryService
             {
                 if (onlyRoots != null && !onlyRoots.Any(r => FolderPathMatch.IsSame(r, folder) || FolderPathMatch.IsInside(folder, r)))
                     continue;
-                if (!_fileSystem.RootExists(folder)
-                    || (hideOffline && !IsUriRoot(folder)
-                        && FolderPresence.Check(FolderProbe, folder, KnownFilesUnder(originalTracks, folder)) != FolderPresence.State.Present))
+                if (!_fileSystem.RootExists(folder))
                 {
                     unavailableRoots.Add(folder);
                     continue;
+                }
+                if (hideOffline && !IsUriRoot(folder))
+                {
+                    var state = FolderPresence.Check(FolderProbe, folder, KnownFilesUnder(originalTracks, folder), FolderVolumes);
+                    if (state != FolderPresence.State.Present)
+                    {
+                        // Another card in the slot (FolderPresence): kept away, its songs as they are.
+                        if (state == FolderPresence.State.Other) heldBackRoots.Add(folder);
+                        unavailableRoots.Add(folder);
+                        continue;
+                    }
+                }
+                else if (!IsUriRoot(folder))
+                {
+                    // Walked as the folder it is now: that is the volume it is on from here on.
+                    try { FolderVolumes.Remember(folder, FolderProbe.VolumeId(folder)); } catch { }
                 }
                 walkedRoots.Add(folder);
 
@@ -735,6 +752,7 @@ public class LibraryService : ILibraryService
                         ["tracksCarriedForward"] = carried.Count.ToString()
                     }
                 }, ct);
+                if (heldBackRoots.Count > 0) FoldersHeldBack?.Invoke(this, heldBackRoots.ToArray());
                 ScanAborted?.Invoke(this, unavailableRoots.ToArray());
             }
             else if (strandedTracks > 0)
@@ -1904,7 +1922,7 @@ public class LibraryService : ILibraryService
         if (roots.Count == 0) return Array.Empty<string>();
         var probe = FolderProbe;
         var states = await Task.WhenAll(roots.Select(root => FolderPresence.CheckAsync(probe, root,
-            KnownFilesUnder(tracks, root), FolderProbeTimeout))).ConfigureAwait(false);
+            KnownFilesUnder(tracks, root), FolderProbeTimeout, volumes: FolderVolumes))).ConfigureAwait(false);
         return roots.Where((_, i) => states[i] != FolderPresence.State.Present).ToArray();
     }
 
@@ -1923,6 +1941,13 @@ public class LibraryService : ILibraryService
 
     /// <summary>Where the drive checks look (tests swap it).</summary>
     public IFolderAvailabilityProbe FolderProbe { get; set; } = LocalFolderAvailabilityProbe.Instance;
+
+    /// <inheritdoc />
+    public FolderVolumes FolderVolumes => _folderVolumes ??= new FolderVolumes(Path.Combine(_persistence.DataDirectory, FolderVolumes.FileName));
+    private FolderVolumes? _folderVolumes;
+
+    /// <inheritdoc />
+    public event EventHandler<string[]>? FoldersHeldBack;
 
     internal static readonly TimeSpan FolderProbeTimeout = TimeSpan.FromSeconds(2);
 
@@ -2939,6 +2964,7 @@ public class LibraryService : ILibraryService
         // after a rescan, and the next hide/link wrote them back into settings.json.
         _hiddenFolders = Array.Empty<string>();
         _offlineFolders = Array.Empty<string>();
+        _folderVolumes?.Clear();
         _albumLinks = new List<AlbumLink>();
         _albumSongLinks = new List<AlbumSongLink>();
         // GitHub #283: the albums found without art (artwork_none.json, deleted by the reset): forget

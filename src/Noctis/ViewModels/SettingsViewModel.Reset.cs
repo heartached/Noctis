@@ -97,6 +97,8 @@ public partial class SettingsViewModel
         "artwork_none.json",
         // GitHub #283: songs whose BPM/key analysis found nothing confident (the coordinator forgets its copy below).
         "bpm_key_settled.json",
+        // The volume each music folder was last seen on (Hide Songs on Disconnected Drives; LibraryService forgets its copy in ClearAsync).
+        "folder-volumes.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>

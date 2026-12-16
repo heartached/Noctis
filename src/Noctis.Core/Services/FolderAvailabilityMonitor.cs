@@ -70,9 +70,14 @@ public sealed class FolderAvailabilityMonitor : IDisposable
     private HashSet<string>? _lastVolumes;
     private CancellationTokenSource? _cts;
 
+    private readonly FolderVolumes? _volumes;
+
     /// <param name="knownFiles">The library's songs under a folder (for the same-folder check).</param>
-    public FolderAvailabilityMonitor(IFolderAvailabilityProbe probe, Func<string, IReadOnlyList<string>> knownFiles, Options? options = null)
+    /// <param name="volumes">The volume each folder was last seen on (the same-folder check).</param>
+    public FolderAvailabilityMonitor(IFolderAvailabilityProbe probe, Func<string, IReadOnlyList<string>> knownFiles, Options? options = null,
+        FolderVolumes? volumes = null)
     {
+        _volumes = volumes;
         _probe = probe;
         _knownFiles = knownFiles;
         _o = options ?? new Options();
@@ -315,7 +320,7 @@ public sealed class FolderAvailabilityMonitor : IDisposable
         IReadOnlyList<string> known;
         try { known = _knownFiles(r.Path); }
         catch { known = Array.Empty<string>(); }
-        return await FolderPresence.CheckAsync(_probe, r.Path, known, _o.ProbeTimeout, t => r.Running = t).ConfigureAwait(false);
+        return await FolderPresence.CheckAsync(_probe, r.Path, known, _o.ProbeTimeout, t => r.Running = t, _volumes).ConfigureAwait(false);
     }
 
     /// <summary>The music folder is on (or is, or holds) one of <paramref name="volumes"/>.</summary>
