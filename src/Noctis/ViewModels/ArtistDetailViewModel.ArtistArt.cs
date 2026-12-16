@@ -375,6 +375,10 @@ public partial class ArtistDetailViewModel
     /// <summary>How much of the picture's colour the page takes at most ("tinted a bit").</summary>
     internal const int PageTintMaxStrength = 45;
 
+    /// <summary>The same on a light page, where a deep colour shows far more: 45 percent of a dark
+    /// red turned the whole Light theme mauve.</summary>
+    internal const int PageTintMaxStrengthLight = 20;
+
     /// <summary>The theme text's least contrast on the tinted page (WCAG AAA): its dimmed lines,
     /// at half opacity, still read.</summary>
     internal const double PageTintMinTextContrast = 7.0;
@@ -392,7 +396,9 @@ public partial class ArtistDetailViewModel
         var text = Color.FromRgb(themeText.R, themeText.G, themeText.B);
         // A theme whose own page does not reach the bar keeps its own (the tint must not make it worse).
         var bar = Math.Min(PageTintMinTextContrast, ThemeDerivation.ContrastRatio(text, page));
-        for (var strength = PageTintMaxStrength; strength > 0; strength -= 5)
+        var most = ThemeDerivation.ContrastRatio(page, Colors.Black) > ThemeDerivation.ContrastRatio(page, Colors.White)
+            ? PageTintMaxStrengthLight : PageTintMaxStrength;
+        for (var strength = most; strength > 0; strength -= 5)
         {
             var tinted = AlbumTintPalette.PageColor(edge, page, strength);
             if (ThemeDerivation.ContrastRatio(text, tinted) >= bar) return tinted;

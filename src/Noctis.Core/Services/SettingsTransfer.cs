@@ -36,6 +36,7 @@ public static class SettingsTransfer
         nameof(AppSettings.ListenBrainzToken), nameof(AppSettings.ListenBrainzUsername), nameof(AppSettings.ListenBrainzApiUrl),
         nameof(AppSettings.OtherComputerSecrets),
         nameof(AppSettings.SourceConnections),
+        nameof(AppSettings.FanartApiKey), nameof(AppSettings.TheAudioDbApiKey),
         nameof(AppSettings.LastFmScrobblingEnabled), nameof(AppSettings.ListenBrainzScrobblingEnabled),
         nameof(AppSettings.LastFmPlayCountSync), nameof(AppSettings.ListenBrainzPlayCountSync),
         nameof(AppSettings.LastFmPlayCountSyncedUtc), nameof(AppSettings.ListenBrainzPlayCountSyncedUtc),
