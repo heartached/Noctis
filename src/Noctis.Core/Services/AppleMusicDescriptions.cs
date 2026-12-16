@@ -226,6 +226,7 @@ public sealed class AppleMusicDescriptions
                 "fr" => "fr",
                 "ja" => "jp",
                 "ko" => "kr",
+                "nl" => "nl",
                 "tr" => "tr",
                 "ru" => "ru",
                 _ => "us",
