@@ -218,7 +218,7 @@ public class LrcRedStudioSyncTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Panel_ShowsTheButtonBesideTimeEveryWord_AndInTheLyricsBox()
+    public async Task Panel_OffersItInTheSongsMenu_AndInTheLyricsBox()
     {
         var app = Avalonia.Application.Current!;
         if (!app.Resources.TryGetResource("ChevronDownThinIcon", null, out _))
@@ -239,11 +239,19 @@ public class LrcRedStudioSyncTests : IDisposable
                 Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<Avalonia.Controls.Button>()
                     .Where(b => b.Classes.Contains("studio-lrcred") && b.IsEffectivelyVisible).ToList();
 
-            await SelectAsync(vm, 0); // .lrc loaded for review: beside Time every word
+            await SelectAsync(vm, 0); // .lrc loaded for review: in the song's "…" menu (12-17, design A)
             win.UpdateLayout();
-            var inReview = Assert.Single(Shown(panel));
-            Assert.Equal("Sync with lrc.red's model", Avalonia.Automation.AutomationProperties.GetName(inReview));
-            Assert.Same(vm.SyncWithLrcRedCommand, inReview.Command);
+            Assert.Empty(Shown(panel));
+            var more = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(panel).OfType<Avalonia.Controls.Button>()
+                .Single(b => b.IsEffectivelyVisible && b.Flyout is Avalonia.Controls.MenuFlyout m
+                    && m.Items.OfType<Avalonia.Controls.MenuItem>().Any());
+            more.Flyout!.ShowAt(more);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var inReview = Assert.Single(((Avalonia.Controls.MenuFlyout)more.Flyout).Items.OfType<Avalonia.Controls.MenuItem>(),
+                m => ReferenceEquals(m.Command, vm.SyncWithLrcRedCommand));
+            Assert.Equal("Sync with lrc.red's model", inReview.Header);
+            Assert.True(inReview.IsVisible);
+            more.Flyout.Hide();
 
             await SelectAsync(vm, 1); // no lyrics: in the lyrics box's row
             win.UpdateLayout();

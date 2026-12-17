@@ -243,6 +243,8 @@ public class IntegrationTiles1217Tests : IDisposable
                          ("LocalApiTileButton", SettingsViewModel.AccountLocalApi, () => vm.LocalApiEnabled),
                      })
             {
+                vm.SelectedSettingsTab = SettingsViewModel.TabOfPopup(key)!;
+                ArtistOverviewShotsTests.Pump(300);
                 var button = Named<Button>(view, name);
                 Assert.False(isOn(), name);
                 for (var press = 0; press < 2; press++)
