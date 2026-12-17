@@ -100,20 +100,27 @@ public static class GenreRules
     {
         var s = Volatile.Read(ref _state);
         if (!s.MergeSpellings) return;
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        var lookup = counts.GetAlternateLookup<ReadOnlySpan<char>>();
-        // Every spelling met, for the per-song table (State: one ordinal ignore-case lookup a genre).
-        var observed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Songs a genre value first (an album's songs share theirs): each value is split once.
+        var values = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var track in tracks)
         {
             var value = track.Genre;
             if (string.IsNullOrWhiteSpace(value)) continue;
+            ref var songs = ref CollectionsMarshal.GetValueRefOrAddDefault(values, value, out _);
+            songs++;
+        }
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var lookup = counts.GetAlternateLookup<ReadOnlySpan<char>>();
+        // Every spelling met, for the per-song table (State: one ordinal ignore-case lookup a genre).
+        var observed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (value, songs) in values)
+        {
             foreach (var part in GenreSeparators.Split(value, applyRules: false))
             {
                 observed.Add(part);
                 var name = s.ResolveAlias(part) ?? part;
                 ref var n = ref CollectionsMarshal.GetValueRefOrAddDefault(lookup, name, out _);
-                n++;
+                n += songs;
             }
         }
         var best = new Dictionary<string, (string Name, int Count)>(LooseComparer.Instance);

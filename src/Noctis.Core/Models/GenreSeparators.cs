@@ -79,7 +79,7 @@ public static class GenreSeparators
     internal static string[] Split(string value, bool applyRules = true)
     {
         var splitter = Volatile.Read(ref _current);
-        var rules = applyRules ? GenreRules.Active : null;
+        if (applyRules && GenreRules.Active is { } rules) return SplitShown(value, splitter, rules);
         var list = new List<string>(4);
         var rest = value.AsSpan();
         while (true)
@@ -88,11 +88,33 @@ public static class GenreSeparators
             var part = (cut < 0 ? rest : rest[..cut]).Trim();
             if (part.Length > 0)
             {
-                var shown = rules?.Resolve(part);
+                var exists = false;
+                foreach (var g in list)
+                    if (part.Equals(g, StringComparison.OrdinalIgnoreCase)) { exists = true; break; }
+                if (!exists) list.Add(part.ToString());
+            }
+            if (cut < 0) return list.ToArray();
+            rest = rest[(cut + length)..];
+        }
+    }
+
+    /// <summary><see cref="Split"/> while a genre rule applies: each genre as it shows, repeats
+    /// (two names showing as one) dropped. Its own loop, so the plain path stays as it was.</summary>
+    private static string[] SplitShown(string value, Splitter splitter, GenreRules.State rules)
+    {
+        var list = new List<string>(4);
+        var rest = value.AsSpan();
+        while (true)
+        {
+            var cut = splitter.IndexOf(rest, out var length);
+            var part = (cut < 0 ? rest : rest[..cut]).Trim();
+            if (part.Length > 0)
+            {
+                var shown = rules.Resolve(part);
                 var name = shown != null ? shown.AsSpan() : part;
                 var exists = false;
                 foreach (var g in list)
-                    if (rules != null ? rules.Same(name, g) : name.Equals(g, StringComparison.OrdinalIgnoreCase)) { exists = true; break; }
+                    if (rules.Same(name, g)) { exists = true; break; }
                 if (!exists) list.Add(shown ?? part.ToString());
             }
             if (cut < 0) return list.ToArray();
@@ -113,8 +135,7 @@ public static class GenreSeparators
     {
         tagged = false;
         var splitter = Volatile.Read(ref _current);
-        var rules = GenreRules.Active;
-        if (rules != null && genres.IsEmpty && rules.Resolve(single) is { } shownSingle) single = shownSingle;
+        if (GenreRules.Active is { } rules) return ContainsShown(value, genres, single, splitter, rules, out tagged);
         var rest = value;
         while (true)
         {
@@ -123,22 +144,7 @@ public static class GenreSeparators
             if (part.Length > 0)
             {
                 tagged = true;
-                if (rules != null)
-                {
-                    var shown = rules.Resolve(part);
-                    var name = shown != null ? shown.AsSpan() : part;
-                    if (genres.IsEmpty)
-                    {
-                        if (rules.Same(name, single)) return true;
-                    }
-                    else
-                    {
-                        // Already shown names (Track.SharesGenre resolves them once, GenreRules.ShownTargets).
-                        foreach (var g in genres)
-                            if (rules.Same(name, g.AsSpan().Trim())) return true;
-                    }
-                }
-                else if (genres.IsEmpty)
+                if (genres.IsEmpty)
                 {
                     if (part.Equals(single, StringComparison.OrdinalIgnoreCase)) return true;
                 }
@@ -146,6 +152,39 @@ public static class GenreSeparators
                 {
                     foreach (var g in genres)
                         if (part.Equals(g, StringComparison.OrdinalIgnoreCase)) return true;
+                }
+            }
+            if (cut < 0) return false;
+            rest = rest[(cut + length)..];
+        }
+    }
+
+    /// <summary><see cref="Contains"/> while a genre rule applies, on the names as they show.
+    /// Its own loop, so the plain path stays as it was.</summary>
+    private static bool ContainsShown(ReadOnlySpan<char> value, ReadOnlySpan<string> genres, ReadOnlySpan<char> single,
+        Splitter splitter, GenreRules.State rules, out bool tagged)
+    {
+        tagged = false;
+        if (genres.IsEmpty && rules.Resolve(single) is { } shownSingle) single = shownSingle;
+        var rest = value;
+        while (true)
+        {
+            var cut = splitter.IndexOf(rest, out var length);
+            var part = (cut < 0 ? rest : rest[..cut]).Trim();
+            if (part.Length > 0)
+            {
+                tagged = true;
+                var shown = rules.Resolve(part);
+                var name = shown != null ? shown.AsSpan() : part;
+                if (genres.IsEmpty)
+                {
+                    if (rules.Same(name, single)) return true;
+                }
+                else
+                {
+                    // Already shown names (Track.SharesGenre resolves them once, GenreRules.ShownTargets).
+                    foreach (var g in genres)
+                        if (rules.Same(name, g.AsSpan().Trim())) return true;
                 }
             }
             if (cut < 0) return false;
