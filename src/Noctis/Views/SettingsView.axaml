@@ -1184,8 +1184,8 @@
             <Setter Property="Height" Value="19.44"/>
         </Style>
 
-        <!-- Child settings dim when their parent toggle is off (matches the
-             grayed ReplayGain Mode row) so the dependency is visible at a glance. -->
+        <!-- Child settings dim when they are disabled (Hover to expand under Keep Sidebar
+             Expanded); rows that only work under a switch fold away instead (owner 12-17). -->
         <Style Selector="Grid.sub-setting, StackPanel.sub-setting">
             <Setter Property="Opacity" Value="1"/>
             <Setter Property="Transitions">
@@ -2575,15 +2575,19 @@
                     <TextBlock Margin="0,12,0,0" Text="{Binding LaunchAtStartupError}"
                                FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
                     </controls:CollapsibleContent>
-                    </StackPanel>
-                    <!-- Dependent on launch-at-startup: only meaningful for login launches. -->
-                    <Grid ColumnDefinitions="*,Auto" Classes="dependent-setting" IsEnabled="{Binding LaunchAtStartup}">
+                    <!-- Only a login launch reads the minimized flag (Program.cs), so this folds away while
+                         the switch above is off (owner 12-17; it used to stay, greyed out). Its 12 px
+                         gap is on its margin, inside the animated height. -->
+                    <controls:CollapsibleContent x:Name="StartMinimizedFold" Classes="search-while-folded" IsOpen="{Binding LaunchAtStartup}" Lift="10" Motion="Glide">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.StartMinimizedTray, MacVariant=True}" FontSize="13" VerticalAlignment="Center"/>
                         <controls:LottieToggle Grid.Column="1"
                                               AutomationProperties.Name="{loc:T Settings.StartMinimizedTray, MacVariant=True}"
                                               IsChecked="{Binding StartMinimizedToTray}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
                     <!-- GitHub #289: full screen at every start (the state F11 gives). -->
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.OpenInFullScreen}" FontSize="13" VerticalAlignment="Center"/>
@@ -6747,7 +6751,10 @@
                  output device, exclusive, upmix, surround or channel mix there). The rows
                  above it are Windows-only except Mono/Balance, which Linux also shows. -->
             <Border Classes="setting-row" Classes.first="{Binding !IsChannelMixSupported}">
-                <StackPanel Spacing="10">
+                <!-- Spacing-free: Mode and Pre-amp fold (below), and a StackPanel's Spacing would
+                     snap the rows under them up on the fold's last frame. Each 10 px gap lives on
+                     a margin instead, the fold's inside its animated height. -->
+                <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.ReplayGain}" FontSize="13" FontWeight="SemiBold"/>
@@ -6759,7 +6766,11 @@
                                               IsChecked="{Binding ReplayGainEnabled}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <Grid Classes="sub-setting" ColumnDefinitions="120,*" IsEnabled="{Binding ReplayGainEnabled}">
+                    <!-- Mode and Pre-amp (owner 12-17): they fold away while ReplayGain is off (they
+                         used to stay, greyed out), the same glide as Song Transitions' style picker. -->
+                    <controls:CollapsibleContent x:Name="ReplayGainOptions" Classes="search-while-folded" IsOpen="{Binding ReplayGainEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="10" Margin="0,10,0,0">
+                    <Grid Classes="sub-setting" ColumnDefinitions="120,*">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.Mode}" VerticalAlignment="Center"/>
                         <ComboBox Grid.Column="1"
                                   AutomationProperties.Name="{loc:T Settings.Mode}"
@@ -6770,7 +6781,7 @@
                                   CornerRadius="999"
                                   Padding="14,8"/>
                     </Grid>
-                    <Grid Classes="sub-setting" ColumnDefinitions="120,*,Auto" IsEnabled="{Binding ReplayGainEnabled}">
+                    <Grid Classes="sub-setting" ColumnDefinitions="120,*,Auto">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.PreAmpDB}" VerticalAlignment="Center"/>
                         <Grid Grid.Column="1" Height="20" ClipToBounds="False"
                               VerticalAlignment="Center" Margin="0,0,12,0">
@@ -6810,9 +6821,12 @@
                                    FontSize="12" Opacity="0.7"
                                    VerticalAlignment="Center" MinWidth="60"/>
                     </Grid>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
                     <!-- GitHub #148: tagging new files works whether or not playback applies
-                         ReplayGain, so this row is not tied to the toggle above. -->
-                    <Grid Classes="sub-setting" ColumnDefinitions="*,Auto">
+                         ReplayGain (ReplayGainAutoScanService reads only its own setting), so this
+                         row is not tied to the toggle above and stays shown. -->
+                    <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.ScanNewFilesReplayGain}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:T Settings.ScanNewFilesReplayGainDesc}"
@@ -6831,7 +6845,7 @@
             <Border Classes="setting-card group-card" Margin="0,14,0,10">
             <StackPanel>
             <Border Classes="setting-row">
-                <StackPanel Spacing="14">
+                <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.AnalyzeTempoKey}" FontSize="15" FontWeight="SemiBold"/>
@@ -6843,7 +6857,10 @@
                                               IsChecked="{Binding BpmKeyAnalysisEnabled}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" IsEnabled="{Binding BpmKeyAnalysisEnabled}">
+                    <!-- Tags are only written by a running analysis (AudioAnalysisCoordinator), so this
+                         folds away while the switch above is off (owner 12-17; it used to stay, greyed). -->
+                    <controls:CollapsibleContent x:Name="SaveAnalysisFold" Classes="search-while-folded" IsOpen="{Binding BpmKeyAnalysisEnabled}" Lift="10" Motion="Glide">
+                    <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.SaveAnalysisFileTags}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:T Settings.WriteBPMKeyInto}"
@@ -6854,13 +6871,15 @@
                                               IsChecked="{Binding WriteAnalysisToTags}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             </StackPanel>
             </Border>
 
             <Border Classes="setting-card" Padding="22,16,38,16" ClipToBounds="False" Margin="0,14,0,10">
-                <StackPanel Spacing="16">
+                <!-- Spacing-free: the body folds (below); its 16 px gap is on its margin. -->
+                <StackPanel>
                     <!-- Header row: title + master switch (GitHub #94). Off bypasses the EQ but
                          keeps every value below, so switching back on restores the same curve. -->
                     <Grid ColumnDefinitions="*,Auto">
@@ -6878,10 +6897,10 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- Everything below greys out (values kept) while the EQ is off. -->
-                    <StackPanel Spacing="16"
-                                IsEnabled="{Binding EqualizerEnabled}"
-                                Opacity="{Binding EqualizerControlsOpacity}">
+                    <!-- Everything below folds away while the EQ is off (owner 12-17; it used to stay,
+                         greyed). The values are kept, so switching back on shows the same curve. -->
+                    <controls:CollapsibleContent x:Name="EqualizerOptions" Classes="search-while-folded" IsOpen="{Binding EqualizerEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="16" Margin="0,16,0,0">
                     <!-- Preset toolbar (GitHub #95): the picker on the left, its actions grouped on the
                          right: Save / Delete / Restore / Reset, all round icon buttons (the name is
                          the tooltip). Owner 12-12 (design A): Save was the accent pill; it is one of
@@ -7098,6 +7117,7 @@
                         </Button>
                     </StackPanel>
                     </StackPanel>
+                    </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             </StackPanel>
@@ -7481,6 +7501,7 @@
                  #190: and written into the files, only while it is on. -->
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
+                    <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                             <TextBlock Text="{loc:T Settings.AlbumGrouping}" FontSize="15" FontWeight="SemiBold"/>
@@ -7492,7 +7513,12 @@
                                               IsChecked="{Binding AlbumGroupingEnabled}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AlbumGroupingEnabled}">
+                    <!-- Writing the grouping into files only acts while grouping is on
+                         (AppSettings.AlbumGroupingWriteTags), so it folds away while it is off (owner
+                         12-17; it used to stay, greyed). Spacing-free pair: the 12 px gap is on the
+                         fold's margin, inside the animated height. -->
+                    <controls:CollapsibleContent x:Name="AlbumGroupingWriteTagsFold" Classes="search-while-folded" IsOpen="{Binding AlbumGroupingEnabled}" Lift="10" Motion="Glide">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                         <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                             <TextBlock Text="{loc:T Settings.AlbumGroupingWriteTags}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:T Settings.AlbumGroupingWriteTagsHint}"
@@ -7503,6 +7529,8 @@
                                               IsChecked="{Binding AlbumGroupingWriteTags}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
                     <!-- GitHub #201: albums grouped earlier (saving off, or a file not writable then) into their files, once. -->
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.AlbumGroupingSaveNowHint}" Margin="0,0,12,0"

@@ -3456,7 +3456,6 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Master switch (GitHub #94). Off bypasses the EQ — per-track presets included —
     /// without touching the curve, so switching back on restores it exactly.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EqualizerControlsOpacity))]
     private bool _equalizerEnabled = true;
     // 0 = Custom curve (also a user preset, named by SelectedEqPresetName), 1 = Flat, 2+ = VLC preset
     [ObservableProperty] private int _selectedEqPresetIndex = 1;
@@ -3480,9 +3479,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool CanAddEqBand => EqBands.Count < ParametricEqMath.MaxBands;
     public bool CanRemoveEqBand => EqBands.Count > ParametricEqMath.MinBands;
-
-    /// <summary>Greys the EQ card's controls while the master switch is off (values kept).</summary>
-    public double EqualizerControlsOpacity => EqualizerEnabled ? 1.0 : 0.5;
 
     // ── EQ presets (GitHub #95) ──
     // User presets are Custom curves with a name: selecting one loads its bands + pre-amp and

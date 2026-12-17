@@ -209,11 +209,12 @@ public class SettingsPageWarmUpTests : IDisposable
 
             // Bindings on a page built hidden follow the view model.
             Assert.Same(warmVm.VisibleEqPresets, warmView.EqPresetCombo.ItemsSource);
-            var eqBody = (Control)warmView.EqPresetCombo.Parent!.Parent!;
+            // The EQ body folds under its master switch (owner 12-17).
+            var eqBody = (Noctis.Controls.CollapsibleContent)warmView.EqPresetCombo.Parent!.Parent!.Parent!;
             var on = warmVm.EqualizerEnabled;
             warmVm.EqualizerEnabled = !on;
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(!on, eqBody.IsEnabled);
+            Assert.Equal(!on, eqBody.IsOpen);
             warmVm.EqualizerEnabled = on;
 
             warmWindow.Close();
