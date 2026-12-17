@@ -3065,7 +3065,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="DuplicateFinder.SongsOne" xml:space="preserve"><value>1 首歌</value><comment>Used inside other DuplicateFinder messages as {0}</comment></data>
   <data name="DuplicateFinder.SongsMany" xml:space="preserve"><value>{0} 首歌</value><comment>Used inside other DuplicateFinder messages as {0}; {0} = number of songs</comment></data>
   <data name="DuplicateFinder.LinkSummary" xml:space="preserve"><value>{0} · 释放 {1}</value><comment>Link &amp; Save Space, above the list; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
-  <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>删除 {0} · 保留 {1}</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
+  <data name="DuplicateFinder.GivesUpFile" xml:space="preserve"><value>放弃文件</value><comment>Link and Save Space card, left side: this release loses its files</comment></data>
+  <data name="DuplicateFinder.KeepsFile" xml:space="preserve"><value>保留文件</value><comment>Link and Save Space card, right side: this release keeps its files</comment></data>
+  <data name="DuplicateFinder.Removed" xml:space="preserve"><value>移除</value><comment>Link and Save Space song row: the copy that goes</comment></data>
+  <data name="DuplicateFinder.Kept" xml:space="preserve"><value>保留</value><comment>Link and Save Space song row: the copy that stays</comment></data>
+  <data name="DuplicateFinder.SwapTip" xml:space="preserve"><value>改为保留 {0} 的文件</value><comment>Link and Save Space: tip of the swap button; {0} = release (album) name</comment></data>
   <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0} 将不再显示</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
   <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>现场专辑：歌曲之间可能是连续的</value><comment>Note on a song row whose release is tagged live</comment></data>
   <data name="DuplicateFinder.NoteExplicit" xml:space="preserve"><value>只有一份标记为露骨内容：请确认两者是同一版本</value><comment>Note on a Link &amp; Save Space song row whose copies are one marked explicit and one with no explicit/clean tag</comment></data>

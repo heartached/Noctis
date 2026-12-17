@@ -3065,7 +3065,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="DuplicateFinder.SongsOne" xml:space="preserve"><value>1曲</value><comment>Used inside other DuplicateFinder messages as {0}</comment></data>
   <data name="DuplicateFinder.SongsMany" xml:space="preserve"><value>{0}曲</value><comment>Used inside other DuplicateFinder messages as {0}; {0} = number of songs</comment></data>
   <data name="DuplicateFinder.LinkSummary" xml:space="preserve"><value>{0} · {1}を解放</value><comment>Link &amp; Save Space, above the list; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
-  <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>{0}を削除 · {1}を残す</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
+  <data name="DuplicateFinder.GivesUpFile" xml:space="preserve"><value>ファイルを手放す</value><comment>Link and Save Space card, left side: this release loses its files</comment></data>
+  <data name="DuplicateFinder.KeepsFile" xml:space="preserve"><value>ファイルを残す</value><comment>Link and Save Space card, right side: this release keeps its files</comment></data>
+  <data name="DuplicateFinder.Removed" xml:space="preserve"><value>削除</value><comment>Link and Save Space song row: the copy that goes</comment></data>
+  <data name="DuplicateFinder.Kept" xml:space="preserve"><value>残す</value><comment>Link and Save Space song row: the copy that stays</comment></data>
+  <data name="DuplicateFinder.SwapTip" xml:space="preserve"><value>代わりに {0} のファイルを残す</value><comment>Link and Save Space: tip of the swap button; {0} = release (album) name</comment></data>
   <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0}は表示されなくなります</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
   <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>ライブ盤：曲がつながっている場合があります</value><comment>Note on a song row whose release is tagged live</comment></data>
   <data name="DuplicateFinder.NoteExplicit" xml:space="preserve"><value>片方のコピーだけが Explicit です：同じバージョンか確認してください</value><comment>Note on a Link &amp; Save Space song row whose copies are one marked explicit and one with no explicit/clean tag</comment></data>
