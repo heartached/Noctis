@@ -1033,6 +1033,13 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Meistgespielt</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>Seit in Bibliothek</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>In deiner Bibliothek</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
+  <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>Wichtige Alben</value><comment>Artist page Overview: title over the most played albums</comment></data>
+  <data name="ArtistDetail.Facts" xml:space="preserve"><value>Fakten</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
+  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>Aus</value><comment>Artist page Facts: label before the artist's home town</comment></data>
+  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>Geboren</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>Gegründet</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
+  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>Genre</value><comment>Artist page Facts: label before the genre</comment></data>
+  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>Fans</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>Nicht in deiner Bibliothek</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} Fans</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Suche ähnliche Künstler…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -3703,7 +3710,7 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>Deine Daten wurden von {0} hierher verschoben.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>Deine Daten konnten nicht verschoben werden, es wurde nichts geändert: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>Einstellungsdatei</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>Speichere deine Einstellungen in einer Datei oder lade sie aus einer, zum Beispiel in einen neuen Datenordner. Deine Musikordner, Konten und die eigenen Einstellungen dieses Computers bleiben, wie sie sind.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>Speichert deine Einstellungen in einer Datei oder lädt sie daraus. Musikordner und Konten sind nicht enthalten.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>Exportieren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>Importieren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>Einstellungen exportieren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>

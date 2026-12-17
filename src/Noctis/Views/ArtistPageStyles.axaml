@@ -31,10 +31,10 @@
          strip's, with the glyph in the text colour (the star gold once lit). They were bare
          glyphs of two sizes and two colours, a grey star and accent dots. -->
     <Style Selector="Button.hero-chip">
-        <Setter Property="Width" Value="38" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="42" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="19" />
+        <Setter Property="CornerRadius" Value="21" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -58,6 +58,63 @@
         <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
+    <!-- The big round Play in the middle of the header (owner 12-17, design A, Apple Music's): the
+         text colour with the glyph in the page's, white on a dark theme and black on a light one. -->
+    <Style Selector="Button.hero-play">
+        <Setter Property="Width" Value="62" />
+        <Setter Property="Height" Value="62" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="31" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.hero-play:pointerover /template/ ContentPresenter, Button.hero-play:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
+    <!-- A section's title that opens its tab, "Top Songs ›" (design A; a "See all" pill at the
+         right end until then). No plate or zoom; the chevron steps aside under the pointer. -->
+    <Style Selector="Button.section-link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.section-link:pointerover, Button.section-link:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.section-link:pointerover /template/ ContentPresenter, Button.section-link:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.section-link Path.link-chevron">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Data" Value="M 1.5,2.5 L 7,8 L 1.5,13.5" />
+        <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Opacity" Value="0.75" />
+        <Setter Property="RenderTransform" Value="translateX(0px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.section-link:pointerover Path.link-chevron">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="translateX(3px)" />
+    </Style>
     <!-- "See all": a small accent pill like Play / Shuffle (user ask 10-05), with their hover zoom.
          Owner 12-09: it sits in the tab strip's bubble (Border.tab-bubble), like the selected
          tab; the Songs tab's Shuffle buttons are the same pill in the same bubble. -->
@@ -73,8 +130,8 @@
     </Style>
     <!-- Tab strip under the hero: one bubble (owner 12-06: "connected", like a segmented
          control) on the chip surface, the tabs side by side inside it. The selected tab
-         is a solid accent pill exactly like See all (fill, text, border, size; owner
-         11-26); the others are plain text on the bubble that lights up under the
+         is a solid pill in the text colour (owner 12-17, design A; the accent until then);
+         the others are plain text on the bubble that lights up under the
          pointer. The fill and text colour glide between states. -->
     <Style Selector="Border.tab-bubble">
         <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
@@ -113,12 +170,12 @@
         <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
     </Style>
     <Style Selector="Button.page-tab.selected">
-        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="Button.page-tab.selected:pointerover /template/ ContentPresenter, Button.page-tab.selected:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <!-- Tab pages: incoming page fades in with a short upward glide (Settings recipe). -->
     <Style Selector="StackPanel.tab-page">
@@ -172,6 +229,18 @@
          row itself it would hide the playing row's accent. -->
     <Style Selector="Button.song-row.flat">
         <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- The hairline under a flat row (and under the artist page's facts). -->
+    <Style Selector="Border.song-line">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Opacity" Value="0.1" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <!-- The rows' "…" in the text colour (design A). Before .playing, which recolours it. -->
+    <Style Selector="Button.song-row PathIcon.row-dots-icon">
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <!-- The playing row SNAPS to the accent: the global Button brush transition and the
          presenter's hover tween both lerp ARGB from the translucent grey (#28FFFFFF) to

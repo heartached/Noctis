@@ -10,8 +10,8 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 12-17, design B: Latest Release beside Top Songs in columns (Apple Music's order), then
-/// About beside In your library; the Songs tab is a table with a sort, a filter and a toolbar that
+/// Owner 12-17, design A: Latest Release beside Top Songs in columns of three (Apple Music's), and
+/// About | Facts | In your library at the end; the Songs tab is a table with a sort, a filter and a toolbar that
 /// stays at the top. These pin the edges and the widths at which the parts move.
 /// </summary>
 public class ArtistOverviewLayoutTests
@@ -20,6 +20,9 @@ public class ArtistOverviewLayoutTests
     public ArtistOverviewLayoutTests(ITestOutputHelper o) => _o = o;
 
     private static Rect At(Visual v, Visual root) => new(v.TranslatePoint(default, root)!.Value, v.Bounds.Size);
+
+    private static TextBlock TopSongsTitle(ArtistDetailView view) => view.FindControl<Grid>("TopSongsHeader")!
+        .GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("section-title"));
 
     private static List<Button> Rows(ArtistDetailView view) => view.GetVisualDescendants().OfType<Button>()
         .Where(b => b.Classes.Contains("song-row") && b.IsEffectivelyVisible && b.FindAncestorOfType<ItemsControl>()?.Name == "PopularList").ToList();
@@ -36,7 +39,7 @@ public class ArtistOverviewLayoutTests
     }
 
     [AvaloniaTheory]
-    [InlineData(1890, 3)]
+    [InlineData(1890, 4)]
     [InlineData(1300, 2)]
     [InlineData(1010, 1)]
     public void FullList_FlowsDownTheColumns_AsTallAsTheCover(int width, int columns)
@@ -46,29 +49,62 @@ public class ArtistOverviewLayoutTests
         {
             Assert.Equal(columns, vm.PopularColumns);
             var rows = Rows(view);
-            Assert.Equal(5 * columns, rows.Count);
+            Assert.Equal(3 * columns, rows.Count);
             var cover = At(view.FindControl<Button>("LatestCover")!, win);
-            Assert.Equal(264, cover.Width, 0.5);
-            Assert.Equal(264, cover.Height, 0.5);
+            Assert.Equal(174, cover.Width, 0.5);
+            Assert.Equal(174, cover.Height, 0.5);
             for (var c = 0; c < columns; c++)
             {
-                var first = At(rows[5 * c], win);
-                var last = At(rows[5 * c + 4], win);
-                Assert.Equal(first.Left, last.Left, 0.5); // ranks 1-5 in one column
-                Assert.Equal(cover.Top, first.Top, 0.5);
-                Assert.Equal(cover.Bottom, last.Bottom, 0.5);
+                var first = At(rows[3 * c], win);
+                var last = At(rows[3 * c + 2], win);
+                Assert.Equal(first.Left, last.Left, 0.5); // ranks 1-3 in one column
+                Assert.Equal(cover.Top, first.Top, 1.5); // the row's own 1 px margin
+                Assert.Equal(cover.Bottom, last.Bottom, 1.5);
                 if (columns > 1) Assert.True(first.Width >= ArtistDetailView.SongColumnMinWidth, $"column {first.Width} wide");
             }
             // Both titles on one line.
-            var topSongs = view.FindControl<Grid>("TopSongsHeader")!.Children.OfType<TextBlock>().Single();
+            var topSongs = TopSongsTitle(view);
             Assert.Equal(At(topSongs, win).Center.Y, At(view.FindControl<TextBlock>("LatestReleaseTitle")!, win).Center.Y, 1.0);
-            // The facts start on the cover's top, Play ends on its bottom; Top Songs starts clear of them.
-            Assert.Equal(cover.Top, At(view.FindControl<StackPanel>("LatestReleaseInfo")!, win).Top, 0.5);
-            Assert.Equal(cover.Bottom, At(view.FindControl<Button>("LatestPlay")!, win).Bottom, 0.5);
-            var text = At(view.FindControl<Grid>("LatestReleaseText")!, win);
+            // The facts stand in the middle of the cover's height; Top Songs starts clear of them.
+            var text = At(view.FindControl<StackPanel>("LatestReleaseText")!, win);
+            Assert.Equal(cover.Center.Y, text.Center.Y, 1.0);
             Assert.Equal(text.Right + ArtistDetailView.ColumnGap, At(rows[0], win).Left, 0.5);
         }
         finally { win.Close(); }
+    }
+
+    /// <summary>Overview › Essential Albums: the most played, one edition of each; another edition
+    /// only takes a place that would stay empty.</summary>
+    [Fact]
+    public void EssentialRow_MostPlayedFirst_OneEditionEach()
+    {
+        static Album A(string name, int plays) => new() { Id = Guid.NewGuid(), Name = name, Tracks = new List<Track> { new() { PlayCount = plays } } };
+        var albums = new[] { A("New", 0), A("Demons (Deluxe Edition)", 9), A("Demons", 5), A("Legends", 7), A("Old", 0) }; // newest first
+        string Names(int cap) => string.Join(", ", ArtistDetailViewModel.EssentialRow(albums, cap).Select(a => a.Name));
+        Assert.Equal("Demons (Deluxe Edition), Legends, New", Names(3));
+        Assert.Equal("Demons (Deluxe Edition), Legends, New, Old, Demons", Names(5));
+    }
+
+    /// <summary>The picture's colours behind the page keep the theme's text readable, whatever the picture.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PageBackdrop_IsNeverTooBrightOrTooDarkForTheText(bool dark)
+    {
+        var random = new Random(7);
+        foreach (var spread in new[] { 0, 60, 256 })
+        {
+            var pixels = new byte[400];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = (byte)(spread == 0 ? (dark ? 255 : 0) : random.Next(spread));
+            Noctis.Helpers.ArtistPageBackdrop.Tone(pixels, dark);
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                var at = Avalonia.Media.Color.FromRgb(pixels[i + 2], pixels[i + 1], pixels[i]);
+                var text = dark ? Avalonia.Media.Colors.White : Avalonia.Media.Colors.Black;
+                Assert.True(Noctis.Services.ThemeDerivation.ContrastRatio(text, at) >= 6.5, $"{at}");
+                Assert.Equal(255, pixels[i + 3]);
+            }
+        }
     }
 
     /// <summary>A short list fills a column to three rows before the next starts, at the same width.</summary>
@@ -112,7 +148,7 @@ public class ArtistOverviewLayoutTests
             var title = At(view.FindControl<TextBlock>("LatestReleaseTitle")!, win);
             Assert.True(title.Top > songs.Bottom);
             Assert.Equal(songs.Left, cover.Left, 0.5);
-            Assert.Equal(At(view.FindControl<Grid>("TopSongsHeader")!.Children.OfType<TextBlock>().Single(), win).Left, title.Left, 0.5);
+            Assert.Equal(At(TopSongsTitle(view), win).Left, title.Left, 0.5);
         }
         finally { win.Close(); }
     }
@@ -121,8 +157,9 @@ public class ArtistOverviewLayoutTests
     /// "In library since" in every language (lead 12-16: "December 2…").</summary>
     [AvaloniaTheory]
     [InlineData(1890, false, "en")]
-    [InlineData(1100, false, "ru")]
-    [InlineData(1100, false, "de")]
+    [InlineData(1400, false, "ru")]
+    [InlineData(1400, false, "de")]
+    [InlineData(1100, true, "ru")]
     [InlineData(860, true, "fr")]
     public void LibraryFacts_BesideOrUnderAbout_ShowTheWholeDate(int width, bool stacked, string culture)
     {
@@ -142,7 +179,7 @@ public class ArtistOverviewLayoutTests
                 var facts = At(view.FindControl<StackPanel>("LibraryFacts")!, win);
                 Assert.Equal(stacked, facts.Top >= about.Bottom);
                 if (!stacked) Assert.True(facts.Left > about.Right);
-                Assert.Equal(At(view.FindControl<Grid>("AboutRow")!, win).Right, facts.Right, 0.5);
+                Assert.Equal(At(view.FindControl<Grid>("AboutRow")!, win).Right, facts.Right, 1.5);
                 var since = view.FindControl<TextBlock>("InLibrarySinceText")!;
                 Assert.Equal(Noctis.Models.LocalDateFormat.YearMonth(new DateTime(2026, 12, 3), Noctis.Localization.Loc.Instance.Culture), since.Text);
                 Assert.DoesNotContain(since.TextLayout.TextLines, l => l.HasCollapsed);

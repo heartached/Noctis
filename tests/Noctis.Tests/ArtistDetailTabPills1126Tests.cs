@@ -96,7 +96,7 @@ public class ArtistDetailTabPills1126Tests
         AccentTestHarness.ColorOf(b.GetVisualDescendants().OfType<ContentPresenter>().First().Background);
 
     [AvaloniaFact]
-    public void Tabs_ArePills_SelectedLooksLikeSeeAll()
+    public void Tabs_ArePills_SelectedIsTheTextColour()
     {
         EnsureAppStyles();
         AccentTestHarness.WithAccent("#E74856", ThemeVariant.Dark, () =>
@@ -106,10 +106,11 @@ public class ArtistDetailTabPills1126Tests
             {
                 var tabs = Tabs(view);
                 Assert.Equal(5, tabs.Count);
-                var seeAll = view.GetVisualDescendants().OfType<Button>()
-                    .First(b => b.Classes.Contains("see-all-pill") && b.IsEffectivelyVisible);
-                // Owner 12-09: See all sits in the tab strip's bubble too.
-                Assert.Contains("tab-bubble", Assert.IsType<Border>(seeAll.GetVisualParent()).Classes);
+                // Owner 12-17, design A: the selected tab is filled in the text colour, its label in
+                // the page's; no "See all" pills on the Overview, the titles open the tabs.
+                Assert.DoesNotContain(view.FindControl<StackPanel>("OverviewPanel")!.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("see-all-pill"));
+                Assert.True(view.TryFindResource("SystemControlForegroundBaseHighBrush", view.ActualThemeVariant, out var inkRes));
+                var ink = AccentTestHarness.ColorOf(inkRes as IBrush);
 
                 // No underline and no hairline under the strip any more.
                 Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("tab-underline"));
@@ -126,12 +127,8 @@ public class ArtistDetailTabPills1126Tests
 
                 var selected = Assert.Single(tabs, t => t.Classes.Contains("selected"));
                 Assert.Equal("Overview", Avalonia.Automation.AutomationProperties.GetName(selected));
-                Assert.Equal(Fill(seeAll), Fill(selected));
-                Assert.Equal(AccentTestHarness.ColorOf(seeAll.Foreground), AccentTestHarness.ColorOf(selected.Foreground));
-                Assert.Equal(seeAll.CornerRadius, selected.CornerRadius);
-                Assert.Equal(seeAll.Padding, selected.Padding);
-                Assert.Equal(seeAll.FontSize, selected.FontSize);
-                Assert.Equal(seeAll.Bounds.Height, selected.Bounds.Height, 0.5);
+                Assert.Equal(ink, Fill(selected));
+                Assert.NotEqual(ink, AccentTestHarness.ColorOf(selected.Foreground));
 
                 Assert.True(view.TryFindResource("ChipBackground", view.ActualThemeVariant, out var chipRes));
                 var chip = AccentTestHarness.ColorOf(chipRes as IBrush);
@@ -152,29 +149,28 @@ public class ArtistDetailTabPills1126Tests
                 Pump(400);
                 Assert.True(albums.IsPointerOver);
                 Assert.Equal(AccentTestHarness.ColorOf(hoverRes as IBrush), Fill(albums));
-                // Clicked with the pointer still on it: the accent pill, a shade darker.
-                Assert.True(view.TryFindResource("AccentColorBrushDark1", view.ActualThemeVariant, out var darkRes));
+                // Clicked with the pointer still on it: the selected pill.
                 var at = albums.TranslatePoint(new Point(albums.Bounds.Width / 2, albums.Bounds.Height / 2), win)!.Value;
                 win.MouseDown(at, Avalonia.Input.MouseButton.Left);
                 win.MouseUp(at, Avalonia.Input.MouseButton.Left);
                 Pump(400);
                 Assert.Contains("selected", albums.Classes);
-                Assert.Equal(AccentTestHarness.ColorOf(darkRes as IBrush), Fill(albums));
+                Assert.Equal(ink, Fill(albums));
                 win.MouseMove(new Point(2, 2));
                 Pump(400);
-                Assert.Equal(Fill(seeAll), Fill(albums));
+                Assert.Equal(ink, Fill(albums));
                 // Back to Overview for the rest of the test.
                 selected.Command!.Execute(selected.CommandParameter);
                 Pump(400);
                 Assert.Equal(0, Fill(albums).A);
 
-                // Picking a tab moves the accent pill (after the 150 ms colour glide).
+                // Picking a tab moves the pill (after the 150 ms colour glide).
                 var songs = tabs.Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Songs");
                 songs.Command!.Execute(songs.CommandParameter);
                 Pump(400);
                 Assert.Contains("selected", songs.Classes);
                 Assert.DoesNotContain("selected", selected.Classes);
-                Assert.Equal(Fill(seeAll), Fill(songs));
+                Assert.Equal(ink, Fill(songs));
                 Assert.Equal(0, Fill(selected).A);
                 Assert.True(vm.IsTabSongs);
             }
@@ -201,7 +197,7 @@ public class ArtistDetailTabPills1126Tests
                 {
                     var tabs = Tabs(view);
                     var seeAll = view.GetVisualDescendants().OfType<Button>()
-                        .First(b => b.Classes.Contains("see-all-pill") && b.IsEffectivelyVisible);
+                        .First(b => b.Classes.Contains("section-link") && b.IsEffectivelyVisible);
                     var top = tabs[0].TranslatePoint(new Point(0, 0), win)!.Value;
                     var sa = seeAll.TranslatePoint(new Point(0, 0), win)!.Value;
                     var full = Path.Combine(dir, $"_tabs-{name}-full.png");

@@ -61,21 +61,20 @@ public partial class ArtistDetailView : UserControl
         // The logo replaces the name only once it is on screen (a missing or broken file never is).
         HeroLogo.PropertyChanged += (_, e) => { if (e.Property == Image.SourceProperty) UpdateHeroName(); };
         // The wide header image keeps its 2:1 shape across the band's width (UpdateHeroWide).
-        Hero.SizeChanged += (_, _) => { UpdateHeroWide(); UpdateHeroPortrait(); };
+        Hero.SizeChanged += (_, _) => UpdateHeroWide();
         // The round picture lies over the video's layers and shows as if it lay under them.
         HeroStills.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty) UpdateHeroPortraitOpacity(); };
         HeroVideoStill.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty) UpdateHeroPortraitOpacity(); };
         HeroVideo.PropertyChanged += (_, e) => { if (e.Property == OpacityProperty || e.Property == IsVisibleProperty) UpdateHeroPortraitOpacity(); };
-        // The round picture stays clear of the name, whatever its width and its number of lines
-        // (a few reads per layout pass, and nothing is set unless the place changed).
-        HeroText.LayoutUpdated += (_, _) => UpdateHeroPortrait();
+        // A header without a wide picture is as tall as what stands in it.
+        HeroText.SizeChanged += (_, _) => UpdateHeroHeight();
     }
 
     // ── The page colour (the theme's, or tinted by the picture) ──
 
     private readonly PageColourBrushCache _fade = new(HeroFadeBrush);
     private readonly PageColourBrushCache _afterFade = new(HeroAfterFadeBrush);
-    private readonly PageColourBrushCache _sideScrim = new(HeroSideScrimBrush);
+    private readonly PageColourBrushCache _nameScrim = new(HeroNameScrimBrush);
     // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
     private readonly PageColourBrushCache _switchUnder = new(HeroSwitchUnderBrush);
 
@@ -120,20 +119,86 @@ public partial class ArtistDetailView : UserControl
         var text = this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) && found is ISolidColorBrush ink
             ? ink.Color
             : Noctis.Services.ThemeDerivation.IsDarkSurface(opaque) ? Colors.White : Colors.Black;
-        return (ArtistDetailViewModel.ArtistPageTint(edge, opaque, text), solid);
+        return (ArtistDetailViewModel.ArtistPageTint(edge, opaque, text, glass: solid.Color.A < 255 || solid.Opacity < 1), solid);
     }
 
     private void ApplyPageColour()
     {
         var page = PageBrush();
-        PageScrollViewer.Background = PageWash();
+        UpdatePageBackdrop();
+        PageScrollViewer.Background = PageBackdrop.IsVisible ? null : PageWash();
         HeroPageFade.Background = _fade.For(page);
         HeroAfterFade.Background = _afterFade.For(page);
-        HeroSideScrim.Fill = _sideScrim.For(page);
+        HeroNameScrim.Fill = _nameScrim.For(page);
         HeroVideoSwitch.Background = _switchUnder.For(page);
         SongsToolbar.Background = null; // painted again in the new colour if it is at the top
         UpdateSongsToolbar();
         OnPageColour(page);
+    }
+
+    // ── No wide picture: the picture's colours behind the whole page (owner 12-17, design A) ──
+
+    /// <summary>On a see-through page (Liquid Glass, Smoke) the colours let the glass through.</summary>
+    internal const double PageBackdropGlassOpacity = 0.6;
+
+    private (string Path, bool Dark)? _backdropFor;
+    private bool _backdropMade;
+
+    /// <summary>The header shows no wide image and no video: the round picture (or just the name)
+    /// on the page itself.</summary>
+    private bool IsPlainHero => _trackedVm is { HasHeroBand: false, HasArtistVideo: false, ArtistVideoPending: false };
+
+    /// <summary>
+    /// Shows the soft colours of the picture (else the newest cover) behind the page while the
+    /// header is a plain one and Settings › Artwork › Artist Page Colour is on; the header's own
+    /// wash, glow, scrim and fades have nothing to do then. Made off the UI thread once per
+    /// picture and kind of page; until it is there the page has its tinted colour.
+    /// </summary>
+    internal void UpdatePageBackdrop()
+    {
+        var path = _trackedVm is { IsPageTinted: true } vm && IsPlainHero ? vm.HeroArtPath : null;
+        var page = _themePage as ISolidColorBrush;
+        if (string.IsNullOrEmpty(path) || page == null)
+        {
+            if (_trackedVm == null) ReleaseBackdrop();
+            ShowBackdrop(false);
+            return;
+        }
+        var key = (path, Noctis.Services.ThemeDerivation.IsDarkSurface(page.Color));
+        PageBackdrop.Opacity = page.Color.A < 255 || page.Opacity < 1 ? PageBackdropGlassOpacity : 1;
+        if (_backdropFor != key)
+        {
+            ReleaseBackdrop();
+            _backdropFor = key;
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                var made = ArtistPageBackdrop.Make(key.path, key.Item2);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_backdropFor != key || _backdropMade) { made?.Dispose(); return; }
+                    PageBackdrop.Source = made;
+                    _backdropMade = true;
+                    ApplyPageColour();
+                });
+            });
+        }
+        ShowBackdrop(PageBackdrop.Source != null);
+    }
+
+    private void ShowBackdrop(bool shown)
+    {
+        PageBackdrop.IsVisible = shown;
+        HeroWash.IsVisible = HeroStills.IsVisible = !shown;
+        HeroNameScrim.IsVisible = HeroPageFade.IsVisible = HeroAfterFade.IsVisible = !shown;
+    }
+
+    private void ReleaseBackdrop()
+    {
+        var old = PageBackdrop.Source as IDisposable;
+        PageBackdrop.Source = null;
+        _backdropFor = null;
+        _backdropMade = false;
+        old?.Dispose();
     }
 
     // ── The Video | Picture pill ──
@@ -149,63 +214,33 @@ public partial class ArtistDetailView : UserControl
     // ── The band's height ──
 
     /// <summary>
-    /// The band's height (owner 12-12: "move the contents more down so users are able to
-    /// experience the background video and artist profile picture better ... like Apple
-    /// Music"). It was 400 whatever the window: a third of a tall window, with the name, the
-    /// buttons and the page's fade over most of the video. Now <see cref="HeroViewportShare"/>
-    /// of the page's height (Apple Music's header takes about three quarters of its window,
-    /// name and buttons included; here the tabs and the first rows stay in view under it),
-    /// never under the old 400 nor over <see cref="HeroMaxHeight"/>. The share was 0.62 at
-    /// first; the owner asked for the contents "just a little bit up" the same day. Half since
-    /// 12-17 (design B): Latest Release and all of Top Songs stand under it on the first screen.
+    /// The height of a header with a wide image or a video: two thirds of the page, as Apple
+    /// Music's (owner 12-17, design A; it was half of it, and 400 at least), never taller than
+    /// half its width (the images are 2:1), under <see cref="HeroMinHeight"/> or over
+    /// <see cref="HeroMaxHeight"/>.
     /// </summary>
-    internal const double HeroMinHeight = 400, HeroMaxHeight = 900, HeroViewportShare = 0.5;
+    internal const double HeroMinHeight = 430, HeroMaxHeight = 900, HeroViewportShare = 0.66;
 
-    internal static double HeroHeightFor(double viewportHeight)
+    /// <summary>A plain header (the round picture, or just the name) is as tall as its contents,
+    /// with this much room over them.</summary>
+    internal const double HeroPlainTop = 64;
+
+    internal static double HeroHeightFor(double viewportHeight, double width)
         => viewportHeight > 0 && double.IsFinite(viewportHeight)
-            ? Math.Round(Math.Clamp(viewportHeight * HeroViewportShare, HeroMinHeight, HeroMaxHeight))
+            ? Math.Round(Math.Clamp(Math.Min(viewportHeight * HeroViewportShare, width * 0.5), HeroMinHeight, HeroMaxHeight))
             : HeroMinHeight;
 
-    private void UpdateHeroHeight(double viewportHeight)
+    private void UpdateHeroHeight()
     {
-        var height = HeroHeightFor(viewportHeight);
+        var page = PageScrollViewer.Bounds.Size;
+        var height = HeroHeightFor(page.Height, page.Width);
+        if (IsPlainHero)
+        {
+            // The lines' own heights: the block's is cut to the header's while it is too low.
+            var lines = HeroText.Children.Where(c => c.IsVisible).Sum(c => c.DesiredSize.Height);
+            if (lines > 0) height = Math.Ceiling(HeroPlainTop + lines + HeroText.Margin.Bottom);
+        }
         if (Hero.Height != height) Hero.Height = height;
-    }
-
-    // ── The round picture (an artist without a wide header image) ──
-
-    /// <summary>The round picture's side in a band of the least height.</summary>
-    internal const double HeroPortraitSize = 190;
-    /// <summary>The round picture grows with the band (the same share of it as 190 of 400), up to this.</summary>
-    internal const double HeroPortraitMaxSize = 300;
-
-    /// <summary>The round picture's side in a band <paramref name="band"/> high.</summary>
-    internal static double HeroPortraitSizeFor(double band)
-        => Math.Round(Math.Clamp(band * (HeroPortraitSize / HeroMinHeight), HeroPortraitSize, HeroPortraitMaxSize));
-    /// <summary>The name block's left margin, the room kept between it and the picture, and the
-    /// room kept to the band's right edge (the scroll bar's column and the pill's margin).</summary>
-    internal const double HeroTextLeft = 32, HeroPortraitGap = 32, HeroPortraitRightMargin = 36;
-    /// <summary>A line of the name block this close above or below the picture counts as beside it.</summary>
-    internal const double HeroPortraitClear = 12;
-
-    /// <summary>
-    /// Where the round picture goes in a band <paramref name="width"/> by <paramref name="height"/>
-    /// whose name block is <paramref name="textWidth"/> wide, from its left margin, at the
-    /// picture's height (the genre line, the name or logo, the fans line; the buttons are under
-    /// the picture). In the centre and the middle (owner 12-07); where the name runs under the
-    /// centre, in the middle still and as far right of the name as it has to go. The name's
-    /// column ends far enough before the band does (HeroTextColumnRightFor) that there is always
-    /// room right of it; a band too
-    /// narrow for that (narrower than the window can be) keeps the centre.
-    /// </summary>
-    internal static (double Left, double Top) HeroPortraitPlace(double width, double height, double textWidth)
-    {
-        var size = HeroPortraitSizeFor(height);
-        var centred = (width - size) / 2;
-        var least = HeroTextLeft + Math.Max(0, textWidth) + HeroPortraitGap;
-        var most = width - HeroPortraitRightMargin - size;
-        var left = most >= least ? Math.Max(centred, least) : centred;
-        return (Math.Round(Math.Max(0, left)), Math.Round(Math.Max(0, (height - size) / 2)));
     }
 
     /// <summary>
@@ -222,56 +257,7 @@ public partial class ArtistDetailView : UserControl
         HeroPortrait.Opacity = HeroStills.Opacity * (1 - video) * (1 - Math.Clamp(HeroVideoStill.Opacity, 0, 1));
     }
 
-    /// <summary>The widest line of the name block that is level with the picture in the middle
-    /// of the band: its own width (the lines are laid out at the block's), never the column's.</summary>
-    private double HeroTextWidthBesidePortrait(double band)
-    {
-        var size = HeroPortraitSizeFor(band);
-        var top = (band - size) / 2 - HeroPortraitClear;
-        var bottom = top + size + 2 * HeroPortraitClear;
-        double widest = 0;
-        foreach (var line in HeroText.Children)
-        {
-            if (!line.IsVisible || line.Bounds.Height <= 0 || line.TranslatePoint(default, Hero) is not { } at) continue;
-            if (at.Y < bottom && at.Y + line.Bounds.Height > top)
-                widest = Math.Max(widest, Math.Min(line.DesiredSize.Width, HeroText.Bounds.Width));
-        }
-        return widest;
-    }
-
-    /// <summary>The name block's column ends this far before the band's right edge (the XAML's).</summary>
-    internal const double HeroTextColumnRight = 300;
-
-    /// <summary>The column's right margin: 300, or room for the round picture beside it once the
-    /// picture has grown past what 300 leaves (190 + 32 + 36 fit, a 244 or 300 px one did not:
-    /// with a long name in a narrow window the picture fell back to the centre, under the name,
-    /// 12-13). The name then wraps or trims before the picture.</summary>
-    internal static double HeroTextColumnRightFor(double band, bool portrait)
-        => portrait ? Math.Max(HeroTextColumnRight, HeroPortraitSizeFor(band) + HeroPortraitGap + HeroPortraitRightMargin) : HeroTextColumnRight;
-
-    internal void UpdateHeroPortrait()
-    {
-        var width = Hero.Bounds.Width;
-        var band = Hero.Bounds.Height > 0 ? Hero.Bounds.Height : Hero.Height;
-        if (width <= 0 || band <= 0) return;
-        var right = HeroTextColumnRightFor(band, HeroPortrait.IsVisible);
-        if (HeroTextColumn.Margin.Right != right)
-            HeroTextColumn.Margin = new Thickness(HeroTextColumn.Margin.Left, HeroTextColumn.Margin.Top, right, HeroTextColumn.Margin.Bottom);
-        if (!HeroPortrait.IsVisible) return;
-        var size = HeroPortraitSizeFor(band);
-        if (HeroPortrait.Width != size)
-        {
-            HeroPortrait.Width = HeroPortrait.Height = size;
-            HeroPortrait.Clip = new EllipseGeometry(new Rect(0, 0, size, size));
-        }
-        var (left, top) = HeroPortraitPlace(width, band, HeroTextWidthBesidePortrait(band));
-        var margin = new Thickness(left, top, 0, 0);
-        if (HeroPortrait.Margin == margin && HeroPortrait.HorizontalAlignment == Avalonia.Layout.HorizontalAlignment.Left) return;
-        HeroPortrait.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-        HeroPortrait.Margin = margin;
-    }
-
-    // ── Apple Music header: the wide image, the side scrim ──
+    // ── Apple Music header: the wide image, the scrim behind the name ──
 
     /// <summary>Where the wide image's crop sits, from its top: a quarter of what does not fit
     /// (Apple's wide images put the face in the upper half; the middle cut through The Weeknd's
@@ -305,10 +291,11 @@ public partial class ArtistDetailView : UserControl
     /// through the forehead of a square one.</summary>
     internal const double HeroPictureCropFromTop = 0.125;
 
-    /// <summary>The left-side scrim behind the name: today's black fade on a dark page; on a light
-    /// page (Light, a light custom theme) the page colour, stronger, so the theme's dark text
-    /// reads over a dark picture and the logo's contrast rule (against the page colour) holds.</summary>
-    internal static IBrush? HeroSideScrimBrush(IBrush? page)
+    /// <summary>The scrim behind the name and the buttons, over the header's last 320 px: a black
+    /// fade on a dark page; on a light page (Light, a light custom theme) the page colour,
+    /// stronger, so the theme's dark text reads over a dark picture and the logo's contrast rule
+    /// (against the page colour) holds.</summary>
+    internal static IBrush? HeroNameScrimBrush(IBrush? page)
     {
         Color At(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
         var light = page is ISolidColorBrush solid && !Noctis.Services.ThemeDerivation.IsDarkSurface(solid.Color);
@@ -316,10 +303,10 @@ public partial class ArtistDetailView : UserControl
         return new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
             GradientStops = light
-                ? new GradientStops { new(At(c, 0xE0), 0), new(At(c, 0x90), 0.4), new(At(c, 0x00), 0.8) }
-                : new GradientStops { new(At(c, 0xA6), 0), new(At(c, 0x40), 0.45), new(At(c, 0x00), 0.8) },
+                ? new GradientStops { new(At(c, 0x00), 0), new(At(c, 0x24), 0.14), new(At(c, 0xB8), 0.44), new(At(c, 0xE0), 0.62), new(At(c, 0xE0), 1) }
+                : new GradientStops { new(At(c, 0x00), 0), new(At(c, 0x59), 0.5), new(At(c, 0x40), 1) },
         };
     }
 
@@ -496,12 +483,14 @@ public partial class ArtistDetailView : UserControl
         if (e.PropertyName == nameof(ArtistDetailViewModel.IsCovered)) UpdateHeroVideoPause();
         else if (e.PropertyName is nameof(ArtistDetailViewModel.HeroBandAspect) or nameof(ArtistDetailViewModel.IsHeroBandPicture))
             UpdateHeroWide();
-        else if (e.PropertyName == nameof(ArtistDetailViewModel.HasHeroBand))
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.HasHeroBand) or nameof(ArtistDetailViewModel.ArtistVideoPending)
+                 or nameof(ArtistDetailViewModel.HasArtistVideo))
         {
             UpdateHeroWide();
-            UpdateHeroPortrait();
+            UpdateHeroHeight();
+            ApplyPageColour();
         }
-        else if (e.PropertyName == nameof(ArtistDetailViewModel.PageTintEdge)) ApplyPageColour();
+        else if (e.PropertyName is nameof(ArtistDetailViewModel.PageTintEdge) or nameof(ArtistDetailViewModel.HeroArtPath)) ApplyPageColour();
         else if (e.PropertyName is nameof(ArtistDetailViewModel.HasArtistLogo) or nameof(ArtistDetailViewModel.ArtistLogoTint)) UpdateHeroName();
         else if (e.PropertyName == nameof(ArtistDetailViewModel.HasLatestRelease)) UpdateOverviewLayout();
         // Set before the video's path, which is when the hero reads them.
@@ -713,7 +702,7 @@ public partial class ArtistDetailView : UserControl
         UpdateHeroVideoPause();
         UpdateHeroName();
         UpdateHeroWide();
-        UpdateHeroPortrait();
+        UpdateHeroHeight();
         ApplyPageColour();
     }
 
@@ -723,7 +712,7 @@ public partial class ArtistDetailView : UserControl
     {
         CancelPendingScrollRestore();
         var sv = PageScrollViewer;
-        var target = Math.Min(sv.Offset.Y, Math.Max(0, Hero.Bounds.Height - 8));
+        var target = Math.Min(sv.Offset.Y, Math.Max(0, Hero.Bounds.Height + 8));
         sv.Offset = new Vector(0, target);
     }
 
@@ -780,18 +769,18 @@ public partial class ArtistDetailView : UserControl
             vm.BioOverflows = overflows;
     }
 
-    // ── Overview (owner 12-17, design B): Latest Release | Top Songs, then About | In your library ──
+    // ── Overview (owner 12-17, design A): Latest Release | Top Songs; About | Facts | In your library at the end ──
 
     internal const double ColumnGap = 24, TopSongsMinWidth = 340;
-    /// <summary>Latest Release's column: the 264 px cover (five song rows), 18, its text 160, and
+    /// <summary>Latest Release's column: the 174 px cover (three song rows), 18, its text 200, and
     /// the gap to Top Songs.</summary>
-    internal const double LatestColumnWidth = 264 + 18 + 160 + ColumnGap;
+    internal const double LatestColumnWidth = 174 + 18 + 200 + ColumnGap;
     /// <summary>The least width of one column of songs when there is more than one.</summary>
     internal const double SongColumnMinWidth = 300;
     /// <summary>Page width under which Latest Release goes under Top Songs.</summary>
     internal const double OverviewNarrowBelow = 64 + TopSongsMinWidth + LatestColumnWidth;
-    /// <summary>Page width under which In your library goes under About.</summary>
-    internal const double AboutStackBelow = 960;
+    /// <summary>Page width under which Facts and In your library go under About.</summary>
+    internal const double AboutStackBelow = 1200;
 
     /// <summary>Columns of songs in <paramref name="room"/>.</summary>
     internal static int SongColumnsFor(double room)
@@ -839,7 +828,7 @@ public partial class ArtistDetailView : UserControl
     private void OnPageScrollViewerSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (e.WidthChanged) UpdateWidthLayout(e.NewSize.Width);
-        if (e.HeightChanged) UpdateHeroHeight(e.NewSize.Height);
+        UpdateHeroHeight();
     }
 
     private void UpdateWidthLayout(double viewerWidth)

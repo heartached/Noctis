@@ -562,7 +562,7 @@ public class GenreWallAndPageTests : IDisposable
         await PumpUntil(() => vm.IsLoaded);
         Assert.Equal("4 albums · 16 songs · 1h 12m", vm.StatsLine);
         Assert.Equal("Hip-Hop/Rap", vm.DisplayName); // "/" stays one genre
-        Assert.Equal(GenreDetailViewModel.TopSongCount, vm.TopSongs.Count);
+        Assert.Equal(GenreDetailViewModel.TopSongRows * vm.TopSongColumns, vm.TopSongs.Count);
         Assert.True(vm.HasHeaderCovers);
         Assert.True(vm.IsTabOverview);
         Assert.Empty(vm.AllSongs); // filled when the tab opens

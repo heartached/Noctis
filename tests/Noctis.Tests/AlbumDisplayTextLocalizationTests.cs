@@ -130,17 +130,17 @@ public class AlbumDisplayTextLocalizationTests : IDisposable
         {
             string[] Texts(Control root) => root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToArray();
             var kind = vm.LatestRelease!.ReleaseKindYearLine;
-            Assert.Contains("Single · 2026", Texts(view));
+            Assert.Contains(Texts(view), t => t.StartsWith("Single · 2026")); // its tile (the Latest Release block has no kind since 12-17)
             Loc.Instance.SetCulture("de");
             Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), MainWindowViewModel.LocalizedReleaseKind);
             vm.LatestRelease!.NotifyCaptionChanged(); // what Settings.RefreshAlbumCardCaptions does for every album
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("Single · 2026", kind);
-            Assert.Contains("Single · 2026", Texts(view)); // "Single" in German too
+            Assert.Contains(Texts(view), t => t.StartsWith("Single · 2026")); // "Single" in German too
             Loc.Instance.SetCulture("es");
             vm.LatestRelease!.NotifyCaptionChanged();
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("Sencillo · 2026", Texts(view));
+            Assert.Contains(Texts(view), t => t.StartsWith("Sencillo · 2026"));
         }
         finally { win.Close(); }
 

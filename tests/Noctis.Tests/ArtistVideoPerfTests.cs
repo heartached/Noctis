@@ -355,11 +355,12 @@ public class ArtistVideoPerfTests : IDisposable
         view.OnHeroWindowActiveChanged(true);
         var video = view.FindControl<VideoBackdrop>("HeroVideo")!;
         var sv = view.FindControl<ScrollViewer>("PageScrollViewer")!;
-        sv.Offset = new Vector(0, 250); // 150 of 400 px still showing (37%)
+        var hero = view.FindControl<Grid>("Hero")!.Bounds.Height;
+        sv.Offset = new Vector(0, hero * 0.63); // 37% still showing
         Dispatcher.UIThread.RunJobs();
         view.UpdateHeroVideoPause();
         Assert.False(video.IsPaused);
-        sv.Offset = new Vector(0, 300); // 100 of 400 (25%)
+        sv.Offset = new Vector(0, hero * 0.75); // 25%
         Dispatcher.UIThread.RunJobs();
         view.UpdateHeroVideoPause();
         Assert.True(video.IsPaused);

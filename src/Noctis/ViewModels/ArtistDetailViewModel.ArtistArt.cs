@@ -371,6 +371,8 @@ public partial class ArtistDetailViewModel
 
     /// <summary>Settings › Artwork › Artist Page Colour is on and the picture's colour is known:
     /// the colour the view tints the page toward (ArtistPageTint).</summary>
+    public bool IsPageTinted => _settings?.ArtistPageTintEnabled == true;
+
     public Color? PageTintEdge => _settings?.ArtistPageTintEnabled != true ? null
         : string.IsNullOrEmpty(WideBandPath) ? HeroEdgeColor
         : _wideEdge is { } wide && wide.Path == WideBandPath ? wide.Color ?? HeroEdgeColor : null;
@@ -399,8 +401,14 @@ public partial class ArtistDetailViewModel
 
     partial void OnExternalWidePathChanged(string? value) => ReadWideEdge();
 
-    /// <summary>How much of the picture's colour the page takes at most ("tinted a bit").</summary>
-    internal const int PageTintMaxStrength = 45;
+    /// <summary>How much of the picture's colour a dark page takes at most: nearly all of it, as
+    /// Apple Music's does (owner 12-17, design A; 45, "tinted a bit", until then). The contrast
+    /// rule below still holds a bright colour back.</summary>
+    internal const int PageTintMaxStrength = 90;
+
+    /// <summary>The same on a see-through page (Liquid Glass, Smoke), whose wash has this alpha:
+    /// more would close the glass.</summary>
+    internal const int PageTintMaxStrengthGlass = 45;
 
     /// <summary>The same on a light page, where a deep colour shows far more: 45 percent of a dark
     /// red turned the whole Light theme mauve.</summary>
@@ -422,13 +430,13 @@ public partial class ArtistDetailViewModel
     /// would read under <see cref="PageTintMinTextContrast"/> (a pale picture on a dark theme, a
     /// dark one on Light), down to the theme's own page. The text never changes colour.
     /// </summary>
-    internal static Color ArtistPageTint(Color edge, Color themePage, Color themeText)
+    internal static Color ArtistPageTint(Color edge, Color themePage, Color themeText, bool glass = false)
     {
         var page = Color.FromRgb(themePage.R, themePage.G, themePage.B);
         var text = Color.FromRgb(themeText.R, themeText.G, themeText.B);
         // A theme whose own page does not reach the bar keeps its own (the tint must not make it worse).
         var bar = Math.Min(ThemeDerivation.IsDarkSurface(page) ? PageTintMinTextContrastDark : PageTintMinTextContrast, ThemeDerivation.ContrastRatio(text, page));
-        for (var strength = PageTintMostStrength(page); strength > 0; strength -= 5)
+        for (var strength = PageTintMostStrength(page, glass); strength > 0; strength -= 5)
         {
             var tinted = AlbumTintPalette.PageColor(edge, page, strength);
             if (ThemeDerivation.ContrastRatio(text, tinted) >= bar) return tinted;
@@ -437,12 +445,13 @@ public partial class ArtistDetailViewModel
     }
 
     /// <summary>The most of the picture's colour a page of <paramref name="themePage"/> takes:
-    /// <see cref="PageTintMaxStrengthLight"/> on a light page, else <see cref="PageTintMaxStrength"/>.</summary>
-    internal static int PageTintMostStrength(Color themePage)
+    /// <see cref="PageTintMaxStrengthLight"/> on a light page, else <see cref="PageTintMaxStrength"/>
+    /// (<see cref="PageTintMaxStrengthGlass"/> on a see-through one).</summary>
+    internal static int PageTintMostStrength(Color themePage, bool glass = false)
     {
         var page = Color.FromRgb(themePage.R, themePage.G, themePage.B);
         return ThemeDerivation.ContrastRatio(page, Colors.Black) > ThemeDerivation.ContrastRatio(page, Colors.White)
-            ? PageTintMaxStrengthLight : PageTintMaxStrength;
+            ? PageTintMaxStrengthLight : glass ? PageTintMaxStrengthGlass : PageTintMaxStrength;
     }
 
     /// <summary>
@@ -455,7 +464,7 @@ public partial class ArtistDetailViewModel
     /// </summary>
     internal static Color ArtistPageWash(Color tint, Color themePage)
     {
-        var alpha = (byte)Math.Round(255 * PageTintMostStrength(themePage) / 100.0);
+        var alpha = (byte)Math.Round(255 * PageTintMostStrength(themePage, glass: true) / 100.0);
         var a = alpha / 255.0;
         byte Channel(byte page, byte target) => (byte)Math.Clamp(Math.Round((target - page * (1 - a)) / a), 0, 255);
         return Color.FromArgb(alpha, Channel(themePage.R, tint.R), Channel(themePage.G, tint.G), Channel(themePage.B, tint.B));

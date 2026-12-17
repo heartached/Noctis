@@ -2701,6 +2701,13 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>在你的資料庫中</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
+  <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>必聽專輯</value><comment>Artist page Overview: title over the most played albums</comment></data>
+  <data name="ArtistDetail.Facts" xml:space="preserve"><value>資料</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
+  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>來自</value><comment>Artist page Facts: label before the artist's home town</comment></data>
+  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>出生</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>成立</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
+  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>類型</value><comment>Artist page Facts: label before the genre</comment></data>
+  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>粉絲</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>不在你的資料庫中</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -8793,7 +8800,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>資料已從 {0} 搬移到這裡。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>無法搬移資料，未做任何變更：{0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>設定檔</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>將設定儲存到檔案，或從檔案載入，例如用於新的資料資料夾。音樂資料夾、帳戶和這台電腦自己的設定保持不變。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>將設定儲存到檔案，或從檔案載入。不包含音樂資料夾和帳號。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>匯出</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>匯入</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>匯出設定</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>

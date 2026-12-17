@@ -107,22 +107,24 @@ public class ArtistPagePolish1207Tests
             var actions = view.FindControl<StackPanel>("HeroActions")!;
             var chip = ColourOf(view.FindControl<Border>("TabBubble")!.Background);
             Assert.True(view.TryFindResource("SystemControlForegroundBaseHighBrush", win.ActualThemeVariant, out var text));
-            foreach (var b in new[] { shuffle, star, dots })
+            var about = view.FindControl<Button>("HeroAboutButton")!;
+            var play = view.FindControl<Button>("HeroPlayButton")!;
+            foreach (var b in new[] { about, shuffle, star, dots })
             {
-                Assert.Equal(new Size(38, 38), b.Bounds.Size);
-                Assert.Equal(new CornerRadius(19), b.CornerRadius);
+                Assert.Equal(new Size(42, 42), b.Bounds.Size);
+                Assert.Equal(new CornerRadius(21), b.CornerRadius);
                 Assert.Equal(chip, ColourOf(b.Background));
                 Assert.False(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(b)));
             }
-            // Owner 12-09: the round Shuffle chip, Play, then the star and the dots, on one line.
-            var order = actions.Children.OfType<Button>().ToList();
-            Assert.Equal(4, order.Count);
-            Assert.Same(shuffle, order[0]);
-            Assert.Equal(new[] { star, dots }, order.Skip(2));
-            Assert.Equal(shuffle.Bounds.Center.Y, order[1].Bounds.Center.Y, 0.5);
-            Assert.Equal(star.Bounds.Center.Y, dots.Bounds.Center.Y, 0.5);
-            Assert.Equal(order[0].Bounds.Center.Y, star.Bounds.Center.Y, 0.5);
-            Assert.True(dots.Bounds.X - star.Bounds.Right is >= 8 and <= 12);
+            // Owner 12-17, design A: ⓘ, Shuffle, Play, the star and the dots on one line, Play (the
+            // text colour, its glyph in the page's) in the middle of them.
+            Assert.Equal(new[] { about, shuffle, play, star, dots }, actions.Children.OfType<Button>());
+            foreach (var b in new[] { about, shuffle, star, dots })
+                Assert.Equal(play.Bounds.Center.Y, b.Bounds.Center.Y, 0.5);
+            Assert.Equal(actions.Bounds.Width / 2, play.Bounds.Center.X, 0.5);
+            Assert.Equal(new Size(62, 62), play.Bounds.Size);
+            Assert.Equal(ColourOf(text as IBrush), ColourOf(play.Background));
+            Assert.NotEqual(ColourOf(play.Background), ColourOf(play.GetVisualDescendants().OfType<PathIcon>().Single().Foreground));
             // The dots in the text colour like the star (they were the accent beside a grey star).
             var glyph = dots.GetVisualDescendants().OfType<PathIcon>().Single();
             Assert.Equal(ColourOf(text as IBrush), ColourOf(glyph.Foreground));

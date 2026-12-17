@@ -2701,6 +2701,13 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>내 보관함</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
+  <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>필청 앨범</value><comment>Artist page Overview: title over the most played albums</comment></data>
+  <data name="ArtistDetail.Facts" xml:space="preserve"><value>정보</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
+  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>출신</value><comment>Artist page Facts: label before the artist's home town</comment></data>
+  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>출생</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>결성</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
+  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>장르</value><comment>Artist page Facts: label before the genre</comment></data>
+  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>팬</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>라이브러리에 없음</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -8793,7 +8800,7 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>데이터가 {0}에서 이곳으로 이동되었습니다.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>데이터를 이동하지 못해 아무것도 변경되지 않았습니다: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>설정 파일</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>설정을 파일로 저장하거나 파일에서 불러옵니다. 예를 들어 새 데이터 폴더로 옮길 때 사용할 수 있습니다. 음악 폴더, 계정, 이 컴퓨터 고유의 설정은 그대로 유지됩니다.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>설정을 파일로 저장하거나 파일에서 불러옵니다. 음악 폴더와 계정은 포함되지 않습니다.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>내보내기</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>가져오기</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>설정 내보내기</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>

@@ -1035,6 +1035,13 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>پرپخش‌ترین</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>در کتابخانه از</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>در کتابخانه شما</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
+  <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>آلبوم‌های برگزیده</value><comment>Artist page Overview: title over the most played albums</comment></data>
+  <data name="ArtistDetail.Facts" xml:space="preserve"><value>اطلاعات</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
+  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>اهل</value><comment>Artist page Facts: label before the artist's home town</comment></data>
+  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>تولد</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>تشکیل</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
+  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>ژانر</value><comment>Artist page Facts: label before the genre</comment></data>
+  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>طرفداران</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>در کتابخانهٔ شما نیست</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} طرفدار</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>در حال یافتن هنرمندان مشابه…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -3711,7 +3718,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>داده‌های شما از {0} به اینجا منتقل شد.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>انتقال داده‌های شما ممکن نشد، پس چیزی تغییر نکرد: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>فایل تنظیمات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>تنظیمات خود را در یک فایل ذخیره کنید یا از یک فایل بارگیری کنید، مثلاً در یک پوشه داده جدید. پوشه‌های موسیقی، حساب‌ها و تنظیمات مخصوص این رایانه تغییر نمی‌کنند.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>تنظیمات شما را در یک فایل ذخیره می‌کند یا از آن بارگذاری می‌کند. پوشه‌های موسیقی و حساب‌ها در آن نیستند.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>برون‌بری</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>درون‌بری</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>برون‌بری تنظیمات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>

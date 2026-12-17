@@ -25,16 +25,13 @@ public partial class GenreDetailView : UserControl
     private IBrush? _page;
     private readonly ArtistDetailView.PageColourBrushCache _fade = new(ArtistDetailView.HeroFadeBrush);
     private readonly ArtistDetailView.PageColourBrushCache _afterFade = new(ArtistDetailView.HeroAfterFadeBrush);
-    private readonly ArtistDetailView.PageColourBrushCache _sideScrim = new(ArtistDetailView.HeroSideScrimBrush);
+    private readonly ArtistDetailView.PageColourBrushCache _nameScrim = new(ArtistDetailView.HeroNameScrimBrush);
     private readonly ArtistDetailView.PageColourBrushCache _wallShade = new(WallShadeBrush);
     private EventHandler? _pendingScrollRestore;
     private AlbumContextMenuBuilder? _albumMenuBuilder;
     private TrackContextMenuBuilder? _trackMenuBuilder;
     private string? _albumMenuCulture, _trackMenuCulture;
     private Control? _menuOwner;
-
-    /// <summary>Below this section width Top Artists goes under Top Songs.</summary>
-    internal const double OverviewStackBelow = 980;
 
     /// <summary>A header cover and its margin (GenreDetailView.axaml: 200 + 2 × 5).</summary>
     internal const double WallTile = 210;
@@ -53,12 +50,12 @@ public partial class GenreDetailView : UserControl
     {
         HeroPageFade.Background = _fade.For(_page);
         HeroAfterFade.Background = _afterFade.For(_page);
-        HeroSideScrim.Fill = _sideScrim.For(_page);
+        HeroNameScrim.Fill = _nameScrim.For(_page);
         HeroWallShade.Fill = _wallShade.For(_page);
     }
 
     /// <summary>The covers darkened as the mockup has them (a black veil, 28 % at the top to 55 %
-    /// by the middle) on a dark page; nothing on a light page, where the side scrim in the page
+    /// by the middle) on a dark page; nothing on a light page, where the name's scrim in the page
     /// colour keeps the dark text readable.</summary>
     internal static IBrush? WallShadeBrush(IBrush? page)
     {
@@ -76,10 +73,17 @@ public partial class GenreDetailView : UserControl
         };
     }
 
-    // ── Width: tiles a line, Top Artists beside or under Top Songs, the header wall's slots ──
+    // ── Width: tiles a line, columns of Top Songs, the header's height and its wall ──
 
     private void OnPageScrollViewerSizeChanged(object? sender, SizeChangedEventArgs e)
     {
+        // The artist page's header height (owner 12-17, design A); the wall fills it.
+        var height = ArtistDetailView.HeroHeightFor(e.NewSize.Height, e.NewSize.Width);
+        if (Hero.Height != height)
+        {
+            Hero.Height = height;
+            LayoutWall(e.NewSize.Width);
+        }
         if (e.WidthChanged) UpdateWidthLayout(e.NewSize.Width);
     }
 
@@ -90,13 +94,11 @@ public partial class GenreDetailView : UserControl
         // bar appearing must not change the tiles, or they bounce).
         var width = viewerWidth - ArtistDetailView.ScrollBarGutter;
         var section = width - 64 - 2;
-        var stacked = section < OverviewStackBelow;
-        OverviewTop.Classes.Set("stacked", stacked);
         var columns = AlbumGridMetrics.ComputeColumns(section, vm.AlbumTileSizeAuto, vm.AlbumTileTargetSize);
         var tile = AlbumGridMetrics.ComputeTileSize(section, columns, vm.IsWideAlbumSpacing);
-        var artistsWidth = stacked ? section : (section - 32) / 2;
         var savedY = PageScrollViewer.Offset.Y;
-        vm.UpdateLayout(columns, tile, section, artistsWidth);
+        vm.UpdateLayout(columns, tile, section, section);
+        vm.TopSongColumns = ArtistDetailView.SongColumnsFor(section);
         LayoutWall(viewerWidth);
         if (savedY > 0)
             Dispatcher.UIThread.Post(() => PageScrollViewer.Offset = new Vector(0,
@@ -167,7 +169,7 @@ public partial class GenreDetailView : UserControl
     private void OnTabChanged(object? sender, EventArgs e)
     {
         CancelPendingScrollRestore();
-        var target = Math.Min(PageScrollViewer.Offset.Y, Math.Max(0, Hero.Bounds.Height - 8));
+        var target = Math.Min(PageScrollViewer.Offset.Y, Math.Max(0, Hero.Bounds.Height + 8));
         PageScrollViewer.Offset = new Vector(0, target);
     }
 

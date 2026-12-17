@@ -41,7 +41,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>Ranked songs shown in the Overview's Popular section (uncapped while searching).</summary>
     /// <summary>Top Songs stand in columns of this many rows (the Latest Release cover beside
     /// them is as tall), up to <see cref="MaxPopularColumns"/> where the page has room.</summary>
-    public const int PopularRows = 5, MaxPopularColumns = 3;
+    public const int PopularRows = 3, MaxPopularColumns = 4;
     public const int MaxPopular = PopularRows * MaxPopularColumns;
     /// <summary>How many columns of Top Songs the page has room for (set by the view).</summary>
     [ObservableProperty] private int _popularColumns = MaxPopularColumns;
@@ -135,8 +135,12 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFans))]
     [NotifyPropertyChangedFor(nameof(FansDisplay))]
+    [NotifyPropertyChangedFor(nameof(FansNumber))]
+    [NotifyPropertyChangedFor(nameof(HasFactsList))]
     private long _fanCount = -1;
     public bool HasFans => FanCount > 0;
+    /// <summary>The number alone, for the Facts list.</summary>
+    public string FansNumber => HasFans ? FanCount.ToString("N0", Loc.Instance.Culture) : string.Empty;
     public string FansDisplay => HasFans
         ? Loc.T("ArtistDetail.FansCount", FanCount.ToString("N0", System.Globalization.CultureInfo.CurrentCulture))
         : string.Empty;
@@ -158,8 +162,16 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// came from MusicBrainz. Only a library genre opens a genre page (GitHub #220).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanOpenKickerGenre))]
+    [NotifyPropertyChangedFor(nameof(MainGenre))]
+    [NotifyPropertyChangedFor(nameof(HasMainGenre))]
+    [NotifyPropertyChangedFor(nameof(HasFactsList))]
     private string _kickerGenre = string.Empty;
     public bool CanOpenKickerGenre => KickerGenre.Length > 0;
+    /// <summary>The genre in the Facts list: the library's most common one, else MusicBrainz's first.</summary>
+    public string MainGenre => KickerGenre.Length > 0 ? KickerGenre : About?.Genres.FirstOrDefault() ?? string.Empty;
+    public bool HasMainGenre => MainGenre.Length > 0;
+    /// <summary>Overview › Facts has a line to show (From, Born or Formed, Genre, Fans).</summary>
+    public bool HasFactsList => HasCardFacts || HasMainGenre || HasFans;
 
     /// <summary>Every genre tag on the artist's songs (case-insensitive, as tagged), so a
     /// MusicBrainz genre in the GENRE fact links to the library genre of the same name.</summary>
@@ -240,8 +252,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     private List<Album>? _singlesFilled;
     private List<Album>? _liveFilled;
     private List<Album>? _compilationsFilled;
-    /// <summary>Overview rows: the newest four (eight when the other row is empty), or
-    /// every match while searching.</summary>
+    /// <summary>Overview rows, one line of tiles each: the Essential Albums (EssentialRow) and the
+    /// newest of the others, or every match while searching.</summary>
     public ObservableCollection<Album> OverviewAlbums { get; } = new();
     public ObservableCollection<Album> OverviewSingles { get; } = new();
     public ObservableCollection<Album> OverviewLive { get; } = new();
@@ -260,6 +272,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     public bool HasSingles => _tabSingles.Count > 0;
     public bool HasOverviewAlbums => OverviewAlbums.Count > 0;
     public bool HasOverviewSingles => OverviewSingles.Count > 0;
+    /// <summary>The Overview's albums row is the most played ones, not every match or every album.</summary>
+    public bool IsOverviewEssential => _query.Trim().Length == 0 && !IsOverviewShowingAllReleases;
     public bool HasLive => _tabLive.Count > 0;
     public bool HasCompilations => _tabCompilations.Count > 0;
     public bool HasOverviewLive => OverviewLive.Count > 0;
@@ -282,7 +296,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     // ── Albums / Singles & EPs tab sort (GitHub #100) ──
     /// <summary>"newest" (the page's order since the redesign), "oldest" or "name". One
     /// setting for both tabs and every artist (<see cref="SettingsViewModel.ArtistReleaseSortMode"/>);
-    /// the Overview rows, Latest Release and Appears On stay newest-first.</summary>
+    /// the Overview rows (Essential Albums apart), Latest Release and Appears On stay newest-first.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ReleaseSortLabel))]
     private string _releaseSortMode = "newest";
@@ -442,6 +456,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     // ── About ──
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAbout))]
+    [NotifyPropertyChangedFor(nameof(MainGenre))]
+    [NotifyPropertyChangedFor(nameof(HasMainGenre))]
+    [NotifyPropertyChangedFor(nameof(HasFactsList))]
     [NotifyPropertyChangedFor(nameof(HasAboutFacts))]
     [NotifyPropertyChangedFor(nameof(HasCardFacts))]
     [NotifyPropertyChangedFor(nameof(GenreFact))]
@@ -838,6 +855,19 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     }
 
     /// <summary>Overview row contents: the newest <paramref name="cap"/> (0 = all).</summary>
+    /// <summary>
+    /// Overview › Essential Albums (owner 12-17, design A): the most played albums, the newest
+    /// first among equals (<paramref name="albums"/> is newest first). One edition of an album
+    /// each; the other editions only fill places that would stay empty.
+    /// </summary>
+    internal static List<Album> EssentialRow(IReadOnlyList<Album> albums, int cap)
+    {
+        var ranked = albums.OrderByDescending(a => a.Tracks?.Sum(t => t.PlayCount) ?? 0).ToList();
+        var titles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var first = ranked.Where(a => titles.Add(AlbumTitle.NormalizeForEdition(a.Name))).ToList();
+        return first.Concat(ranked.Except(first)).Take(cap).ToList();
+    }
+
     internal static List<Album> OverviewRow(IReadOnlyList<Album> releases, int cap)
         => cap > 0 ? releases.Take(cap).ToList() : releases.ToList();
 
@@ -1003,7 +1033,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // them while searching, or with Show All Releases on).
         var albumCap = searching || IsOverviewShowingAllReleases ? 0 : GridColumns;
         var singleCap = albumCap;
-        ReplaceAlbums(OverviewAlbums, OverviewRow(albums, albumCap).ToList());
+        ReplaceAlbums(OverviewAlbums, albumCap > 0 ? EssentialRow(albums, albumCap) : OverviewRow(albums, 0));
+        OnPropertyChanged(nameof(IsOverviewEssential));
         ReplaceAlbums(OverviewSingles, OverviewRow(singles, singleCap).ToList());
         ReplaceAlbums(OverviewLive, OverviewRow(live, singleCap).ToList());
         ReplaceAlbums(OverviewCompilations, OverviewRow(compilations, singleCap).ToList());

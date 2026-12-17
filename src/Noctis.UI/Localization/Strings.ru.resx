@@ -1035,6 +1035,13 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Чаще всего</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>В медиатеке с</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>В вашей медиатеке</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
+  <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>Главные альбомы</value><comment>Artist page Overview: title over the most played albums</comment></data>
+  <data name="ArtistDetail.Facts" xml:space="preserve"><value>Факты</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
+  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>Откуда</value><comment>Artist page Facts: label before the artist's home town</comment></data>
+  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>Дата рождения</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
+  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>Основана</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
+  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>Жанр</value><comment>Artist page Facts: label before the genre</comment></data>
+  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>Поклонники</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>Нет в вашей медиатеке</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>Поклонников: {0}</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Поиск похожих исполнителей…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -3711,7 +3718,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>Данные перенесены сюда из {0}.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>Не удалось перенести данные, ничего не изменилось: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>Файл настроек</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>Сохраните настройки в файл или загрузите их из файла, например в новую папку данных. Папки с музыкой, учётные записи и собственные настройки этого компьютера останутся без изменений.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>Сохраняет настройки в файл или загружает их из файла. Папки с музыкой и аккаунты не входят.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>Экспорт</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>Импорт</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>Экспорт настроек</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>

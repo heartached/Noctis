@@ -303,7 +303,9 @@ public class ArtistArtPageTests : IDisposable
     [AvaloniaFact]
     public async Task PageTintEdge_FollowsTheSwitch()
     {
-        var settings = await SettingsAsync();
+        // On by default since 12-17 (design A).
+        Assert.True(new AppSettings().ArtistPageTintEnabled);
+        var settings = await SettingsAsync(s => s.ArtistPageTintEnabled = false);
         var (page, _) = await OpenAsync(settings);
         page.HeroEdgeColor = Color.Parse("#7A1020");
         Assert.Null(page.PageTintEdge);
@@ -345,10 +347,10 @@ public class ArtistArtPageTests : IDisposable
         foreach (var edge in new[] { Color.Parse("#2050C0"), Color.Parse("#7A1020"), Color.Parse("#E8D9B0") })
         {
             var text = ThemeDerivation.IsDarkSurface(page) ? Colors.White : Color.Parse("#111111");
-            var tint = ArtistDetailViewModel.ArtistPageTint(edge, page, text);
+            var tint = ArtistDetailViewModel.ArtistPageTint(edge, page, text, glass: true);
             var wash = ArtistDetailViewModel.ArtistPageWash(tint, page);
             var a = wash.A / 255.0;
-            Assert.Equal(Math.Round(255 * ArtistDetailViewModel.PageTintMostStrength(page) / 100.0), wash.A);
+            Assert.Equal(Math.Round(255 * ArtistDetailViewModel.PageTintMostStrength(page, glass: true) / 100.0), wash.A);
             Assert.True(wash.A < 255);
             int Over(byte under, byte over) => (int)Math.Round(under * (1 - a) + over * a);
             Assert.InRange(Over(page.R, wash.R) - tint.R, -1, 1);
@@ -365,7 +367,8 @@ public class ArtistArtPageTests : IDisposable
         var settings = await SettingsAsync(s => s.ArtistPageTintEnabled = true);
         var (page, _) = await OpenAsync(settings);
         var view = new ArtistDetailView { DataContext = page };
-        var win = new Window { Width = 1280, Height = 900, Content = view };
+        var win = new Window { Width = 1280, Height = 900, Content = view, RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark };
+        page.HeroArtPath = null; // the page's colour alone, no picture behind it
         var theme = Color.Parse("#121212");
         win.Resources["AppMainBackground"] = glass ? new SolidColorBrush(theme, 0.35) : new SolidColorBrush(theme);
         try
@@ -379,7 +382,7 @@ public class ArtistArtPageTests : IDisposable
             page.HeroEdgeColor = Color.Parse("#2050C0");
             Dispatcher.UIThread.RunJobs();
 
-            var tint = ArtistDetailViewModel.ArtistPageTint(Color.Parse("#2050C0"), theme, Colors.White);
+            var tint = ArtistDetailViewModel.ArtistPageTint(Color.Parse("#2050C0"), theme, Colors.White, glass);
             Assert.NotEqual(theme, tint);
             // The hero always ends in the tint, opaque.
             var fadeBrush = Assert.IsType<LinearGradientBrush>(fade.Background);

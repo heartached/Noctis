@@ -626,9 +626,10 @@ public class AppSettings : IJsonOnDeserializing
     /// header when there is no wide image, one of <see cref="ArtistPictureStyles.All"/>.</summary>
     public string ArtistPictureStyle { get; set; } = ArtistPictureStyles.Default;
 
-    /// <summary>Settings › Artwork › Artist Page Colour: the artist page takes on a little of its
-    /// picture's colour, as Apple Music's does. Off by default.</summary>
-    public bool ArtistPageTintEnabled { get; set; }
+    /// <summary>Settings › Artwork › Artist Page Colour: the artist page takes on its picture's
+    /// colour, as Apple Music's does. On by default (owner 12-17, design A; never in a release
+    /// before that).</summary>
+    public bool ArtistPageTintEnabled { get; set; } = true;
 
     /// <summary>The cap of that cache in MB; one of <see cref="AnimatedArtworkCacheSizeChoices"/>.</summary>
     public int AnimatedArtworkCacheMb { get; set; } = 1024;

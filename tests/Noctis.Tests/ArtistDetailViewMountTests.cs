@@ -234,12 +234,15 @@ public class ArtistDetailViewMountTests
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("Chase Atlantic", texts);
         Assert.DoesNotContain("ARTIST", texts); // the old release-kind kicker stays gone (09-03)
-        Assert.Contains("ALTERNATIVE", texts);  // genre kicker (09-13 redesign): dominant library genre
+        // The dominant library genre: in Facts, where it opens its page (12-17, design A; the line
+        // over the name until then).
+        var genre = view.FindControl<Button>("FactGenreLink")!;
+        Assert.Equal("ALTERNATIVE", ((TextBlock)genre.Content!).Text!.ToUpperInvariant());
+        Assert.True(genre.IsHitTestVisible);
         Assert.Contains("Top Songs", texts);
         Assert.DoesNotContain("Popular", texts);
         Assert.Contains("Latest Release", texts);
-        // The About card is a preview (owner 12-06): the GENRE fact is in the About pop-up
-        // only, the library's genre stays the kicker over the name.
+        // The genres in full are in the About pop-up only (owner 12-06).
         Assert.DoesNotContain("GENRE", texts);
         // Tab strip (09-13 redesign, design 4): Overview selected, the rest plain.
         foreach (var tab in new[] { "Overview", "Albums", "Singles & EPs", "Songs", "Similar Artists" })

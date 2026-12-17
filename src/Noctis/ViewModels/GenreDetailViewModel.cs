@@ -125,7 +125,10 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     /// <summary>The Overview's Top Songs (the first <see cref="TopSongCount"/> of the ranking).</summary>
     [ObservableProperty] private IReadOnlyList<TopSongRow> _topSongs = Array.Empty<TopSongRow>();
 
-    public const int TopSongCount = 5;
+    public const int TopSongRows = ArtistDetailViewModel.PopularRows;
+    /// <summary>Columns of Top Songs the page has room for (set by the view).</summary>
+    [ObservableProperty] private int _topSongColumns = ArtistDetailViewModel.MaxPopularColumns;
+    partial void OnTopSongColumnsChanged(int value) { if (_ranked.Count > 0) TopSongs = _ranked.Take(TopSongRows * value).ToList(); }
 
     /// <summary>The Overview's Top Artists: as many as the row holds (<see cref="OverviewArtistSlots"/>).</summary>
     [ObservableProperty] private IReadOnlyList<Artist> _topArtists = Array.Empty<Artist>();
@@ -203,7 +206,7 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     public void UpdateLayout(int albumColumns, double tileSize, double sectionWidth, double overviewArtistsWidth)
     {
         var artistColumns = Math.Clamp((int)(sectionWidth / ArtistTileWidth), 1, 16);
-        var slots = Math.Clamp((int)(overviewArtistsWidth / ArtistTileWidth), 1, 8);
+        var slots = Math.Clamp((int)(overviewArtistsWidth / ArtistTileWidth), 1, 12);
         var relayAlbums = albumColumns != GridColumns;
         var relayArtists = artistColumns != ArtistColumns;
         var relaySlots = slots != OverviewArtistSlots;
@@ -340,7 +343,7 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
             // objects, so the Songs tab is handed only the rows that moved (not a Replace of every
             // row of a 20,000-song genre).
             _ranked = KeepUnmovedRows(_ranked, s.Ranked);
-            TopSongs = _ranked.Take(TopSongCount).ToList();
+            TopSongs = _ranked.Take(TopSongRows * TopSongColumns).ToList();
             if (AllSongs.Count > 0 || IsTabSongs) ReplaceChanged(AllSongs, _ranked);
         }
         if (albumsChanged || artistsChanged) ApplyLists(force: false, albumsChanged, artistsChanged);

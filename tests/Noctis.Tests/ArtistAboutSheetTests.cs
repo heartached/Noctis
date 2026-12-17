@@ -127,18 +127,19 @@ public class ArtistAboutSheetTests
             Assert.Empty(card.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
             Assert.True(page.HasGenreFact);
             Assert.True(page.About!.HasLinks);
-            var cardLabels = card.GetVisualDescendants().OfType<TextBlock>()
-                .Where(t => t.Classes.Contains("fact-label") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-            Assert.Equal(new[] { "FROM", "BORN" }, cardLabels);
+            // From and Born stand in Facts beside it (12-17, design A).
+            var facts = view.FindControl<StackPanel>("FactsList")!;
+            List<string?> FactTexts() => facts.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.Contains("From", FactTexts());
+            Assert.Contains("Born", FactTexts());
+            Assert.DoesNotContain("Formed", FactTexts());
             Assert.DoesNotContain(card.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Links");
 
-            // "BORN" was the model's English label in every language.
+            // "Born" was the model's English label in every language.
             Loc.Instance.SetCulture("de");
             Dispatcher.UIThread.RunJobs();
-            var labels = view.GetVisualDescendants().OfType<TextBlock>()
-                .Where(t => t.Classes.Contains("fact-label") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-            Assert.Contains("GEBOREN", labels);
-            Assert.DoesNotContain("BORN", labels);
+            Assert.Contains("Geboren", FactTexts());
+            Assert.DoesNotContain("Born", FactTexts());
         }
         finally
         {
