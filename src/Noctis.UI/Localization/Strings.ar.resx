@@ -194,9 +194,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>لوحة الأغلفة</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>البحث في {0}</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -484,10 +481,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>مشاهدة الإصدارات الأخيرة</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>انقر بالزر الأيمن على أغنية أو ألبوم لإعطائها الفيديو الخاص بها.</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>إيقاف الفيديو مؤقتًا مع التشغيل</value>
@@ -4184,14 +4177,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>تصفية</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
   </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>التبديل إلى Cover Flow</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>التبديل إلى المكتبة</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>التبديل إلى القائمة</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>التبديل إلى الشبكة</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve">
@@ -6972,10 +6957,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>لقد سجّلت الدخول، لذا تُستورد روابط TIDAL مباشرة.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>متوقف</value>
-    <comment>Flowing-background picker row</comment>
-  </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>الانجراف</value>
     <comment>Flowing-background picker row (built-in style)</comment>
@@ -8438,18 +8419,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <value>التدرجات</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>صورة ألبوم مموّهة</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>يتبع غلاف كل أغنية. تُضبط حركته في الإعدادات، ضمن كلمات الأغاني.</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>فيديو الخلفية مُفعّل ويظهر فوق هذه الخلفية.</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Common.Play" xml:space="preserve">
     <value>مرة تشغيل</value>
     <comment>Word after a play count of exactly 1 (Home and album rows: 1 play)</comment>
@@ -8786,7 +8755,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Main.AlbumCarousel" xml:space="preserve"><value>دوّارة</value><comment>Albums view menu: album carousel</comment></data>
   <data name="Main.AlbumMasonry" xml:space="preserve"><value>متراصّ</value><comment>Albums view menu: Masonry layout for the grid (GitHub #213)</comment></data>
   <data name="Main.AlbumWideSpacing" xml:space="preserve"><value>تباعد أوسع</value><comment>Albums view menu: wider spacing between albums (Settings toggle)</comment></data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve"><value>Cover Flow لما يُشغَّل الآن</value><comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment></data>
   <data name="Main.ViewList" xml:space="preserve"><value>قائمة</value><comment>Artists view menu: list rows</comment></data>
   <data name="Main.CarouselCover" xml:space="preserve"><value>غلاف</value><comment>Albums view menu: carousel case style, plain cover</comment></data>
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>علبة CD</value><comment>Albums view menu: carousel case style</comment></data>
@@ -8796,7 +8764,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Main.CoverFlowLayout" xml:space="preserve"><value>التخطيط</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
   <data name="Main.CarouselCase" xml:space="preserve"><value>الغلاف</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
   <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>نمط الدوّارة (في عرض الدوّارة فقط)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>العرض كدوّارة</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>العرض كشبكة</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="LibrarySongs.Composer" xml:space="preserve"><value>الملحن</value><comment>Songs list column header (GitHub #151)</comment></data>

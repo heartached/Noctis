@@ -50,18 +50,6 @@ public class AlbumsViewMenuCaseStyleTests
         }
     }
 
-    [Fact]
-    public void TooltipString_ExistsInEveryLanguageThatHasTheCaseStyles()
-    {
-        var dir = Path.Combine(FindRepoRoot(), "src", "Noctis.UI", "Localization");
-        var files = Directory.GetFiles(dir, "Strings*.resx")
-            .Where(f => File.ReadAllText(f).Contains("name=\"Main.CarouselCassette\""))
-            .ToList();
-        Assert.NotEmpty(files);
-        foreach (var f in files)
-            Assert.Contains("name=\"Main.CarouselStyleCarouselOnly\"", File.ReadAllText(f));
-    }
-
     [AvaloniaFact]
     public void BoundItem_FollowsTheView_EvenWithAnExecutableCommand()
     {

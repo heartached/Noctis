@@ -194,9 +194,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>封面拼貼</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>在{0}中搜尋</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -484,10 +481,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>檢視最近的版本</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>在歌曲或專輯上按右鍵，可為其單獨設定影片。</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>隨播放暫停影片</value>
@@ -4184,14 +4177,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>篩選器</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
   </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>切換到 Cover Flow</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>切換到資料庫</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>切換為清單</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>切換為格狀</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve">
@@ -6972,10 +6957,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>你已登入，TIDAL 連結可直接匯入。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>關閉</value>
-    <comment>Flowing-background picker row</comment>
-  </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>漂移</value>
     <comment>Flowing-background picker row (built-in style)</comment>
@@ -8438,18 +8419,6 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <value>漸層</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>模糊的專輯封面</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>跟隨每首歌的封面。動態效果在「設定」的「歌詞」中調整。</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>背景影片已開啟，會顯示在此背景之上。</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Common.Play" xml:space="preserve">
     <value>次播放</value>
     <comment>Word after a play count of exactly 1 (Home and album rows: 1 play)</comment>
@@ -8786,7 +8755,6 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Main.AlbumCarousel" xml:space="preserve"><value>輪播</value><comment>Albums view menu: album carousel</comment></data>
   <data name="Main.AlbumMasonry" xml:space="preserve"><value>瀑布流</value><comment>Albums view menu: Masonry layout for the grid (GitHub #213)</comment></data>
   <data name="Main.AlbumWideSpacing" xml:space="preserve"><value>加寬間距</value><comment>Albums view menu: wider spacing between albums (Settings toggle)</comment></data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve"><value>播放中 Cover Flow</value><comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment></data>
   <data name="Main.ViewList" xml:space="preserve"><value>清單</value><comment>Artists view menu: list rows</comment></data>
   <data name="Main.CarouselCover" xml:space="preserve"><value>封面</value><comment>Albums view menu: carousel case style, plain cover</comment></data>
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>CD 盒</value><comment>Albums view menu: carousel case style</comment></data>
@@ -8796,7 +8764,6 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Main.CoverFlowLayout" xml:space="preserve"><value>版面配置</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
   <data name="Main.CarouselCase" xml:space="preserve"><value>外殼</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
   <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>輪播樣式（僅限輪播檢視）</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>以輪播顯示</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>以格狀顯示</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="LibrarySongs.Composer" xml:space="preserve"><value>作曲</value><comment>Songs list column header (GitHub #151)</comment></data>

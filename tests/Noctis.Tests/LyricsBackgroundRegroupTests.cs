@@ -141,19 +141,6 @@ public class LyricsBackgroundRegroupTests : IDisposable
         finally { win.Close(); }
     }
 
-    // On the UI thread like the rest of the class: the constructor switches the language, and
-    // off that thread a Settings view left by an earlier test threw "a different thread owns it".
-    [AvaloniaFact]
-    public void LyricsPage_IslandEntry_AsksForTheSettingsSection()
-    {
-        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
-            new TestPersistenceService(), new FakeAnimatedCoverService());
-        var asked = 0;
-        player.LyricsBackgroundSettingsRequested += (_, _) => asked++;
-        player.OpenLyricsBackgroundSettingsCommand.Execute(null);
-        Assert.Equal(1, asked);
-    }
-
     /// <summary>The song's own video: the same items, order and commands in the song menus and
     /// in the island's ⋯ ▸ Lyrics Background Video.</summary>
     [AvaloniaFact]
@@ -184,7 +171,6 @@ public class LyricsBackgroundRegroupTests : IDisposable
             Assert.Same(LyricsBackgroundOverrides.ToggleInStepForTrackCommand, song[2].Command);
             // The island's lyrics group no longer repeats Music Video from YouTube at the top level.
             Assert.Null(bar.FindControl<MenuItem>("MusicVideoFromYouTubeMenuItem"));
-            Assert.NotNull(bar.FindControl<MenuItem>("LyricsBackgroundSettingsMenuItem"));
         }
         finally { win.Close(); }
     }

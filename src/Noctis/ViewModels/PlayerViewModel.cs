@@ -158,13 +158,6 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [RelayCommand]
     private void ShowMusicVideoAudio() => IsWatchingMusicVideo = false;
 
-    /// <summary>The lyrics page's island ⋯ ▸ Lyrics background settings (Discord 11-29): the app
-    /// opens Settings at its Lyrics background section.</summary>
-    public event EventHandler? LyricsBackgroundSettingsRequested;
-
-    [RelayCommand]
-    private void OpenLyricsBackgroundSettings() => LyricsBackgroundSettingsRequested?.Invoke(this, EventArgs.Empty);
-
     [RelayCommand]
     private void ShowMusicVideoFullSize() => IsWatchingMusicVideo = true;
 

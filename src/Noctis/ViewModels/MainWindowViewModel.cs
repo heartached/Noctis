@@ -642,8 +642,6 @@ public partial class MainWindowViewModel : ViewModelBase
             Settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
             OpenSettings();
         };
-        // Discord 11-29: every lyrics background option in one place, one step from the page.
-        Player.LyricsBackgroundSettingsRequested += (_, _) => OpenLyricsBackgroundSettings();
         Player.SetPlayHistory(playHistory);
         if (App.Services?.GetService<Services.Waveform.WaveformService>() is { } waveforms)
             Player.SetWaveformService(waveforms);

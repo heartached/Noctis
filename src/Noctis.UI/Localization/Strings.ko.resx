@@ -194,9 +194,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>커버 콜라주</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>{0}에서 검색</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -484,10 +481,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>최근 릴리스 보기</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>곡이나 앨범을 마우스 오른쪽 버튼으로 클릭해 전용 영상을 지정하세요.</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>재생과 함께 영상 일시정지</value>
@@ -4184,14 +4177,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>필터</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
   </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>Cover Flow로 전환</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>라이브러리로 전환</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>목록으로 전환</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>그리드로 전환</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve">
@@ -6972,10 +6957,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>로그인되어 있으므로 TIDAL 링크를 바로 가져옵니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>끔</value>
-    <comment>Flowing-background picker row</comment>
-  </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>드리프트</value>
     <comment>Flowing-background picker row (built-in style)</comment>
@@ -8438,18 +8419,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
     <value>그라데이션</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>흐린 앨범 아트</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>곡마다 앨범 아트를 따릅니다. 움직임은 설정의 가사에서 바꿀 수 있습니다.</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>배경 영상이 켜져 있어 이 배경 위에 표시됩니다.</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Common.Play" xml:space="preserve">
     <value>회 재생</value>
     <comment>Word after a play count of exactly 1 (Home and album rows: 1 play)</comment>
@@ -8786,7 +8755,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Main.AlbumCarousel" xml:space="preserve"><value>캐러셀</value><comment>Albums view menu: album carousel</comment></data>
   <data name="Main.AlbumMasonry" xml:space="preserve"><value>벽돌형</value><comment>Albums view menu: Masonry layout for the grid (GitHub #213)</comment></data>
   <data name="Main.AlbumWideSpacing" xml:space="preserve"><value>넓은 간격</value><comment>Albums view menu: wider spacing between albums (Settings toggle)</comment></data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve"><value>지금 재생 중 Cover Flow</value><comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment></data>
   <data name="Main.ViewList" xml:space="preserve"><value>목록</value><comment>Artists view menu: list rows</comment></data>
   <data name="Main.CarouselCover" xml:space="preserve"><value>커버</value><comment>Albums view menu: carousel case style, plain cover</comment></data>
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>CD 주얼 케이스</value><comment>Albums view menu: carousel case style</comment></data>
@@ -8796,7 +8764,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Main.CoverFlowLayout" xml:space="preserve"><value>레이아웃</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
   <data name="Main.CarouselCase" xml:space="preserve"><value>케이스</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
   <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>캐러셀 스타일(캐러셀 보기 전용)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>캐러셀로 보기</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>그리드로 보기</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="LibrarySongs.Composer" xml:space="preserve"><value>작곡가</value><comment>Songs list column header (GitHub #151)</comment></data>

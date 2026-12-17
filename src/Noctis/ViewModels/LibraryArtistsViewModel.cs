@@ -813,9 +813,13 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     {
         if (artist == null) return;
 
+        // Every selected artist when this one is selected, all the way the clicked one's entry reads.
         var favorite = !_favoriteArtists.IsFavorite(artist.Name);
-        _favoriteArtists.SetFavorite(artist.Name, favorite);
-        artist.IsFavorite = favorite;
+        foreach (var a in SelectionOr(artist))
+        {
+            _favoriteArtists.SetFavorite(a.Name, favorite);
+            a.IsFavorite = favorite;
+        }
         ApplyFilter(_currentFilter);
     }
 

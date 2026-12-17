@@ -105,7 +105,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Tab.Queue" xml:space="preserve"><value>Kuyruk</value></data>
   <data name="Tab.Lyrics" xml:space="preserve"><value>Şarkı Sözleri</value></data>
   <data name="TopBar.CoverFlow" xml:space="preserve"><value>Cover Flow</value></data>
-  <data name="TopBar.CoverCollage" xml:space="preserve"><value>Kapak Kolajı</value></data>
   <data name="TopBar.SearchIn" xml:space="preserve"><value>{0} içinde ara</value><comment>Search box watermark; {0} = section or artist name</comment></data>
   <data name="TopBar.FeaturedArtists" xml:space="preserve"><value>Öne Çıkan Sanatçılar</value></data>
 
@@ -219,7 +218,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="WhatsNew.OpenOnGitHub" xml:space="preserve"><value>GitHub'da aç</value></data>
   <data name="WhatsNew.IssueTip" xml:space="preserve"><value>{0} kaydını GitHub'da aç</value></data>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve"><value>Son yayınları gör</value><comment>Advanced: collapses the release history</comment></data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve"><value>Bir şarkıya veya albüme kendi videosunu vermek için sağ tıkla.</value><comment>Appearance: under Lyrics Background Video</comment></data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve"><value>Videoyu Oynatmayla Birlikte Duraklat</value><comment>Appearance toggle title</comment></data>
   <data name="Settings.PauseVideoWithPlaybackDesc" xml:space="preserve"><value>Şarkı duraklatıldığında arka plan videosunu dondurur.</value><comment>Appearance toggle description</comment></data>
   <data name="Settings.PreloadVideoIntoMemory" xml:space="preserve"><value>Videoyu Belleğe Önceden Yükle</value><comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment></data>
@@ -1644,8 +1642,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Main.CoverFlowTip" xml:space="preserve"><value>Cover Flow</value><comment>ToolTip.Tip in MainWindow.axaml</comment></data>
   <data name="Main.CoverFlowLayoutTip" xml:space="preserve"><value>Cover Flow düzeni</value><comment>ToolTip.Tip in MainWindow.axaml</comment></data>
   <data name="Main.FilterTip" xml:space="preserve"><value>Filtre</value><comment>Top-right corner filter icon tooltip prefix</comment></data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve"><value>Cover Flow'a Geç</value><comment>Top-right view-mode icon tooltip</comment></data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve"><value>Kitaplığa Geç</value><comment>Top-right view-mode icon tooltip</comment></data>
   <data name="Main.SwitchToArtistList" xml:space="preserve"><value>Listeye Geç</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.SwitchToArtistGrid" xml:space="preserve"><value>Izgaraya Geç</value><comment>Artists page top-right layout icon tooltip</comment></data>
   <data name="Main.Layout" xml:space="preserve"><value>Düzen:</value><comment>Cover Flow layout icon tooltip prefix</comment></data>
@@ -2872,7 +2868,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Settings.TidalTitle" xml:space="preserve"><value>TIDAL</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TidalDescription" xml:space="preserve"><value>TIDAL çalma listelerini bağlantıyla içe aktarmak için oturum aç.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TidalConnected" xml:space="preserve"><value>Oturum açtın, bu yüzden TIDAL bağlantıları doğrudan içe aktarılır.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.FlowingOff" xml:space="preserve"><value>Kapalı</value><comment>Flowing-background picker row</comment></data>
   <data name="Settings.FlowingDrift" xml:space="preserve"><value>Sürüklenme</value><comment>Flowing-background picker row (built-in style)</comment></data>
   <data name="Settings.FlowingKawarp" xml:space="preserve"><value>Kawarp</value><comment>Flowing-background picker row (liquid warp, beat-reactive)</comment></data>
   <data name="Settings.FlowingKawarpCalm" xml:space="preserve"><value>Kawarp (ritimsiz)</value><comment>Flowing-background picker row</comment></data>
@@ -3553,9 +3548,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="LyricsColor.Auto" xml:space="preserve"><value>Otomatik, kapaktan</value><comment>Tooltip of the first swatch in LyricsBackgroundColorDialog.axaml (follows each song's cover)</comment></data>
   <data name="LyricsColor.Colors" xml:space="preserve"><value>Renkler</value><comment>Label above the solid swatches in LyricsBackgroundColorDialog.axaml</comment></data>
   <data name="LyricsColor.Gradients" xml:space="preserve"><value>Gradyanlar</value><comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment></data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve"><value>Bulanık albüm kapağı</value><comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment></data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve"><value>Her şarkının kapağını izler. Hareketi Ayarlar'da, Şarkı Sözleri altında ayarlanır.</value><comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment></data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve"><value>Bir arka plan videosu açık ve bu arka planın üzerinde görünüyor.</value><comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment></data>
   <data name="Common.Play" xml:space="preserve"><value>çalma</value><comment>Word after a play count of exactly 1 (Home and album rows: 1 play)</comment></data>
   <data name="Shortcuts.Group.Playback" xml:space="preserve"><value>Oynatma</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
   <data name="Shortcuts.Group.Window" xml:space="preserve"><value>Pencere</value><comment>Settings › Shortcuts (GitHub #131)</comment></data>
@@ -3766,7 +3758,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Main.AlbumCarousel" xml:space="preserve"><value>Atlıkarınca</value><comment>Albums view menu: album carousel</comment></data>
   <data name="Main.AlbumMasonry" xml:space="preserve"><value>Duvar düzeni</value><comment>Albums view menu: Masonry layout for the grid (GitHub #213)</comment></data>
   <data name="Main.AlbumWideSpacing" xml:space="preserve"><value>Daha Geniş Aralık</value><comment>Albums view menu: wider spacing between albums (Settings toggle)</comment></data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve"><value>Şimdi Çalıyor Cover Flow</value><comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment></data>
   <data name="Main.ViewList" xml:space="preserve"><value>Liste</value><comment>Artists view menu: list rows</comment></data>
   <data name="Main.CarouselCover" xml:space="preserve"><value>Kapak</value><comment>Albums view menu: carousel case style, plain cover</comment></data>
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>CD Kutusu</value><comment>Albums view menu: carousel case style</comment></data>
@@ -3776,7 +3767,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Main.CoverFlowLayout" xml:space="preserve"><value>Düzen</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
   <data name="Main.CarouselCase" xml:space="preserve"><value>Kutu</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
   <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>Atlıkarınca stili (yalnızca Atlıkarınca görünümünde)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>Atlıkarınca olarak göster</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>Izgara olarak göster</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="LibrarySongs.Composer" xml:space="preserve"><value>Besteci</value><comment>Songs list column header (GitHub #151)</comment></data>

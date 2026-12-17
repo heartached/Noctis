@@ -273,9 +273,10 @@ public class ArtistsToPlaylistTests : IDisposable
         var repaints = 0;
         vm.ArtistSelectionChanged += (_, _) => repaints++;
 
-        // A favorite toggle re-sorts the rows (the favorite floats to the top).
+        // A favorite toggle re-sorts the rows (the favorites float to the top).
         vm.ToggleFavoriteArtist(Shown(vm, "Artist 004"));
-        await PumpUntil(() => vm.ShownArtists[0].Name == "Artist 004");
+        Assert.Equal(new[] { "Artist 002", "Artist 004" }, vm.FavoriteArtists.Names); // the whole selection
+        await PumpUntil(() => vm.ShownArtists[1].Name == "Artist 004");
         Assert.Equal(new[] { "Artist 002", "Artist 004" }, vm.SelectedInOrder().Select(a => a.Name).OrderBy(n => n));
 
         // A library update hands over new Artist objects: the selection moves onto them.
