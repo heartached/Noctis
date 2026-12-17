@@ -233,6 +233,9 @@ public class LyricsStudioLivePreviewTests : IDisposable
             var pane = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-preview"));
             Assert.True(pane.IsEffectivelyVisible);
             Assert.True(vm.ShowLivePreviewIdle); // another song (none) is playing: Play is offered
+            // ... and that song's lyrics are not drawn under the note (live 12-16: they ran through it).
+            var host = panel.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "LivePreviewHost");
+            Assert.Equal(0, host.Opacity);
             var toggle = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("studio-live-preview"));
             Assert.True(toggle.IsEffectivelyVisible);
             Assert.Same(vm.ToggleLivePreviewCommand, toggle.Command);
@@ -241,6 +244,7 @@ public class LyricsStudioLivePreviewTests : IDisposable
             player.CurrentTrack = track;
             lyrics.EnsureLyricsForCurrentTrack();
             Assert.False(vm.ShowLivePreviewIdle);
+            Assert.Equal(1, host.Opacity);
             await Until(() => lyrics.IsPreviewActive && lyrics.LyricLines.Any(l => l.Text == "First line here"), "the review in the pane");
             var view = panel.GetVisualDescendants().OfType<LyricsPanelView>().Single();
             Assert.True(view.IsEffectivelyVisible);

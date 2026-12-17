@@ -660,9 +660,13 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <!-- Saved and ready to check read in the accent, a failure in the error colour. -->
+        <!-- Saved and ready to check: the light pill with dark text (the accent read as an error, red
+             as it is by default, 12-16). A failure: the error colour. -->
+        <Style Selector="Border.state-pill.saved, Border.state-pill.ready">
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
         <Style Selector="Border.state-pill.saved TextBlock, Border.state-pill.ready TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Border.state-pill.failed TextBlock">
@@ -908,7 +912,8 @@
                 <ContentPresenter Grid.Row="0" Content="{Binding $parent[views:LyricsStudioPanel].CoverageContent}" Margin="0,0,0,12"
                                   IsVisible="{Binding $parent[views:LyricsStudioPanel].CoverageContent, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <Grid Grid.Row="1" Classes="pick-columns" ColumnDefinitions="*,16,*">
-                    <Border Classes="studio-card studio-queue" Padding="8,12,0,8">
+                    <!-- A corner radius (14) under the list: its scroll bar ends clear of the card's curve. -->
+                    <Border Classes="studio-card studio-queue" Padding="8,12,0,14">
                         <DockPanel>
                             <!-- The list's head: what it is, how many, what a run will do to them. -->
                             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="3" Margin="8,2,16,10">
@@ -1038,8 +1043,16 @@
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Classes="studio-column-title" Text="{loc:T LyricsStudio.HowItWillLook}" Opacity="0.7" Margin="20,16,20,4" />
                             <Panel>
-                                <ContentControl x:Name="LivePreviewHost" />
-                                <!-- Another song (or none) is playing: its lyrics are not this review's. -->
+                                <!-- Another song (or none) is playing: its lyrics are not this review's, so they
+                                     are not drawn under the note that says so. -->
+                                <ContentControl x:Name="LivePreviewHost" Classes.idle="{Binding ShowLivePreviewIdle}">
+                                    <ContentControl.Styles>
+                                        <Style Selector="ContentControl.idle">
+                                            <Setter Property="Opacity" Value="0" />
+                                            <Setter Property="IsHitTestVisible" Value="False" />
+                                        </Style>
+                                    </ContentControl.Styles>
+                                </ContentControl>
                                 <Border Background="{DynamicResource MenuV2TileBrush}" IsVisible="{Binding ShowLivePreviewIdle}">
                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="16">
                                         <TextBlock Text="{loc:T LyricsStudio.LivePreviewIdle}" FontSize="12.5" Opacity="0.7" TextWrapping="Wrap"
@@ -1582,7 +1595,7 @@
                     <TextBlock Text="{Binding ResultsDetail}" FontSize="12.5" Opacity="0.6" TextWrapping="Wrap"
                                IsVisible="{Binding ResultsDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-                <Border Grid.Row="1" Classes="studio-card" Padding="8,8,0,8">
+                <Border Grid.Row="1" Classes="studio-card" Padding="8,14,0,14">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <ItemsControl x:Name="ResultsList" ItemsSource="{Binding Results}">
                             <ItemsControl.ItemsPanel>
