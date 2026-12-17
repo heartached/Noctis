@@ -488,6 +488,7 @@ public class ArtistsToPlaylistTests : IDisposable
             Assert.Equal(5, vm.SelectedArtists.Count);
             Assert.True(RowPainted("Artist 009"));
             Assert.True(vm.Selection.IsBarShown);
+            Assert.Contains("sel-multi", view.ArtistTable.Classes); // two or more rows: the outline
 
             // Right-click on a selected row: its menu's Add to Playlist takes all five.
             var row = Row("Artist 004");
@@ -509,6 +510,7 @@ public class ArtistsToPlaylistTests : IDisposable
             Click(win, Centre(Row("Artist 001"), win));
             win.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None); Pump(2);
             Assert.Equal(new[] { "Artist 002" }, Selected(vm));
+            Assert.DoesNotContain("sel-multi", view.ArtistTable.Classes); // one row: the quiet fill alone
             Assert.True(RowPainted("Artist 002"));
             Assert.False(RowPainted("Artist 001"));
             win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
