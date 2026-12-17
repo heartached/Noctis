@@ -190,27 +190,20 @@ public partial class DuplicateFinderViewModel : ViewModelBase
     private LinkSide Side(Track t) =>
         new(t.AlbumId, _releases.GetValueOrDefault(t.AlbumId)?.Name ?? t.Album, t.AlbumArtworkPath);
 
-    /// <summary>Says on each row why it starts unticked, if it does.</summary>
+    /// <summary>
+    /// Says on each row why it starts unticked, if it does: the songs of a release tagged live (they
+    /// may run into each other; no other sign of a gapless album is read), and an explicit copy
+    /// paired with an untagged one (the untagged one may be the clean edit: the user looks before it
+    /// goes). A release whose every own file is on the list is no reason: it stays listed once they
+    /// all go, playing the kept copies (Discord 12-17, LinkedReleaseAlbums).
+    /// </summary>
     private void RefreshNotes(IReadOnlyList<LinkRow> rows)
     {
-        // Albums are built from their own files: a release whose every own file is on the list
-        // would no longer be listed once they all go. Its rows start unticked and say so, as do
-        // the songs of a release tagged live (they may run into each other; no other sign of a
-        // gapless album is read), and an explicit copy paired with an untagged one (the untagged
-        // one may be the clean edit: the user looks before it goes).
-        var emptied = ReleaseLinkMatcher.EmptiedReleases(rows.Select(r => r.Removed), _releases);
         foreach (var row in rows)
-        {
-            row.Note = string.Empty;
-            var gone = _releases.GetValueOrDefault(row.Removed.AlbumId);
-            var kept = _releases.GetValueOrDefault(row.Kept.AlbumId);
-            if (emptied.Contains(row.Removed.AlbumId))
-                row.Note = L("DuplicateFinder.NoteLastFiles", gone?.Name ?? row.Removed.Album);
-            else if (gone?.IsLive == true || kept?.IsLive == true)
-                row.Note = L("DuplicateFinder.NoteLive");
-            else if (row.MixedExplicit)
-                row.Note = L("DuplicateFinder.NoteExplicit");
-        }
+            row.Note = _releases.GetValueOrDefault(row.Removed.AlbumId)?.IsLive == true
+                       || _releases.GetValueOrDefault(row.Kept.AlbumId)?.IsLive == true
+                ? L("DuplicateFinder.NoteLive")
+                : row.MixedExplicit ? L("DuplicateFinder.NoteExplicit") : string.Empty;
     }
 
     /// <summary>
@@ -304,12 +297,13 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         var question = (OperatingSystem.IsWindows()
             ? L("DuplicateFinder.ConfirmRecycleBin", Files(rows.Count))
             : L("DuplicateFinder.ConfirmTrash", Files(rows.Count))) + "\n\n" + L("DuplicateFinder.ConfirmLinkNote");
-        // The whole ticked set, not row by row: a release all of whose own files go is no longer listed.
+        // The whole ticked set, not row by row: a release all of whose own files go stays listed,
+        // playing the kept copies (Discord 12-17), and the question says so in one line.
         var emptied = ReleaseLinkMatcher.EmptiedReleases(rows.Select(r => r.Removed), _releases);
         if (emptied.Count > 0)
             question += "\n" + (emptied.Count == 1
-                ? L("DuplicateFinder.ReleasesGoneOne", _releases.GetValueOrDefault(emptied.First())?.Name ?? string.Empty)
-                : L("DuplicateFinder.ReleasesGoneMany", emptied.Count));
+                ? L("DuplicateFinder.ReleasesStayOne", _releases.GetValueOrDefault(emptied.First())?.Name ?? string.Empty)
+                : L("DuplicateFinder.ReleasesStayMany", emptied.Count));
         if (!await Confirm(question)) return;
 
         var keptCopyOf = new Dictionary<Guid, Guid>();

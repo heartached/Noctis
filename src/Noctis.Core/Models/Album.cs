@@ -107,6 +107,21 @@ public class Album : ObservableObject
     /// disc, number): the place of the copy it stands in for, which its own tag does not name.</summary>
     public Dictionary<Guid, (int Disc, int Number)> EditionPlaces { get; set; } = new();
 
+    /// <summary>Discord (Halil, 12-17): the facts of a release kept by its song links after its
+    /// last own file went (<see cref="Models.LinkedRelease"/>); null for every album built from
+    /// its own files.</summary>
+    public LinkedRelease? LinkedRelease { get; set; }
+
+    /// <summary>A release with no file of its own that lists songs of other releases only
+    /// (<see cref="LinkedRelease"/>): <see cref="Tracks"/> is empty, so whatever edits, moves,
+    /// converts or shows "the album's files" has nothing here; play, queue, favourite and the
+    /// quality badge go by the songs it lists (<see cref="ActionTracks"/>).</summary>
+    public bool IsLinkedOnly => LinkedRelease != null && (Tracks == null || Tracks.Count == 0);
+
+    /// <summary>The songs a whole-album action that does not touch files acts on (favourite,
+    /// quality): the own files, or for a <see cref="IsLinkedOnly"/> release the songs it lists.</summary>
+    public List<Track> ActionTracks => IsLinkedOnly ? EditionTracks : Tracks;
+
     /// <summary>The disc and number <paramref name="track"/> has on this album: its link's place
     /// (<see cref="EditionPlaces"/>), else its own tag (disc 0 reads as 1).</summary>
     public (int Disc, int Number) PlaceOf(Track track)
@@ -124,10 +139,10 @@ public class Album : ObservableObject
     public bool IsNowPlaying { get => _isNowPlaying; set => SetProperty(ref _isNowPlaying, value); }
 
     /// <summary>Whether all tracks in this album are marked as favorites.</summary>
-    public bool IsAllTracksFavorite => Tracks?.Count > 0 && Tracks.All(t => t.IsFavorite);
+    public bool IsAllTracksFavorite => ActionTracks?.Count > 0 && ActionTracks.All(t => t.IsFavorite);
 
     /// <summary>Whether at least one track in this album is marked as a favorite.</summary>
-    public bool HasFavoriteTrack => Tracks?.Any(t => t.IsFavorite) == true;
+    public bool HasFavoriteTrack => ActionTracks?.Any(t => t.IsFavorite) == true;
 
     /// <summary>Re-raises change notifications for the favorite-derived computed
     /// properties. Called by LibraryService whenever favorites change so bound
@@ -222,9 +237,10 @@ public class Album : ObservableObject
     {
         get
         {
-            if (Tracks == null || Tracks.Count == 0) return false;
+            var tracks = ActionTracks;
+            if (tracks == null || tracks.Count == 0) return false;
             bool lossless = false, lossy = false;
-            foreach (var track in Tracks)
+            foreach (var track in tracks)
             {
                 if (track.IsLossless) lossless = true;
                 else if (track.CodecShortName.Length > 0) lossy = true;
@@ -248,8 +264,8 @@ public class Album : ObservableObject
 
     private string MixedQualityDetailedInfo()
     {
-        var losslessCount = Tracks.Count(t => t.IsLossless);
-        var lossy = Tracks.Where(t => !t.IsLossless && t.CodecShortName.Length > 0).ToList();
+        var losslessCount = ActionTracks.Count(t => t.IsLossless);
+        var lossy = ActionTracks.Where(t => !t.IsLossless && t.CodecShortName.Length > 0).ToList();
         var codecs = string.Join(", ", lossy.Select(t => t.CodecShortName).Distinct());
         return Track.QualityText("Statistics.MixedQualityDetail", losslessCount, lossy.Count, codecs);
     }
@@ -258,11 +274,12 @@ public class Album : ObservableObject
     /// Hi-Res Lossless > Lossless > best (highest-bitrate) badged lossy track.</summary>
     private Track? GetRepresentativeQualityTrack()
     {
-        if (Tracks == null || Tracks.Count == 0) return null;
+        var tracks = ActionTracks;
+        if (tracks == null || tracks.Count == 0) return null;
         Track? hiResTrack = null;
         Track? losslessTrack = null;
         Track? lossyTrack = null;
-        foreach (var track in Tracks)
+        foreach (var track in tracks)
         {
             if (track.IsHiResLossless) { hiResTrack ??= track; }
             else if (track.IsLossless) { losslessTrack ??= track; }
@@ -279,7 +296,7 @@ public class Album : ObservableObject
     /// Album is explicit when at least one track has ITUNESADVISORY=1.
     /// Matches Apple Music's explicit album badge behavior.
     /// </summary>
-    public bool IsExplicit => Tracks?.Any(t => t.IsExplicit) == true;
+    public bool IsExplicit => IsLinkedOnly ? LinkedRelease!.IsExplicit : Tracks?.Any(t => t.IsExplicit) == true;
 
     /// <summary>
     /// Resolved release classification for the whole album. Priority:
@@ -292,7 +309,8 @@ public class Album : ObservableObject
     {
         get
         {
-            if (Tracks == null || Tracks.Count == 0) return ReleaseType.Album;
+            // A release kept by its links: the type it had when its last file went.
+            if (Tracks == null || Tracks.Count == 0) return LinkedRelease?.ReleaseType ?? ReleaseType.Album;
 
             // 1. User override always wins.
             var overridden = Tracks.FirstOrDefault(t => t.IsReleaseTypeOverridden);
@@ -336,11 +354,12 @@ public class Album : ObservableObject
     }
 
     /// <summary>Whether this album is composed entirely of compilation-flagged tracks.</summary>
-    public bool IsCompilation => Tracks?.Count > 0 && Tracks.All(t => t.IsCompilation);
+    public bool IsCompilation => Tracks?.Count > 0 ? Tracks.All(t => t.IsCompilation) : LinkedRelease?.IsCompilation == true;
 
     /// <summary>Copyright notice from the first track that has one.</summary>
     public string Copyright =>
         Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.Copyright))?.Copyright
+        ?? (IsLinkedOnly ? LinkedRelease!.Copyright : null)
         ?? string.Empty;
 
     /// <summary>Whether copyright info is available for display.</summary>
@@ -351,6 +370,7 @@ public class Album : ObservableObject
     /// notice, whose holder is often the artist rather than the label.</summary>
     public string RecordLabel =>
         Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.Label))?.Label.Trim()
+        ?? (IsLinkedOnly ? LinkedRelease!.Label?.Trim() : null)
         ?? string.Empty;
 
     /// <summary>
@@ -405,7 +425,8 @@ public class Album : ObservableObject
     private string FormatReleaseDate(string format)
     {
         // Try to get a full date from the first track that has a RELEASETIME value
-        var releaseDate = Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate;
+        var releaseDate = Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate
+            ?? (IsLinkedOnly ? LinkedRelease!.ReleaseDate : null);
         if (Track.TryParseReleaseDate(releaseDate, out var parsed))
             return parsed.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -418,7 +439,8 @@ public class Album : ObservableObject
     /// full date. The two properties above stay in English (tests and English-only uses).</summary>
     public string FormatReleaseDate(System.Globalization.CultureInfo culture, bool shortMonth)
     {
-        var releaseDate = Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate;
+        var releaseDate = Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate
+            ?? (IsLinkedOnly ? LinkedRelease!.ReleaseDate : null);
         if (Track.TryParseReleaseDate(releaseDate, out var parsed))
             return LocalDateFormat.Date(parsed, culture, shortMonth);
         return Year > 0 ? Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;

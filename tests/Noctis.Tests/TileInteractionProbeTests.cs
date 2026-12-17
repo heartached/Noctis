@@ -97,8 +97,8 @@ public class TileInteractionProbeTests
         Assert.NotNull(menu);
         menu!.Opened += (_, _) => log.Add("  event Opened");
         menu.Closed += (_, _) => log.Add("  event Closed");
-        // Use the "Favorites" option the way a click would, then let the 500 ms Home refresh run.
-        var fav = menu.Items.OfType<MenuItem>().First(m => (m.Header as string) == "Favorites");
+        // Use the "Add to Favorites" option the way a click would, then let the 500 ms Home refresh run.
+        var fav = menu.Items.OfType<MenuItem>().First(m => (m.Header as string) == "Add to Favorites");
         fav.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         for (var i = 0; i < 4; i++) { Pump(1); log.Add($"after option +{i}: {(menu.IsOpen ? "OPEN" : "closed")} {St()} fav={((Album)t2.DataContext!).HasFavoriteTrack}"); }
         RightClick("rc2");

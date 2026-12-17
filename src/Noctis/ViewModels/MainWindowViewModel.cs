@@ -3517,6 +3517,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 GoBackInHistory();
         };
         detail.ViewAlbumRequested += OnViewAlbumFromTrack;
+        detail.AlbumOpenRequested += (_, related) => OpenAlbumDetail(related);
         detail.SetViewArtistAction(ViewArtistFromAlbumDetail);
         detail.SetOpenGenreAction(OpenGenre);
         detail.SetSearchLyricsAction(SearchLyricsForTrack);

@@ -3071,12 +3071,13 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="DuplicateFinder.Kept" xml:space="preserve"><value>残す</value><comment>Link and Save Space song row: the copy that stays</comment></data>
   <data name="DuplicateFinder.SwapTip" xml:space="preserve"><value>代わりに {0} のファイルを残す</value><comment>Link and Save Space: tip of the swap button; {0} = release (album) name</comment></data>
   <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0}は表示されなくなります</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
+  <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>{0}を削除 · {1}を残す</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
   <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>ライブ盤：曲がつながっている場合があります</value><comment>Note on a song row whose release is tagged live</comment></data>
   <data name="DuplicateFinder.NoteExplicit" xml:space="preserve"><value>片方のコピーだけが Explicit です：同じバージョンか確認してください</value><comment>Note on a Link &amp; Save Space song row whose copies are one marked explicit and one with no explicit/clean tag</comment></data>
   <data name="DuplicateFinder.NoReleaseCopies" xml:space="preserve"><value>複数のリリースにある曲は見つかりませんでした</value><comment>Link &amp; Save Space status when nothing was found</comment></data>
   <data name="DuplicateFinder.ConfirmLinkNote" xml:space="preserve"><value>曲は両方のリリースに表示されたままになり、残したコピーが再生されます。</value><comment>Second line of the Link &amp; Save Space confirmation</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneOne" xml:space="preserve"><value>{0}には自身のファイルが残らず、表示されなくなります。</value><comment>Confirmation line; {0} = release (album) name</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneMany" xml:space="preserve"><value>{0}件のリリースに自身のファイルが残らず、表示されなくなります。</value><comment>Confirmation line; {0} = number of releases</comment></data>
+  <data name="DuplicateFinder.ReleasesStayOne" xml:space="preserve"><value>{0}には自身のファイルが残りませんが、表示されたままで、残したコピーを再生します。</value><comment>Confirmation line; {0} = release (album) name; the release has no file of its own left and stays listed</comment></data>
+  <data name="DuplicateFinder.ReleasesStayMany" xml:space="preserve"><value>{0}件のリリースには自身のファイルが残りませんが、表示されたままで、残したコピーを再生します。</value><comment>Confirmation line; {0} = number of releases; they have no file of their own left and stay listed</comment></data>
   <data name="DuplicateFinder.Linking" xml:space="preserve"><value>{0}をリンク中…</value><comment>Link &amp; Save Space status; {0} = "14 songs"</comment></data>
   <data name="DuplicateFinder.Linked" xml:space="preserve"><value>{0}をリンクし、{1}を解放しました</value><comment>Link &amp; Save Space result; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
   <!-- EditPlaylistDialog.axaml (auto-migrated) -->
@@ -5884,6 +5885,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="RemoveFromLibrary.QuestionMany" xml:space="preserve"><value>ライブラリから{0}トラックを削除しますか？</value><comment>Title, {0} = number of tracks (2 or more)</comment></data>
   <data name="RemoveFromLibrary.DetailOne" xml:space="preserve"><value>「ファイルを残す」は Noctis から削除するだけです。「{0}に移動」はファイルも削除します。</value><comment>{0} = RecycleBin or Trash</comment></data>
   <data name="RemoveFromLibrary.DetailMany" xml:space="preserve"><value>「ファイルを残す」は Noctis から削除するだけです。「{0}に移動」はファイルも削除します。</value><comment>{0} = RecycleBin or Trash</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseOne" xml:space="preserve"><value>{0}をライブラリから削除しますか？自身のファイルはありません。曲はそれぞれのリリースに残り、ファイルは削除されません。</value><comment>Remove from Library question for a release with no files of its own (kept by its song links); {0} = release (album) name</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseMany" xml:space="preserve"><value>{0}件のリリースをライブラリから削除しますか？自身のファイルはありません。曲はそれぞれのリリースに残り、ファイルは削除されません。</value><comment>Remove from Library question for releases with no files of their own; {0} = number of releases</comment></data>
   <!-- ReplayGainScannerDialog.axaml (auto-migrated) -->
   <data name="ReplayGainScanner.ScanReplayGain" xml:space="preserve">
     <value>ReplayGain スキャン</value>

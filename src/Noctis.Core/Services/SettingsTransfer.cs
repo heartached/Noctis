@@ -65,7 +65,8 @@ public static class SettingsTransfer
         nameof(AppSettings.PhoneScanSchedule), nameof(AppSettings.PhoneLastScanUtc),
         // The library's own: songs, albums and playlists by id.
         nameof(AppSettings.PinnedAlbumIds), nameof(AppSettings.PinnedArtistNames), nameof(AppSettings.PinnedTrackIds),
-        nameof(AppSettings.AlbumLinks), nameof(AppSettings.AlbumSongLinks), nameof(AppSettings.PlaybackBarQuickPlaylistIds),
+        nameof(AppSettings.AlbumLinks), nameof(AppSettings.AlbumSongLinks), nameof(AppSettings.LinkedReleases),
+        nameof(AppSettings.PlaybackBarQuickPlaylistIds),
         nameof(AppSettings.ScrobbleExcludedKeys), nameof(AppSettings.LyricsBackgroundSyncModes),
         nameof(AppSettings.LocalMusicVideoOffsets), nameof(AppSettings.AlbumCarouselStyleOverrides),
         // What this data folder's library and files went through (one-time passes), and the versions that saved it.

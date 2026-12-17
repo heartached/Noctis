@@ -146,8 +146,8 @@ public static class HomeRowsBuilder
     {
         if (max <= 0) return new List<Album>();
         return albums
-            .Where(a => a.Tracks is { Count: > 0 })
-            .Select(a => (Album: a, Added: a.Tracks.Max(t => t.DateAdded)))
+            .Where(a => a.ActionTracks is { Count: > 0 })
+            .Select(a => (Album: a, Added: a.ActionTracks.Max(t => t.DateAdded)))
             .OrderByDescending(x => x.Added)
             .ThenBy(x => x.Album.Name, StringComparer.CurrentCultureIgnoreCase)
             .Take(max)

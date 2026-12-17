@@ -62,6 +62,9 @@ public partial class LibraryService : ILibraryService
     private volatile List<AlbumLink> _albumLinks = new();
     // AppSettings.AlbumSongLinks (single songs listed from another release, Discord 12-13).
     private volatile List<AlbumSongLink> _albumSongLinks = new();
+    // AppSettings.LinkedReleases (releases kept by their song links after their last own file
+    // went, Discord 12-17: LinkedReleaseAlbums).
+    private volatile List<LinkedRelease> _linkedReleases = new();
     private readonly SemaphoreSlim _groupingWriteGate = new(1, 1);
 
     // Last VisibleTracks result, keyed by the exact _tracks list and hidden array it came
@@ -2224,25 +2227,220 @@ public partial class LibraryService : ILibraryService
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<LinkedRelease> LinkedReleases => _linkedReleases;
+
+    /// <inheritdoc />
+    public byte[]? ReadAlbumCover(Guid albumId)
+    {
+        if (albumId == Guid.Empty || albumId == Track.UnknownAlbumBucketId) return null;
+        try
+        {
+            var cached = _persistence.GetArtworkPath(albumId);
+            if (IsCoverFile(cached)) return File.ReadAllBytes(cached);
+            if (!_albumIndex.TryGetValue(albumId, out var album)) return null;
+            var rep = Album.SelectArtworkRepresentative(album.Tracks.Where(t => t.SourceType == SourceType.Local).ToList());
+            return rep == null ? null : _metadata.ExtractAlbumArt(rep.FilePath);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"kept release: cover of {albumId} not read: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveTracksKeepingReleasesAsync(IReadOnlyCollection<Guid> ids, IReadOnlyList<LinkedRelease> releases,
+        IReadOnlyList<AlbumSongLink> links, IReadOnlyDictionary<Guid, byte[]>? covers = null)
+    {
+        var idSet = new HashSet<Guid>(ids);
+        var current = _tracks;
+        var removedTracks = current.Where(t => idSet.Contains(t.Id)).ToList();
+        var keep = new HashSet<Guid>(releases.Select(r => r.AlbumId));
+
+        // The facts and the cover first: the removal below must see the releases as kept (their
+        // covers and links stay), and the cover must be on disk before anything can delete it.
+        foreach (var r in releases)
+            if (covers != null && covers.TryGetValue(r.AlbumId, out var bytes) && bytes is { Length: > 0 })
+                KeepLinkedReleaseCover(r.AlbumId, bytes);
+        _linkedReleases = LinkedReleaseAlbums.With(_linkedReleases, releases);
+        await SaveLinkedReleasesAsync(_linkedReleases);
+
+        if (removedTracks.Count > 0)
+        {
+            _tracks = current.Where(t => !idSet.Contains(t.Id)).ToList();
+            DeleteOrphanedArtwork(removedTracks);
+            await ExcludeFilePathsAndCleanFoldersAsync(removedTracks.Select(t => t.FilePath));
+            await DropSongLinksOfAsync(removedTracks, keep);
+        }
+        var next = Services.AlbumLinks.WithSongs(_albumSongLinks, links);
+        if (!Services.AlbumLinks.SameSongLinks(next, _albumSongLinks))
+        {
+            _albumSongLinks = next;
+            await SaveAlbumSongLinksAsync(next);
+        }
+        // A kept release that ends up listing nothing (its links named songs that went too) is
+        // not kept: it could never show.
+        var pruned = LinkedReleaseAlbums.WithoutUnlinked(_linkedReleases, _albumSongLinks, _albumLinks);
+        if (pruned != null) await ChangeLinkedReleasesAsync(pruned);
+        DebugLog.Write("Library", $"kept {releases.Count} release(s) by their links after their last own file went");
+
+        await RebuildIndexesAsync();
+        await SaveAsync();
+        if (removedTracks.Count > 0) await _sqliteIndex.DeleteTracksAsync(idSet);
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public async Task ForgetLinkedReleasesAsync(IReadOnlyCollection<Guid> albumIds)
+    {
+        var ids = new HashSet<Guid>(albumIds);
+        if (ids.Count == 0 || !_linkedReleases.Any(r => ids.Contains(r.AlbumId))) return;
+        // Its links go with it, so it cannot come back; the songs it listed stay on their own
+        // releases and no file is touched.
+        var songLinks = _albumSongLinks.Where(l => !ids.Contains(l.AlbumId)).ToList();
+        if (songLinks.Count != _albumSongLinks.Count)
+        {
+            _albumSongLinks = songLinks;
+            await SaveAlbumSongLinksAsync(songLinks);
+        }
+        var albumLinks = _albumLinks.Where(l => !ids.Contains(l.AlbumId)).ToList();
+        if (albumLinks.Count != _albumLinks.Count)
+        {
+            _albumLinks = albumLinks;
+            await SaveAlbumLinksAsync(albumLinks);
+        }
+        await ChangeLinkedReleasesAsync(_linkedReleases.Where(r => !ids.Contains(r.AlbumId)).ToList());
+        foreach (var id in ids)
+        {
+            try { if (File.Exists(_persistence.GetArtworkPath(id))) File.Delete(_persistence.GetArtworkPath(id)); }
+            catch { /* cache only */ }
+        }
+        DebugLog.Write("Library", $"forgot {ids.Count} release(s) kept by their links");
+        await RebuildIndexesAsync();
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Sets the kept releases, saves them, and deletes the kept covers of those that went.</summary>
+    private async Task ChangeLinkedReleasesAsync(List<LinkedRelease> next)
+    {
+        var gone = _linkedReleases.Where(r => next.All(n => n.AlbumId != r.AlbumId)).Select(r => r.AlbumId).ToList();
+        _linkedReleases = next;
+        await SaveLinkedReleasesAsync(next).ConfigureAwait(false);
+        foreach (var id in gone)
+        {
+            try { var path = LinkedReleaseCoverPath(_persistence, id); if (File.Exists(path)) File.Delete(path); }
+            catch { /* a stray copy lingers: harmless */ }
+        }
+    }
+
+    private async Task SaveLinkedReleasesAsync(List<LinkedRelease> releases)
+    {
+        try
+        {
+            var copy = releases.ToList();
+            await _persistence.UpdateSettingsAsync(s => s.LinkedReleases = copy).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"Kept releases not saved: {ex.Message}");
+        }
+    }
+
+    /// <summary>Where a kept release's own copy of its cover lives: beside the data, not in the
+    /// artwork cache (Clear Artwork Cache empties that, and no file of the release can give the
+    /// cover back). Reset Everything deletes it with the library.</summary>
+    internal static string LinkedReleaseCoverPath(IPersistenceService persistence, Guid albumId)
+        => Path.Combine(persistence.DataDirectory, LinkedReleaseCoverFolder, $"{albumId}.jpg");
+
+    /// <summary>The data folder's subfolder of the kept releases' covers.</summary>
+    public const string LinkedReleaseCoverFolder = "linked_releases";
+
+    private void KeepLinkedReleaseCover(Guid albumId, byte[] bytes)
+    {
+        try
+        {
+            var path = LinkedReleaseCoverPath(_persistence, albumId);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            AtomicFileWriter.WriteAllBytes(path, bytes);
+            // The album's cache file too, when it had none (a cover read from the file itself).
+            if (!IsCoverFile(_persistence.GetArtworkPath(albumId))) _persistence.SaveArtwork(albumId, bytes);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"kept release: cover of {albumId} not kept: {ex.Message}");
+        }
+    }
+
+    /// <summary>A kept release's cover in the artwork cache: there already, or put back from its
+    /// own copy (after Clear Artwork Cache); null when it has none.</summary>
+    private static string? LinkedReleaseCover(IPersistenceService persistence, Guid albumId, HashSet<string> coverFiles)
+    {
+        var cached = persistence.GetArtworkPath(albumId);
+        if (coverFiles.Contains(cached)) return cached;
+        try
+        {
+            var own = LinkedReleaseCoverPath(persistence, albumId);
+            if (!IsCoverFile(own)) return null;
+            File.Copy(own, cached, overwrite: true);
+            return cached;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"kept release: cover of {albumId} not put back: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The built albums with the stand-ins that list a song, in the albums' order; the
+    /// others leave <paramref name="index"/> again.</summary>
+    private static List<Album> WithStandIns(List<Album> albums, Dictionary<Guid, Album> index, List<Album> standIns)
+    {
+        foreach (var a in standIns.Where(LinkedReleaseAlbums.ListsNothing)) index.Remove(a.Id);
+        var listed = standIns.Where(a => !LinkedReleaseAlbums.ListsNothing(a)).ToList();
+        if (listed.Count == 0) return albums;
+        return albums.Concat(listed)
+            .OrderBy(a => GetPrimaryArtist(a.Artist), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(a => a.Year)
+            .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     /// <summary>Remove from Library took <paramref name="removed"/> out on purpose: the song links
     /// naming one of them go, and so do those of an album none of whose own songs is left (the
     /// album was removed). A song that is only missing (hidden folder, unplugged drive, a rescan
     /// that did not find it) keeps its links: this runs on the removal paths only.</summary>
-    private async Task DropSongLinksOfAsync(IReadOnlyCollection<Track> removed)
+    /// <param name="keep">Releases whose last own files go now but that stay, listing the kept
+    /// songs (Link &amp; Save Space, <see cref="LinkedReleaseAlbums"/>): not removed, their links stay.</param>
+    private async Task DropSongLinksOfAsync(IReadOnlyCollection<Track> removed, IReadOnlySet<Guid>? keep = null)
     {
         var links = _albumSongLinks;
-        if (links.Count == 0 || removed.Count == 0) return;
+        if (removed.Count == 0) return;
         var ids = new HashSet<Guid>(removed.Select(t => t.Id));
         var goneAlbums = new HashSet<Guid>();
         foreach (var albumId in removed.Select(t => t.AlbumId).Distinct())
         {
+            if (keep?.Contains(albumId) == true) continue;
             if (_albumIndex.TryGetValue(albumId, out var album) && album.Tracks.All(t => ids.Contains(t.Id)))
                 goneAlbums.Add(albumId);
         }
         var next = links.Where(l => !ids.Contains(l.TrackId) && !goneAlbums.Contains(l.AlbumId)).ToList();
-        if (next.Count == links.Count) return;
-        _albumSongLinks = next;
-        await SaveAlbumSongLinksAsync(next).ConfigureAwait(false);
+        if (next.Count != links.Count)
+        {
+            _albumSongLinks = next;
+            await SaveAlbumSongLinksAsync(next).ConfigureAwait(false);
+        }
+        // A kept release whose own copy came back and was now removed on purpose goes for good,
+        // and so does one left with no link at all: it can never list a song again. Those being
+        // kept now get their links after this.
+        var releases = _linkedReleases;
+        var remaining = releases.Where(r => !goneAlbums.Contains(r.AlbumId)).ToList();
+        var linked = LinkedReleaseAlbums.WithoutUnlinked(remaining.Where(r => keep?.Contains(r.AlbumId) != true).ToList(),
+            _albumSongLinks, _albumLinks);
+        var pruned = linked == null ? remaining
+            : remaining.Where(r => keep?.Contains(r.AlbumId) == true || linked.Any(l => l.AlbumId == r.AlbumId)).ToList();
+        if (pruned.Count != releases.Count)
+            await ChangeLinkedReleasesAsync(pruned).ConfigureAwait(false);
     }
 
     private static bool IsServerTrack(Track t) => t.SourceType == SourceType.NoctisServer;
@@ -2414,7 +2612,8 @@ public partial class LibraryService : ILibraryService
             catch { /* cache only — worst case the stale file lingers as before */ }
         }
 
-        foreach (var albumId in SelectOrphanedAlbumIds(removedTracks, _tracks))
+        var kept = new HashSet<Guid>(_linkedReleases.Select(r => r.AlbumId));
+        foreach (var albumId in SelectOrphanedAlbumIds(removedTracks, _tracks).Where(id => !kept.Contains(id)))
         {
             TryDelete(_persistence.GetArtworkPath(albumId));
             foreach (var ext in AnimatedCoverExtensions)
@@ -2499,6 +2698,22 @@ public partial class LibraryService : ILibraryService
         // Marked like a file added on its own (GitHub #108).
         try { MarkAddedIndividually(relocated, await _persistence.LoadSettingsAsync()); }
         catch { /* settings unreadable: the move itself still stands */ }
+
+        // A song another release lists (AlbumSongLink) is listed there under its new id: the
+        // link named the old one, and the release lost the song (a kept release, Discord 12-17,
+        // its only one) when the file moved.
+        if (remap.Count > 0 && _albumSongLinks.Any(l => remap.ContainsKey(l.TrackId)))
+        {
+            var moved = _albumSongLinks.Select(l => remap.TryGetValue(l.TrackId, out var to)
+                ? new AlbumSongLink
+                {
+                    AlbumId = l.AlbumId, TrackId = to, DiscNumber = l.DiscNumber,
+                    TrackNumber = l.TrackNumber, ExtensionData = l.ExtensionData,
+                }
+                : l).ToList();
+            _albumSongLinks = moved;
+            await SaveAlbumSongLinksAsync(moved);
+        }
 
         await RebuildIndexesAsync();
         await SaveAsync();
@@ -2808,6 +3023,7 @@ public partial class LibraryService : ILibraryService
             _albumGroupingWriteTags = settings.AlbumGroupingWriteTags;
             _albumLinks = settings.AlbumLinks?.ToList() ?? new List<AlbumLink>();
             _albumSongLinks = settings.AlbumSongLinks?.ToList() ?? new List<AlbumSongLink>();
+            _linkedReleases = settings.LinkedReleases?.Where(r => r != null).ToList() ?? new List<LinkedRelease>();
         }
         catch (Exception ex)
         {
@@ -3123,6 +3339,7 @@ public partial class LibraryService : ILibraryService
         _folderVolumes?.Clear();
         _albumLinks = new List<AlbumLink>();
         _albumSongLinks = new List<AlbumSongLink>();
+        _linkedReleases = new List<LinkedRelease>();
         // GitHub #283: the albums found without art (artwork_none.json, deleted by the reset): forget
         // the loaded copy too, or the next change wrote it back.
         _artlessAlbums = null;
@@ -3216,6 +3433,7 @@ public partial class LibraryService : ILibraryService
         List<AlbumLink>? remappedLinks = null;
         var songLinks = _albumSongLinks;
         List<AlbumSongLink>? remappedSongLinks = null;
+        var linkedReleases = _linkedReleases;
 
         var (albums, artists, trackIndex, albumIndex, artistGroupingSignature) = await Task.Run(() =>
         {
@@ -3304,7 +3522,13 @@ public partial class LibraryService : ILibraryService
             // keeps the own files, so the artwork and artist passes below are unchanged.
             remappedLinks = Services.AlbumLinks.Remap(links, previousAlbumIndex, ti, ai);
             remappedSongLinks = Services.AlbumLinks.RemapSongs(songLinks, previousAlbumIndex, ti, ai);
+            // Releases kept by their links alone (Discord 12-17) join before the links attach.
+            var standIns = LinkedReleaseAlbums.StandIns(linkedReleases, ai, remappedSongLinks ?? songLinks,
+                remappedLinks ?? links, id => LinkedReleaseCover(persistence, id, existingArtFiles));
+            foreach (var a in standIns) ai[a.Id] = a;
             Services.AlbumLinks.Attach(ai, remappedLinks ?? links, remappedSongLinks ?? songLinks, ti);
+            if (standIns.Count > 0)
+                albs = WithStandIns(albs, ai, standIns);
 
             // Aggregate artists by their grouping name only (GitHub #51: the primary
             // track artist, or the primary album artist when Settings says so).
@@ -3432,6 +3656,8 @@ public partial class LibraryService : ILibraryService
         // No ConfigureAwait(false): LibraryUpdated goes out on the caller's (UI) thread, as
         // RemoveTrackAsync's does.
         await SaveAlbumLinksAsync(next);
+        if (LinkedReleaseAlbums.WithoutUnlinked(_linkedReleases, _albumSongLinks, next) is { } pruned)
+            await ChangeLinkedReleasesAsync(pruned);
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
@@ -3457,6 +3683,9 @@ public partial class LibraryService : ILibraryService
         _albumSongLinks = next;
         // No ConfigureAwait(false): LibraryUpdated goes out on the caller's (UI) thread.
         await SaveAlbumSongLinksAsync(next);
+        // A kept release with no link left (its last song unlinked) is gone for good.
+        if (LinkedReleaseAlbums.WithoutUnlinked(_linkedReleases, next, _albumLinks) is { } pruned)
+            await ChangeLinkedReleasesAsync(pruned);
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
@@ -5876,7 +6105,12 @@ public partial class LibraryService : ILibraryService
                         t.AlbumArtworkPath = album.ArtworkPath;
                 }
                 ApplyOwnTrackArtwork(_persistence, tracks);
+                var standIns = LinkedReleaseAlbums.StandIns(_linkedReleases, albumIndex, _albumSongLinks, _albumLinks,
+                    id => LinkedReleaseCover(_persistence, id, coverFiles));
+                foreach (var a in standIns) albumIndex[a.Id] = a;
                 Services.AlbumLinks.Attach(albumIndex, _albumLinks, _albumSongLinks, trackIndex);
+                if (standIns.Count > 0)
+                    albums = WithStandIns(albums, albumIndex, standIns);
 
                 newAlbums = albums
                     .OrderBy(a => GetPrimaryArtist(a.Artist), StringComparer.OrdinalIgnoreCase)
@@ -5928,7 +6162,9 @@ public partial class LibraryService : ILibraryService
                 ArtistGroupingSignature = artistGroupingSignature
             };
 
-            foreach (var album in albums)
+            // A release kept by its links alone has no own file to check the cache against: every
+            // build adds it again from AppSettings.LinkedReleases.
+            foreach (var album in albums.Where(a => !a.IsLinkedOnly))
             {
                 cache.Albums.Add(new CachedAlbumEntry
                 {

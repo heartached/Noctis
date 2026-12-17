@@ -71,6 +71,11 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     /// could move songs into this album (a real album name with songs; not Unknown Album).</summary>
     public bool CanAddSongs => AddSongsToAlbumFlow.CanAddTo(Album);
 
+    /// <summary>The album has files of its own. A release kept by its links alone (Discord 12-17,
+    /// <see cref="Album.IsLinkedOnly"/>) has none: the header menu hides what edits, converts,
+    /// scans, sends or shows the album's files, which would be another release's file.</summary>
+    public bool HasOwnFiles => !Album.IsLinkedOnly;
+
     /// <summary>Opens Add Songs for an album (test seam).</summary>
     internal Func<Album, Task> OpenAddSongs { get; set; } = MetadataHelper.OpenAddSongsToAlbumDialog;
 
@@ -352,6 +357,10 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     /// <summary>Fires when the user wants to view a track's album (may differ from current album).</summary>
     public event EventHandler<Track>? ViewAlbumRequested;
 
+    /// <summary>A related tile of a release with no file of its own (<see cref="Album.IsLinkedOnly"/>):
+    /// no song of it leads to it, so the album itself is opened.</summary>
+    public event EventHandler<Album>? AlbumOpenRequested;
+
     private Action<string>? _viewArtistAction;
     private Action<string>? _openGenreAction;
     private Action<Track>? _searchLyricsAction;
@@ -495,6 +504,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     {
         RefreshUndoGrouping();
         OnPropertyChanged(nameof(CanAddSongs));
+        OnPropertyChanged(nameof(HasOwnFiles));
         OnPropertyChanged(nameof(CanLinkSongs));
         ArtistTokens = ArtistTokenItem.FromCredit(value.ArtistDisplay);
         OnPropertyChanged(nameof(ArtistTokens));
@@ -1081,7 +1091,13 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private void OpenRelatedAlbum(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null) return;
+        if (album.IsLinkedOnly)
+        {
+            AlbumOpenRequested?.Invoke(this, album);
+            return;
+        }
+        if (album.Tracks.Count == 0) return;
         // Reuse the existing track-driven album-navigation event so MainWindow's
         // history/back-button wiring stays in one place.
         ViewAlbumRequested?.Invoke(this, album.Tracks[0]);
@@ -1469,9 +1485,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private async Task RemoveAlbumFromLibrary()
     {
-        if (Album.Tracks.Count == 0) return;
-        var tracks = Album.Tracks.ToList();
-        if (!await Helpers.LibraryRemovalHelper.RemoveWithPromptAsync(_library, tracks))
+        if (!await Helpers.LibraryRemovalHelper.RemoveAlbumsWithPromptAsync(_library, new[] { Album }))
             return;
         Tracks.Clear();
         BackRequested?.Invoke(this, EventArgs.Empty);
@@ -1564,7 +1578,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private void PlayRelatedAlbum(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(InAlbumOrder(album, album.EditionTracks));
     }
 
@@ -1581,14 +1595,14 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private void ShuffleRelatedAlbum(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayShuffled(InAlbumOrder(album, album.EditionTracks));
     }
 
     [RelayCommand]
     private void PlayNextRelatedAlbum(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         // AddNextRange keeps album order when the batch goes in up front.
         _player.AddNextRange(InAlbumOrder(album, album.EditionTracks), album.Name);
     }
@@ -1596,14 +1610,14 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private void AddRelatedAlbumToQueue(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.AddRangeToQueue(InAlbumOrder(album, album.EditionTracks), album.Name);
     }
 
     [RelayCommand]
     private async Task AddRelatedAlbumToNewPlaylist(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         await _sidebar.CreatePlaylistWithTracksAsync(InAlbumOrder(album, album.EditionTracks));
     }
 
@@ -1612,19 +1626,20 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     {
         if (parameters == null || parameters.Length != 2) return;
         if (parameters[0] is not Album album || parameters[1] is not Playlist playlist) return;
-        if (album.Tracks.Count == 0) return;
+        if (album.EditionTracks.Count == 0) return;
         await _sidebar.AddTracksToPlaylist(playlist.Id, InAlbumOrder(album, album.EditionTracks));
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleRelatedAlbumFavorites(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.ActionTracks.Count == 0) return;
         var newState = !album.IsAllTracksFavorite;
-        foreach (var track in album.Tracks)
+        var tracks = album.ActionTracks.ToList();
+        foreach (var track in tracks)
             track.IsFavorite = newState;
-        await _library.SaveTrackUserStateAsync(album.Tracks.ToList());
-        _library.NotifyFavoritesChanged(album.Tracks);
+        await _library.SaveTrackUserStateAsync(tracks);
+        _library.NotifyFavoritesChanged(tracks);
     }
 
     [RelayCommand]
@@ -1660,8 +1675,8 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     [RelayCommand]
     private async Task RemoveRelatedAlbumFromLibrary(Album? album)
     {
-        if (album == null || album.Tracks.Count == 0) return;
-        await Helpers.LibraryRemovalHelper.RemoveWithPromptAsync(_library, album.Tracks.ToList());
+        if (album == null) return;
+        await Helpers.LibraryRemovalHelper.RemoveAlbumsWithPromptAsync(_library, new[] { album });
     }
 
     public void Dispose()

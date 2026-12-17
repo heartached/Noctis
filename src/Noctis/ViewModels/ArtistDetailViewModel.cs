@@ -765,7 +765,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// else January 1 of the year, else the epoch (untagged sinks to the bottom).</summary>
     internal static DateTime ReleaseSortDate(Album album)
     {
-        var tagged = album.Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate;
+        var tagged = album.Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate
+            ?? (album.IsLinkedOnly ? album.LinkedRelease!.ReleaseDate : null);
         if (Track.TryParseReleaseDate(tagged, out var date)) return date;
         if (album.Year is > 0 and < 10000) return new DateTime(album.Year, 1, 1);
         return DateTime.MinValue;
@@ -1621,7 +1622,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     private void PlayLatestRelease()
     {
         var album = LatestRelease;
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         // The album page's order (a linked song at the place its link names, Discord 12-13).
         var tracks = AlbumTile.EditionOrder(album);
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(tracks);

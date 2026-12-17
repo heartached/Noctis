@@ -3071,12 +3071,13 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="DuplicateFinder.Kept" xml:space="preserve"><value>保留</value><comment>Link and Save Space song row: the copy that stays</comment></data>
   <data name="DuplicateFinder.SwapTip" xml:space="preserve"><value>改為保留 {0} 的檔案</value><comment>Link and Save Space: tip of the swap button; {0} = release (album) name</comment></data>
   <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0} 將不再顯示</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
+  <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>刪除 {0} · 保留 {1}</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
   <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>現場專輯：歌曲之間可能是連續的</value><comment>Note on a song row whose release is tagged live</comment></data>
   <data name="DuplicateFinder.NoteExplicit" xml:space="preserve"><value>只有一份標記為露骨內容：請確認兩者是同一版本</value><comment>Note on a Link &amp; Save Space song row whose copies are one marked explicit and one with no explicit/clean tag</comment></data>
   <data name="DuplicateFinder.NoReleaseCopies" xml:space="preserve"><value>找不到出現在多個發行版中的歌曲</value><comment>Link &amp; Save Space status when nothing was found</comment></data>
   <data name="DuplicateFinder.ConfirmLinkNote" xml:space="preserve"><value>這些歌曲仍會在兩個發行版中列出，播放的是保留的那一份。</value><comment>Second line of the Link &amp; Save Space confirmation</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneOne" xml:space="preserve"><value>{0} 將不再有自己的檔案，不再顯示。</value><comment>Confirmation line; {0} = release (album) name</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneMany" xml:space="preserve"><value>{0} 個發行版將不再有自己的檔案，不再顯示。</value><comment>Confirmation line; {0} = number of releases</comment></data>
+  <data name="DuplicateFinder.ReleasesStayOne" xml:space="preserve"><value>{0} 將不再有自己的檔案，但仍會列出，並播放保留的那一份。</value><comment>Confirmation line; {0} = release (album) name; the release has no file of its own left and stays listed</comment></data>
+  <data name="DuplicateFinder.ReleasesStayMany" xml:space="preserve"><value>{0} 個發行版將不再有自己的檔案，但仍會列出，並播放保留的那幾份。</value><comment>Confirmation line; {0} = number of releases; they have no file of their own left and stay listed</comment></data>
   <data name="DuplicateFinder.Linking" xml:space="preserve"><value>正在連結 {0}…</value><comment>Link &amp; Save Space status; {0} = "14 songs"</comment></data>
   <data name="DuplicateFinder.Linked" xml:space="preserve"><value>已連結 {0}，釋放 {1}</value><comment>Link &amp; Save Space result; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
   <!-- EditPlaylistDialog.axaml (auto-migrated) -->
@@ -5884,6 +5885,8 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="RemoveFromLibrary.QuestionMany" xml:space="preserve"><value>要從資料庫中移除 {0} 首曲目嗎？</value><comment>Title, {0} = number of tracks (2 or more)</comment></data>
   <data name="RemoveFromLibrary.DetailOne" xml:space="preserve"><value>「保留檔案」只會將其從 Noctis 中移除。「移到{0}」還會刪除該檔案。</value><comment>{0} = RecycleBin or Trash</comment></data>
   <data name="RemoveFromLibrary.DetailMany" xml:space="preserve"><value>「保留檔案」只會將它們從 Noctis 中移除。「移到{0}」還會刪除這些檔案。</value><comment>{0} = RecycleBin or Trash</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseOne" xml:space="preserve"><value>要從資料庫中移除 {0} 嗎？它沒有自己的檔案：其中的歌曲仍留在各自的發行版中，不會刪除任何檔案。</value><comment>Remove from Library question for a release with no files of its own (kept by its song links); {0} = release (album) name</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseMany" xml:space="preserve"><value>要從資料庫中移除 {0} 個發行版嗎？它們沒有自己的檔案：其中的歌曲仍留在各自的發行版中，不會刪除任何檔案。</value><comment>Remove from Library question for releases with no files of their own; {0} = number of releases</comment></data>
   <!-- ReplayGainScannerDialog.axaml (auto-migrated) -->
   <data name="ReplayGainScanner.ScanReplayGain" xml:space="preserve">
     <value>掃描 ReplayGain</value>

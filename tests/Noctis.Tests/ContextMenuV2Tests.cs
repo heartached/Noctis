@@ -433,6 +433,30 @@ public class ContextMenuV2Tests
         }
     }
 
+    /// <summary>Discord 12-17: a release kept by its links alone has no file to edit, convert, scan,
+    /// send or show; its tile's menu leaves those out.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AlbumMenu_OfAReleaseWithoutOwnFiles_HasNoFileActions(bool linkedOnly)
+    {
+        var song = T();
+        var album = new Album { Id = Guid.NewGuid(), Name = "Single", Artist = "A" };
+        if (linkedOnly) { album.LinkedRelease = new LinkedRelease { AlbumId = album.Id }; album.LinkedTracks.Add(song); }
+        else album.Tracks.Add(song);
+        var b = new AlbumContextMenuBuilder();
+        b.Build("Remove from Library", Host(), v2: true);
+        var c = new CommunityToolkit.Mvvm.Input.RelayCommand<Album>(_ => { });
+        b.Bind(album, c, c, c, c, c, c, c, c, c, convertCommand: c, scanReplayGainCommand: c);
+        b.BindSendToFolder(album, c);
+        b.BindDiscogsGenres(album, c);
+
+        foreach (var row in new[] { b.Metadata, b.ShowFolder, b.Convert, b.ScanReplayGain, b.SendToFolder, b.DiscogsGenres })
+            Assert.Equal(!linkedOnly, row.IsVisible);
+        Assert.True(b.Play.IsVisible || b.QuickPlay.IsVisible);
+        Assert.True(b.Remove.IsVisible);
+    }
+
     [AvaloniaFact]
     public void ClassicBuild_KeepsTheOriginalLayout()
     {
