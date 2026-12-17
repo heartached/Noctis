@@ -5157,6 +5157,13 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Listedeki tüm şarkılar: istediğini aç</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Henüz kaydedilmedi</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
   <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Kaydedene ya da atlayana kadar taslak olarak kalır, çıksan bile</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>Oynatma</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
+  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>Zamanlama</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>Önizlemeyi göster</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
+  <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>Yeniden zamanla</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
+  <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby bu şarkıyı gösterilen sözlerle yeniden zamanlar. Siz kontrol edene kadar hiçbir şey kaydedilmez.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
+  <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>Şarkı sözü sayfasında çal</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
+  <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>Zamanlanıyor {0}/{1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0} kaydedildi</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
   <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} henüz kaydedilmedi</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} kontrol bekliyor</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>

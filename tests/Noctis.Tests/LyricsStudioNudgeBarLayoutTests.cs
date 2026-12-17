@@ -153,21 +153,21 @@ public class LyricsStudioNudgeBarLayoutTests : IDisposable
     [AvaloniaTheory]
     [InlineData(1746)]
     [InlineData(1192)]
-    public void TheSpeedPill_SitsBetweenPreviewAndSave_AtTheirHeight_AndItsValueGoesBackTo1x(double width)
+    public void TheSpeedPill_SitsAfterPlay_InTheListenRow_AtItsHeight_AndItsValueGoesBackTo1x(double width)
     {
         var (win, panel, vm, player) = Mount(width);
         try
         {
-            var actions = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-actions"));
+            // Owner 12-17: the Listen row holds Play, the speed and Show preview (Preview went to the
+            // "…" menu, the round play button left the bar under the song for this row).
+            var actions = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible);
             var pill = actions.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-speed"));
             Assert.DoesNotContain(Bar(panel).GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("studio-speed"));
-            var preview = actions.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.PreviewOnLyricsPageCommand));
-            // Step 2 (owner 12-16): Save left the toolbar for the bar under the song ("Looks right,
-            // next"); the speed pill follows Preview at its height.
-            var p = BoundsIn(preview, actions); var s = BoundsIn(pill, actions);
-            Assert.True(p.Right < s.Left, $"order: preview {p}, speed {s}");
+            var play = actions.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.PlayPauseSongCommand));
+            var p = BoundsIn(play, actions); var s = BoundsIn(pill, actions);
+            Assert.True(p.Right < s.Left, $"order: play {p}, speed {s}");
             Assert.Equal(p.Center.Y, s.Center.Y, 1);
-            Assert.Equal(preview.Bounds.Height, s.Height, 1);
+            Assert.Equal(play.Bounds.Height, s.Height, 1);
 
             var value = pill.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("speed-value"));
             vm.SlowerCommand.Execute(null);

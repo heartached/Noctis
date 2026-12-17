@@ -103,7 +103,8 @@ public class LyricsStudioSpeedTests : IDisposable
         try
         {
             Settle(win);
-            var bar = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-actions"));
+            // Owner 12-17: the speed is in step 2's Listen row (over the review; the lyrics box has its own).
+            var bar = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible);
             var pill = bar.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-speed"));
             Assert.True(pill.IsEffectivelyVisible);
             var slower = pill.GetVisualDescendants().OfType<Button>().First();

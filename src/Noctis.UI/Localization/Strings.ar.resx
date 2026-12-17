@@ -10195,6 +10195,13 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>كل الأغاني في القائمة: افتح أيًّا منها</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>لم يُحفظ بعد</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
   <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>محفوظ كمسودة حتى تحفظه أو تتخطاه، حتى عند المغادرة</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>استماع</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
+  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>التوقيت</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>إظهار المعاينة</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
+  <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>إعادة التوقيت</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
+  <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>يعيد Lullaby توقيت هذه الأغنية من الكلمات المعروضة. لا يُحفظ شيء حتى تراجعها.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
+  <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>تشغيل في صفحة الكلمات</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
+  <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>توقيت {0} من {1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>حُفظت {0}</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
   <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} لم تُحفظ بعد</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} بانتظار التحقق</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>

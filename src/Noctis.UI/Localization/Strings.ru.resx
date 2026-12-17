@@ -5103,6 +5103,13 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Все песни списка: откройте любую</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Ещё не сохранено</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
   <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Хранится как черновик, пока вы не сохраните или не пропустите, даже если уйти</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>Воспроизведение</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
+  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>Тайминг</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>Показать просмотр</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
+  <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>Расставить заново</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
+  <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby заново расставит тайминг этой песни по показанному тексту. Ничего не сохраняется, пока вы не проверите.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
+  <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>Играть на странице текста</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
+  <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>Тайминг {0} из {1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>Сохранено: {0}</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
   <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>Не сохранено: {0}</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>Ещё проверить: {0}</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>

@@ -97,9 +97,11 @@
                         </Panel>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
                             <ItemsControl ItemsSource="{Binding Results}">
-                                <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs). -->
+                                <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs). Rows
+                                     scrolled off stay in the tree and take the next song (the Songs page's panel;
+                                     12-17: each row scrolled in was built again, ~840 KB a 40 px step). -->
                                 <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                    <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:LyricsStudioPickRow">

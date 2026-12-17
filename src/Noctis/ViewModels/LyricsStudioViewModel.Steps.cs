@@ -59,6 +59,7 @@ public partial class LyricsStudioViewModel
                 OnPropertyChanged(nameof(ReviewUnsaved));
                 OnPropertyChanged(nameof(SelectedArtworkPath));
                 OnPropertyChanged(nameof(IsSongPlaying));
+                OnPropertyChanged(nameof(ShowTimeAgain));
                 break;
             case nameof(CanSave):
             case nameof(HasReview):
@@ -67,6 +68,7 @@ public partial class LyricsStudioViewModel
                 break;
             case nameof(WordTimings):
                 OnPropertyChanged(nameof(FormatHint));
+                OnPropertyChanged(nameof(ShowTimeAgain));
                 RaiseQueueState();
                 break;
             case nameof(IsRunning):
@@ -86,6 +88,7 @@ public partial class LyricsStudioViewModel
         OnPropertyChanged(nameof(HasSongs));
         OnPropertyChanged(nameof(WaitingCount));
         OnPropertyChanged(nameof(ShowTimeAll));
+        OnPropertyChanged(nameof(ShowTimeAgain));
         OnPropertyChanged(nameof(TimeAllText));
         OnPropertyChanged(nameof(PickSummaryText));
         OnPropertyChanged(nameof(QueueCountText));
@@ -306,7 +309,7 @@ public partial class LyricsStudioViewModel
     /// <summary>The song under review is the one playing, and it plays.</summary>
     public bool IsSongPlaying => LivePreviewOnSong && _player is { State: PlaybackState.Playing };
 
-    /// <summary>Step 2's round play button: pauses the song under review, or plays it from just before
+    /// <summary>Step 2's Play / Pause (the Listen row, 12-17; was the round button in the bar under the song): pauses the song under review, or plays it from just before
     /// the picked line (else its first).</summary>
     [RelayCommand]
     private async Task PlayPauseSong()
