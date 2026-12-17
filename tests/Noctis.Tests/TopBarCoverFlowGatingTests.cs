@@ -98,6 +98,18 @@ public class TopBarCoverFlowGatingTests
         Assert.False(bar.HasViewMenu);
     }
 
+    /// <summary>Every page tile wears a glyph that exists (an unknown key draws nothing).</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public void Page_tile_icons_exist()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        foreach (var section in new[] { "home", "songs", "albums", "artists", "folders", "playlists", "favorites", "" })
+        {
+            var key = TopBarViewModel.SectionIconKey(section);
+            Assert.True(Avalonia.Application.Current!.TryGetResource(key, null, out var g) && g is Avalonia.Media.Geometry, $"{section}: {key}");
+        }
+    }
+
     [Fact]
     public void Album_quality_pill_segments_follow_the_label()
     {

@@ -151,6 +151,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Height" Value="30"/>
             <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>

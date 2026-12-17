@@ -297,4 +297,68 @@ public class CoverFlowEveryLayout1217Tests
         Assert.Equal("Album 0", vm.FocusedSlot.Title);
         Assert.Equal("2000", vm.FocusedSlot.Subtitle);
     }
+
+    /// <summary>NOCTIS_TEST_SKIA=1 + NOCTIS_COVERFLOW_SHOTS=&lt;dir&gt; (+ NOCTIS_COVERFLOW_COVERS=&lt;dir of
+    /// .jpg covers&gt;): every layout with each source, and the empty queue, as
+    /// built-coverflow-&lt;layout&gt;-&lt;source&gt;.png.</summary>
+    [AvaloniaFact]
+    public void Shots_EveryLayoutAndSource()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_COVERFLOW_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var coversDir = Environment.GetEnvironmentVariable("NOCTIS_COVERFLOW_COVERS");
+        var covers = coversDir != null && Directory.Exists(coversDir)
+            ? Directory.GetFiles(coversDir, "*.jpg").OrderBy(f => f, StringComparer.Ordinal).ToArray()
+            : Array.Empty<string>();
+        string? Cover(int i) => covers.Length == 0 ? null : covers[i % covers.Length];
+
+        AccentTestHarness.WithAccent("#E74856", Avalonia.Styling.ThemeVariant.Dark, () =>
+        {
+            var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
+                new TestPersistenceService(), new FakeAnimatedCoverService());
+            var empty = new CoverFlowViewModel(player) { IsActive = true };
+            var (ev, ew) = Show(empty);
+            try
+            {
+                for (var k = 0; k < 20; k++) { AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+                ew.CaptureRenderedFrame()!.Save(Path.Combine(dir, "built-coverflow-empty-upnext.png"));
+            }
+            finally { ew.Close(); }
+
+            var tracks = Enumerable.Range(0, 16).Select(i => new Track
+            {
+                Title = $"Song {i + 1}", Artist = $"Artist {i % 5 + 1}", Album = $"Album {i + 1}",
+                FilePath = $"s{i}.mp3", AlbumArtworkPath = Cover(i),
+            }).ToArray();
+            player.ReplaceQueueAndPlay(tracks, 0);
+            for (var i = 0; i < 6; i++) player.PlayFromUpNextAt(0);
+            var albums = Library(30);
+            for (var i = 0; i < albums.Count; i++) albums[i].ArtworkPath = Cover(i + 3);
+
+            foreach (var source in new[] { CoverFlowSource.UpNext, CoverFlowSource.Albums })
+            foreach (var layout in new[] { CoverFlowLayout.Carousel, CoverFlowLayout.Cascade, CoverFlowLayout.Collage })
+            {
+                var vm = new CoverFlowViewModel(player) { IsActive = true, Layout = layout };
+                vm.SetAlbumsProvider(() => albums);
+                vm.Source = source;
+                if (source == CoverFlowSource.Albums) vm.BrowseBy(8);
+                var (view, window) = Show(vm);
+                try
+                {
+                    Settle(view);
+                    for (var k = 0; k < 40; k++)
+                    {
+                        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                        Dispatcher.UIThread.RunJobs();
+                        Thread.Sleep(10);
+                    }
+                    var name = layout == CoverFlowLayout.Carousel ? "classic" : layout.ToString().ToLowerInvariant();
+                    window.CaptureRenderedFrame()!.Save(Path.Combine(dir,
+                        $"built-coverflow-{name}-{(source == CoverFlowSource.Albums ? "albums" : "upnext")}.png"));
+                }
+                finally { window.Close(); }
+            }
+        });
+    }
 }

@@ -88,7 +88,8 @@ public class TopBarCornerOrderTests
     }
 
     /// <summary>Mounts the real corner panel (with MainWindow's corner styles) for one page.</summary>
-    private static (Window Window, StackPanel Corner) Mount(Action<TopBarViewModel> setup, string? label = null)
+    private static (Window Window, StackPanel Corner) Mount(Action<TopBarViewModel> setup, string? label = null,
+        double width = 560, double height = 56)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         // As App does at startup: icon buttons take their accessible name from the tooltip.
@@ -109,7 +110,7 @@ public class TopBarCornerOrderTests
         corner.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetColumn(corner, 1);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = 56 };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = 56, VerticalAlignment = VerticalAlignment.Top };
         if (label != null)
             grid.Children.Add(new TextBlock
             {
@@ -119,7 +120,7 @@ public class TopBarCornerOrderTests
         grid.Children.Add(corner);
         var window = new Window
         {
-            Width = 560, Height = 56, Content = grid,
+            Width = width, Height = height, Content = grid,
             Background = Application.Current!.TryGetResource("AppMainBackground", Application.Current.ActualThemeVariant, out var bg)
                 ? bg as IBrush : null,
         };
@@ -486,6 +487,52 @@ public class TopBarCornerOrderTests
                 finally { window.Close(); }
             }
         });
+    }
+
+    /// <summary>NOCTIS_TEST_SKIA=1 + NOCTIS_VIEWMENU_SHOTS=&lt;dir&gt;: the View menu open on each kind of
+    /// page (12-17), dark and light, saved as built-coverflow-menu-*.png.</summary>
+    [AvaloniaFact]
+    public void Shots_ViewMenu()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_VIEWMENU_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var cases = new (string Name, string Page, Action<TopBarViewModel> Extra)[]
+        {
+            ("albums-grid", "Albums", vm => vm.IsAlbumMasonry = true),
+            ("albums-carousel", "Albums", vm => { vm.IsAlbumCarouselView = true; vm.AlbumCarouselStyle = "Vinyl"; }),
+            ("coverflow", "CoverFlow", vm => { vm.CoverFlowSourceName = "UpNext"; vm.CoverFlowLayoutName = "Carousel"; }),
+            ("artists", "Artists", _ => { }),
+            ("songs", "Songs", vm => vm.ViewSection = "songs"),
+        };
+        foreach (var variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+            AccentTestHarness.WithAccent("#E74856", variant, () =>
+            {
+                foreach (var (name, page, extra) in cases)
+                {
+                    var (window, corner) = Mount(vm =>
+                    {
+                        Pages.Single(p => p.Page == page).Setup(vm);
+                        // As the main window wires them (a Button bound to a null command is disabled).
+                        vm.AlbumMasonryCommand = vm.AlbumWideSpacingCommand = vm.AlbumCarouselStyleCommand = Noop;
+                        vm.SetCoverFlowSourceCommand = vm.SetCoverFlowLayoutCommand = Noop;
+                        extra(vm);
+                    }, page, width: 720, height: 520);
+                    window.RequestedThemeVariant = variant;
+                    if (Application.Current!.TryGetResource("AppMainBackground", variant, out var bg) && bg is IBrush brush)
+                        window.Background = brush;
+                    try
+                    {
+                        var (flyout, _) = OpenViewMenu(corner);
+                        Pump(500);
+                        var path = Path.Combine(dir, $"built-coverflow-menu-{name}-{variant.ToString().ToLowerInvariant()}.png");
+                        window.CaptureRenderedFrame()!.Save(path);
+                        _o.WriteLine(path);
+                        flyout.Hide();
+                    }
+                    finally { window.Close(); }
+                }
+            });
     }
 
     private static string FindRepoRoot()
