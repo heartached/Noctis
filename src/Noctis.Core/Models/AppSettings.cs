@@ -1860,8 +1860,13 @@ public class AppSettings : IJsonOnDeserializing
 
     /// <summary>GitHub #184: the lyrics page's background (blurred cover, flowing style,
     /// background video, colour) reaches the window's left edge under the sidebar rail, so
-    /// the rail sits on the artwork instead of a dark column. Off by default.</summary>
-    public bool LyricsBackgroundBehindSidebar { get; set; }
+    /// the rail sits on the artwork instead of a dark column. On by default since Discord
+    /// 12-17 (Mistery): the plain strip beside the moving background read as a bug.</summary>
+    public bool LyricsBackgroundBehindSidebar { get; set; } = true;
+
+    /// <summary>False in settings from while <see cref="LyricsBackgroundBehindSidebar"/> was off by
+    /// default: it is turned on once, then the user's choice stands.</summary>
+    public bool LyricsBehindSidebarDefaultApplied { get; set; }
 
     /// <summary>Discord 12-08: the lyrics side panel paints the theme's drawer colour behind its
     /// lyrics: no artwork, colour, gradient, flowing motion or blur, so only the lyrics move.

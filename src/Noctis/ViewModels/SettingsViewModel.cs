@@ -4396,7 +4396,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsPanelDocked = _settings.LyricsPanelDocked;
             LyricsPanelWidth = LyricsPanelMetrics.Clamp(_settings.LyricsPanelWidth);
             LyricsPageHideLyrics = _settings.LyricsPageHideLyrics;
-            LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar;
+            LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar || !_settings.LyricsBehindSidebarDefaultApplied;
             LyricsPanelPlainBackground = _settings.LyricsPanelPlainBackground;
             LyricsSaveTarget = LyricsSaveOptions.ParseTarget(_settings.LyricsSaveTarget).ToString();
             LyricsFolder = _settings.LyricsFolder ?? string.Empty;
@@ -5107,6 +5107,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsPanelWidth = LyricsPanelMetrics.Clamp(LyricsPanelWidth);
         _settings.LyricsPageHideLyrics = LyricsPageHideLyrics;
         _settings.LyricsBackgroundBehindSidebar = LyricsBackgroundBehindSidebar;
+        _settings.LyricsBehindSidebarDefaultApplied = true;
         _settings.LyricsPanelPlainBackground = LyricsPanelPlainBackground;
         _settings.LyricsSaveTarget = LyricsSaveOptions.ParseTarget(LyricsSaveTarget).ToString();
         _settings.LyricsFolder = LyricsFolder ?? string.Empty;

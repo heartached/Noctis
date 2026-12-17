@@ -69,7 +69,8 @@ public static class SettingsTransfer
         nameof(AppSettings.ScrobbleExcludedKeys), nameof(AppSettings.LyricsBackgroundSyncModes),
         nameof(AppSettings.LocalMusicVideoOffsets), nameof(AppSettings.AlbumCarouselStyleOverrides),
         // What this data folder's library and files went through (one-time passes), and the versions that saved it.
-        // (ThemeV2Migrated and SidebarGenresDefaultApplied travel with the theme and the sidebar they describe.)
+        // (ThemeV2Migrated, SidebarGenresDefaultApplied and LyricsBehindSidebarDefaultApplied travel with
+        // the theme, the sidebar and the lyrics page they describe.)
         nameof(AppSettings.MetadataSchemaVersion), nameof(AppSettings.PlayCountRepairVersion), nameof(AppSettings.ArtistCreditJoin),
         nameof(AppSettings.WrittenByVersion), nameof(AppSettings.NewerVersionNoticeShownFor), nameof(AppSettings.WhatsNewSeenVersion),
     };
