@@ -175,6 +175,28 @@ public class MobileAlbumHeroTests : IDisposable
         window.Close();
     }
 
+    /// <summary>Landscape with the camera's cutout on one side: the page colour runs to both screen
+    /// edges (a white strip stood beside it, 12-17), the cover and the buttons stay clear.</summary>
+    [AvaloniaFact]
+    public void Landscape_ThePageColourRunsUnderTheSides_ItsContentStaysClear()
+    {
+        var (album, tracks) = Sample();
+        using var rig = MobileFixtures.MakeRig(tracks, new[] { album });
+        rig.Shell.SafeArea = new Thickness(60, 24, 30, 24);
+        var window = MobileFixtures.Mount(rig.Shell, out var view);
+        rig.Shell.OpenAlbumCommand.Execute(album);
+        window.UpdateLayout();
+
+        var page = MobileFixtures.Find<AlbumPage>(view);
+        Assert.Equal(0, page.TranslatePoint(new Point(0, 0), view)!.Value.X, 1);
+        Assert.Equal(view.Bounds.Width, page.TranslatePoint(new Point(page.Bounds.Width, 0), view)!.Value.X, 1);
+        var hero = MobileFixtures.Named<Panel>(page, "Hero");
+        Assert.Equal(60, hero.TranslatePoint(new Point(0, 0), view)!.Value.X, 1);
+        Assert.Equal(view.Bounds.Width - 90, hero.Bounds.Width, 1);
+        Assert.True(MobileFixtures.Named<Button>(page, "BackButton").TranslatePoint(new Point(0, 0), view)!.Value.X >= 60);
+        window.Close();
+    }
+
     /// <summary>Beta 6: Select mode's bar (Select All, Done) sat under the clock on the album page,
     /// which runs under the status bar. It takes the buttons' place below the bar, on any inset.</summary>
     [AvaloniaFact]
