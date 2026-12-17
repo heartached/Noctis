@@ -519,12 +519,13 @@ public class DiscordStatusDisplayTests : IDisposable
         vm.DiscordShowWhenPaused = true;
         var paused = await NextActivityAsync(pipe);
         Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)paused["state"]);
-        Assert.Null(paused["timestamps"]);
+        Assert.True((long)paused["timestamps"]!["end"]! >= (long)paused["timestamps"]!["start"]!);
+        Assert.Equal(2, (int)paused["type"]!);
 
         vm.SelectedDiscordStatusDisplayOption = vm.DiscordStatusDisplayOptions.Single(o => o.Value == "Title");
         var sent = await NextActivityAsync(pipe);
         Assert.StartsWith("\u23F8 Sabrina Carpenter", (string?)sent["state"]);
-        Assert.Null(sent["timestamps"]);
+        Assert.True((long)sent["timestamps"]!["end"]! >= (long)sent["timestamps"]!["start"]!);
 
         // Flipped off while paused: the card comes down.
         pipe.Activities.Clear();
