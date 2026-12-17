@@ -43,10 +43,13 @@ public class MainActivity : AvaloniaMainActivity
     /// recreated while Android's dialog is up gets the answer, and resolves the same task.</summary>
     private static TaskCompletionSource<NotificationAnswer>? _notificationAnswer;
     private static long _notificationAskedAt;
+    private static bool _notificationExplainBefore;
 
-    /// <summary>An answer this soon after the ask came without a dialog: Android no longer shows it
-    /// (refused for good). A person cannot read and tap the dialog this fast.</summary>
-    private const long NoDialogMs = 350;
+    /// <summary>Notifications were refused before: how an answer without a dialog is told from a
+    /// refusal in it (<see cref="NotificationAnswers"/>).</summary>
+    private const string NotificationsRefusedKey = "notifications_refused";
+
+    private ISharedPreferences? PermissionPrefs => GetSharedPreferences("noctis_permissions", FileCreationMode.Private);
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -204,7 +207,7 @@ public class MainActivity : AvaloniaMainActivity
     /// <summary>
     /// Shows Android's dialog for POST_NOTIFICATIONS (API 33+), after the app said what it is for
     /// (NotificationsViewModel). Refused, the dialog was dismissed, or Android answered without a
-    /// dialog (refused for good: no rationale left and an answer within <see cref="NoDialogMs"/>),
+    /// dialog (refused for good, <see cref="NotificationAnswers"/>),
     /// which the caller turns into the app's notification settings. Refusal costs the download
     /// notification only: playback and its foreground service are unaffected.
     /// </summary>
@@ -215,6 +218,7 @@ public class MainActivity : AvaloniaMainActivity
         var answer = new TaskCompletionSource<NotificationAnswer>(TaskCreationOptions.RunContinuationsAsynchronously);
         _notificationAnswer = answer;
         _notificationAskedAt = global::Android.OS.SystemClock.ElapsedRealtime();
+        _notificationExplainBefore = ShouldShowRequestPermissionRationale(global::Android.Manifest.Permission.PostNotifications);
         try
         {
             RequestPermissions(new[] { global::Android.Manifest.Permission.PostNotifications }, PostNotificationsRequest);
@@ -236,12 +240,20 @@ public class MainActivity : AvaloniaMainActivity
         {
             var pendingAnswer = _notificationAnswer;
             _notificationAnswer = null;
-            var allowed = grantResults.Length > 0 && grantResults.All(r => r == Permission.Granted);
-            var quick = global::Android.OS.SystemClock.ElapsedRealtime() - _notificationAskedAt < NoDialogMs;
-            var noDialog = !allowed && grantResults.Length > 0 && quick
-                && !ShouldShowRequestPermissionRationale(global::Android.Manifest.Permission.PostNotifications);
-            pendingAnswer?.TrySetResult(allowed ? NotificationAnswer.Allowed
-                : noDialog ? NotificationAnswer.NotShown : NotificationAnswer.Refused);
+            // No result at all: the request was cut short, nobody answered.
+            if (grantResults.Length == 0)
+            {
+                pendingAnswer?.TrySetResult(NotificationAnswer.Refused);
+                return;
+            }
+            var allowed = grantResults.All(r => r == Permission.Granted);
+            var elapsed = global::Android.OS.SystemClock.ElapsedRealtime() - _notificationAskedAt;
+            var answer = NotificationAnswers.Read(allowed, _notificationExplainBefore,
+                ShouldShowRequestPermissionRationale(global::Android.Manifest.Permission.PostNotifications),
+                PermissionPrefs?.GetBoolean(NotificationsRefusedKey, false) ?? false, elapsed);
+            PermissionPrefs?.Edit()?.PutBoolean(NotificationsRefusedKey, !allowed)?.Apply();
+            DebugLog.Write("Android", $"Notification permission answered in {elapsed} ms: {answer}");
+            pendingAnswer?.TrySetResult(answer);
             return;
         }
         if (requestCode != AudioPermissionRequest) return;

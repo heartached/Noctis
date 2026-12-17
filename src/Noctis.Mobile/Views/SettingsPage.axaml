@@ -329,6 +329,7 @@
              circle, so at the minimum the accent bar is 0 wide (at 9 dp it was 1 dp, a red sliver
              left of the circle) and at the maximum the grey one is. -->
         <Style Selector="Slider.accent-slider">
+            <Setter Property="views:SliderScrollGuard.IsEnabled" Value="True" />
             <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Height" Value="44" />
             <Setter Property="BorderThickness" Value="0" />

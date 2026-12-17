@@ -30,7 +30,7 @@
                 <TextBlock Name="SearchTitle" Classes="title" Text="{loc:T Mobile.Search}" TextTrimming="CharacterEllipsis" />
             </views:FitWidth>
             <controls:GlassPanel Grid.Column="1" Name="SortGlass" Classes="header-glass" IsVisible="{Binding HasQuery}">
-                <Button Name="SortButton" Classes="glass-round" Classes.on="{Binding IsSorted}" Command="{Binding ShowSortMenuCommand}">
+                <Button Name="SortButton" Classes="glass-round" AutomationProperties.Name="{loc:T CreateSmartPlaylist.SortBy}" Classes.on="{Binding IsSorted}" Command="{Binding ShowSortMenuCommand}">
                     <PathIcon Data="{DynamicResource PhSort}" />
                 </Button>
             </controls:GlassPanel>
@@ -144,10 +144,10 @@
                                 </Grid>
                             </Button>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Name="FeaturedShuffle" Classes="icon" Command="{Binding ShuffleFeaturedCommand}">
+                                <Button Name="FeaturedShuffle" Classes="icon" AutomationProperties.Name="{loc:T Mobile.Shuffle}" Command="{Binding ShuffleFeaturedCommand}">
                                     <PathIcon FlowDirection="LeftToRight" Data="{DynamicResource PhShuffle}" />
                                 </Button>
-                                <Button Name="FeaturedPlay" Classes="pill-accent" Padding="14,0" Command="{Binding PlayFeaturedCommand}">
+                                <Button Name="FeaturedPlay" Classes="pill-accent" AutomationProperties.Name="{loc:T Mobile.Play}" Padding="14,0" Command="{Binding PlayFeaturedCommand}">
                                     <PathIcon FlowDirection="LeftToRight" Data="{DynamicResource PhPlayFill}" />
                                 </Button>
                             </StackPanel>

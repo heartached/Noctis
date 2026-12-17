@@ -306,6 +306,21 @@ public class MobileNotificationsTests
         Assert.Equal(1, fake.SettingsOpened);
     }
 
+    /// <summary>Android 15 emulator, 12-17: the answer without a dialog took 385 to 920 ms, was read
+    /// as a refusal in the dialog, and the Settings row did nothing.</summary>
+    [Theory]
+    // allowed, explain before, explain after, refused before, ms
+    [InlineData(true, false, false, false, 2000, NotificationAnswer.Allowed)]
+    [InlineData(false, false, true, false, 2000, NotificationAnswer.Refused)]    // first refusal in the dialog
+    [InlineData(false, true, false, true, 2000, NotificationAnswer.Refused)]     // second one, the last dialog
+    [InlineData(false, false, false, true, 920, NotificationAnswer.NotShown)]    // refused for good, slow phone
+    [InlineData(false, false, false, true, 5000, NotificationAnswer.NotShown)]
+    [InlineData(false, false, false, false, 505, NotificationAnswer.NotShown)]   // refused for good in beta 7
+    [InlineData(false, false, false, false, 3000, NotificationAnswer.Refused)]   // first dialog closed without an answer
+    public void AndroidsAnswer_IsReadWithoutDependingOnTheClock(bool allowed, bool before, bool after,
+        bool refusedBefore, long ms, NotificationAnswer expected) =>
+        Assert.Equal(expected, NotificationAnswers.Read(allowed, before, after, refusedBefore, ms));
+
     [AvaloniaFact]
     public async Task SettingsDownloads_ShowsTheNotificationsRow_WithItsValue()
     {

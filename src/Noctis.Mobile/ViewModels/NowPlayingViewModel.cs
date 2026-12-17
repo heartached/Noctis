@@ -795,14 +795,16 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         _player.PrepareNext(upcoming.FilePath);
     }
 
-    private void StopPlayback()
+    /// <param name="keepPlace">The song stays where it was, for the next Play (its computer did not
+    /// answer), instead of going back to its start.</param>
+    private void StopPlayback(bool keepPlace = false)
     {
         _playGeneration++;
         _engineLoaded = false;
         FlushListened();
         _player.Stop();
         IsPlaying = false;
-        Position = TimeSpan.Zero;
+        if (!keepPlace) Position = TimeSpan.Zero;
         SyncUpNext();
         SaveStateNow();
     }
@@ -1034,7 +1036,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
             }
             else
             {
-                StopPlayback();
+                StopPlayback(keepPlace: NeedsComputer(CurrentTrack));
                 ShowProblem(ComputerUnreachableStopped);
             }
             return;

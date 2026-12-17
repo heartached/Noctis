@@ -33,3 +33,23 @@ public interface INotificationPermission
     /// <summary>Opens Noctis's notification settings in Android's settings.</summary>
     void OpenSettings();
 }
+
+/// <summary>
+/// Reads Android's answer to a notification request. Android does not say whether its dialog was on
+/// screen; it answers "refused" either way, and the caller needs to know (the way on is then the
+/// notification settings). Its "explain first" flag is up only between the first refusal and the
+/// second, so a refusal with it down both before and after is either a dialog closed without an
+/// answer or no dialog at all: a refusal kept from before tells them apart, at any speed.
+/// </summary>
+public static class NotificationAnswers
+{
+    /// <summary>For a refusal from before the app kept them (beta 7 and earlier): an answer this soon
+    /// came without a dialog. The answer alone took 385 to 920 ms on a slow emulator.</summary>
+    internal const long NoDialogMs = 1000;
+
+    public static NotificationAnswer Read(bool allowed, bool explainBefore, bool explainAfter,
+        bool refusedBefore, long elapsedMs) =>
+        allowed ? NotificationAnswer.Allowed
+        : !explainBefore && !explainAfter && (refusedBefore || elapsedMs < NoDialogMs) ? NotificationAnswer.NotShown
+        : NotificationAnswer.Refused;
+}

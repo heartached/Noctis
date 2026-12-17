@@ -148,7 +148,12 @@ internal sealed class HeroChrome
     private void ApplySafeArea()
     {
         var top = SafeTop;
-        _page.Margin = new Thickness(0, -top, 0, 0);
+        // The sides in landscape (the camera's cutout, a three-button bar): the page colour runs
+        // under them, its content stays clear. Without it the window's own white showed as a strip
+        // beside a coloured page (12-17).
+        var sides = _shell?.TopSafePadding ?? default;
+        _page.Margin = new Thickness(-sides.Left, -top, -sides.Right, 0);
+        _page.Padding = new Thickness(sides.Left, 0, sides.Right, 0);
         _topBar.Margin = new Thickness(16, top + 6, 16, 0);
         if (_selectBar != null) _selectBar.Margin = _topBar.Margin;
         _topScrim.Height = top + TopBarHeight + ScrimTail;
