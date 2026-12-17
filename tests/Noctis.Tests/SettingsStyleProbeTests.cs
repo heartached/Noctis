@@ -50,7 +50,7 @@ public class SettingsStyleProbeTests
             var lines = DebugLog.Snapshot().Split(Environment.NewLine).Where(l => l.Contains("[SettingsStyle]")).ToList();
             var integrations = Assert.Single(lines, l => l.Contains("] Integrations:"));
             Assert.Contains("title opacity=0.45", integrations);
-            Assert.Contains("pill radius=999,999,999,999", integrations);
+            Assert.True(integrations.Contains("pill radius=999,999,999,999"), integrations);
             Assert.Contains("border=999,999,999,999", integrations);
             var appearance = Assert.Single(lines, l => l.Contains("] Appearance:"));
             Assert.Contains("slider track opacity=0.45", appearance);

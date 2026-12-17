@@ -179,11 +179,10 @@
                 <StackPanel Spacing="14">
                     <Button x:Name="PluginBackButton" Classes="pill-action plugin-back" HorizontalAlignment="Left"
                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ClosePluginDetailCommand}"
-                            AutomationProperties.Name="{loc:T Plugins.Detail.Back}"
-                            Height="32" Padding="8,0,14,0" VerticalContentAlignment="Center">
+                            AutomationProperties.Name="{loc:T Plugins.Detail.Back}" Padding="8,0,14,0">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="16" Height="16"/>
-                            <TextBlock Text="{loc:T Plugins.Detail.Back}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:T Plugins.Detail.Back}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
 
@@ -237,12 +236,11 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="plugins:PluginViewEntry">
-                                        <Button Classes="accent-pill" Height="34" Padding="18,0" CornerRadius="999" Cursor="Hand"
-                                                VerticalContentAlignment="Center"
+                                        <Button Classes="accent-pill"
                                                 AutomationProperties.Name="{Binding OpenText}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).OpenPluginViewCommand}"
                                                 CommandParameter="{Binding}">
-                                            <TextBlock Text="{Binding OpenText}" FontSize="12.5" FontWeight="SemiBold"
+                                            <TextBlock Text="{Binding OpenText}"
                                                        TextTrimming="CharacterEllipsis"/>
                                         </Button>
                                     </DataTemplate>
@@ -251,14 +249,13 @@
                             <Button x:Name="PluginPageInstallButton"
                                     Classes.accent-pill="{Binding Listing.IsPrimary, FallbackValue=False}"
                                     Classes.pill-action="{Binding !Listing.IsPrimary, FallbackValue=True}"
-                                    Height="34" Padding="18,0" CornerRadius="999" Cursor="Hand" VerticalContentAlignment="Center"
                                     MaxWidth="200" HorizontalAlignment="Right"
                                     IsVisible="{Binding ShowCornerButton}"
                                     IsEnabled="{Binding Listing.CanClick, FallbackValue=False}"
                                     AutomationProperties.Name="{Binding Listing.ButtonText, FallbackValue={x:Null}}"
                                     Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).OfficialPluginActionCommand}"
                                     CommandParameter="{Binding Listing}">
-                                <TextBlock Text="{Binding Listing.ButtonText, FallbackValue={x:Null}}" FontSize="12.5" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding Listing.ButtonText, FallbackValue={x:Null}}"
                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Listing.ButtonText, FallbackValue={x:Null}}"/>
                             </Button>
                             <!-- An installed plugin's Update (or Cancel): left of "..." (owner 11-12), not under
@@ -266,14 +263,13 @@
                             <Button x:Name="PluginPageUpdateButton"
                                     Classes.accent-pill="{Binding Listing.IsPrimary, FallbackValue=False}"
                                     Classes.pill-action="{Binding !Listing.IsPrimary, FallbackValue=True}"
-                                    Height="34" Padding="18,0" CornerRadius="999" Cursor="Hand" VerticalContentAlignment="Center"
                                     MaxWidth="200" HorizontalAlignment="Right"
                                     IsVisible="{Binding ShowInlineButton}"
                                     IsEnabled="{Binding Listing.CanClick, FallbackValue=False}"
                                     AutomationProperties.Name="{Binding Listing.ButtonText, FallbackValue={x:Null}}"
                                     Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).OfficialPluginActionCommand}"
                                     CommandParameter="{Binding Listing}">
-                                <TextBlock Text="{Binding Listing.ButtonText, FallbackValue={x:Null}}" FontSize="12.5" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding Listing.ButtonText, FallbackValue={x:Null}}"
                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Listing.ButtonText, FallbackValue={x:Null}}"/>
                             </Button>
                             <Button x:Name="PluginPageMoreButton" Classes="icon-chip" HorizontalAlignment="Right"
@@ -843,15 +839,7 @@
         </Style>
         <!-- Account card: icon pills of one height, and round icon buttons (eye, copy). -->
         <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action">
-            <Setter Property="Height" Value="36"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action /template/ ContentPresenter">
-            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Height" Value="34"/>
         </Style>
         <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action PathIcon">
             <Setter Property="Width" Value="14"/>
@@ -900,14 +888,40 @@
         <Style Selector="StackPanel#GeneralTabPanel Button.reorder-btn:disabled Path.reorder-chevron">
             <Setter Property="Opacity" Value="0.25"/>
         </Style>
-        <Style Selector="Button.pill-action">
+        <!-- Owner 12-17: one look for every text button in Settings (two greys, three text sizes,
+             some bold and some not until then). The drop-downs' fill, 13 px semibold, 34 high.
+             Put no Padding, FontSize, FontWeight, CornerRadius or Background on a button: only
+             its class. InterSemiBold is set here because the app-wide TextBlock style does not
+             reach the text of a button whose Content is a string. Accent buttons (accent-btn,
+             accent-pill, red-pill) are the same in everything but the colour
+             (SettingsButtonsOneLook1217Tests). -->
+        <Style Selector="Button.pill-action, Button.pill, Button.accent-btn, Button.accent-pill">
             <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="Padding" Value="16,4"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="{DynamicResource InterSemiBold}"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Button.pill-action /template/ ContentPresenter">
+        <!-- On the template too: without this the button's presenter resolved to a radius of 16
+             (SettingsStyleProbeTests). -->
+        <Style Selector="Button.pill-action /template/ ContentPresenter, Button.pill /template/ ContentPresenter, Button.accent-btn /template/ ContentPresenter, Button.accent-pill /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="Padding" Value="16,4"/>
+        </Style>
+        <Style Selector="Button.pill-action, Button.pill:not(.update-pill)">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="Button.accent-btn, Button.accent-pill">
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
+        </Style>
+        <Style Selector="ComboBox.pill-list">
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
         </Style>
 
         <!-- Owner 12-12: a Copy button says "Copied!" in its own label, with the motion of
@@ -2038,13 +2052,7 @@
         <Style Selector="PathIcon.plugin-perm-chevron.open">
             <Setter Property="RenderTransform" Value="rotate(180deg)"/>
         </Style>
-        <!-- Pills with a set height on the Plugins pages (Back 32, the rest 34): the pill-action
-             template padding (16,10) above left them 12-14 px for 12.5 px text, so "Plugins" on
-             Back lost the bottom of its "g" (owner screenshot 10-29). Keep the sides, drop the
-             top and bottom: the height centres the label. -->
-        <Style Selector="Button.pill-action[Height=34] /template/ ContentPresenter">
-            <Setter Property="Padding" Value="16,0"/>
-        </Style>
+        <!-- Back on the Plugins pages: an arrow before its label, so less room on that side. -->
         <Style Selector="Button.pill-action.plugin-back /template/ ContentPresenter">
             <Setter Property="Padding" Value="8,0,14,0"/>
         </Style>
@@ -2595,7 +2603,7 @@
                             <TextBlock Text="{loc:T Settings.AddNoctisWindowsOpen}"
                                        FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="pill" FontSize="12" Padding="14,6"
+                        <Button Grid.Column="1" Classes="pill"
                                 Classes.registered="{Binding IsRegisteredForAudioFiles}"
                                 VerticalAlignment="Center" Margin="12,0,0,0"
                                 Command="{Binding RegisterFileTypesCommand}">
@@ -2637,13 +2645,10 @@
                                  Padding="14,8"
                                  BorderThickness="1.5"
                                  MinHeight="0" />
-                        <Button Grid.Column="1"
+                        <Button Classes="pill-action" Grid.Column="1"
                                 Content="{loc:T Settings.Browse}"
                                 Command="{Binding BrowseExternalOpenAppCommand}"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Margin="8,0,0,0"
-                                Cursor="Hand"/>
+                                Margin="8,0,0,0"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -3626,12 +3631,8 @@
                                 Command="{Binding ClearAnimatedArtworkCacheCommand}"
                                 Classes="pill-action"
                                 MinWidth="110"
-                                HorizontalContentAlignment="Center"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.ClearCache}" FontSize="13"
+                            <TextBlock Text="{loc:T Settings.ClearCache}"
                                        VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
@@ -4101,21 +4102,15 @@
                                      Padding="14,8"
                                      BorderThickness="1.5"
                                      MinHeight="0" />
-                            <Button Grid.Column="1"
+                            <Button Classes="pill-action" Grid.Column="1"
                                     Content="{loc:T Settings.Browse}"
                                     Command="{Binding BrowseTrashFolderCommand}"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Margin="8,0,0,0"
-                                    Cursor="Hand"/>
-                            <Button Grid.Column="2"
+                                    Margin="8,0,0,0"/>
+                            <Button Classes="pill-action" Grid.Column="2"
                                     Content="{loc:T Settings.Clear}"
                                     Command="{Binding ClearTrashFolderCommand}"
                                     IsVisible="{Binding PlaybackBarTrashFolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Margin="8,0,0,0"
-                                    Cursor="Hand"/>
+                                    Margin="8,0,0,0"/>
                         </Grid>
                         <controls:CollapsibleContent IsOpen="{Binding ShowTrashFolderMissingHint}" Lift="10" Motion="Glide">
                         <TextBlock Margin="0,6,0,0" Text="{loc:T Settings.TrashFolderMissing, MacVariant=True}"
@@ -4379,7 +4374,7 @@
                         <Button Grid.Column="1" x:Name="IslandWidthResetButton"
                                 Classes="pill island-width-reset"
                                 Classes.custom="{Binding IsPlaybackBarWidthCustom}"
-                                Content="{loc:T Settings.Reset}" FontSize="12" Padding="14,6"
+                                Content="{loc:T Settings.Reset}"
                                 VerticalAlignment="Top" Margin="12,0,0,0"
                                 AutomationProperties.Name="{loc:T Settings.ResetPlayerIslandWidth}"
                                 IsEnabled="{Binding IsPlaybackBarWidthCustom}"
@@ -5012,12 +5007,12 @@
                                         <TextBlock Text="{Binding Name}" FontSize="13"/>
                                         <TextBlock Text="{Binding ByLabel}" FontSize="11" Opacity="0.5"/>
                                     </StackPanel>
-                                    <Button Grid.Column="1" Classes="pill-action" Padding="12,6" CornerRadius="999" Cursor="Hand"
+                                    <Button Grid.Column="1" Classes="pill-action"
                                             AutomationProperties.Name="{loc:T Settings.LyricsPresets.Apply}"
                                             VerticalAlignment="Center"
                                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyLyricsPresetCommand}"
                                             CommandParameter="{Binding Key}">
-                                        <TextBlock Text="{loc:T Settings.LyricsPresets.Apply}" FontSize="12"/>
+                                        <TextBlock Text="{loc:T Settings.LyricsPresets.Apply}"/>
                                     </Button>
                                 </Grid>
                             </DataTemplate>
@@ -5525,32 +5520,23 @@
                                      Padding="14,8"
                                      BorderThickness="1.5"
                                      MinHeight="0" />
-                            <Button Grid.Column="1"
+                            <Button Classes="pill-action" Grid.Column="1"
                                     Content="{loc:T Settings.Browse}"
                                     Command="{Binding BrowseLyricsFolderCommand}"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Margin="8,0,0,0"
-                                    Cursor="Hand"/>
-                            <Button Grid.Column="2"
+                                    Margin="8,0,0,0"/>
+                            <Button Classes="pill-action" Grid.Column="2"
                                     Content="{loc:T Settings.Clear}"
                                     Command="{Binding ClearLyricsFolderCommand}"
                                     IsVisible="{Binding HasLyricsFolder}"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Margin="8,0,0,0"
-                                    Cursor="Hand"/>
+                                    Margin="8,0,0,0"/>
                         </Grid>
                     </StackPanel>
                     </controls:CollapsibleContent>
                     <!-- Every mode can gather the files (Beside brings them back beside the songs). -->
-                    <Button Content="{loc:T Settings.LyricsFolderMove}"
+                    <Button Classes="pill-action" Content="{loc:T Settings.LyricsFolderMove}"
                             Command="{Binding MoveLyricsFilesCommand}"
                             HorizontalAlignment="Left"
-                            Margin="0,12,0,0"
-                            Padding="14,8"
-                            CornerRadius="999"
-                            Cursor="Hand"/>
+                            Margin="0,12,0,0"/>
                     <controls:CollapsibleContent IsOpen="{Binding LyricsFolderStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
                     <TextBlock Text="{Binding LyricsFolderStatus}" Margin="0,8,0,0"
                                FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
@@ -5655,11 +5641,11 @@
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="1" x:Name="LyricsBackgroundColorButton"
-                            Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                            Classes="pill-action"
                             VerticalAlignment="Center"
                             Click="OnLyricsBackgroundColorClick"
                             AutomationProperties.Name="{loc:T PlaybackBar.BackgroundColor}">
-                        <TextBlock Text="{loc:T Settings.Modify}" FontSize="12"/>
+                        <TextBlock Text="{loc:T Settings.Modify}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -5757,11 +5743,11 @@
                                        TextTrimming="CharacterEllipsis" IsVisible="{Binding HasLyricsBackgroundMedia}"/>
                         </StackPanel>
                         <Button Grid.Column="1" x:Name="LyricsBackgroundVideoButton"
-                                Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                                Classes="pill-action"
                                 VerticalAlignment="Center"
                                 Click="OnLyricsBackgroundVideoClick"
                                 AutomationProperties.Name="{loc:T Settings.LyricsBackgroundVideo}">
-                            <TextBlock Text="{loc:T Settings.Modify}" FontSize="12"/>
+                            <TextBlock Text="{loc:T Settings.Modify}"/>
                         </Button>
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
@@ -5849,12 +5835,12 @@
                         <TextBlock Text="{Binding MusicVideoToolStatus}" FontSize="12" Opacity="0.6" TextWrapping="Wrap"
                                    IsVisible="{Binding MusicVideoToolStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                    <Button Grid.Column="1" Classes="pill-action"
                             VerticalAlignment="Center"
                             IsEnabled="{Binding !IsInstallingMusicVideoTool}"
                             Command="{Binding InstallMusicVideoToolCommand}"
                             AutomationProperties.Name="{loc:T LyricsBackground.InstallYtDlp}">
-                        <TextBlock Text="{loc:T LyricsBackground.InstallYtDlp}" FontSize="12"/>
+                        <TextBlock Text="{loc:T LyricsBackground.InstallYtDlp}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -5907,10 +5893,10 @@
                                    FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <Button Classes="pill-action" Padding="14,7" CornerRadius="999" Cursor="Hand"
+                        <Button Classes="pill-action"
                                 Command="{Binding OpenSavedMusicVideosFolderCommand}"
                                 AutomationProperties.Name="{loc:T Settings.OpenFolder}">
-                            <TextBlock Text="{loc:T Settings.OpenFolder}" FontSize="12"/>
+                            <TextBlock Text="{loc:T Settings.OpenFolder}"/>
                         </Button>
                         <controls:LottieToggle x:Name="MusicVideoOnlySavedToggle"
                                               AutomationProperties.Name="{loc:T Settings.MusicVideoOnlySaved}"
@@ -6049,14 +6035,8 @@
                             <TextBlock Text="{loc:T Settings.ClickKeyChangePress, MacVariant=True}"
                                        FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Button Grid.Column="1"
+                        <Button Classes="pill-action" Grid.Column="1"
                                 Content="{loc:T Settings.ResetAll}"
-                                FontSize="12" FontWeight="SemiBold"
-                                Padding="14,7"
-                                CornerRadius="999"
-                                BorderThickness="0"
-                                Background="{DynamicResource SystemControlBackgroundListMediumBrush}"
-                                Cursor="Hand"
                                 VerticalAlignment="Center"
                                 Margin="16,0,0,0"
                                 Command="{Binding Shortcuts.ResetAllCommand}"/>
@@ -6828,12 +6808,9 @@
                                             <Button Grid.Column="1"
                                                     AutomationProperties.Name="{loc:T Settings.SaveEqPreset}"
                                                     Classes="pill-action"
-                                                    CornerRadius="999"
-                                                    Padding="16,7"
-                                                    Cursor="Hand"
                                                     VerticalAlignment="Center"
                                                     Click="OnEqSavePresetClick">
-                                                <TextBlock Text="{loc:T Settings.SaveEqPreset}" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{loc:T Settings.SaveEqPreset}"/>
                                             </Button>
                                         </Grid>
                                         <TextBlock Text="{Binding EqPresetSaveError}"
@@ -7030,11 +7007,8 @@
                                 x:Name="AddFolderButton"
                                 Command="{Binding AddMusicFolderCommand}"
                                 Classes="pill-action"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.AddFolder}" FontSize="13"
+                            <TextBlock Text="{loc:T Settings.AddFolder}"
                                        VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
@@ -7107,13 +7081,10 @@
                                         <Button Grid.Column="1"
                                                 AutomationProperties.Name="{loc:T Settings.ShowHiddenFolder}"
                                                 Classes="pill-action"
-                                                Padding="12,4"
-                                                CornerRadius="999"
-                                                Cursor="Hand"
                                                 Margin="12,0,0,0"
                                                 Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ShowHiddenFolderCommand}"
                                                 CommandParameter="{Binding}">
-                                            <TextBlock Text="{loc:T Settings.ShowHiddenFolder}" FontSize="12"
+                                            <TextBlock Text="{loc:T Settings.ShowHiddenFolder}"
                                                        VerticalAlignment="Center"/>
                                         </Button>
                                     </Grid>
@@ -7173,11 +7144,8 @@
                         <Button Classes="pill-action"
                                 AutomationProperties.Name="{loc:T Settings.ScanLibrary}"
                                 Command="{Binding RescanCommand}"
-                                IsEnabled="{Binding !IsScanning}"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand">
-                            <TextBlock Text="{loc:T Settings.ScanLibrary}" FontSize="13"
+                                IsEnabled="{Binding !IsScanning}">
+                            <TextBlock Text="{loc:T Settings.ScanLibrary}"
                                        VerticalAlignment="Center"/>
                         </Button>
                     </StackPanel>
@@ -7429,11 +7397,8 @@
                                 AutomationProperties.Name="{loc:T Settings.AlbumGroupingSaveNow}"
                                 Command="{Binding SaveAlbumGroupingToFilesNowCommand}"
                                 Classes="pill-action"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.AlbumGroupingSaveNow}" FontSize="13"
+                            <TextBlock Text="{loc:T Settings.AlbumGroupingSaveNow}"
                                        VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
@@ -7505,7 +7470,7 @@
                             <TextBlock Text="{loc:T Settings.TextSplitsOneArtist}"
                                        FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}" FontSize="12" Padding="14,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}"
                                 VerticalAlignment="Top" Margin="12,0,0,0"
                                 Command="{Binding ResetArtistSeparatorsCommand}"/>
                     </Grid>
@@ -7551,7 +7516,7 @@
                                 <KeyBinding Gesture="Enter" Command="{Binding AddArtistSeparatorCommand}"/>
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}" FontSize="13" Padding="16,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
                                 Command="{Binding AddArtistSeparatorCommand}"/>
                     </Grid>
                 </StackPanel>
@@ -7564,7 +7529,7 @@
                             <TextBlock Text="{loc:T Settings.KeepNamesTogetherHint}"
                                        FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}" FontSize="12" Padding="14,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}"
                                 VerticalAlignment="Top" Margin="12,0,0,0"
                                 Command="{Binding ResetArtistProtectedNamesCommand}"/>
                     </Grid>
@@ -7610,7 +7575,7 @@
                                 <KeyBinding Gesture="Enter" Command="{Binding AddArtistProtectedNameCommand}"/>
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}" FontSize="13" Padding="16,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
                                 Command="{Binding AddArtistProtectedNameCommand}"/>
                     </Grid>
                 </StackPanel>
@@ -7625,7 +7590,7 @@
                             <TextBlock Text="{loc:T Settings.GenreTagSeparatorsHint}"
                                        FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}" FontSize="12" Padding="14,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}"
                                 VerticalAlignment="Top" Margin="12,0,0,0"
                                 Command="{Binding ResetGenreSeparatorsCommand}"/>
                     </Grid>
@@ -7671,7 +7636,7 @@
                                 <KeyBinding Gesture="Enter" Command="{Binding AddGenreSeparatorCommand}"/>
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}" FontSize="13" Padding="16,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
                                 Command="{Binding AddGenreSeparatorCommand}"/>
                     </Grid>
                 </StackPanel>
@@ -7734,9 +7699,9 @@
                                 <KeyBinding Gesture="Enter" Command="{Binding AddArtistSortIgnoredWordCommand}"/>
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}" FontSize="13" Padding="16,6"
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
                                 Command="{Binding AddArtistSortIgnoredWordCommand}"/>
-                        <Button Grid.Column="2" Classes="pill" Content="{loc:T Settings.Reset}" FontSize="12" Padding="14,6"
+                        <Button Grid.Column="2" Classes="pill" Content="{loc:T Settings.Reset}"
                                 VerticalAlignment="Center"
                                 Command="{Binding ResetArtistSortIgnoredWordsCommand}"/>
                     </Grid>
@@ -7837,9 +7802,8 @@
                         <TextBlock Text="{loc:T Settings.RenameMoveFilesInto}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenOrganizeFilesCommand}"
-                            AutomationProperties.Name="{loc:T Settings.Organize}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Organize}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.Organize}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Organize}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7851,9 +7815,8 @@
                         <TextBlock Text="{loc:T Settings.FindDuplicateTracksRemove}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenDuplicateFinderCommand}"
-                            AutomationProperties.Name="{loc:T Settings.FindDuplicates}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Find}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.FindDuplicates}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Find}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7866,9 +7829,8 @@
                         <TextBlock Text="{loc:T Settings.FindLibraryLyricsSub}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenLibraryLyricsCommand}"
-                            AutomationProperties.Name="{loc:T Settings.FindLibraryLyrics}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Find}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.FindLibraryLyrics}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Find}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7880,9 +7842,8 @@
                         <TextBlock Text="{loc:T Settings.FindLibraryArtworkSub}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenLibraryAnimatedArtworkCommand}"
-                            AutomationProperties.Name="{loc:T Settings.FindLibraryArtwork}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Find}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.FindLibraryArtwork}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Find}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7895,9 +7856,8 @@
                         <TextBlock Text="{loc:T Settings.DiscogsGenresSub}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenLibraryDiscogsGenresCommand}"
-                            AutomationProperties.Name="{loc:T Settings.DiscogsGenres}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Find}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.DiscogsGenres}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Find}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7909,9 +7869,8 @@
                         <TextBlock Text="{loc:T Settings.IdentifyPoorlyTaggedTracks}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenMetadataFinderCommand}"
-                            AutomationProperties.Name="{loc:T Settings.FindMetadata}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Find}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.FindMetadata}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Find}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7923,9 +7882,8 @@
                         <TextBlock Text="{loc:T Settings.ImportM3UExportifyCSV}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenPlaylistImportCommand}"
-                            AutomationProperties.Name="{loc:T Settings.Import}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Import}" FontSize="13"/>
+                            AutomationProperties.Name="{loc:T Settings.Import}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Import}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -7983,11 +7941,8 @@
                                                     Classes="pill-action"
                                                     Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).UnsnoozeCommand}"
                                                     CommandParameter="{Binding}"
-                                                    Padding="12,6"
-                                                    CornerRadius="14"
-                                                    Cursor="Hand"
                                                     VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T Settings.UnSnooze}" FontSize="12"
+                                                <TextBlock Text="{loc:T Settings.UnSnooze}"
                                                            VerticalAlignment="Center"/>
                                             </Button>
                                         </Grid>
@@ -8041,12 +7996,9 @@
                                                     Classes="pill-action"
                                                     Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RestoreRemovedTrackCommand}"
                                                     CommandParameter="{Binding}"
-                                                    Padding="12,6"
-                                                    CornerRadius="14"
-                                                    Cursor="Hand"
                                                     Margin="12,0,0,0"
                                                     VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T Settings.Restore}" FontSize="12"
+                                                <TextBlock Text="{loc:T Settings.Restore}"
                                                            VerticalAlignment="Center"/>
                                             </Button>
                                         </Grid>
@@ -8077,11 +8029,8 @@
                                 AutomationProperties.Name="{loc:T Settings.OpenDataFolder}"
                                 Command="{Binding OpenDataFolderCommand}"
                                 Classes="pill-action"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.OpenDataFolder}" FontSize="13"
+                            <TextBlock Text="{loc:T Settings.OpenDataFolder}"
                                        VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
@@ -8202,20 +8151,14 @@
                             <Button AutomationProperties.Name="{loc:T Settings.DataFolderUseDefault}"
                                     Command="{Binding UseDefaultDataFolderCommand}"
                                     IsVisible="{Binding IsDataFolderCustom}"
-                                    Classes="pill-action"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand">
-                                <TextBlock Text="{loc:T Settings.DataFolderUseDefault}" FontSize="13"
+                                    Classes="pill-action">
+                                <TextBlock Text="{loc:T Settings.DataFolderUseDefault}"
                                            VerticalAlignment="Center"/>
                             </Button>
                             <Button AutomationProperties.Name="{loc:T Settings.DataFolderChange}"
                                     Command="{Binding ChangeDataFolderCommand}"
-                                    Classes="pill-action"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand">
-                                <TextBlock Text="{loc:T Settings.DataFolderChange}" FontSize="13"
+                                    Classes="pill-action">
+                                <TextBlock Text="{loc:T Settings.DataFolderChange}"
                                            VerticalAlignment="Center"/>
                             </Button>
                         </StackPanel>
@@ -8237,7 +8180,7 @@
                             <Button Grid.Column="1" Classes="pill-action" Margin="12,0,0,0"
                                     AutomationProperties.Name="{loc:T Settings.Cancel}"
                                     Command="{Binding CancelDataFolderCopyCommand}">
-                                <TextBlock Text="{loc:T Settings.Cancel}" FontSize="12"/>
+                                <TextBlock Text="{loc:T Settings.Cancel}"/>
                             </Button>
                         </Grid>
                     </StackPanel>
@@ -8254,15 +8197,13 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="pill-action"
                                     AutomationProperties.Name="{loc:T Settings.Cancel}"
-                                    Command="{Binding CancelUseExistingDataFolderCommand}"
-                                    Padding="14,8" CornerRadius="999" Cursor="Hand">
-                                <TextBlock Text="{loc:T Settings.Cancel}" FontSize="13"/>
+                                    Command="{Binding CancelUseExistingDataFolderCommand}">
+                                <TextBlock Text="{loc:T Settings.Cancel}"/>
                             </Button>
                             <Button Classes="pill-action"
                                     AutomationProperties.Name="{loc:T Settings.DataFolderUseThis}"
-                                    Command="{Binding ConfirmUseExistingDataFolderCommand}"
-                                    Padding="14,8" CornerRadius="999" Cursor="Hand">
-                                <TextBlock Text="{loc:T Settings.DataFolderUseThis}" FontSize="13" FontWeight="SemiBold"/>
+                                    Command="{Binding ConfirmUseExistingDataFolderCommand}">
+                                <TextBlock Text="{loc:T Settings.DataFolderUseThis}"/>
                             </Button>
                         </StackPanel>
                     </StackPanel>
@@ -8285,15 +8226,13 @@
                     <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="8">
                         <Button Classes="pill-action"
                                 AutomationProperties.Name="{loc:T Settings.Cancel}"
-                                Command="{Binding CancelDataFolderChangeCommand}"
-                                Padding="14,8" CornerRadius="999" Cursor="Hand">
-                            <TextBlock Text="{loc:T Settings.Cancel}" FontSize="13"/>
+                                Command="{Binding CancelDataFolderChangeCommand}">
+                            <TextBlock Text="{loc:T Settings.Cancel}"/>
                         </Button>
                         <Button Classes="pill-action"
                                 AutomationProperties.Name="{loc:T Settings.DataFolderRestartNow}"
-                                Command="{Binding RestartForDataFolderCommand}"
-                                Padding="14,8" CornerRadius="999" Cursor="Hand">
-                            <TextBlock Text="{loc:T Settings.DataFolderRestartNow}" FontSize="13" FontWeight="SemiBold"/>
+                                Command="{Binding RestartForDataFolderCommand}">
+                            <TextBlock Text="{loc:T Settings.DataFolderRestartNow}"/>
                         </Button>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -8314,20 +8253,14 @@
                                     IsEnabled="{Binding !IsSettingsImportRestartNeeded}">
                             <Button AutomationProperties.Name="{loc:T Settings.SettingsExportPickTitle}"
                                     Command="{Binding ExportSettingsCommand}"
-                                    Classes="pill-action"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand">
-                                <TextBlock Text="{loc:T Settings.SettingsExport}" FontSize="13"
+                                    Classes="pill-action">
+                                <TextBlock Text="{loc:T Settings.SettingsExport}"
                                            VerticalAlignment="Center"/>
                             </Button>
                             <Button AutomationProperties.Name="{loc:T Settings.SettingsImportPickTitle}"
                                     Command="{Binding ImportSettingsCommand}"
-                                    Classes="pill-action"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand">
-                                <TextBlock Text="{loc:T Settings.SettingsImport}" FontSize="13"
+                                    Classes="pill-action">
+                                <TextBlock Text="{loc:T Settings.SettingsImport}"
                                            VerticalAlignment="Center"/>
                             </Button>
                         </StackPanel>
@@ -8344,9 +8277,8 @@
                     <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="8">
                         <Button Classes="pill-action"
                                 AutomationProperties.Name="{loc:T Settings.DataFolderRestartNow}"
-                                Command="{Binding RestartAfterSettingsImportCommand}"
-                                Padding="14,8" CornerRadius="999" Cursor="Hand">
-                            <TextBlock Text="{loc:T Settings.DataFolderRestartNow}" FontSize="13" FontWeight="SemiBold"/>
+                                Command="{Binding RestartAfterSettingsImportCommand}">
+                            <TextBlock Text="{loc:T Settings.DataFolderRestartNow}"/>
                         </Button>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -8377,13 +8309,10 @@
                                  BorderThickness="1.5"
                                  MinHeight="0"
                                  KeyDown="OnFfmpegPathKeyDown" />
-                        <Button Grid.Column="1"
+                        <Button Classes="pill-action" Grid.Column="1"
                                 Content="{loc:T Settings.Browse}"
                                 Command="{Binding BrowseFfmpegCommand}"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Margin="8,0,0,0"
-                                Cursor="Hand"/>
+                                Margin="8,0,0,0"/>
                     </Grid>
                     <TextBlock Text="{Binding FfmpegStatus}"
                                FontSize="11" Opacity="0.6"
@@ -8515,7 +8444,7 @@
                                                     IsVisible="{Binding !IsCurrent}"
                                                     Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).InstallReleaseCommand}"
                                                     CommandParameter="{Binding}">
-                                                <TextBlock Text="{Binding ActionLabel}" FontSize="12"/>
+                                                <TextBlock Text="{Binding ActionLabel}"/>
                                             </Button>
                                         </Grid>
                                     </Border>
@@ -8529,32 +8458,20 @@
                             AutomationProperties.Name="{Binding ShowOlderVersionsLabel}"
                             Command="{Binding ShowOlderReleasesCommand}"
                             Classes="accent-btn"
-                            Background="{DynamicResource AccentButtonBackground}"
                             Foreground="{DynamicResource AccentForegroundBrush}"
                             BorderThickness="0"
-                            CornerRadius="999"
-                            Padding="14,6"
-                            HorizontalAlignment="Center"
-                            Cursor="Hand">
-                        <TextBlock Text="{Binding ShowOlderVersionsLabel}"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"/>
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding ShowOlderVersionsLabel}"/>
                     </Button>
                     <!-- Collapse back to the newest releases (sits under the expanded list) -->
                     <Button IsVisible="{Binding IsReleaseHistoryExpanded}"
                             AutomationProperties.Name="{loc:T Settings.ShowRecentReleasesOnly}"
                             Command="{Binding HideOlderReleasesCommand}"
                             Classes="accent-btn"
-                            Background="{DynamicResource AccentButtonBackground}"
                             Foreground="{DynamicResource AccentForegroundBrush}"
                             BorderThickness="0"
-                            Padding="14,6"
-                            CornerRadius="999"
-                            HorizontalAlignment="Center"
-                            Cursor="Hand">
-                        <TextBlock Text="{loc:T Settings.ShowRecentReleasesOnly}"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"/>
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.ShowRecentReleasesOnly}"/>
                     </Button>
 
                     <!-- Download status / progress.
@@ -8574,7 +8491,7 @@
                             <Button Classes="pill-action"
                                     AutomationProperties.Name="{loc:T Settings.Cancel}"
                                     Command="{Binding CancelDevDownloadCommand}">
-                                <TextBlock Text="{loc:T Settings.Cancel}" FontSize="12"/>
+                                <TextBlock Text="{loc:T Settings.Cancel}"/>
                             </Button>
                         </StackPanel>
                         </controls:CollapsibleContent>
@@ -8610,15 +8527,15 @@
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding DevLogsCopied}"/>
                             <Button Classes="pill-action" Command="{Binding CopyDevLogsCommand}" AutomationProperties.Name="{loc:T Settings.CopyLogs}">
-                                <TextBlock Text="{loc:T Settings.CopyLogs}" FontSize="12"/>
+                                <TextBlock Text="{loc:T Settings.CopyLogs}"/>
                             </Button>
                             <Button Classes="pill-action" Command="{Binding ClearDevLogsCommand}" AutomationProperties.Name="{loc:T Settings.Clear}">
-                                <TextBlock Text="{loc:T Settings.Clear}" FontSize="12"/>
+                                <TextBlock Text="{loc:T Settings.Clear}"/>
                             </Button>
                             <Button Classes="pill-action" Command="{Binding OpenLogsFolderCommand}"
                                     AutomationProperties.Name="{loc:T Settings.OpenFolder}"
                                     ToolTip.Tip="{loc:T Settings.OpenAppDataFolderTip}">
-                                <TextBlock Text="{loc:T Settings.OpenFolder}" FontSize="12"/>
+                                <TextBlock Text="{loc:T Settings.OpenFolder}"/>
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -8658,11 +8575,8 @@
                             AutomationProperties.Name="{loc:T Settings.ClearCache}"
                             Command="{Binding ClearArtworkCacheCommand}"
                             Classes="pill-action"
-                            Padding="14,8"
-                            CornerRadius="999"
-                            Cursor="Hand"
                             VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.ClearCache}" FontSize="13"
+                        <TextBlock Text="{loc:T Settings.ClearCache}"
                                    VerticalAlignment="Center"/>
                     </Button>
                 </Grid>
@@ -8681,11 +8595,8 @@
                                 Command="{Binding ShowResetConfirmCommand}"
                                 IsVisible="{Binding !IsResetConfirmVisible}"
                                 Classes="pill-action"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.ResetSettings}" FontSize="13"
+                            <TextBlock Text="{loc:T Settings.ResetSettings}"
                                        VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
@@ -8698,18 +8609,10 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Content="{loc:T Settings.Cancel}"
                                     Command="{Binding CancelResetCommand}"
-                                    Classes="pill-action"
-                                    FontWeight="Bold"
-                                    Padding="16,10"
-                                    CornerRadius="18"
-                                    Cursor="Hand"/>
+                                    Classes="pill-action"/>
                             <Button Content="{loc:T Settings.ResetEverything}"
                                     Command="{Binding ConfirmResetLibraryCommand}"
-                                    Classes="pill-action danger"
-                                    FontWeight="Bold"
-                                    Padding="16,10"
-                                    CornerRadius="18"
-                                    Cursor="Hand"/>
+                                    Classes="pill-action danger"/>
                         </StackPanel>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -8912,11 +8815,9 @@
                                 </TextBox.InnerRightContent>
                             </TextBox>
                         </StackPanel>
-                        <Button x:Name="CreateAccountButton" Classes="accent-btn account-action" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                AutomationProperties.Name="{loc:T AccountSync.Create}"
-                                Height="40" Command="{Binding CreatePrimaryAccountCommand}"
-                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                            <TextBlock Text="{loc:T AccountSync.Create}" FontSize="13.5" FontWeight="SemiBold"/>
+                        <Button x:Name="CreateAccountButton" Classes="accent-btn account-action" HorizontalAlignment="Stretch"
+                                AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding CreatePrimaryAccountCommand}" Foreground="{DynamicResource AccentForegroundBrush}">
+                            <TextBlock Text="{loc:T AccountSync.Create}"/>
                         </Button>
                     </StackPanel>
                     </controls:CollapsibleContent>
@@ -8972,13 +8873,12 @@
                                 <TextBlock Text="{loc:T Pair.Subtitle}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button Grid.Column="1" x:Name="ConnectPhoneButton" Classes="accent-btn account-action" Command="{Binding TogglePairingCommand}"
-                                    AutomationProperties.Name="{loc:T AccountSync.PairDevice}" VerticalAlignment="Center"
-                                    Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
+                                    AutomationProperties.Name="{loc:T AccountSync.PairDevice}" VerticalAlignment="Center" Foreground="{DynamicResource AccentForegroundBrush}">
                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                     <PathIcon Data="{StaticResource AccountPhoneIcon}" Foreground="{DynamicResource AccentForegroundBrush}"
                                               IsVisible="{Binding !IsPairingVisible}"/>
-                                    <TextBlock Text="{loc:T AccountSync.PairDevice}" FontWeight="SemiBold" IsVisible="{Binding !IsPairingVisible}"/>
-                                    <TextBlock Text="{loc:T Server.Done}" FontWeight="SemiBold" IsVisible="{Binding IsPairingVisible}"/>
+                                    <TextBlock Text="{loc:T AccountSync.PairDevice}" IsVisible="{Binding !IsPairingVisible}"/>
+                                    <TextBlock Text="{loc:T Server.Done}" IsVisible="{Binding IsPairingVisible}"/>
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -9109,20 +9009,20 @@
                                         </Panel>
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Opacity="0.55" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="3" Classes="pill-action" Cursor="Hand" IsVisible="{Binding IsSignedIn}"
+                                        <Button Grid.Column="3" Classes="pill-action" IsVisible="{Binding IsSignedIn}"
                                                 AutomationProperties.Name="{loc:T AccountSync.Remove}"
                                                 ToolTip.Tip="{loc:T Phone.SignOutTip}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
                                                 CommandParameter="{Binding}">
-                                            <TextBlock Text="{loc:T AccountSync.Remove}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                            <TextBlock Text="{loc:T AccountSync.Remove}" Foreground="{DynamicResource ErrorTextBrush}"/>
                                         </Button>
                                         <!-- Signed out already: only takes it off the list (the ledger keeps what it synced). -->
-                                        <Button Grid.Column="3" Classes="pill-action" Cursor="Hand" IsVisible="{Binding !IsSignedIn}"
+                                        <Button Grid.Column="3" Classes="pill-action" IsVisible="{Binding !IsSignedIn}"
                                                 AutomationProperties.Name="{loc:T Server.Remove}"
                                                 ToolTip.Tip="{loc:T Phone.ForgetTip}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
                                                 CommandParameter="{Binding}">
-                                            <TextBlock Text="{loc:T Server.Remove}" FontSize="11"/>
+                                            <TextBlock Text="{loc:T Server.Remove}"/>
                                         </Button>
                                     </Grid>
                                 </DataTemplate>
@@ -9291,9 +9191,8 @@
                             <!-- Owner 12-12: Create sits here beside Cancel, not under the form. -->
                             <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAddGuestVisible}">
                                 <Button x:Name="CreateGuestButton" Classes="accent-btn account-action"
-                                        AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}"
-                                        Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                    <TextBlock Text="{loc:T AccountSync.Create}" FontWeight="SemiBold"/>
+                                        AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}" Foreground="{DynamicResource AccentForegroundBrush}">
+                                    <TextBlock Text="{loc:T AccountSync.Create}"/>
                                 </Button>
                                 <Button x:Name="CancelGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
                                         AutomationProperties.Name="{loc:T Settings.Cancel}">
@@ -9347,12 +9246,12 @@
                                 <controls:LottieToggle Grid.Column="2" IsChecked="{Binding CanDownload}" VerticalAlignment="Center"
                                                        AutomationProperties.Name="{loc:T Guests.AllowDownloads}"
                                                        ToolTip.Tip="{loc:T Guests.AllowDownloadsTip}"/>
-                                <Button Grid.Column="3" Classes="pill-action" Cursor="Hand" Margin="6,0,0,0"
+                                <Button Grid.Column="3" Classes="pill-action" Margin="6,0,0,0"
                                         AutomationProperties.Name="{loc:T Server.Remove}"
                                         ToolTip.Tip="{loc:T Guests.RemoveTip}"
                                         Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveGuestCommand}"
                                         CommandParameter="{Binding}">
-                                    <TextBlock Text="{loc:T Server.Remove}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                    <TextBlock Text="{loc:T Server.Remove}" Foreground="{DynamicResource ErrorTextBrush}"/>
                                 </Button>
                             </Grid>
                         </DataTemplate>
@@ -9382,9 +9281,8 @@
                         <Button Grid.Column="1" x:Name="ComputerLinkConnectButton" Classes="accent-btn account-action" VerticalAlignment="Center"
                                 AutomationProperties.Name="{loc:T PcSync.Connect}" Command="{Binding ConnectComputerLinkCommand}"
                                 IsVisible="{Binding IsComputerLinkFormVisible}"
-                                IsEnabled="{Binding !IsComputerLinkBusy}"
-                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                            <TextBlock Text="{loc:T PcSync.Connect}" FontWeight="SemiBold"/>
+                                IsEnabled="{Binding !IsComputerLinkBusy}" Foreground="{DynamicResource AccentForegroundBrush}">
+                            <TextBlock Text="{loc:T PcSync.Connect}"/>
                         </Button>
                     </Grid>
 
@@ -9415,9 +9313,8 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="ComputerLinkSignInButton" Classes="accent-btn account-action"
                                     AutomationProperties.Name="{loc:T PcSync.SignIn}" Command="{Binding ConfirmComputerLinkCommand}"
-                                    IsEnabled="{Binding !IsComputerLinkBusy}"
-                                    Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                <TextBlock Text="{loc:T PcSync.SignIn}" FontWeight="SemiBold"/>
+                                    IsEnabled="{Binding !IsComputerLinkBusy}" Foreground="{DynamicResource AccentForegroundBrush}">
+                                <TextBlock Text="{loc:T PcSync.SignIn}"/>
                             </Button>
                             <Button Classes="pill-action account-action" AutomationProperties.Name="{loc:T Settings.Cancel}"
                                     Command="{Binding CancelComputerLinkCommand}">
@@ -9522,8 +9419,8 @@
                                                 AutomationProperties.Name="{loc:T Settings.Copy}"
                                                 ToolTip.Tip="{loc:T Settings.CopyFullLinkIncludingTip}">
                                             <Grid>
-                                                <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" FontSize="11"/>
-                                                <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" FontSize="11"/>
+                                                <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}"/>
+                                                <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}"/>
                                             </Grid>
                                         </Button>
                                     </StackPanel>
@@ -9610,14 +9507,14 @@
                                     <Button x:Name="LocalApiCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding LocalApiTokenCopied}"
                                             Command="{Binding CopyLocalApiTokenCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
                                         <Grid>
-                                            <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" FontSize="11"/>
-                                            <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" FontSize="11"/>
+                                            <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}"/>
+                                            <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}"/>
                                         </Grid>
                                     </Button>
                                     <Button Classes="pill-action" Command="{Binding RegenerateLocalApiTokenCommand}"
                                             AutomationProperties.Name="{loc:T Settings.LocalApiRegenerate}"
                                             ToolTip.Tip="{loc:T Settings.LocalApiRegenerateTip}">
-                                        <TextBlock Text="{loc:T Settings.LocalApiRegenerate}" FontSize="11"/>
+                                        <TextBlock Text="{loc:T Settings.LocalApiRegenerate}"/>
                                     </Button>
                                 </StackPanel>
                                 <!-- Full token glides open under the row on Show and folds away on
@@ -9828,9 +9725,6 @@
                                     Content="{loc:T Settings.Connect}"
                                     Classes="pill-action accent-btn"
                                     Command="{Binding LoginLastFmCommand}"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand"
                                     VerticalAlignment="Center">
                                 <Button.Template>
                                     <ControlTemplate>
@@ -9849,11 +9743,8 @@
                                     IsVisible="{Binding IsLastFmConnected}"
                                     Command="{Binding LogoutLastFmCommand}"
                                     Classes="pill-action"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T Settings.Logout}" FontSize="13"
+                                <TextBlock Text="{loc:T Settings.Logout}"
                                            VerticalAlignment="Center"/>
                             </Button>
                         </StackPanel>
@@ -9918,12 +9809,8 @@
                                 Command="{Binding ImportLastFmPlayCountsCommand}"
                                 Classes="pill-action"
                                 MinWidth="88"
-                                HorizontalContentAlignment="Center"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" VerticalAlignment="Center"/>
                         </Button>
                         <Button Grid.Column="2"
                                 AutomationProperties.Name="{loc:T Settings.PlayCountImport.Cancel}"
@@ -9931,12 +9818,8 @@
                                 Command="{Binding CancelPlayCountImportCommand}"
                                 Classes="pill-action"
                                 MinWidth="88"
-                                HorizontalContentAlignment="Center"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
                     <Border Classes="sub-divider"/>
@@ -10049,9 +9932,6 @@
                                     Content="{loc:T Settings.Connect}"
                                     Classes="pill-action accent-btn"
                                     Command="{Binding TestListenBrainzCommand}"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand"
                                     VerticalAlignment="Center">
                                 <Button.Template>
                                     <ControlTemplate>
@@ -10070,11 +9950,8 @@
                                     IsVisible="{Binding IsListenBrainzConnected}"
                                     Command="{Binding LogoutListenBrainzCommand}"
                                     Classes="pill-action"
-                                    Padding="14,8"
-                                    CornerRadius="999"
-                                    Cursor="Hand"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T Settings.Logout}" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:T Settings.Logout}" VerticalAlignment="Center"/>
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -10124,12 +10001,8 @@
                                 Command="{Binding ImportListenBrainzPlayCountsCommand}"
                                 Classes="pill-action"
                                 MinWidth="88"
-                                HorizontalContentAlignment="Center"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" VerticalAlignment="Center"/>
                         </Button>
                         <Button Grid.Column="2"
                                 AutomationProperties.Name="{loc:T Settings.PlayCountImport.Cancel}"
@@ -10137,12 +10010,8 @@
                                 Command="{Binding CancelPlayCountImportCommand}"
                                 Classes="pill-action"
                                 MinWidth="88"
-                                HorizontalContentAlignment="Center"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
                     <Border Classes="sub-divider"/>
@@ -10216,11 +10085,8 @@
                                 IsVisible="{Binding HasNotScrobbled}"
                                 Command="{Binding ToggleNotScrobbledListCommand}"
                                 Classes="pill-action"
-                                Padding="14,8"
-                                CornerRadius="999"
-                                Cursor="Hand"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{Binding NotScrobbledToggleLabel}" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding NotScrobbledToggleLabel}" VerticalAlignment="Center"/>
                         </Button>
                     </Grid>
                     <controls:CollapsibleContent IsOpen="{Binding IsNotScrobbledListOpen}" Lift="10" Motion="Glide">
@@ -10248,11 +10114,8 @@
                                                 Classes="pill-action"
                                                 Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ResumeScrobblingCommand}"
                                                 CommandParameter="{Binding}"
-                                                Padding="12,6"
-                                                CornerRadius="14"
-                                                Cursor="Hand"
                                                 VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:T Settings.NotScrobbledResume}" FontSize="12"
+                                            <TextBlock Text="{loc:T Settings.NotScrobbledResume}"
                                                        VerticalAlignment="Center"/>
                                         </Button>
                                     </Grid>
@@ -10303,8 +10166,7 @@
                             IsEnabled="{Binding !IsTidalBusy}"
                             Content="{loc:T Settings.Connect}"
                             Classes="pill-action accent-btn"
-                            Command="{Binding ConnectTidalCommand}"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center">
+                            Command="{Binding ConnectTidalCommand}" VerticalAlignment="Center">
                         <Button.Template>
                             <ControlTemplate>
                                 <ContentPresenter Background="{DynamicResource AccentColorBrush}"
@@ -10320,9 +10182,8 @@
                             AutomationProperties.Name="{loc:T Settings.Disconnect}"
                             IsVisible="{Binding IsTidalConnected}"
                             Command="{Binding DisconnectTidalCommand}"
-                            Classes="pill-action"
-                            Padding="14,8" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.Disconnect}" FontSize="13" VerticalAlignment="Center"/>
+                            Classes="pill-action" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.Disconnect}" VerticalAlignment="Center"/>
                     </Button>
                 </Grid>
             </Border>
@@ -10370,9 +10231,8 @@
                                             <Button Grid.Column="2" Classes="pill-action"
                                                     AutomationProperties.Name="{loc:T Settings.Server.Remove}"
                                                     Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveMediaServerCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Padding="12,6" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T Settings.Server.Remove}" FontSize="12" VerticalAlignment="Center"/>
+                                                    CommandParameter="{Binding}" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:T Settings.Server.Remove}" VerticalAlignment="Center"/>
                                             </Button>
                                         </Grid>
                                     </DataTemplate>
@@ -10486,7 +10346,6 @@
                                 IsEnabled="{Binding !IsMediaServerBusy}"
                                 Classes="pill-action accent-btn"
                                 Command="{Binding ConnectMediaServerCommand}"
-                                Padding="14,8" CornerRadius="999" Cursor="Hand"
                                 VerticalAlignment="Top" Margin="0,4,0,0">
                             <Button.Template>
                                 <ControlTemplate>
@@ -10510,9 +10369,8 @@
                                 IsEnabled="{Binding !IsMediaServerBusy}"
                                 Command="{Binding CancelAddMediaServerCommand}"
                                 Classes="pill-action"
-                                Padding="14,8" CornerRadius="999" Cursor="Hand"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.Cancel}" FontSize="13" VerticalAlignment="Center"/>
+                                HorizontalAlignment="Stretch">
+                            <TextBlock Text="{loc:T Settings.Cancel}" VerticalAlignment="Center"/>
                         </Button>
 
                         <Button x:Name="AddMediaServerButton"
@@ -10521,9 +10379,8 @@
                                 IsEnabled="{Binding !IsAddingMediaServer}"
                                 Command="{Binding AddMediaServerCommand}"
                                 Classes="pill-action"
-                                Padding="14,8" CornerRadius="999" Cursor="Hand"
                                 Margin="0,4,0,0">
-                            <TextBlock Text="{loc:T Settings.Server.Add}" FontSize="13" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:T Settings.Server.Add}" VerticalAlignment="Center"/>
                         </Button>
                         </StackPanel>
                     </Grid>
@@ -10540,9 +10397,8 @@
                     <Button Grid.Column="1" x:Name="BrowsePluginsButton" Classes="pill-action"
                             AutomationProperties.Name="{loc:T Integrations.More.Browse}"
                             Command="{Binding SelectSettingsTabCommand}"
-                            CommandParameter="{x:Static vm:SettingsViewModel.TabPlugins}"
-                            Height="34" Padding="14,0" VerticalContentAlignment="Center" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Integrations.More.Browse}" FontSize="12" FontWeight="SemiBold"/>
+                            CommandParameter="{x:Static vm:SettingsViewModel.TabPlugins}" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Integrations.More.Browse}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -10584,9 +10440,8 @@
                 <WrapPanel x:Name="PluginsHeaderActions" Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" Margin="10,0,0,0" VerticalAlignment="Center">
                     <Button x:Name="InstallPluginFromFileButton" Classes="pill-action"
                             AutomationProperties.Name="{loc:T Plugins.InstallFromFile}"
-                            Command="{Binding InstallPluginFromFileCommand}"
-                            Height="34" Padding="14,0" VerticalContentAlignment="Center" CornerRadius="999" Cursor="Hand" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Plugins.InstallFromFile}" FontSize="12" FontWeight="SemiBold"/>
+                            Command="{Binding InstallPluginFromFileCommand}" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Plugins.InstallFromFile}"/>
                     </Button>
                     <Button x:Name="OpenPluginsFolderButton" Classes="icon-chip"
                             AutomationProperties.Name="{loc:T Plugins.OpenFolder}"
@@ -10765,15 +10620,13 @@
                     <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
                         <Button x:Name="ReadPluginGuideButton" Classes="pill-action"
                                 AutomationProperties.Name="{loc:T Plugins.Make.Guide}"
-                                Command="{Binding OpenPluginGuideCommand}"
-                                Height="34" Padding="14,0" VerticalContentAlignment="Center" CornerRadius="999" Cursor="Hand">
-                            <TextBlock Text="{loc:T Plugins.Make.Guide}" FontSize="12" FontWeight="SemiBold"/>
+                                Command="{Binding OpenPluginGuideCommand}">
+                            <TextBlock Text="{loc:T Plugins.Make.Guide}"/>
                         </Button>
                         <Button x:Name="SubmitPluginButton" Classes="accent-pill"
                                 AutomationProperties.Name="{loc:T Plugins.Submit}"
-                                Command="{Binding SubmitPluginCommand}"
-                                Height="34" Padding="14,0" VerticalContentAlignment="Center" CornerRadius="999" Cursor="Hand">
-                            <TextBlock Text="{loc:T Plugins.Submit}" FontSize="12" FontWeight="SemiBold"/>
+                                Command="{Binding SubmitPluginCommand}">
+                            <TextBlock Text="{loc:T Plugins.Submit}"/>
                         </Button>
                     </WrapPanel>
                 </StackPanel>
@@ -10906,9 +10759,9 @@
             <!-- Top played: the page's first five, side by side at one row height. -->
             <Grid Classes="stats-head" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <TextBlock Classes="section-title" Text="{loc:T Settings.Section.TopPlayed}"/>
-                <Button Grid.Column="1" Classes="pill-action" Command="{Binding OpenStatisticsPageCommand}" Padding="12,5" CornerRadius="999" Cursor="Hand" AutomationProperties.Name="{loc:T Settings.ViewAllStats}">
+                <Button Grid.Column="1" Classes="pill-action" Command="{Binding OpenStatisticsPageCommand}" AutomationProperties.Name="{loc:T Settings.ViewAllStats}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{loc:T Settings.ViewAllStats}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:T Settings.ViewAllStats}" VerticalAlignment="Center"/>
                         <PathIcon Data="{StaticResource ChevronRightIcon}" Width="9" Height="9" VerticalAlignment="Center" Opacity="0.7"/>
                     </StackPanel>
                 </Button>
@@ -11006,7 +10859,6 @@
                                     Command="{Binding OpenWhatsNewCommand}"
                                     AutomationProperties.Name="{loc:T Settings.WhatsNew}"
                                     Classes="pill"
-                                    Padding="16,6"
                                     VerticalAlignment="Center">
                                 <!-- The small accent dot: this version's notes not opened yet since an update. -->
                                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -11015,7 +10867,7 @@
                                              Fill="{DynamicResource AccentColorBrush}"
                                              VerticalAlignment="Center"
                                              IsVisible="{Binding ShowWhatsNew}" />
-                                    <TextBlock Text="{loc:T Settings.WhatsNew}" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:T Settings.WhatsNew}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <!-- Update-available dot next to the update pill, mirroring the
@@ -11030,9 +10882,7 @@
                                     Classes.up-to-date="{Binding IsUpToDate}"
                                     Classes.checking="{Binding IsCheckingForUpdate}"
                                     VerticalAlignment="Center"
-                                    Padding="16,6"
                                     MinWidth="124"
-                                    HorizontalContentAlignment="Center"
                                     IsVisible="{Binding ShowCheckForUpdatesButton}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <!-- Fixed 14px slot: spinner while checking, tick when up to
@@ -11047,17 +10897,15 @@
                                         <Ellipse Classes="loading-spinner"
                                                  Stroke="{Binding $parent[Button].Foreground}"
                                                  IsVisible="{Binding IsCheckingForUpdate}"/>
-                                        <TextBlock Text="&#x2713;" FontSize="12"
+                                        <TextBlock Text="&#x2713;"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    IsVisible="{Binding IsUpToDate}"/>
                                     </Panel>
                                     <!-- "Checking..." in its own block so each label change eases in. -->
                                     <Panel VerticalAlignment="Center">
                                         <TextBlock Classes="update-fade" Text="{Binding CheckForUpdatesButtonText}"
-                                                   FontSize="12"
                                                    IsVisible="{Binding !IsCheckingForUpdate}"/>
                                         <TextBlock Classes="update-fade" Text="{Binding CheckForUpdatesButtonText}"
-                                                   FontSize="12"
                                                    IsVisible="{Binding IsCheckingForUpdate}"/>
                                     </Panel>
                                 </StackPanel>
@@ -11089,10 +10937,9 @@
                             <Button Command="{Binding CancelUpdateCommand}"
                                     AutomationProperties.Name="{loc:T Settings.Cancel}"
                                     Classes="pill update-fade"
-                                    Padding="16,6"
                                     VerticalAlignment="Center"
                                     IsVisible="{Binding IsDownloadingUpdate}">
-                                <TextBlock Text="{loc:T Settings.Cancel}" FontSize="12" />
+                                <TextBlock Text="{loc:T Settings.Cancel}" />
                             </Button>
 
                             <!-- Update Available button (replaces Check when a new release is detected).
@@ -11101,11 +10948,9 @@
                                     AutomationProperties.Name="{Binding UpdateButtonText}"
                                     Classes="pill red-pill update-fade"
                                     VerticalAlignment="Center"
-                                    Padding="16,6"
                                     Background="#E74856"
                                     IsVisible="{Binding ShowInAppUpdateButton}">
-                                <TextBlock Text="{Binding UpdateButtonText}"
-                                           FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding UpdateButtonText}" Foreground="White" VerticalAlignment="Center"/>
                             </Button>
 
                             <!-- Scoop / portable copies can't safely run the in-app installer;
@@ -11114,22 +10959,19 @@
                                     AutomationProperties.Name="{Binding UpdateButtonText}"
                                     Classes="pill red-pill update-fade"
                                     VerticalAlignment="Center"
-                                    Padding="16,6"
                                     Background="#E74856"
                                     ToolTip.Tip="{Binding ExternalUpdateHint}"
                                     IsVisible="{Binding ShowManualUpdateButton}">
-                                <TextBlock Text="{Binding UpdateButtonText}"
-                                           FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding UpdateButtonText}" Foreground="White" VerticalAlignment="Center"/>
                             </Button>
 
                             <!-- Postpone a queued automatic install by 24 h (auto-update only) -->
                             <Button Command="{Binding PostponeAutoInstallCommand}"
                                     AutomationProperties.Name="{loc:T Settings.Postpone}"
                                     Classes="pill update-fade"
-                                    Padding="16,6"
                                     VerticalAlignment="Center"
                                     IsVisible="{Binding ShowPostponeButton}">
-                                <TextBlock Text="{loc:T Settings.Postpone}" FontSize="12" />
+                                <TextBlock Text="{loc:T Settings.Postpone}" />
                             </Button>
 
                             <!-- Install & Restart button (replaces Update when ready) -->
@@ -11137,10 +10979,9 @@
                                     AutomationProperties.Name="{loc:T Settings.InstallRestart}"
                                     Classes="pill red-pill update-fade"
                                     VerticalAlignment="Center"
-                                    Padding="16,6"
                                     Background="#E74856"
                                     IsVisible="{Binding IsReadyToInstall}">
-                                <TextBlock Text="{loc:T Settings.InstallRestart}" FontSize="12" Foreground="White"/>
+                                <TextBlock Text="{loc:T Settings.InstallRestart}" Foreground="White"/>
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -11285,11 +11126,10 @@
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
             <Button x:Name="PluginViewBackButton" Classes="pill-action plugin-back" HorizontalAlignment="Left"
                     Command="{Binding ClosePluginViewCommand}"
-                    AutomationProperties.Name="{Binding PluginViewBackName}"
-                    Height="32" Padding="8,0,14,0" VerticalContentAlignment="Center">
+                    AutomationProperties.Name="{Binding PluginViewBackName}" Padding="8,0,14,0">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="16" Height="16"/>
-                    <TextBlock Text="{Binding PluginViewName}" FontSize="12.5" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding PluginViewName}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="360"/>
                 </StackPanel>
             </Button>
