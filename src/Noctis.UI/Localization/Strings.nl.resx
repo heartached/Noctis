@@ -2823,6 +2823,25 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Integrations.More.Title" xml:space="preserve"><value>Meer integraties</value></data>
   <data name="Integrations.More.Line" xml:space="preserve"><value>Plug-ins kunnen nieuwe diensten en functies aan Noctis toevoegen.</value></data>
   <data name="Integrations.More.Browse" xml:space="preserve"><value>Plug-ins bekijken</value></data>
+  <data name="Integrations.Tile.On" xml:space="preserve"><value>Aan</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is on</comment></data>
+  <data name="Integrations.Tile.Off" xml:space="preserve"><value>Uit</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is off</comment></data>
+  <data name="Integrations.Tile.TurnOn" xml:space="preserve"><value>Inschakelen</value><comment>Settings › Integrations tile button: opens Discord's pop-up to turn it on</comment></data>
+  <data name="Integrations.Tile.Options" xml:space="preserve"><value>Opties</value><comment>Settings › Integrations tile button: opens Discord's options</comment></data>
+  <data name="Integrations.Tile.Manage" xml:space="preserve"><value>Beheren</value><comment>Settings › Integrations tile button: opens a connected service's options</comment></data>
+  <data name="Integrations.Tile.Change" xml:space="preserve"><value>Wijzigen</value><comment>Settings › Integrations tile button: opens Scrobble settings</comment></data>
+  <data name="Integrations.Tile.SignedIn" xml:space="preserve"><value>Ingelogd</value><comment>Settings › Integrations tile: status line of a signed-in service with no user name (TIDAL)</comment></data>
+  <data name="Integrations.Tile.Servers" xml:space="preserve"><value>{0:N0} server|{0:N0} servers</value><comment>Settings › Integrations tile: Music servers status line; plural forms (see Loc.Plural), {0} = how many servers</comment></data>
+  <data name="Integrations.Tile.LastFm" xml:space="preserve"><value>Last.fm</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ListenBrainz" xml:space="preserve"><value>ListenBrainz</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ScrobbleSettings" xml:space="preserve"><value>Scrobble-instellingen</value><comment>Settings › Integrations tile title: Scrobble after, Show now playing and Not scrobbled, for both services</comment></data>
+  <data name="Integrations.Tile.MusicServers" xml:space="preserve"><value>Muziekservers</value><comment>Settings › Integrations tile title: Jellyfin, Navidrome and other servers</comment></data>
+  <data name="Integrations.Tile.ButtonName" xml:space="preserve"><value>{1}: {0}</value><comment>Screen reader name of a tile's button: {0} = the button's text (Connect, Manage, ...), {1} = the service (Last.fm, TIDAL, ...)</comment></data>
+  <data name="Integrations.Popup.ScrobbleLine" xml:space="preserve"><value>Wanneer een afspeelbeurt telt, voor Last.fm en ListenBrainz.</value><comment>Settings › Integrations pop-up: Scrobble settings description</comment></data>
+  <data name="Integrations.Popup.SignedInAs" xml:space="preserve"><value>Ingelogd als {0}</value><comment>Settings › Integrations pop-up: the account of a connected service; {0} = user name</comment></data>
+  <data name="Integrations.Popup.LastFmLead" xml:space="preserve"><value>Noctis opent Last.fm in je browser. Geef daar toestemming en kom terug.</value><comment>Settings › Integrations pop-up: Last.fm before Connect</comment></data>
+  <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>Geef Noctis toestemming op de Last.fm-pagina in je browser. Dit werkt zichzelf bij.</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
+  <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>Noctis opent TIDAL in je browser. Log daar in. Noctis leest alleen je afspeellijsten.</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
+  <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>Je eigen server gebruiken</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
 
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve"><value>Noctis Server</value></data>

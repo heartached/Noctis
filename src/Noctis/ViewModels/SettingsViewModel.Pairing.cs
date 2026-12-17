@@ -153,6 +153,7 @@ public partial class SettingsViewModel
         ComputerLinkError = string.Empty;
         GuestError = string.Empty;
         CancelStorageRefresh();
+        CloseIntegrationPopup();
     }
 
     private void SetPairingQr(Avalonia.Media.Imaging.Bitmap? qr)

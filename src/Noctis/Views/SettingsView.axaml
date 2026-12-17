@@ -398,6 +398,17 @@
         <!-- Last synced: two arrows round a circle, drawn on a 14px box to be stroked (1.4) at
              that size, so it stays crisp where the 24-grid SyncIcon fill went soft at 11px. -->
         <StreamGeometry x:Key="SyncStatusGlyph">M2.5,7 A4.5,4.5 0 0 1 10.45,4.11 M10.67,1.62 L10.45,4.11 L7.96,3.89 M11.5,7 A4.5,4.5 0 0 1 3.55,9.89 M3.33,12.38 L3.55,9.89 L6.04,10.11</StreamGeometry>
+        <!-- Integrations (owner 12-17, design C): the services' glyphs, each on a 24-grid centred on
+             12,12 so it sits dead centre in its tile, and the dim behind the pop-up. -->
+        <StreamGeometry x:Key="IntegrationDiscordGlyph">M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z</StreamGeometry>
+        <StreamGeometry x:Key="IntegrationLastFmGlyph">M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.284 4.81 3.409 0 5.718-1.044 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.932-1.457-4.59-3.464l-.907-2.75c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.333 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z</StreamGeometry>
+        <!-- TIDAL's three-diamond mark on a 24x16 grid. -->
+        <StreamGeometry x:Key="IntegrationTidalGlyph">M4,0 L8,4 L4,8 L0,4 Z M12,0 L16,4 L12,8 L8,4 Z M20,0 L24,4 L20,8 L16,4 Z M12,8 L16,12 L12,16 L8,12 Z</StreamGeometry>
+        <!-- Scrobble settings: three sliders, each knob a ring the line stops at. -->
+        <StreamGeometry x:Key="IntegrationSlidersGlyph">M4,7 H12.8 M17.2,7 H20 M12.8,7 A2.2,2.2 0 1 0 17.2,7 A2.2,2.2 0 1 0 12.8,7 M4,12 H6.8 M11.2,12 H20 M6.8,12 A2.2,2.2 0 1 0 11.2,12 A2.2,2.2 0 1 0 6.8,12 M4,17 H11.8 M16.2,17 H20 M11.8,17 A2.2,2.2 0 1 0 16.2,17 A2.2,2.2 0 1 0 11.8,17</StreamGeometry>
+        <!-- Music servers: two stacked units (their lights are two dots drawn beside the path). -->
+        <StreamGeometry x:Key="IntegrationServerGlyph">M6,4 H18 A2,2 0 0 1 20,6 V9 A2,2 0 0 1 18,11 H6 A2,2 0 0 1 4,9 V6 A2,2 0 0 1 6,4 Z M6,13 H18 A2,2 0 0 1 20,15 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 V15 A2,2 0 0 1 6,13 Z</StreamGeometry>
+        <SolidColorBrush x:Key="IntegrationPopupScrimBrush" Color="#73000000"/>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -505,98 +516,6 @@
                     <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360"/></KeyFrame>
                 </Animation>
             </Style.Animations>
-        </Style>
-
-        <!-- Music Server card: tiny caps field labels, a status dot that follows the
-             connection state, and red status text on failures. -->
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBlock.server-field-label">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Opacity" Value="0.45"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel Ellipse.server-status-dot">
-            <Setter Property="Width" Value="7"/>
-            <Setter Property="Height" Value="7"/>
-            <Setter Property="Fill" Value="#8B949E"/>
-        </Style>
-        <Style Selector="Ellipse.server-status-dot.connected">
-            <Setter Property="Fill" Value="#3FB950"/>
-        </Style>
-        <Style Selector="Ellipse.server-status-dot.error">
-            <Setter Property="Fill" Value="#E5534B"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBlock.server-status">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Opacity" Value="0.6"/>
-        </Style>
-        <Style Selector="TextBlock.server-status.error">
-            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
-            <Setter Property="Opacity" Value="1"/>
-        </Style>
-        <!-- Server type picker: the visible box (fill + focus ring) is drawn by a plain wrapper
-             Border (server-pill-shell) carrying exactly the metadata-info-field recipe, and the
-             ComboBox's own Fluent chrome is fully disarmed in every state. Pinning the
-             stroke on the template's Border#Background was tried twice and never rendered
-             the same as the TextBox's PART_BorderElement (same declared 1.5px/brush,
-             different layering/snapping) — so all four boxes now share one drawing
-             mechanism. Contract pinned by MediaServerOutlineParityTests. -->
-        <Style Selector="StackPanel#IntegrationsTabPanel Border.server-pill-shell">
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="BorderThickness" Value="1.5"/>
-            <!-- Same filled pill as every other Settings pill box (owner 10-08: the metadata
-                 editor's look): transparent ring at rest, the soft field fill. -->
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
-            <Setter Property="UseLayoutRounding" Value="True"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel Border.server-pill-shell:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
-        </Style>
-        <!-- Focus parity: the field boxes turn accent on :focus, the shell follows suit. -->
-        <Style Selector="StackPanel#IntegrationsTabPanel Border.server-pill-shell:focus-within">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill">
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="16,11"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill /template/ Border#Background">
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill /template/ Border#HighlightBackground">
-            <Setter Property="IsVisible" Value="False"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:pointerover /template/ Border#Background">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:pressed /template/ Border#Background">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:focus /template/ Border#Background">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:focus-within /template/ Border#Background">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:dropdownopen /template/ Border#Background">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel ComboBox.server-pill:disabled /template/ Border#Background">
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="Transparent"/>
         </Style>
 
         <!-- Setting card -->
@@ -1144,7 +1063,7 @@
         <!-- Token field: identical treatment to the metadata editor's text fields. The inner
              PART_BorderElement gets the same CornerRadius so the rounded corners render clean
              (the earlier square-corner artifact came from leaving PART_BorderElement unstyled). -->
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field, StackPanel#AppearanceTabPanel TextBox.metadata-info-field">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field, StackPanel#AppearanceTabPanel TextBox.metadata-info-field">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="16,11" />
             <Setter Property="FontSize" Value="13" />
@@ -1153,26 +1072,26 @@
             <Setter Property="UseLayoutRounding" Value="True" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="UseLayoutRounding" Value="True" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:focus-within /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:focus-within /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel TextBox.metadata-info-field:disabled /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:disabled /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
@@ -1277,18 +1196,6 @@
         <Style Selector="Border.sub-divider">
             <Setter Property="Height" Value="1"/>
             <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
-        </Style>
-        <!-- Scrobbling (11-26): one option row inside a service's inset group, and the
-             signed-in account chip beside Logout (pill height, sub-card fill). -->
-        <Style Selector="StackPanel#IntegrationsTabPanel Grid.scrobble-option">
-            <Setter Property="Margin" Value="0,12"/>
-            <Setter Property="MinHeight" Value="34"/>
-        </Style>
-        <Style Selector="StackPanel#IntegrationsTabPanel Border.scrobble-account">
-            <Setter Property="Background" Value="#14808080"/>
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="Height" Value="34"/>
         </Style>
         <Style Selector="Grid.sub-setting:disabled, StackPanel.sub-setting:disabled">
             <Setter Property="Opacity" Value="0.4"/>
@@ -1857,6 +1764,314 @@
             <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
         </Style>
         <Style Selector="StackPanel#AudioTabPanel Button.eq-add:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <!-- ── Integrations, design C (owner 12-17): tiles and the service pop-up. After the
+             setting-card and setting-row rules on purpose: the tiles are setting-cards. ── -->
+        <!-- A tile: icon, name, one status line, one grey button in the same spot on every tile.
+             All tiles one height (UniformGrid); long names wrap to two lines, the status trims. -->
+        <Style Selector="Border.setting-card.integration-tile">
+            <Setter Property="Padding" Value="16,24,16,20"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="MinHeight" Value="212"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.16"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.setting-card.integration-tile:pointerover">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
+        </Style>
+        <Style Selector="Border.setting-card.integration-tile.unavailable">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="Border.integration-tile:pointerover Button.tile-button /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+        </Style>
+        <Style Selector="Border.integration-tile Button.tile-button">
+            <Setter Property="MinWidth" Value="112"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+        </Style>
+        <Style Selector="Border.integration-tile TextBlock.tile-name">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="MaxLines" Value="2"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Border.integration-tile Grid.tile-status-row">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style Selector="Border.integration-tile TextBlock.tile-status">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Opacity" Value="0.55"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.integration-tile TextBlock.tile-status.on">
+            <Setter Property="Opacity" Value="0.9"/>
+        </Style>
+        <!-- On or connected: the one fixed green of the page. -->
+        <Style Selector="Border.integration-tile Ellipse.tile-dot">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Fill" Value="#4CC38A"/>
+            <Setter Property="Margin" Value="0,0,7,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.integration-tile Ellipse.loading-spinner.tile-spin">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="StrokeDashArray" Value="9,4"/>
+            <Setter Property="Margin" Value="0,0,7,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- A service's icon: its brand tile (52 on the page, 44 in the pop-up), the glyph drawn on a
+             24-grid centred on 12,12 and scaled into the middle 55 %. -->
+        <Style Selector="Border.int-icon">
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.int-icon > Viewbox">
+            <Setter Property="Width" Value="29"/>
+            <Setter Property="Height" Value="29"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.int-icon > Viewbox.tidal">
+            <Setter Property="Height" Value="19.33"/>
+        </Style>
+        <Style Selector="Border.int-icon.small">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="CornerRadius" Value="11"/>
+        </Style>
+        <Style Selector="Border.int-icon.small > Viewbox">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+        </Style>
+        <Style Selector="Border.int-icon.small > Viewbox.tidal">
+            <Setter Property="Height" Value="16"/>
+        </Style>
+        <Style Selector="Border.int-icon.bare">
+            <Setter Property="ClipToBounds" Value="False"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <!-- TIDAL's black tile keeps an edge on a dark card. -->
+        <Style Selector="Border.int-icon.brand-edge">
+            <Setter Property="BorderBrush" Value="{DynamicResource SheetOutlineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <!-- Scrobble settings and Music servers are Noctis' own: a quiet tile in the theme's colours. -->
+        <Style Selector="Border.int-icon.neutral">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+        </Style>
+        <Style Selector="Border.int-icon Path.int-line-glyph">
+            <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+            <Setter Property="StrokeThickness" Value="1.8"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+        </Style>
+        <Style Selector="Border.int-icon Ellipse.int-led">
+            <Setter Property="Width" Value="2"/>
+            <Setter Property="Height" Value="2"/>
+            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+        </Style>
+        <!-- More integrations: a plain centred line under the tiles, not a card. -->
+        <Style Selector="Border.setting-card.integrations-more">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,18,0,10"/>
+        </Style>
+        <Style Selector="Border.integrations-more TextBlock.more-line">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+        <!-- A text link (Browse plugins, Use your own server): underlined, no fill in any state. -->
+        <Style Selector="Button.int-link">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.int-link:pointerover /template/ ContentPresenter, Button.int-link:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.int-link TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextDecorations" Value="Underline"/>
+        </Style>
+        <Style Selector="Button.int-link:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+
+        <!-- The pop-up's card: the pill pop-ups' card colour, a soft shadow, at most 540 wide and
+             never taller than the column (the middle scrolls). -->
+        <Style Selector="Border#IntegrationPopupCard">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SheetOutlineBrush}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}"/>
+            <Setter Property="CornerRadius" Value="28"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="MaxWidth" Value="540"/>
+            <Setter Property="Margin" Value="20,24"/>
+            <!-- Stretch under MaxWidth: 540 wide where there is room, centred, narrower in a narrow column. -->
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="BoxShadow" Value="0 24 64 0 #8C000000"/>
+        </Style>
+        <Style Selector="Grid.int-popup-head">
+            <Setter Property="Margin" Value="24,22,66,14"/>
+        </Style>
+        <Style Selector="StackPanel.int-popup-titles">
+            <Setter Property="Margin" Value="14,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="StackPanel.int-popup-titles TextBlock.popup-title">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="StackPanel.int-popup-titles TextBlock.popup-line">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Opacity" Value="0.6"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style Selector="StackPanel.int-popup-titles TextBlock.popup-line.account">
+            <Setter Property="Opacity" Value="0.9"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="ScrollViewer.int-popup-body">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="Padding" Value="24,0,24,0"/>
+        </Style>
+        <Style Selector=":is(Panel).int-popup-foot">
+            <Setter Property="Margin" Value="22,14,22,22"/>
+        </Style>
+        <Style Selector="StackPanel.int-popup-foot">
+            <Setter Property="Orientation" Value="Horizontal"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Spacing" Value="8"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard TextBlock.popup-lead">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Opacity" Value="0.7"/>
+            <Setter Property="LineHeight" Value="19"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard TextBlock.popup-lead.waiting">
+            <Setter Property="Opacity" Value="0.9"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard TextBlock.popup-error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard TextBlock.field-label">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Opacity" Value="0.6"/>
+            <Setter Property="Margin" Value="2,0,0,6"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard TextBlock.field-hint">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="2,6,0,0"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard Button.import-btn">
+            <Setter Property="MinWidth" Value="88"/>
+        </Style>
+        <!-- A music server in the pop-up's list: a hairline between rows, none above the first. -->
+        <Style Selector="Border#IntegrationPopupCard Border.server-row">
+            <Setter Property="Padding" Value="0,10"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ContentPresenter:nth-child(n+2) > Border.server-row">
+            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        </Style>
+
+        <!-- Server type picker: the visible box (fill + focus ring) is drawn by a plain wrapper
+             Border (server-pill-shell) carrying exactly the metadata-info-field recipe, and the
+             ComboBox's own Fluent chrome is fully disarmed in every state. Pinning the
+             stroke on the template's Border#Background was tried twice and never rendered
+             the same as the TextBox's PART_BorderElement (same declared 1.5px/brush,
+             different layering/snapping) — so all four boxes now share one drawing
+             mechanism. Contract pinned by MediaServerOutlineParityTests. -->
+        <Style Selector="Border#IntegrationPopupCard Border.server-pill-shell">
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <!-- Same filled pill as every other Settings pill box (owner 10-08: the metadata
+                 editor's look): transparent ring at rest, the soft field fill. -->
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+            <Setter Property="UseLayoutRounding" Value="True"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard Border.server-pill-shell:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+        </Style>
+        <!-- Focus parity: the field boxes turn accent on :focus, the shell follows suit. -->
+        <Style Selector="Border#IntegrationPopupCard Border.server-pill-shell:focus-within">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill">
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="16,11"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill /template/ Border#Background">
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill /template/ Border#HighlightBackground">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill:pointerover /template/ Border#Background">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill:pressed /template/ Border#Background">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill:focus /template/ Border#Background">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill:focus-within /template/ Border#Background">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill:dropdownopen /template/ Border#Background">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border#IntegrationPopupCard ComboBox.server-pill:disabled /template/ Border#Background">
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
 
@@ -9549,858 +9764,162 @@
             </StackPanel>
 
             <StackPanel x:Name="IntegrationsTabPanel" Classes="tab-page" IsVisible="{Binding IsIntegrationsTabVisible}" Spacing="4">
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Discord}" Margin="0,2,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10"
-                            Background="#5865F2" Margin="0,0,14,0"
-                            VerticalAlignment="Center">
-                        <Viewbox Width="22" Height="22"
-                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="White"
-                                      Data="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.DiscordRichPresence}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowCurrentSongDiscord}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="2"
-                                          AutomationProperties.Name="{loc:T Settings.DiscordRichPresence}"
-                                          IsChecked="{Binding DiscordRichPresenceEnabled}"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                </Grid>
-            </Border>
-            <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding DiscordRichPresenceEnabled}" Lift="10" Motion="Glide">
-            <StackPanel>
-            <Border Classes="setting-row divided">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ShowAlbumDiscord}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AddAlbumNameUnder}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ShowAlbumDiscord}"
-                                          IsChecked="{Binding DiscordShowAlbum}"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #294: off = a pause takes the card down (the old behaviour). -->
-            <Border Classes="setting-row divided">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.DiscordShowWhenPaused}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.DiscordShowWhenPausedHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.DiscordShowWhenPaused}"
-                                          IsChecked="{Binding DiscordShowWhenPaused}"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                </Grid>
-            </Border>
-            <!-- Owner 12-13: an album's animated cover moves on the Discord card (a GIF made from the loop). -->
-            <Border Classes="setting-row divided">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.DiscordAnimatedArtwork}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.DiscordAnimatedArtworkHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.DiscordAnimatedArtwork}"
-                                          IsChecked="{Binding DiscordAnimatedArtwork}"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row divided">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:T Settings.DiscordStatusDisplay}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.DiscordStatusDisplayHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.DiscordStatusDisplay}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding DiscordStatusDisplayOptions}"
-                              SelectedItem="{Binding SelectedDiscordStatusDisplayOption}"
-                              MinWidth="160"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <!-- Discord ask 12-13: the card's own title ("Listening to Noctis") reads the artist or
-                 the song, whichever Status on Discord picks. -->
-            <Border Classes="setting-row divided">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.DiscordSongInfoAsCardTitle}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.DiscordSongInfoAsCardTitleHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.DiscordSongInfoAsCardTitle}"
-                                          IsChecked="{Binding DiscordSongInfoAsCardTitle}"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </controls:CollapsibleContent>
-            </StackPanel>
-            </Border>
-
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Scrobbling}" Margin="0,16,0,8"/>
-            <!-- 11-26: each service is one row of the card: a header (logo, title + one line, the
-                 connect state on the right: account chip + Logout, or Connect), and while signed in
-                 its options in an inset group under it, one hairline between rows, every control
-                 on the same right edge. Both services share the same order and anatomy. -->
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel>
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Grid.Column="0"
-                                Width="40" Height="40" CornerRadius="10"
-                                Background="#D51007"
-                                Margin="0,0,14,0"
-                                VerticalAlignment="Top">
-                            <Viewbox Width="22" Height="22"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Fill="White"
-                                          Data="M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.284 4.81 3.409 0 5.718-1.044 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.932-1.457-4.59-3.464l-.907-2.75c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.333 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z"/>
-                                </Canvas>
-                            </Viewbox>
+            <!-- Owner 12-17, design C ("Tiles"): six equal tiles, three across (fewer on a narrow
+                 pane, SettingsView.axaml.cs LayoutIntegrationTiles), each with its icon, its name, one
+                 status line and ONE grey button in the same spot. The button (or anywhere on the
+                 tile) opens the service's pop-up over the sheet (IntegrationPopupLayer below); no
+                 empty field is ever on the page. Order: Discord, Last.fm, ListenBrainz; TIDAL,
+                 Scrobble settings, Music servers (owner: TIDAL and Scrobble settings swapped).
+                 Each tile is a setting-card, so the Settings search finds it, and through
+                 SettingsSearchIndex.SearchBody also every option inside its pop-up. -->
+            <UniformGrid x:Name="IntegrationTiles" Columns="3" ColumnSpacing="14" RowSpacing="14" Margin="0,2,0,0">
+                <Border x:Name="DiscordTile" Classes="setting-card integration-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon" Background="#5865F2">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Fill="White" Data="{StaticResource IntegrationDiscordGlyph}"/>
+                            </Canvas></Viewbox>
                         </Border>
-
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T Settings.LastFmScrobbling}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                            <StackPanel>
-                            <TextBlock Text="{loc:T Settings.SendPlaysLastFm}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left"/>
-                            <!-- GitHub #197: signed in on another computer only, and plays waiting to be sent. -->
-                            <controls:CollapsibleContent IsOpen="{Binding LastFmQueueNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                            <TextBlock Text="{Binding LastFmQueueNote}"
-                                       FontSize="12" Opacity="0.6" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left" Margin="0,4,0,0"/>
-                            </controls:CollapsibleContent>
-                            <!-- Connect could not start a sign-in (no sign-in page, no browser), red as ListenBrainz's. -->
-                            <controls:CollapsibleContent IsOpen="{Binding LastFmError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                            <TextBlock x:Name="LastFmErrorText" Text="{Binding LastFmError}"
-                                       Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left" Margin="0,4,0,0"/>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- Connect state on the right: account chip + Logout, or Connect. -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="0,3,0,0">
-                            <controls:CollapsibleContent IsOpen="{Binding LastFmUsername, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide"
-                                                         VerticalAlignment="Center">
-                            <Border Classes="scrobble-account" ToolTip.Tip="{loc:T Settings.ACCOUNT}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <PathIcon Data="{StaticResource RailPersonIcon}" Width="14" Height="14" Opacity="0.6" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding LastFmUsername}" FontSize="13" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" MaxWidth="180" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                            </controls:CollapsibleContent>
-
-                            <!-- Not connected state -->
-                            <Button IsVisible="{Binding !IsLastFmConnected}"
-                                    Content="{loc:T Settings.Connect}"
-                                    Classes="pill-action accent-btn"
-                                    Command="{Binding LoginLastFmCommand}"
-                                    VerticalAlignment="Center">
-                                <Button.Template>
-                                    <ControlTemplate>
-                                        <ContentPresenter Background="{DynamicResource AccentColorBrush}"
-                                                          Foreground="{DynamicResource AccentForegroundBrush}"
-                                                          CornerRadius="16"
-                                                          Padding="14,8"
-                                                          FontSize="13"
-                                                          FontWeight="SemiBold"
-                                                          Content="{TemplateBinding Content}"/>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
-
-                            <Button AutomationProperties.Name="{loc:T Settings.Logout}"
-                                    IsVisible="{Binding IsLastFmConnected}"
-                                    Command="{Binding LogoutLastFmCommand}"
-                                    Classes="pill-action"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T Settings.Logout}"
-                                           VerticalAlignment="Center"/>
-                            </Button>
-                        </StackPanel>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Settings.Section.Discord}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                            <Ellipse Classes="tile-dot" IsVisible="{Binding DiscordRichPresenceEnabled}"/>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding DiscordRichPresenceEnabled}" Text="{Binding DiscordTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="DiscordTileButton" Classes="pill-action tile-button"
+                                Content="{Binding DiscordTileAction}"
+                                AutomationProperties.Name="{Binding DiscordTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.IntegrationDiscord}"/>
                     </Grid>
+                </Border>
 
-                    <!-- Options (when connected). Searchable while signed out: a search for one finds
-                         the card and its Connect button. -->
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLastFmConnected}" Lift="10" Motion="Glide">
-                    <Border Classes="sub-card" Margin="0,14,0,2">
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">
-                        <TextBlock Grid.Column="0"
-                                   Text="{loc:T Settings.EnableScrobbling}"
-                                   FontSize="14" FontWeight="SemiBold"
-                                   VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.EnableScrobbling}"
-                                              IsChecked="{Binding LastFmScrobblingEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Border Classes="sub-divider"/>
-                    <!-- GitHub #177: Home's "From your Last.fm" mixes and Discover (read-only). -->
-                    <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="{loc:T Settings.LastFmTaste.Title}" FontSize="14" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.LastFmTaste.Line}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.LastFmTaste.Title}"
-                                              IsChecked="{Binding LastFmTasteEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Border Classes="sub-divider"/>
-                    <!-- GitHub #160: one-way play count import from LastFm (SettingsViewModel.PlayCountImport.cs). -->
-                    <Grid ColumnDefinitions="*,Auto,Auto" Classes="scrobble-option">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Title}" FontSize="14" FontWeight="SemiBold"/>
-                            <StackPanel>
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Line}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                            <controls:CollapsibleContent IsOpen="{Binding LastFmImportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                            <TextBlock Margin="0,4,0,0" Text="{Binding LastFmImportStatus}"
-                                       FontSize="12" Opacity="0.85" TextWrapping="Wrap"/>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.PlayCountImport.ModeName}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding PlayCountImportModeOptions}"
-                                  SelectedItem="{Binding SelectedPlayCountImportModeOption}"
-                                  IsEnabled="{Binding !IsPlayCountImportRunning}"
-                                  MinWidth="196"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"
-                                  Margin="0,0,8,0"/>
-                        <Button Grid.Column="2"
-                                AutomationProperties.Name="{loc:T Settings.PlayCountImport.Title}"
-                                IsVisible="{Binding !IsLastFmImportRunning}"
-                                Command="{Binding ImportLastFmPlayCountsCommand}"
-                                Classes="pill-action"
-                                MinWidth="88"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" VerticalAlignment="Center"/>
-                        </Button>
-                        <Button Grid.Column="2"
-                                AutomationProperties.Name="{loc:T Settings.PlayCountImport.Cancel}"
-                                IsVisible="{Binding IsLastFmImportRunning}"
-                                Command="{Binding CancelPlayCountImportCommand}"
-                                Classes="pill-action"
-                                MinWidth="88"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" VerticalAlignment="Center"/>
-                        </Button>
-                    </Grid>
-                    <Border Classes="sub-divider"/>
-                    <!-- GitHub #160: background play count sync (SettingsViewModel.PlayCountImport.cs). -->
-                    <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Title}" FontSize="14" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Line}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.PlayCountImport.Sync.Title}"
-                                              IsChecked="{Binding LastFmPlayCountSync}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    </StackPanel>
-                    </Border>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            <Border Classes="setting-row">
-                <StackPanel>
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <!-- Official multi-colour ListenBrainz logo (transparent PNG). It's the
-                             hexagonal brand mark, so it stands on its own at the same 40×40 footprint
-                             as the Discord / Last.fm tiles rather than sitting on a colour fill. -->
-                        <Image Grid.Column="0"
-                               Width="40" Height="40"
-                               Margin="0,0,14,0"
-                               VerticalAlignment="Top"
-                               Source="avares://Noctis.UI/Assets/Icons/ListenBrainz%20ICON%20256.png"
-                               RenderOptions.BitmapInterpolationMode="HighQuality"/>
-
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T Settings.ListenBrainzScrobbling}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                            <StackPanel>
-                            <TextBlock Text="{loc:T Settings.SendPlaysListenBrainz}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left"/>
-                            <!-- Self-hosted server in use (Koito, Maloja, …); hidden for the official one. -->
-                            <controls:CollapsibleContent IsOpen="{Binding ListenBrainzServerDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                            <StackPanel Orientation="Horizontal" Spacing="6"
-                                        Margin="0,4,0,0">
-                                <TextBlock Text="{loc:T Settings.ListenBrainzServer}" FontSize="12" Opacity="0.45" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding ListenBrainzServerDisplay}" FontSize="12" Opacity="0.85" VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" MaxWidth="420"/>
-                            </StackPanel>
-                            </controls:CollapsibleContent>
-                            <!-- GitHub #197: signed in on another computer only, and plays waiting to be sent. -->
-                            <controls:CollapsibleContent IsOpen="{Binding ListenBrainzQueueNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                            <TextBlock Text="{Binding ListenBrainzQueueNote}"
-                                       FontSize="12" Opacity="0.6" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left" Margin="0,4,0,0"/>
-                            </controls:CollapsibleContent>
-
-                            <!-- Token form (not connected) sits right under the description; Connect
-                                 stays top-right as on Last.fm. -->
-                            <controls:CollapsibleContent IsOpen="{Binding !IsListenBrainzConnected}" Lift="10" Motion="Glide">
-                            <StackPanel
-                                        Margin="0,10,0,0"
-                                        Spacing="6">
-                                <TextBox x:Name="ListenBrainzTokenBox"
-                                         AutomationProperties.Name="{loc:T Settings.ListenBrainzUserToken}"
-                                         Classes="metadata-info-field"
-                                         Text="{Binding ListenBrainzToken}"
-                                         PasswordChar="•"
-                                         Watermark="{loc:T Settings.ListenBrainzUserToken}"
-                                         Width="300"
-                                         HorizontalAlignment="Left"/>
-                                <!-- GitHub #118: optional ListenBrainz-compatible server (blank = listenbrainz.org). -->
-                                <TextBox x:Name="ListenBrainzApiUrlBox"
-                                         AutomationProperties.Name="{loc:T Settings.ListenBrainzApiUrl}"
-                                         Classes="metadata-info-field"
-                                         Text="{Binding ListenBrainzApiUrl}"
-                                         Watermark="{loc:T Settings.ListenBrainzApiUrl}"
-                                         Width="300"
-                                         HorizontalAlignment="Left"/>
-                                <StackPanel>
-                                <TextBlock Text="{loc:T Settings.ListenBrainzApiUrlHint}"
-                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap" MaxWidth="420"
-                                           HorizontalAlignment="Left"/>
-                                <!-- Inline validation error (e.g. "Token required"), semantically red. -->
-                                <controls:CollapsibleContent IsOpen="{Binding ListenBrainzError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                                <TextBlock Text="{Binding ListenBrainzError}"
-                                           Foreground="{DynamicResource ErrorTextBrush}"
-                                           FontSize="11"
-                                           Margin="0,4,0,0"/>
-                                </controls:CollapsibleContent>
-                                </StackPanel>
-                            </StackPanel>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- Connect state on the right: account chip + Logout, or Connect. -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="0,3,0,0">
-                            <controls:CollapsibleContent IsOpen="{Binding ListenBrainzUsername, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide"
-                                                         VerticalAlignment="Center">
-                            <Border Classes="scrobble-account" ToolTip.Tip="{loc:T Settings.ACCOUNT}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <PathIcon Data="{StaticResource RailPersonIcon}" Width="14" Height="14" Opacity="0.6" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding ListenBrainzUsername}" FontSize="13" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" MaxWidth="180" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                            </controls:CollapsibleContent>
-
-                            <!-- Not connected state (mirrors the Last.fm Connect button) -->
-                            <Button IsVisible="{Binding !IsListenBrainzConnected}"
-                                    Content="{loc:T Settings.Connect}"
-                                    Classes="pill-action accent-btn"
-                                    Command="{Binding TestListenBrainzCommand}"
-                                    VerticalAlignment="Center">
-                                <Button.Template>
-                                    <ControlTemplate>
-                                        <ContentPresenter Background="{DynamicResource AccentColorBrush}"
-                                                          Foreground="{DynamicResource AccentForegroundBrush}"
-                                                          CornerRadius="16"
-                                                          Padding="14,8"
-                                                          FontSize="13"
-                                                          FontWeight="SemiBold"
-                                                          Content="{TemplateBinding Content}"/>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
-
-                            <Button AutomationProperties.Name="{loc:T Settings.Logout}"
-                                    IsVisible="{Binding IsListenBrainzConnected}"
-                                    Command="{Binding LogoutListenBrainzCommand}"
-                                    Classes="pill-action"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T Settings.Logout}" VerticalAlignment="Center"/>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- Options (when connected), same anatomy and search rule as Last.fm's -->
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsListenBrainzConnected}" Lift="10" Motion="Glide">
-                    <Border Classes="sub-card" Margin="0,14,0,2">
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">
-                        <TextBlock Grid.Column="0"
-                                   Text="{loc:T Settings.EnableScrobbling}"
-                                   FontSize="14" FontWeight="SemiBold"
-                                   VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.EnableScrobbling}"
-                                              IsChecked="{Binding ListenBrainzScrobblingEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Border Classes="sub-divider"/>
-                    <!-- GitHub #160: one-way play count import from ListenBrainz (SettingsViewModel.PlayCountImport.cs). -->
-                    <Grid ColumnDefinitions="*,Auto,Auto" Classes="scrobble-option">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Title}" FontSize="14" FontWeight="SemiBold"/>
-                            <StackPanel>
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Line}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                            <controls:CollapsibleContent IsOpen="{Binding ListenBrainzImportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                            <TextBlock Margin="0,4,0,0" Text="{Binding ListenBrainzImportStatus}"
-                                       FontSize="12" Opacity="0.85" TextWrapping="Wrap"/>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.PlayCountImport.ModeName}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding PlayCountImportModeOptions}"
-                                  SelectedItem="{Binding SelectedPlayCountImportModeOption}"
-                                  IsEnabled="{Binding !IsPlayCountImportRunning}"
-                                  MinWidth="196"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"
-                                  Margin="0,0,8,0"/>
-                        <Button Grid.Column="2"
-                                AutomationProperties.Name="{loc:T Settings.PlayCountImport.Title}"
-                                IsVisible="{Binding !IsListenBrainzImportRunning}"
-                                Command="{Binding ImportListenBrainzPlayCountsCommand}"
-                                Classes="pill-action"
-                                MinWidth="88"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" VerticalAlignment="Center"/>
-                        </Button>
-                        <Button Grid.Column="2"
-                                AutomationProperties.Name="{loc:T Settings.PlayCountImport.Cancel}"
-                                IsVisible="{Binding IsListenBrainzImportRunning}"
-                                Command="{Binding CancelPlayCountImportCommand}"
-                                Classes="pill-action"
-                                MinWidth="88"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" VerticalAlignment="Center"/>
-                        </Button>
-                    </Grid>
-                    <Border Classes="sub-divider"/>
-                    <!-- GitHub #160: background play count sync (SettingsViewModel.PlayCountImport.cs). -->
-                    <Grid ColumnDefinitions="*,Auto" Classes="scrobble-option">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Title}" FontSize="14" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Line}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.PlayCountImport.Sync.Title}"
-                                              IsChecked="{Binding ListenBrainzPlayCountSync}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    </StackPanel>
-                    </Border>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- GitHub #291: what both services share, under them: its lines speak of Last.fm and
-                 ListenBrainz, named just above; Connect stays the first thing of the section, and an
-                 open Not scrobbled list grows down without pushing the service rows away. -->
-            <Border x:Name="ScrobbleRulesCard" Classes="setting-card group-card" Margin="0,10,0,0">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.ScrobbleAfter}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ScrobbleAfterHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox x:Name="ScrobbleAfterBox" Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.ScrobbleAfter}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding ScrobbleThresholdOptions}"
-                              SelectedItem="{Binding SelectedScrobbleThresholdOption}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.ScrobbleNowPlaying}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ScrobbleNowPlayingHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle x:Name="ScrobbleNowPlayingToggle" Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ScrobbleNowPlaying}"
-                                          IsChecked="{Binding ScrobbleNowPlaying}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- The menus' Don't Scrobble This Song / Album / Artist, seen and undone in one place. -->
-            <Border Classes="setting-row">
-                <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.NotScrobbled}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="NotScrobbledSummaryText" Text="{Binding NotScrobbledSummary}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Button x:Name="NotScrobbledToggleButton" Grid.Column="1"
-                                AutomationProperties.Name="{Binding NotScrobbledToggleLabel}"
-                                IsVisible="{Binding HasNotScrobbled}"
-                                Command="{Binding ToggleNotScrobbledListCommand}"
-                                Classes="pill-action"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{Binding NotScrobbledToggleLabel}" VerticalAlignment="Center"/>
-                        </Button>
-                    </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding IsNotScrobbledListOpen}" Lift="10" Motion="Glide">
-                    <ItemsControl x:Name="NotScrobbledList" ItemsSource="{Binding NotScrobbledEntries}" Margin="0,12,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:NotScrobbledEntry">
-                                <Border Padding="14,8" Margin="0,2" CornerRadius="12"
-                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                                    <Grid ColumnDefinitions="*,Auto,Auto">
-                                        <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}"
-                                                       FontSize="13" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}"
-                                                       FontSize="12" Opacity="0.55"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Kind}"
-                                                   FontSize="12" Opacity="0.5"
-                                                   VerticalAlignment="Center"
-                                                   Margin="12,0"/>
-                                        <Button Grid.Column="2"
-                                                AutomationProperties.Name="{loc:T Settings.NotScrobbledResume}"
-                                                Classes="pill-action"
-                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ResumeScrobblingCommand}"
-                                                CommandParameter="{Binding}"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:T Settings.NotScrobbledResume}"
-                                                       VerticalAlignment="Center"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
-            <StackPanel>
-            <Border Classes="setting-row" IsVisible="{Binding IsTidalAvailable}">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Border Grid.Column="0"
-                            Width="40" Height="40" CornerRadius="10"
-                            Background="#000000" BorderBrush="#33FFFFFF" BorderThickness="1"
-                            Margin="0,0,14,0"
-                            VerticalAlignment="Top">
-                        <!-- TIDAL's three-diamond mark, drawn as paths so it stays crisp at any scale. -->
-                        <Viewbox Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Canvas Width="24" Height="16">
-                                <Path Fill="White" Data="M4,0 L8,4 L4,8 L0,4 Z"/>
-                                <Path Fill="White" Data="M12,0 L16,4 L12,8 L8,4 Z"/>
-                                <Path Fill="White" Data="M20,0 L24,4 L20,8 L16,4 Z"/>
-                                <Path Fill="White" Data="M12,8 L16,12 L12,16 L8,12 Z"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
-
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:T Settings.TidalTitle}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        <StackPanel>
-                        <TextBlock Text="{loc:T Settings.TidalDescription}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap" MaxWidth="560"
-                                   HorizontalAlignment="Left" Margin="-2,0,0,0"/>
-                        <controls:CollapsibleContent IsOpen="{Binding IsTidalConnected}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{loc:T Settings.TidalConnected}" FontSize="12" Opacity="0.85" Margin="-2,4,0,0"/>
-                        </controls:CollapsibleContent>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <Button Grid.Column="2"
-                            IsVisible="{Binding !IsTidalConnected}"
-                            IsEnabled="{Binding !IsTidalBusy}"
-                            Content="{loc:T Settings.Connect}"
-                            Classes="pill-action accent-btn"
-                            Command="{Binding ConnectTidalCommand}" VerticalAlignment="Center">
-                        <Button.Template>
-                            <ControlTemplate>
-                                <ContentPresenter Background="{DynamicResource AccentColorBrush}"
-                                                  Foreground="{DynamicResource AccentForegroundBrush}"
-                                                  CornerRadius="16" Padding="14,8"
-                                                  FontSize="13" FontWeight="SemiBold"
-                                                  Content="{TemplateBinding Content}"/>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-
-                    <Button Grid.Column="2"
-                            AutomationProperties.Name="{loc:T Settings.Disconnect}"
-                            IsVisible="{Binding IsTidalConnected}"
-                            Command="{Binding DisconnectTidalCommand}"
-                            Classes="pill-action" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.Disconnect}" VerticalAlignment="Center"/>
-                    </Button>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <Border Classes="setting-card" Margin="0,14,0,10">
-                <StackPanel Spacing="8">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T Settings.MusicServer}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                            <TextBlock Text="{loc:T Settings.StreamLibraryFromJellyfin}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left" Margin="-2,0,0,0"/>
-
-                            <!-- Connected servers (GitHub #268: several side by side). Each row:
-                                 name, preset, address and account, an on/off switch, Remove. -->
-                            <StackPanel>
-                            <controls:CollapsibleContent IsOpen="{Binding IsMediaServerConnected}" Lift="10" Margin="-2,0,0,0" Motion="Glide">
-                            <ItemsControl x:Name="MediaServerList" ItemsSource="{Binding MediaServers}" Margin="0,8,0,0">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="6"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:MediaServerEntryViewModel">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock Classes="server-field-label" Text="{Binding Flavor}" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Url}" FontSize="12" Opacity="0.85" VerticalAlignment="Center"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding Username}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                            <controls:LottieToggle Grid.Column="1"
-                                                                  AutomationProperties.Name="{Binding DisplayName}"
-                                                                  ToolTip.Tip="{loc:T Settings.Server.UseServer}"
-                                                                  IsChecked="{Binding IsEnabled}"
-                                                                  VerticalAlignment="Center"/>
-                                            <Button Grid.Column="2" Classes="pill-action"
-                                                    AutomationProperties.Name="{loc:T Settings.Server.Remove}"
-                                                    Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveMediaServerCommand}"
-                                                    CommandParameter="{Binding}" VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T Settings.Server.Remove}" VerticalAlignment="Center"/>
-                                            </Button>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            </controls:CollapsibleContent>
-
-                            <!-- Connection form (hidden while connected): labeled 2×2 grid,
-                                 Enter in any field submits. -->
-                            <!-- Stretched across the column so the star columns split the width
-                                 and long input scrolls inside the boxes. Left-aligned, the grid
-                                 sized its star columns to content and the boxes resized on every
-                                 keystroke. -->
-                            <controls:CollapsibleContent IsOpen="{Binding IsMediaServerFormOpen}" Lift="10" Margin="-2,0,0,0" Motion="Glide">
-                            <StackPanel>
-                            <Grid
-                                  ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto,Auto"
-                                  HorizontalAlignment="Stretch" Margin="0,10,0,0">
-                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4" Margin="0,0,0,10">
-                                    <TextBlock Classes="server-field-label" Text="{loc:T Settings.SERVERTYPE}"/>
-                                    <Border Classes="server-pill-shell">
-                                        <ComboBox Classes="pill-list server-pill"
-                                                  AutomationProperties.Name="{loc:T Settings.SERVERTYPE}"
-                                                  ItemsSource="{Binding MediaServerTypeOptions}"
-                                                  SelectedItem="{Binding MediaServerType}"
-                                                  IsEnabled="{Binding !IsMediaServerBusy}"
-                                                  HorizontalAlignment="Stretch"/>
-                                    </Border>
-                                </StackPanel>
-                                <StackPanel Grid.Row="0" Grid.Column="2" Spacing="4" Margin="0,0,0,10">
-                                    <TextBlock Classes="server-field-label" Text="{loc:T Settings.SERVERADDRESS}"/>
-                                    <TextBox Classes="metadata-info-field"
-                                             AutomationProperties.Name="{loc:T Settings.SERVERADDRESS}"
-                                             Text="{Binding MediaServerUrl}"
-                                             Watermark="{loc:T Settings.HttpsMusicExampleCom}"
-                                             IsEnabled="{Binding !IsMediaServerBusy}">
-                                        <TextBox.KeyBindings>
-                                            <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
-                                        </TextBox.KeyBindings>
-                                    </TextBox>
-                                </StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
-                                    <TextBlock Classes="server-field-label" Text="{loc:T Settings.USERNAME}"/>
-                                    <TextBox Classes="metadata-info-field"
-                                             AutomationProperties.Name="{loc:T Settings.USERNAME}"
-                                             Text="{Binding MediaServerUsername}"
-                                             Watermark="{loc:T Settings.UsernameWatermark}"
-                                             IsEnabled="{Binding !IsMediaServerBusy}">
-                                        <TextBox.KeyBindings>
-                                            <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
-                                        </TextBox.KeyBindings>
-                                    </TextBox>
-                                </StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
-                                    <TextBlock Classes="server-field-label" Text="{loc:T Settings.PASSWORD}"/>
-                                    <TextBox Classes="metadata-info-field"
-                                             AutomationProperties.Name="{loc:T Settings.PASSWORD}"
-                                             Text="{Binding MediaServerPassword}"
-                                             PasswordChar="•"
-                                             Watermark="{loc:T Settings.PasswordWatermark}"
-                                             IsEnabled="{Binding !IsMediaServerBusy}">
-                                        <TextBox.KeyBindings>
-                                            <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
-                                        </TextBox.KeyBindings>
-                                    </TextBox>
-                                </StackPanel>
-                                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4" Margin="0,10,0,0">
-                                    <TextBlock Classes="server-field-label" Text="{loc:T Settings.Server.NameLabel}"/>
-                                    <TextBox Classes="metadata-info-field"
-                                             AutomationProperties.Name="{loc:T Settings.Server.NameLabel}"
-                                             Text="{Binding MediaServerName}"
-                                             Watermark="{loc:T Settings.Server.NameWatermark}"
-                                             IsEnabled="{Binding !IsMediaServerBusy}">
-                                        <TextBox.KeyBindings>
-                                            <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
-                                        </TextBox.KeyBindings>
-                                    </TextBox>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="{loc:T Settings.Server.AmpacheHint}"
-                                       IsVisible="{Binding IsAmpacheSelected}"
-                                       FontSize="12" Opacity="0.6" TextWrapping="Wrap" MaxWidth="560"
-                                       HorizontalAlignment="Left" Margin="0,8,0,0"/>
-                            </StackPanel>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-
-                            <!-- Status line: dot follows the state (green connected, red error),
-                                 spinner while a connection attempt is running. -->
-                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="-2,8,0,0">
-                                <Ellipse Classes="server-status-dot"
-                                         Classes.connected="{Binding IsMediaServerConnected}"
-                                         Classes.error="{Binding HasMediaServerError}"
-                                         IsVisible="{Binding !IsMediaServerBusy}"
-                                         VerticalAlignment="Center"/>
-                                <Ellipse Classes="loading-spinner" Width="11" Height="11"
-                                         IsVisible="{Binding IsMediaServerBusy}"
-                                         VerticalAlignment="Center"/>
-                                <TextBlock Classes="server-status"
-                                           Classes.error="{Binding HasMediaServerError}"
-                                           Text="{Binding MediaServerStatusText}"
-                                           TextWrapping="Wrap" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- Connect (top-right, mirrors the account cards); Cancel under it while adding
-                             another server; Add server while servers are connected. -->
-                        <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
-                        <Button AutomationProperties.Name="{loc:T Settings.Connect}"
-                                IsVisible="{Binding IsMediaServerFormOpen}"
-                                IsEnabled="{Binding !IsMediaServerBusy}"
-                                Classes="pill-action accent-btn"
-                                Command="{Binding ConnectMediaServerCommand}"
-                                VerticalAlignment="Top" Margin="0,4,0,0">
-                            <Button.Template>
-                                <ControlTemplate>
-                                    <ContentPresenter Background="{DynamicResource AccentColorBrush}"
-                                                      Foreground="{DynamicResource AccentForegroundBrush}"
-                                                      CornerRadius="16"
-                                                      Padding="14,8"
-                                                      FontSize="13"
-                                                      FontWeight="SemiBold"
-                                                      Content="{TemplateBinding Content}"/>
-                                </ControlTemplate>
-                            </Button.Template>
+                <Border x:Name="LastFmTile" Classes="setting-card integration-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon" Background="#D51007">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Fill="White" Data="{StaticResource IntegrationLastFmGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Integrations.Tile.LastFm}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
                             <Panel>
-                                <TextBlock Text="{loc:T Settings.Connect}" IsVisible="{Binding !IsMediaServerBusy}"/>
-                                <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsMediaServerBusy}"/>
+                                <Ellipse Classes="tile-dot" IsVisible="{Binding IsLastFmConnected}"/>
+                                <Ellipse Classes="loading-spinner tile-spin" IsVisible="{Binding IsLastFmTileBusy}"/>
                             </Panel>
-                        </Button>
-
-                        <Button AutomationProperties.Name="{loc:T Settings.Cancel}"
-                                IsVisible="{Binding IsAddingMediaServer}"
-                                IsEnabled="{Binding !IsMediaServerBusy}"
-                                Command="{Binding CancelAddMediaServerCommand}"
-                                Classes="pill-action"
-                                HorizontalAlignment="Stretch">
-                            <TextBlock Text="{loc:T Settings.Cancel}" VerticalAlignment="Center"/>
-                        </Button>
-
-                        <Button x:Name="AddMediaServerButton"
-                                AutomationProperties.Name="{loc:T Settings.Server.Add}"
-                                IsVisible="{Binding IsMediaServerConnected}"
-                                IsEnabled="{Binding !IsAddingMediaServer}"
-                                Command="{Binding AddMediaServerCommand}"
-                                Classes="pill-action"
-                                Margin="0,4,0,0">
-                            <TextBlock Text="{loc:T Settings.Server.Add}" VerticalAlignment="Center"/>
-                        </Button>
-                        </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsLastFmConnected}" Text="{Binding LastFmTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="LastFmTileButton" Classes="pill-action tile-button"
+                                Content="{Binding LastFmTileAction}"
+                                AutomationProperties.Name="{Binding LastFmTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.IntegrationLastFm}"/>
                     </Grid>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- More integrations: the way to the Plugins page, where plugins add services and features. -->
-            <Border x:Name="MoreIntegrationsCard" Classes="setting-card" Margin="0,10,0,10">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,16,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Integrations.More.Title}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Integrations.More.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="1" x:Name="BrowsePluginsButton" Classes="pill-action"
+                <Border x:Name="ListenBrainzTile" Classes="setting-card integration-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <!-- The hexagonal brand mark stands on its own (no colour fill), at the tile's size. -->
+                        <Border Classes="int-icon bare">
+                            <Image Source="avares://Noctis.UI/Assets/Icons/ListenBrainz%20ICON%20256.png"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Integrations.Tile.ListenBrainz}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                            <Panel>
+                                <Ellipse Classes="tile-dot" IsVisible="{Binding IsListenBrainzConnected}"/>
+                                <Ellipse Classes="loading-spinner tile-spin" IsVisible="{Binding IsListenBrainzTileBusy}"/>
+                            </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsListenBrainzConnected}" Text="{Binding ListenBrainzTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="ListenBrainzTileButton" Classes="pill-action tile-button"
+                                Content="{Binding ListenBrainzTileAction}"
+                                AutomationProperties.Name="{Binding ListenBrainzTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.IntegrationListenBrainz}"/>
+                    </Grid>
+                </Border>
+
+                <!-- Builds without a TIDAL client id: the tile leaves by a class (not a bound IsVisible),
+                     so the grid closes up and the search's own hiding still works on it. -->
+                <Border x:Name="TidalTile" Classes="setting-card integration-tile" Classes.unavailable="{Binding !IsTidalAvailable}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon brand-edge" Background="#000000">
+                            <Viewbox Classes="tidal"><Canvas Width="24" Height="16">
+                                <Path Fill="White" Data="{StaticResource IntegrationTidalGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Settings.TidalTitle}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                            <Panel>
+                                <Ellipse Classes="tile-dot" IsVisible="{Binding IsTidalConnected}"/>
+                                <Ellipse Classes="loading-spinner tile-spin" IsVisible="{Binding IsTidalTileBusy}"/>
+                            </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsTidalConnected}" Text="{Binding TidalTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="TidalTileButton" Classes="pill-action tile-button"
+                                Content="{Binding TidalTileAction}"
+                                AutomationProperties.Name="{Binding TidalTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.IntegrationTidal}"/>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="ScrobbleTile" Classes="setting-card integration-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource IntegrationSlidersGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Integrations.Tile.ScrobbleSettings}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                            <TextBlock Grid.Column="1" Classes="tile-status" Text="{Binding ScrobbleTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="ScrobbleTileButton" Classes="pill-action tile-button"
+                                Content="{Binding ScrobbleTileAction}"
+                                AutomationProperties.Name="{Binding ScrobbleTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.IntegrationScrobble}"/>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="ServersTile" Classes="setting-card integration-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource IntegrationServerGlyph}"/>
+                                <Ellipse Classes="int-led" Canvas.Left="7" Canvas.Top="6.5"/>
+                                <Ellipse Classes="int-led" Canvas.Left="7" Canvas.Top="15.5"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Integrations.Tile.MusicServers}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                            <Panel>
+                                <Ellipse Classes="tile-dot" IsVisible="{Binding IsMediaServerConnected}"/>
+                                <Ellipse Classes="loading-spinner tile-spin" IsVisible="{Binding IsServersTileBusy}"/>
+                            </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsMediaServerConnected}" Text="{Binding ServersTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="ServersTileButton" Classes="pill-action tile-button"
+                                Content="{Binding ServersTileAction}"
+                                AutomationProperties.Name="{Binding ServersTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.IntegrationServers}"/>
+                    </Grid>
+                </Border>
+            </UniformGrid>
+
+            <!-- More integrations: one centred line under the tiles, the way to the Plugins page. -->
+            <Border x:Name="MoreIntegrationsCard" Classes="setting-card integrations-more">
+                <WrapPanel HorizontalAlignment="Center" ItemSpacing="4">
+                    <TextBlock Text="{loc:T Integrations.More.Line}" Classes="more-line" VerticalAlignment="Center"/>
+                    <Button x:Name="BrowsePluginsButton" Classes="int-link"
                             AutomationProperties.Name="{loc:T Integrations.More.Browse}"
                             Command="{Binding SelectSettingsTabCommand}"
                             CommandParameter="{x:Static vm:SettingsViewModel.TabPlugins}" VerticalAlignment="Center">
                         <TextBlock Text="{loc:T Integrations.More.Browse}"/>
                     </Button>
-                </Grid>
+                </WrapPanel>
             </Border>
             </StackPanel>
 
@@ -11152,6 +10671,732 @@
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
         </Border>
     </DockPanel>
+
+    <!-- Owner 12-17, Integrations design C: a service's sign-in form or options in a small pop-up
+         over the Settings sheet's content column (the rail stays as it is). One card; the page of
+         the service asked for (SettingsViewModel.OpenIntegration) is shown in it. The dim and
+         the card move with the pill pop-ups' own motion (PillDialogHost.PrepareInnerCard /
+         AnimateInnerCard, as the "Discard changes?" card does). The X, Esc, Cancel, Done and a
+         click on the dim close it; focus goes to the first field on open and back to the tile's
+         button on close (SettingsView.axaml.cs). Each page: icon, name, one line, the fields or
+         options in a scroller (it fits the smallest window), and the buttons at the bottom right. -->
+    <Panel x:Name="IntegrationPopupLayer" Grid.Row="0" Grid.RowSpan="2" IsVisible="False">
+        <Border x:Name="IntegrationPopupDim" Background="{StaticResource IntegrationPopupScrimBrush}"/>
+        <Border x:Name="IntegrationPopupCard" KeyboardNavigation.TabNavigation="Cycle" Focusable="True" FocusAdorner="{x:Null}">
+            <Panel>
+
+            <!-- ── Discord ── -->
+            <Grid x:Name="DiscordPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon small" Background="#5865F2">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Fill="White" Data="{StaticResource IntegrationDiscordGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Settings.Section.Discord}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.ShowCurrentSongDiscord}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel>
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Settings.DiscordRichPresence}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.ShowCurrentSongDiscord}"
+                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.DiscordRichPresence}"
+                                                  IsChecked="{Binding DiscordRichPresenceEnabled}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding DiscordRichPresenceEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="setting-row divided">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{loc:T Settings.ShowAlbumDiscord}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.AddAlbumNameUnder}"
+                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.ShowAlbumDiscord}"
+                                                  IsChecked="{Binding DiscordShowAlbum}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <!-- GitHub #294: off = a pause takes the card down (the old behaviour). -->
+                    <Border Classes="setting-row divided">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{loc:T Settings.DiscordShowWhenPaused}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.DiscordShowWhenPausedHint}"
+                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.DiscordShowWhenPaused}"
+                                                  IsChecked="{Binding DiscordShowWhenPaused}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <!-- Owner 12-13: an album's animated cover moves on the Discord card (a GIF made from the loop). -->
+                    <Border Classes="setting-row divided">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{loc:T Settings.DiscordAnimatedArtwork}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.DiscordAnimatedArtworkHint}"
+                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.DiscordAnimatedArtwork}"
+                                                  IsChecked="{Binding DiscordAnimatedArtwork}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <Border Classes="setting-row divided">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                <TextBlock Text="{loc:T Settings.DiscordStatusDisplay}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.DiscordStatusDisplayHint}"
+                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ComboBox Grid.Column="1"
+                                      AutomationProperties.Name="{loc:T Settings.DiscordStatusDisplay}"
+                                      Classes="pill-list"
+                                      ItemsSource="{Binding DiscordStatusDisplayOptions}"
+                                      SelectedItem="{Binding SelectedDiscordStatusDisplayOption}"
+                                      MinWidth="140"
+                                      VerticalAlignment="Center"
+                                      CornerRadius="999"
+                                      Padding="14,8"/>
+                        </Grid>
+                    </Border>
+                    <!-- Discord ask 12-13: the card's own title ("Listening to Noctis") reads the artist or
+                         the song, whichever Status on Discord picks. -->
+                    <Border Classes="setting-row divided">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{loc:T Settings.DiscordSongInfoAsCardTitle}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.DiscordSongInfoAsCardTitleHint}"
+                                           FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.DiscordSongInfoAsCardTitle}"
+                                                  IsChecked="{Binding DiscordSongInfoAsCardTitle}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ── Last.fm ── -->
+            <Grid x:Name="LastFmPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon small" Background="#D51007">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Fill="White" Data="{StaticResource IntegrationLastFmGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Integrations.Tile.LastFm}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.SendPlaysLastFm}"/>
+                        <controls:CollapsibleContent IsOpen="{Binding LastFmUsername, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                        <TextBlock Classes="popup-line account" Text="{Binding LastFmSignedInLine}"/>
+                        </controls:CollapsibleContent>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel>
+                    <!-- Signed out: what Connect does, or the wait for the browser (Cancel stops it). -->
+                    <controls:CollapsibleContent IsOpen="{Binding !IsLastFmConnected}" Lift="10" Motion="Glide">
+                    <Panel Margin="0,2,0,6">
+                        <TextBlock Classes="popup-lead" Text="{loc:T Integrations.Popup.LastFmLead}" IsVisible="{Binding !IsLastFmAuthWaiting}"/>
+                        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsLastFmAuthWaiting}">
+                            <Ellipse Classes="loading-spinner" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                            <TextBlock Grid.Column="1" Classes="popup-lead waiting" Text="{loc:T Integrations.Popup.LastFmWaiting}"/>
+                        </Grid>
+                    </Panel>
+                    </controls:CollapsibleContent>
+                    <!-- GitHub #197: signed in on another computer only, and plays waiting to be sent. -->
+                    <controls:CollapsibleContent IsOpen="{Binding LastFmQueueNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <TextBlock Classes="popup-lead" Text="{Binding LastFmQueueNote}" Margin="0,0,0,8"/>
+                    </controls:CollapsibleContent>
+                    <!-- Connect could not start a sign-in (no sign-in page, no browser). -->
+                    <controls:CollapsibleContent IsOpen="{Binding LastFmError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <TextBlock x:Name="LastFmErrorText" Classes="popup-error" Text="{Binding LastFmError}" Margin="0,0,0,8"/>
+                    </controls:CollapsibleContent>
+                    <!-- Signed in: the options. Searchable while signed out: a search for one finds the tile. -->
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLastFmConnected}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.EnableScrobbling}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.EnableScrobbling}"
+                                                  IsChecked="{Binding LastFmScrobblingEnabled}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <!-- GitHub #177: Home's "From your Last.fm" mixes and Discover (read-only). -->
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Settings.LastFmTaste.Title}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.LastFmTaste.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.LastFmTaste.Title}"
+                                                  IsChecked="{Binding LastFmTasteEnabled}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <!-- GitHub #160: one-way play count import (SettingsViewModel.PlayCountImport.cs); the
+                         picker and the button under the text, so the text keeps the card's width. -->
+                    <Border Classes="setting-row">
+                        <StackPanel>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Title}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <controls:CollapsibleContent IsOpen="{Binding LastFmImportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                            <TextBlock Margin="0,4,0,0" Text="{Binding LastFmImportStatus}" FontSize="12" Opacity="0.85" TextWrapping="Wrap"/>
+                            </controls:CollapsibleContent>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                <ComboBox AutomationProperties.Name="{loc:T Settings.PlayCountImport.ModeName}"
+                                          Classes="pill-list"
+                                          ItemsSource="{Binding PlayCountImportModeOptions}"
+                                          SelectedItem="{Binding SelectedPlayCountImportModeOption}"
+                                          IsEnabled="{Binding !IsPlayCountImportRunning}"
+                                          MinWidth="196" VerticalAlignment="Center" CornerRadius="999" Padding="14,8"/>
+                                <Panel>
+                                    <Button AutomationProperties.Name="{loc:T Settings.PlayCountImport.Title}"
+                                            IsVisible="{Binding !IsLastFmImportRunning}"
+                                            Command="{Binding ImportLastFmPlayCountsCommand}"
+                                            Classes="pill-action import-btn">
+                                        <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <Button AutomationProperties.Name="{loc:T Settings.PlayCountImport.Cancel}"
+                                            IsVisible="{Binding IsLastFmImportRunning}"
+                                            Command="{Binding CancelPlayCountImportCommand}"
+                                            Classes="pill-action import-btn">
+                                        <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" VerticalAlignment="Center"/>
+                                    </Button>
+                                </Panel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <!-- GitHub #160: background play count sync. -->
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Title}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.PlayCountImport.Sync.Title}"
+                                                  IsChecked="{Binding LastFmPlayCountSync}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="2" Classes="int-popup-foot" ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="pill-action" Content="{loc:T Settings.Disconnect}"
+                            IsVisible="{Binding IsLastFmConnected}" Command="{Binding LogoutLastFmCommand}"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <!-- While Noctis waits for the browser, Cancel stops the sign-in (CancelIntegrationForm). -->
+                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
+                                IsVisible="{Binding !IsLastFmConnected}" Command="{Binding CancelIntegrationFormCommand}"/>
+                        <Button x:Name="LastFmConnectButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T Settings.Connect}"
+                                IsVisible="{Binding !IsLastFmConnected}" IsEnabled="{Binding !IsLastFmAuthWaiting}"
+                                Command="{Binding LoginLastFmCommand}">
+                            <Panel>
+                                <TextBlock Text="{loc:T Settings.Connect}" IsVisible="{Binding !IsLastFmAuthWaiting}"/>
+                                <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsLastFmAuthWaiting}"/>
+                            </Panel>
+                        </Button>
+                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
+                                IsVisible="{Binding IsLastFmConnected}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- ── ListenBrainz ── -->
+            <Grid x:Name="ListenBrainzPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon small bare">
+                        <Image Source="avares://Noctis.UI/Assets/Icons/ListenBrainz%20ICON%20256.png"
+                               RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Integrations.Tile.ListenBrainz}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.SendPlaysListenBrainz}"/>
+                        <controls:CollapsibleContent IsOpen="{Binding ListenBrainzUsername, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                        <TextBlock Classes="popup-line account" Text="{Binding ListenBrainzSignedInLine}"/>
+                        </controls:CollapsibleContent>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel>
+                    <!-- Signed out: the token, and the own-server address only when asked for. Enter connects. -->
+                    <controls:CollapsibleContent IsOpen="{Binding !IsListenBrainzConnected}" Lift="10" Motion="Glide">
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Classes="field-label" Text="{loc:T Settings.ListenBrainzUserToken}"/>
+                        <TextBox x:Name="ListenBrainzTokenBox"
+                                 AutomationProperties.Name="{loc:T Settings.ListenBrainzUserToken}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding ListenBrainzToken}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.ListenBrainzUserToken}"
+                                 IsEnabled="{Binding !IsListenBrainzChecking}">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding TestListenBrainzCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button x:Name="ListenBrainzOwnServerLink" Classes="int-link" Margin="2,12,0,0" HorizontalAlignment="Left"
+                                IsVisible="{Binding !IsListenBrainzServerFieldShown}"
+                                AutomationProperties.Name="{loc:T Integrations.Popup.UseOwnServer}"
+                                Command="{Binding UseOwnListenBrainzServerCommand}">
+                            <TextBlock Text="{loc:T Integrations.Popup.UseOwnServer}"/>
+                        </Button>
+                        <!-- GitHub #118: optional ListenBrainz-compatible server (blank = listenbrainz.org). -->
+                        <StackPanel IsVisible="{Binding IsListenBrainzServerFieldShown}" Margin="0,12,0,0">
+                            <TextBlock Classes="field-label" Text="{loc:T Settings.ListenBrainzApiUrl}"/>
+                            <TextBox x:Name="ListenBrainzApiUrlBox"
+                                     AutomationProperties.Name="{loc:T Settings.ListenBrainzApiUrl}"
+                                     Classes="metadata-info-field"
+                                     Text="{Binding ListenBrainzApiUrl}"
+                                     Watermark="{loc:T Settings.ListenBrainzApiUrl}"
+                                     IsEnabled="{Binding !IsListenBrainzChecking}">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding TestListenBrainzCommand}"/>
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <TextBlock Classes="field-hint" Text="{loc:T Settings.ListenBrainzApiUrlHint}"/>
+                        </StackPanel>
+                        <!-- Token required / rejected, or the address is not one (semantically red). -->
+                        <controls:CollapsibleContent IsOpen="{Binding ListenBrainzError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                        <TextBlock x:Name="ListenBrainzErrorText" Classes="popup-error" Text="{Binding ListenBrainzError}" Margin="2,10,0,0"/>
+                        </controls:CollapsibleContent>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- Self-hosted server in use (Koito, Maloja, …); hidden for the official one. -->
+                    <controls:CollapsibleContent IsOpen="{Binding ListenBrainzServerDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+                        <TextBlock Text="{loc:T Settings.ListenBrainzServer}" FontSize="12" Opacity="0.45" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ListenBrainzServerDisplay}" FontSize="12" Opacity="0.85" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="380"/>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- GitHub #197: signed in on another computer only, and plays waiting to be sent. -->
+                    <controls:CollapsibleContent IsOpen="{Binding ListenBrainzQueueNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <TextBlock Classes="popup-lead" Text="{Binding ListenBrainzQueueNote}" Margin="0,0,0,8"/>
+                    </controls:CollapsibleContent>
+                    <!-- Signed in: the options (same anatomy and search rule as Last.fm's). -->
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsListenBrainzConnected}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="{loc:T Settings.EnableScrobbling}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.EnableScrobbling}"
+                                                  IsChecked="{Binding ListenBrainzScrobblingEnabled}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    <!-- GitHub #160: one-way play count import from ListenBrainz. -->
+                    <Border Classes="setting-row">
+                        <StackPanel>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Title}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.PlayCountImport.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <controls:CollapsibleContent IsOpen="{Binding ListenBrainzImportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                            <TextBlock Margin="0,4,0,0" Text="{Binding ListenBrainzImportStatus}" FontSize="12" Opacity="0.85" TextWrapping="Wrap"/>
+                            </controls:CollapsibleContent>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                <ComboBox AutomationProperties.Name="{loc:T Settings.PlayCountImport.ModeName}"
+                                          Classes="pill-list"
+                                          ItemsSource="{Binding PlayCountImportModeOptions}"
+                                          SelectedItem="{Binding SelectedPlayCountImportModeOption}"
+                                          IsEnabled="{Binding !IsPlayCountImportRunning}"
+                                          MinWidth="196" VerticalAlignment="Center" CornerRadius="999" Padding="14,8"/>
+                                <Panel>
+                                    <Button AutomationProperties.Name="{loc:T Settings.PlayCountImport.Title}"
+                                            IsVisible="{Binding !IsListenBrainzImportRunning}"
+                                            Command="{Binding ImportListenBrainzPlayCountsCommand}"
+                                            Classes="pill-action import-btn">
+                                        <TextBlock Text="{loc:T Settings.PlayCountImport.Button}" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <Button AutomationProperties.Name="{loc:T Settings.PlayCountImport.Cancel}"
+                                            IsVisible="{Binding IsListenBrainzImportRunning}"
+                                            Command="{Binding CancelPlayCountImportCommand}"
+                                            Classes="pill-action import-btn">
+                                        <TextBlock Text="{loc:T Settings.PlayCountImport.Cancel}" VerticalAlignment="Center"/>
+                                    </Button>
+                                </Panel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Title}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.PlayCountImport.Sync.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.PlayCountImport.Sync.Title}"
+                                                  IsChecked="{Binding ListenBrainzPlayCountSync}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="2" Classes="int-popup-foot" ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="pill-action" Content="{loc:T Settings.Disconnect}"
+                            IsVisible="{Binding IsListenBrainzConnected}" Command="{Binding LogoutListenBrainzCommand}"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
+                                IsVisible="{Binding !IsListenBrainzConnected}" IsEnabled="{Binding !IsListenBrainzChecking}"
+                                Command="{Binding CancelIntegrationFormCommand}"/>
+                        <Button x:Name="ListenBrainzConnectButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T Settings.Connect}"
+                                IsVisible="{Binding !IsListenBrainzConnected}" IsEnabled="{Binding !IsListenBrainzChecking}"
+                                Command="{Binding TestListenBrainzCommand}">
+                            <Panel>
+                                <TextBlock Text="{loc:T Settings.Connect}" IsVisible="{Binding !IsListenBrainzChecking}"/>
+                                <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsListenBrainzChecking}"/>
+                            </Panel>
+                        </Button>
+                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
+                                IsVisible="{Binding IsListenBrainzConnected}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- ── TIDAL ── -->
+            <Grid x:Name="TidalPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon small brand-edge" Background="#000000">
+                        <Viewbox Classes="tidal"><Canvas Width="24" Height="16">
+                            <Path Fill="White" Data="{StaticResource IntegrationTidalGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Settings.TidalTitle}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.TidalDescription}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel>
+                    <controls:CollapsibleContent IsOpen="{Binding !IsTidalConnected}" Lift="10" Motion="Glide">
+                    <Panel Margin="0,2,0,8">
+                        <TextBlock Classes="popup-lead" Text="{loc:T Integrations.Popup.TidalLead}" IsVisible="{Binding !IsTidalBusy}"/>
+                        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsTidalBusy}">
+                            <Ellipse Classes="loading-spinner" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                            <TextBlock Grid.Column="1" Classes="popup-lead waiting" Text="{loc:T Import.StatusTidalWaiting}"/>
+                        </Grid>
+                    </Panel>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsTidalConnected}" Lift="10" Motion="Glide">
+                    <TextBlock Classes="popup-lead" Text="{loc:T Settings.TidalConnected}" Margin="0,2,0,8"/>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="2" Classes="int-popup-foot" ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="pill-action" Content="{loc:T Settings.Disconnect}"
+                            IsVisible="{Binding IsTidalConnected}" Command="{Binding DisconnectTidalCommand}"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <!-- While Noctis waits for the browser, Cancel stops the sign-in (CancelIntegrationForm). -->
+                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
+                                IsVisible="{Binding !IsTidalConnected}" Command="{Binding CancelIntegrationFormCommand}"/>
+                        <Button x:Name="TidalConnectButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T Settings.Connect}"
+                                IsVisible="{Binding !IsTidalConnected}" IsEnabled="{Binding !IsTidalBusy}"
+                                Command="{Binding ConnectTidalCommand}">
+                            <Panel>
+                                <TextBlock Text="{loc:T Settings.Connect}" IsVisible="{Binding !IsTidalBusy}"/>
+                                <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsTidalBusy}"/>
+                            </Panel>
+                        </Button>
+                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
+                                IsVisible="{Binding IsTidalConnected}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- ── Scrobble settings (GitHub #291): what both services share ── -->
+            <Grid x:Name="ScrobblePopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon small neutral">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource IntegrationSlidersGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Integrations.Tile.ScrobbleSettings}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Integrations.Popup.ScrobbleLine}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel x:Name="ScrobbleRulesCard">
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Settings.ScrobbleAfter}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.ScrobbleAfterHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ComboBox x:Name="ScrobbleAfterBox" Grid.Column="1"
+                                      AutomationProperties.Name="{loc:T Settings.ScrobbleAfter}"
+                                      Classes="pill-list"
+                                      ItemsSource="{Binding ScrobbleThresholdOptions}"
+                                      SelectedItem="{Binding SelectedScrobbleThresholdOption}"
+                                      MinWidth="140" VerticalAlignment="Center" CornerRadius="999" Padding="14,8"/>
+                        </Grid>
+                    </Border>
+                    <Border Classes="setting-row">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Settings.ScrobbleNowPlaying}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Settings.ScrobbleNowPlayingHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:LottieToggle x:Name="ScrobbleNowPlayingToggle" Grid.Column="1"
+                                                  AutomationProperties.Name="{loc:T Settings.ScrobbleNowPlaying}"
+                                                  IsChecked="{Binding ScrobbleNowPlaying}"
+                                                  VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <!-- The menus' Don't Scrobble This Song / Album / Artist, seen and undone in one place. -->
+                    <Border Classes="setting-row">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:T Settings.NotScrobbled}" FontSize="15" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="NotScrobbledSummaryText" Text="{Binding NotScrobbledSummary}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Button x:Name="NotScrobbledToggleButton" Grid.Column="1"
+                                        AutomationProperties.Name="{Binding NotScrobbledToggleLabel}"
+                                        IsVisible="{Binding HasNotScrobbled}"
+                                        Command="{Binding ToggleNotScrobbledListCommand}"
+                                        Classes="pill-action" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding NotScrobbledToggleLabel}" VerticalAlignment="Center"/>
+                                </Button>
+                            </Grid>
+                            <controls:CollapsibleContent IsOpen="{Binding IsNotScrobbledListOpen}" Lift="10" Motion="Glide">
+                            <ItemsControl x:Name="NotScrobbledList" ItemsSource="{Binding NotScrobbledEntries}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:NotScrobbledEntry">
+                                        <Border Padding="14,8" Margin="0,2" CornerRadius="12"
+                                                Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}"
+                                                               FontSize="12" Opacity="0.55" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Kind}" FontSize="12" Opacity="0.5"
+                                                           VerticalAlignment="Center" Margin="12,0"/>
+                                                <Button Grid.Column="2"
+                                                        AutomationProperties.Name="{loc:T Settings.NotScrobbledResume}"
+                                                        Classes="pill-action"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ResumeScrobblingCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{loc:T Settings.NotScrobbledResume}" VerticalAlignment="Center"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            </controls:CollapsibleContent>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ── Music servers (GitHub #268: several side by side) ── -->
+            <Grid x:Name="ServersPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon small neutral">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource IntegrationServerGlyph}"/>
+                            <Ellipse Classes="int-led" Canvas.Left="7" Canvas.Top="6.5"/>
+                            <Ellipse Classes="int-led" Canvas.Left="7" Canvas.Top="15.5"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Integrations.Tile.MusicServers}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.StreamLibraryFromJellyfin}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel>
+                    <!-- The servers: name, preset, address and account, an on/off switch, Remove. -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsMediaServerConnected}" Lift="10" Motion="Glide">
+                    <StackPanel Margin="0,0,0,10">
+                        <ItemsControl x:Name="MediaServerList" ItemsSource="{Binding MediaServers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MediaServerEntryViewModel">
+                                    <Border Classes="server-row">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{Binding Flavor}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Url}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+                                                    <TextBlock Text="{Binding Username}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <controls:LottieToggle Grid.Column="1"
+                                                                  AutomationProperties.Name="{Binding DisplayName}"
+                                                                  ToolTip.Tip="{loc:T Settings.Server.UseServer}"
+                                                                  IsChecked="{Binding IsEnabled}"
+                                                                  VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2" Classes="pill-action"
+                                                    AutomationProperties.Name="{loc:T Settings.Server.Remove}"
+                                                    Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveMediaServerCommand}"
+                                                    CommandParameter="{Binding}" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:T Settings.Server.Remove}" VerticalAlignment="Center"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button x:Name="AddMediaServerButton" Classes="pill-action" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                AutomationProperties.Name="{loc:T Settings.Server.Add}"
+                                IsVisible="{Binding !IsAddingMediaServer}"
+                                Command="{Binding AddMediaServerCommand}">
+                            <TextBlock Text="{loc:T Settings.Server.Add}" VerticalAlignment="Center"/>
+                        </Button>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- The form (no server yet, or Add server): labelled two-column grid, Enter in any
+                         field connects. Stretched so the star columns split the width and long input
+                         scrolls inside the boxes. -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsMediaServerFormOpen}" Lift="10" Motion="Glide">
+                    <StackPanel Margin="0,0,0,8">
+                        <Grid x:Name="MediaServerForm" ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto,Auto">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                                <TextBlock Classes="field-label" Text="{loc:T Settings.SERVERTYPE}"/>
+                                <Border Classes="server-pill-shell">
+                                    <ComboBox Classes="pill-list server-pill"
+                                              AutomationProperties.Name="{loc:T Settings.SERVERTYPE}"
+                                              ItemsSource="{Binding MediaServerTypeOptions}"
+                                              SelectedItem="{Binding MediaServerType}"
+                                              IsEnabled="{Binding !IsMediaServerBusy}"
+                                              HorizontalAlignment="Stretch"/>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                                <TextBlock Classes="field-label" Text="{loc:T Settings.SERVERADDRESS}"/>
+                                <TextBox Classes="metadata-info-field"
+                                         AutomationProperties.Name="{loc:T Settings.SERVERADDRESS}"
+                                         Text="{Binding MediaServerUrl}"
+                                         Watermark="{loc:T Settings.HttpsMusicExampleCom}"
+                                         IsEnabled="{Binding !IsMediaServerBusy}">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                                <TextBlock Classes="field-label" Text="{loc:T Settings.USERNAME}"/>
+                                <TextBox Classes="metadata-info-field"
+                                         AutomationProperties.Name="{loc:T Settings.USERNAME}"
+                                         Text="{Binding MediaServerUsername}"
+                                         Watermark="{loc:T Settings.UsernameWatermark}"
+                                         IsEnabled="{Binding !IsMediaServerBusy}">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                                <TextBlock Classes="field-label" Text="{loc:T Settings.PASSWORD}"/>
+                                <TextBox Classes="metadata-info-field"
+                                         AutomationProperties.Name="{loc:T Settings.PASSWORD}"
+                                         Text="{Binding MediaServerPassword}"
+                                         PasswordChar="•"
+                                         Watermark="{loc:T Settings.PasswordWatermark}"
+                                         IsEnabled="{Binding !IsMediaServerBusy}">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="0">
+                                <TextBlock Classes="field-label" Text="{loc:T Settings.Server.NameLabel}"/>
+                                <TextBox Classes="metadata-info-field"
+                                         AutomationProperties.Name="{loc:T Settings.Server.NameLabel}"
+                                         Text="{Binding MediaServerName}"
+                                         Watermark="{loc:T Settings.Server.NameWatermark}"
+                                         IsEnabled="{Binding !IsMediaServerBusy}">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding ConnectMediaServerCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="field-hint" Text="{loc:T Settings.Server.AmpacheHint}" IsVisible="{Binding IsAmpacheSelected}" Margin="2,10,0,0"/>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- A failed Connect (it fades back after 3 s, as on the page before). -->
+                    <TextBlock x:Name="MediaServerErrorText" Classes="popup-error" Text="{Binding MediaServerStatusText}"
+                               IsVisible="{Binding HasMediaServerError}" Margin="2,0,0,8"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="2" Classes="int-popup-foot" ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
+                                IsVisible="{Binding IsMediaServerFormOpen}" IsEnabled="{Binding !IsMediaServerBusy}"
+                                Command="{Binding CancelIntegrationFormCommand}"/>
+                        <Button x:Name="MediaServerConnectButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T Settings.Connect}"
+                                IsVisible="{Binding IsMediaServerFormOpen}" IsEnabled="{Binding !IsMediaServerBusy}"
+                                Command="{Binding ConnectMediaServerCommand}">
+                            <Panel>
+                                <TextBlock Text="{loc:T Settings.Connect}" IsVisible="{Binding !IsMediaServerBusy}"/>
+                                <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsMediaServerBusy}"/>
+                            </Panel>
+                        </Button>
+                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
+                                IsVisible="{Binding !IsMediaServerFormOpen}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- One round X for every page, top right. -->
+            <Button x:Name="IntegrationPopupCloseButton" Classes="icon-chip"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,27,22,0"
+                    ToolTip.Tip="{loc:T Common.Close}" AutomationProperties.Name="{loc:T Common.Close}"
+                    Command="{Binding CloseIntegrationPopupCommand}">
+                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="34" Height="34" StrokeThickness="1.85"
+                                   RenderTransform="scale(0.7647)"/>
+            </Button>
+            </Panel>
+        </Border>
+    </Panel>
     </Grid>
     </Grid>
 </UserControl>

@@ -29,7 +29,19 @@ public sealed class SettingsSearchIndex
     /// every switch-opened fold in SettingsView marked.</summary>
     public const string SearchWhileFoldedClass = "search-while-folded";
 
-    public sealed record Entry(string Tab, Border Card, Control Panel, IReadOnlyList<TextBlock> Blocks)
+    /// <summary>
+    /// What a card stands for that is not inside it (owner 12-17, Integrations design C: a tile's
+    /// options live in its pop-up over the sheet). The body's text counts as the card's own, read
+    /// as the pop-up would show it: the body itself being shut (no pop-up open) does not hide it,
+    /// rows hidden inside it still do (unless marked <see cref="SearchWhileFoldedClass"/>).
+    /// </summary>
+    public static readonly AttachedProperty<Control?> SearchBodyProperty =
+        AvaloniaProperty.RegisterAttached<SettingsSearchIndex, Border, Control?>("SearchBody");
+
+    public static void SetSearchBody(Border card, Control? body) => card.SetValue(SearchBodyProperty, body);
+    public static Control? GetSearchBody(Border card) => card.GetValue(SearchBodyProperty);
+
+    public sealed record Entry(string Tab, Border Card, Control Panel, IReadOnlyList<TextBlock> Blocks, Control? Body = null)
     {
         /// <summary>
         /// Section name plus the text of the rows the page shows right now. Read at query
@@ -44,7 +56,7 @@ public sealed class SettingsSearchIndex
 
         private bool IsShownInCard(TextBlock block)
         {
-            for (ILogical? v = block; v != null && !ReferenceEquals(v, Card); v = v.LogicalParent)
+            for (ILogical? v = block; v != null && !ReferenceEquals(v, Card) && !ReferenceEquals(v, Body); v = v.LogicalParent)
                 if (v is Visual { IsVisible: false } hidden && !hidden.Classes.Contains(SearchWhileFoldedClass)) return false;
             return true;
         }
@@ -89,10 +101,13 @@ public sealed class SettingsSearchIndex
                 // The section name is part of the text so "audio" or "about" finds the
                 // section's cards, the way a person would expect. Selectable text (the
                 // Developer session log) is content, not a setting's label.
-                var blocks = card.GetLogicalDescendants().OfType<TextBlock>()
+                var body = GetSearchBody(card);
+                var blocks = card.GetLogicalDescendants()
+                    .Concat(body?.GetLogicalDescendants() ?? Enumerable.Empty<ILogical>())
+                    .OfType<TextBlock>()
                     .Where(t => t is not SelectableTextBlock)
                     .ToList();
-                entries.Add(new Entry(tab, card, panel, blocks));
+                entries.Add(new Entry(tab, card, panel, blocks, body));
             }
         }
         return new SettingsSearchIndex(entries);

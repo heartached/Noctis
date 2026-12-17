@@ -3938,6 +3938,7 @@ public partial class SettingsViewModel : ViewModelBase
         // view-model only owns persistence. Saved through the same debounce as every toggle.
         ShortcutService = shortcuts ?? new ShortcutService();
         ShortcutService.Changed += (_, _) => { if (_settingsLoaded) QueueSettingsSave(); };
+        HookIntegrationTiles();
         Shortcuts = new ShortcutsSettingsViewModel(ShortcutService);
         RefreshFlowingStyleOptions();
 
@@ -4128,8 +4129,13 @@ public partial class SettingsViewModel : ViewModelBase
     private ITidalAuthService? _tidal;
     [ObservableProperty] private bool _isTidalConnected;
     [ObservableProperty] private bool _isTidalBusy;
-    /// <summary>The card only shows in builds that carry a TIDAL client id.</summary>
-    public bool IsTidalAvailable => TidalOAuth.IsConfigured;
+    /// <summary>The tile only shows in builds that carry a TIDAL client id (settable for tests).</summary>
+    public bool IsTidalAvailable
+    {
+        get => _isTidalAvailable;
+        internal set => SetProperty(ref _isTidalAvailable, value);
+    }
+    private bool _isTidalAvailable = TidalOAuth.IsConfigured;
 
     public void SetTidal(ITidalAuthService tidal)
     {
@@ -4142,8 +4148,15 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (_tidal is null || IsTidalBusy) return;
         IsTidalBusy = true;
-        try { IsTidalConnected = await _tidal.LoginAsync(); }
-        finally { IsTidalBusy = false; }
+        using var cts = new CancellationTokenSource();
+        _tidalLoginCts = cts;
+        try { IsTidalConnected = await _tidal.LoginAsync(cts.Token); }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _tidalLoginCts = null;
+            IsTidalBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -8450,9 +8463,12 @@ public partial class SettingsViewModel : ViewModelBase
         _lastFmAuthCts = cts;
 
         LastFmError = "";
+        IsLastFmAuthWaiting = true;
         var authUrl = await _lastFm.GetAuthUrlAsync();
+        if (cts.IsCancellationRequested) return; // Cancel while the page was being asked for
         if (string.IsNullOrEmpty(authUrl))
         {
+            IsLastFmAuthWaiting = false;
             LastFmError = Loc.T("Settings.LastFmAuthUrlFailed");
             return;
         }
@@ -8463,6 +8479,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
         catch
         {
+            IsLastFmAuthWaiting = false;
             LastFmError = Loc.T("Settings.OpenBrowserFailed");
             return;
         }
@@ -8508,7 +8525,10 @@ public partial class SettingsViewModel : ViewModelBase
         {
             // Only clear the shared handle if a newer attempt hasn't already replaced it.
             if (ReferenceEquals(_lastFmAuthCts, cts))
+            {
                 _lastFmAuthCts = null;
+                IsLastFmAuthWaiting = false;
+            }
             cts.Dispose();
         }
     }
@@ -8577,7 +8597,10 @@ public partial class SettingsViewModel : ViewModelBase
         ListenBrainzError = "";
         _listenBrainz.Configure(ListenBrainzToken);
         _listenBrainz.SetApiUrl(apiUrl);
-        var username = await _listenBrainz.ValidateTokenAsync();
+        string? username;
+        IsListenBrainzChecking = true;
+        try { username = await _listenBrainz.ValidateTokenAsync(); }
+        finally { IsListenBrainzChecking = false; }
         if (!string.IsNullOrEmpty(username))
         {
             ListenBrainzUsername = username!;

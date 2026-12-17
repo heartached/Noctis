@@ -181,9 +181,12 @@ public class UiText1213Tests : IDisposable
             box.Text = Loc.T("Settings.DiscordShowWhenPaused");
             Assert.True(vm.Sections.Single(s => s.Key == SettingsViewModel.TabIntegrations).MatchCount >= 1);
             Assert.Equal(SettingsViewModel.TabIntegrations, vm.SelectedSettingsTab);
-            var discord = Assert.Single(view.SearchIndexForTests!.Query(Loc.T("Settings.DiscordShowWhenPaused"))).Card;
-            Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, discord.Classes);
-            Assert.Contains(discord.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == Loc.T("Settings.DiscordRichPresence"));
+            var discord = Assert.Single(view.SearchIndexForTests!.Query(Loc.T("Settings.DiscordShowWhenPaused")));
+            Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, discord.Card.Classes);
+            // Integrations design C (owner 12-17): the hit is the Discord tile; its switch is in the
+            // pop-up the tile stands for.
+            Assert.Equal("DiscordTile", discord.Card.Name);
+            Assert.Contains(discord.Blocks, t => t.Text == Loc.T("Settings.DiscordRichPresence"));
         }
         finally { window.Close(); }
     }

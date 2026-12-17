@@ -89,9 +89,11 @@ public class ScrobbleSettingsShotsTests
                 {
                     window.Show();
                     ArtistOverviewShotsTests.Pump(500);
+                    // Integrations design C (owner 12-17): the rows are in the Scrobble settings pop-up.
+                    vm.OpenIntegrationPopupCommand.Execute(SettingsViewModel.IntegrationScrobble);
                     if (withList) vm.ToggleNotScrobbledListCommand.Execute(null);
                     ArtistOverviewShotsTests.Pump(1200);
-                    var card = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ScrobbleRulesCard");
+                    var card = view.GetVisualDescendants().OfType<Control>().Single(b => b.Name == "IntegrationPopupCard");
                     var sv = view.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.Name == "SettingsScrollViewer");
                     // The services card above it in the picture too: the card is read under them.
                     var top = card.TranslatePoint(new Point(0, 0), sv)!.Value.Y;

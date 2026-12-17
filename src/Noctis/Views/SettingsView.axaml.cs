@@ -86,10 +86,8 @@ public partial class SettingsView : UserControl
         PreampSlider.SizeChanged += (_, _) => UpdatePreampVisual();
         DispatcherTimer.RunOnce(UpdatePreampVisual, TimeSpan.FromMilliseconds(10));
 
-        // Drop focus from the ListenBrainz token box when the user clicks anywhere
-        // outside it, same behaviour as the top-bar search box. Tunnel so it runs
-        // before inner controls handle the press.
-        AddHandler(PointerPressedEvent, OnSettingsPointerPressed, RoutingStrategies.Tunnel);
+        // Integrations (owner 12-17, design C): the tiles' columns, the tiles' clicks, the pop-up.
+        InitIntegrations();
 
         // The EQ preset combo lives inside SettingsScrollViewer; its momentum-scroll
         // behavior would otherwise consume wheel events routed through it, including
@@ -692,6 +690,8 @@ public partial class SettingsView : UserControl
                 {
                     if (hit.Tab != vm.SelectedSettingsTab) vm.SelectedSettingsTab = hit.Tab;
                     hit.Card.BringIntoView();
+                    // An Integrations tile: its options live in its pop-up, so Enter opens it there.
+                    if (IntegrationKeyOf(hit.Card) is { } key) vm.OpenIntegrationPopupCommand.Execute(key);
                 }
                 e.Handled = true;
                 break;
@@ -833,30 +833,6 @@ public partial class SettingsView : UserControl
             EqSavePresetButton.Flyout?.Hide();
     }
 
-    private void OnSettingsPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var tokenBox = this.FindControl<TextBox>("ListenBrainzTokenBox");
-        if (tokenBox is not { IsFocused: true })
-            tokenBox = this.FindControl<TextBox>("ListenBrainzApiUrlBox");
-        if (tokenBox is not { IsFocused: true })
-            return;
-
-        bool insideBox = false;
-        if (e.Source is Visual clickSource)
-        {
-            Visual? v = clickSource;
-            while (v != null)
-            {
-                if (ReferenceEquals(v, tokenBox)) { insideBox = true; break; }
-                v = v.GetVisualParent();
-            }
-        }
-
-        if (!insideBox)
-            Dispatcher.UIThread.Post(() => SettingsScrollViewer.Focus(NavigationMethod.Pointer),
-                DispatcherPriority.Background);
-    }
-
     private void OnSettingsDataContextChanged(object? sender, EventArgs e)
     {
         if (_trackedViewModel != null)
@@ -896,6 +872,14 @@ public partial class SettingsView : UserControl
 
             // Phone app / Web Remote / Local API turned on: their body glides open below the
             // fold (Local API is the page's last card), so follow the card down as it grows.
+            case nameof(SettingsViewModel.OpenIntegration):
+                if (_trackedViewModel is { } integrationsVm) OnOpenIntegrationChanged(integrationsVm.OpenIntegration);
+                break;
+            case nameof(SettingsViewModel.IsListenBrainzServerFieldShown):
+                if (_trackedViewModel is { IsListenBrainzServerFieldShown: true, OpenIntegration: SettingsViewModel.IntegrationListenBrainz })
+                    FocusListenBrainzServerField();
+                break;
+
             case nameof(SettingsViewModel.SelectedPluginCard):
                 if (_trackedViewModel is { } pluginsVm) OnPluginDetailChanged(pluginsVm);
                 break;

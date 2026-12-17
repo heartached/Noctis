@@ -214,7 +214,6 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{Binding Listing.Error, FallbackValue={x:Null}}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding Installed.Error, FallbackValue={x:Null}}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Selector=\"TextBlock.update-status-text.error\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Selector=\"TextBlock.server-status.error\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding LaunchAtStartupError}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "x:Name=\"MiniPlayerFrostUnavailableNote\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding EqPresetSaveError}\"", "Foreground", 4.5, SettingsCard),
@@ -230,8 +229,8 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@1", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@2", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "x:Name=\"ComputerLinkErrorText\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "x:Name=\"LastFmErrorText\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{Binding ListenBrainzError}\"", "Foreground", 4.5, SettingsCard),
+            // Last.fm, ListenBrainz and music server errors: in the Integrations pop-up's card (design C, owner 12-17).
+            new Case(Settings, "Selector=\"Border#IntegrationPopupCard TextBlock.popup-error\"", "Foreground", 4.5, DialogCard),
             new Case("src/Noctis/Views/SendToFolderDialog.axaml", "Selector=\"TextBlock.stf-error\"", "Foreground", 4.5, DialogCard),
             new Case("src/Noctis/Views/AudioConverterDialog.axaml", "Selector=\"TextBlock.cv-error\"", "Foreground", 4.5, DialogCard),
             new Case("src/Noctis/Views/BulkLyricsDialog.axaml", "Selector=\"TextBlock.status.failed\"", "Foreground", 4.5, DialogCard),

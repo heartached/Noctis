@@ -100,8 +100,9 @@ public class SettingsPillFieldFillTests
                 {
                     plain, plainOff, search,
                     // Styles used on one page only name that page (12-01): these classes live on
-                    // the Integrations, Account and Audio pages, so they sit in panels named so.
-                    Page("IntegrationsTabPanel", info, infoOff, shell),
+                    // the Account and Audio pages and in the Integrations pop-up's card (design C,
+                    // owner 12-17), so they sit in panels named so.
+                    new Border { Name = "IntegrationPopupCard", Child = Page("IntegrationFields", info, infoOff, shell) },
                     Page("AccountSyncTabPanel", profile),
                     list, listOff, plainCombo, preset,
                     Page("AudioTabPanel", eqNumber),
