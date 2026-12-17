@@ -183,9 +183,10 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl x:Name="ResultsList" ItemsSource="{Binding Results}">
-                    <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs). -->
+                    <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs); rows
+                         scrolled off are kept and re-bound (the Songs page's panel, 12-17). -->
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:LyricsStudioPickRow">

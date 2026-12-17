@@ -357,7 +357,8 @@ public class LyricsStudioPickerDialogTests : IDisposable
             Settle(win);
             Assert.Equal(80, vm.Results.Count);
             var list = Named<ItemsControl>(win, "ResultsList");
-            Assert.IsType<VirtualizingStackPanel>(list.ItemsPanelRoot);
+            // The Songs page's panel (12-17): rows scrolled off are kept and re-bound.
+            Assert.IsType<Noctis.Controls.RetainingVirtualizingStackPanel>(list.ItemsPanelRoot);
             var built = Rows(win).Count;
             Assert.InRange(built, 5, 30);
         }
