@@ -5127,4 +5127,42 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Wishlist.Songs" xml:space="preserve"><value>Şarkılar</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Kitaplığında olmayan şarkılar</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Yalnızca bir kısmına sahip olduğun bir albümün altında diğer şarkılarını gösterir; böylece onları istek listene ekleyebilirsin. Albüm açıldığında Deezer'da aranır; Meta veri kaynakları'nda Deezer kapalıyken asla aranmaz.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
+  <data name="LyricsStudio.StepPick" xml:space="preserve"><value>Şarkı seç</value><comment>Lyrics Studio step bar: step 1</comment></data>
+  <data name="LyricsStudio.StepCheck" xml:space="preserve"><value>Zamanlamayı kontrol et</value><comment>Lyrics Studio step bar: step 2; also step 1's main button when nothing waits to be timed</comment></data>
+  <data name="LyricsStudio.StepSave" xml:space="preserve"><value>Kaydet</value><comment>Lyrics Studio step bar: step 3</comment></data>
+  <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>Zamanlanacak şarkılar</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
+  <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>Henüz listede bir şey yok</value><comment>Lyrics Studio step 1: empty list title</comment></data>
+  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>Zamanlamak için şarkı ya da albüm seç. Seçilen biçimi olmayan şarkılar önce önerilir.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
+  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>Önce kontrol et</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
+  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>Şarkıları zamanlamadan tek tek açar: kendi sözlerini düzenle, söz yapıştır ya da şarkıları tek tek zamanla.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
+  <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>{0} şarkıyı zamanla</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
+  <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>1 şarkıyı zamanla</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
+  <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby bekleyen her şarkıyı sırayla, sen yokken bile zamanlar. Hazır olanı kontrol et; o zamana kadar hiçbir şey kaydedilmez.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
+  <data name="LyricsStudio.WillTimeWords" xml:space="preserve"><value>Satır zamanlamalı {0}: her kelime zamanlanır</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with line timings</comment></data>
+  <data name="LyricsStudio.WillTimePlain" xml:space="preserve"><value>Düz sözlü {0}: zamanlanır</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with plain lyrics</comment></data>
+  <data name="LyricsStudio.WillLookUp" xml:space="preserve"><value>Sözü olmayan {0}: çevrimiçi aranır ya da sen yapıştırırsın</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup on</comment></data>
+  <data name="LyricsStudio.WillPaste" xml:space="preserve"><value>Sözü olmayan {0}: sen yapıştırırsın</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup off</comment></data>
+  <data name="LyricsStudio.WillSkipDone" xml:space="preserve"><value>Zaten bu biçimde olan {0}: atlanır</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format (skip option on)</comment></data>
+  <data name="LyricsStudio.WillRetime" xml:space="preserve"><value>Zaten bu biçimde olan {0}: yeniden zamanlanır</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format</comment></data>
+  <data name="LyricsStudio.WillNothingSaved" xml:space="preserve"><value>kontrol edene kadar hiçbir şey kaydedilmez</value><comment>Lyrics Studio step 1: last part of the run summary</comment></data>
+  <data name="LyricsStudio.HowItWillLook" xml:space="preserve"><value>Böyle görünecek</value><comment>Lyrics Studio step 2: title over the live preview</comment></data>
+  <data name="LyricsStudio.StartTip" xml:space="preserve"><value>Bekleyen şarkıları Lullaby ile zamanla (bekleyen yoksa: bu şarkıyı yeniden)</value><comment>Lyrics Studio step 2: Start / Re-sync button tooltip</comment></data>
+  <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>Bu şarkıyı çal veya duraklat</value><comment>Lyrics Studio step 2: round play button</comment></data>
+  <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>Şarkıyı atla</value><comment>Lyrics Studio step 2: footer button</comment></data>
+  <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>Bu şarkıyı olduğu gibi bırak ve sonrakini aç. Onun için hiçbir şey kaydedilmez.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>Doğru, sonraki</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Bu sözleri kaydet ve sonraki şarkıyı aç · kısayol Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.Back" xml:space="preserve"><value>Geri</value><comment>Lyrics Studio: footer button, the step before</comment></data>
+  <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Listedeki tüm şarkılar: istediğini aç</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
+  <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Henüz kaydedilmedi</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Kaydedene ya da atlayana kadar taslak olarak kalır, çıksan bile</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0} kaydedildi</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
+  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} henüz kaydedilmedi</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
+  <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} kontrol bekliyor</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
+  <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>{0} atlandı</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
+  <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>{0} başarısız</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
+  <data name="LyricsStudio.OpenSongTip" xml:space="preserve"><value>Bu şarkıyı Zamanlamayı kontrol et'te aç</value><comment>Lyrics Studio step 3: tooltip of a song row</comment></data>
+  <data name="LyricsStudio.PickMore" xml:space="preserve"><value>Daha fazla şarkı seç</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
+  <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>ses dosyasının etiketleri</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
+  <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>%{0} zamanlanmış söze sahip</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
 </root>
