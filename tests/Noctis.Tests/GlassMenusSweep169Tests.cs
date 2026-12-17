@@ -660,6 +660,7 @@ public class GlassMenusSweep169Tests
             ["LyricsStudioPanel.axaml Flyout studio-options-pop"] = "option menu: presenter tracked, pill-popover card frosts",
             ["LyricsStudioPanel.axaml Flyout studio-songs-pop"] = "step 2's song menu: presenter tracked, pill-popover card frosts",
             ["MetadataSearchPanel.axaml Flyout ms-pop"] = "option menus: presenter tracked, ms-pop-card frosts",
+            ["MainWindow.axaml Flyout view-menu-pop"] = "the View menu (12-17): presenter tracked, pill-popover card frosts",
             ["MetadataWindow.axaml Flyout search-pop"] = "artwork search panels, not menus",
             ["MetadataWindow.axaml Flyout search-pop library-pop"] = "the artist artwork library card, not a menu",
             ["SettingsView.axaml Flyout -"] = "EQ preset name box and the Web Remote QR code: panels, not menus",
@@ -685,7 +686,7 @@ public class GlassMenusSweep169Tests
         Assert.True(unknown.Count == 0, "Classify (frost or say why not) in GlassMenusSweep169Tests: " + string.Join(", ", unknown));
 
         // The tracked option-menu presenters really are tracked.
-        foreach (var (file, cls) in new[] { ("LyricsStudioPanel.axaml", "studio-options-pop"), ("LyricsStudioPanel.axaml", "studio-songs-pop"), ("MetadataSearchPanel.axaml", "ms-pop") })
+        foreach (var (file, cls) in new[] { ("LyricsStudioPanel.axaml", "studio-options-pop"), ("LyricsStudioPanel.axaml", "studio-songs-pop"), ("MetadataSearchPanel.axaml", "ms-pop"), ("MainWindow.axaml", "view-menu-pop") })
         {
             var text = File.ReadAllText(Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), file, SearchOption.AllDirectories).First());
             var style = Regex.Match(text, $@"<Style Selector=""FlyoutPresenter\.{Regex.Escape(cls)}"">(.*?)</Style>", RegexOptions.Singleline);
