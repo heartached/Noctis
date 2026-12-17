@@ -2008,19 +2008,22 @@
                                     </Button.Flyout>
                                 </Button>
                             </StackPanel>
-                            <TextBox x:Name="SongFilterBox" Grid.Column="1" Classes="search-box"
-                                     Text="{Binding SongFilter, Mode=TwoWay}"
-                                     PlaceholderText="{loc:T Main.FilterTip}"
-                                     AutomationProperties.Name="{loc:T Main.FilterTip}"
-                                     Width="240" MinWidth="0" MinHeight="34" Height="34" Padding="8,0,12,0"
-                                     FontSize="12"
-                                     VerticalContentAlignment="Center" VerticalAlignment="Center"
-                                     HorizontalAlignment="Left" Margin="10,0,12,0">
-                                <TextBox.InnerLeftContent>
-                                    <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12" Opacity="0.5"
-                                              Margin="12,0,0,0" VerticalAlignment="Center" />
-                                </TextBox.InnerLeftContent>
-                            </TextBox>
+                            <Border Grid.Column="1" Width="240" Height="34" CornerRadius="17" ClipToBounds="True"
+                                    Background="{DynamicResource ChipBackground}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,12,0">
+                                <TextBox x:Name="SongFilterBox" Classes="search-box"
+                                         Text="{Binding SongFilter, Mode=TwoWay}"
+                                         PlaceholderText="{loc:T Main.FilterTip}"
+                                         AutomationProperties.Name="{loc:T Main.FilterTip}"
+                                         MinWidth="0" MinHeight="34" Height="34" Padding="8,0,12,0"
+                                         FontSize="12"
+                                         VerticalContentAlignment="Center" VerticalAlignment="Center">
+                                    <TextBox.InnerLeftContent>
+                                        <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12" Opacity="0.5"
+                                                  Margin="12,0,0,0" VerticalAlignment="Center" />
+                                    </TextBox.InnerLeftContent>
+                                </TextBox>
+                            </Border>
                             <Border Grid.Column="2" Classes="tab-bubble" VerticalAlignment="Center">
                                 <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
                                         Command="{Binding ShuffleAllCommand}" VerticalAlignment="Center" />
