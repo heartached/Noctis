@@ -333,12 +333,43 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
         var rankedChanged = !_ranked.Select(r => r.Track).SequenceEqual(s.Ranked.Select(r => r.Track));
         if (rankedChanged)
         {
-            _ranked = s.Ranked;
+            // A play moves one song a few places: the rows whose song kept its rank stay the same
+            // objects, so the Songs tab is handed only the rows that moved (not a Replace of every
+            // row of a 20,000-song genre).
+            _ranked = KeepUnmovedRows(_ranked, s.Ranked);
             TopSongs = _ranked.Take(TopSongCount).ToList();
-            if (AllSongs.Count > 0 || IsTabSongs) AllSongs.SyncTo(_ranked, r => r.Track.Id);
+            if (AllSongs.Count > 0 || IsTabSongs) ReplaceChanged(AllSongs, _ranked);
         }
         if (albumsChanged || artistsChanged) ApplyLists(force: false, albumsChanged, artistsChanged);
         IsLoaded = true;
+    }
+
+    /// <summary><paramref name="ranked"/> with each row whose song holds the same rank as in
+    /// <paramref name="held"/> swapped for the held row (internal for tests).</summary>
+    internal static List<TopSongRow> KeepUnmovedRows(List<TopSongRow> held, List<TopSongRow> ranked)
+    {
+        for (var i = 0; i < ranked.Count && i < held.Count; i++)
+            if (ReferenceEquals(held[i].Track, ranked[i].Track)) ranked[i] = held[i];
+        return ranked;
+    }
+
+    /// <summary>Makes <paramref name="list"/> hold <paramref name="wanted"/> slot by slot: a slot
+    /// that holds the wanted object raises nothing, another is one Replace, the tail is added or
+    /// removed. A rank swap is two Replaces; half the list or more changed is one Reset.</summary>
+    internal static void ReplaceChanged<T>(BulkObservableCollection<T> list, List<T> wanted) where T : class
+    {
+        var changed = 0;
+        for (var i = 0; i < Math.Min(list.Count, wanted.Count); i++)
+            if (!ReferenceEquals(list[i], wanted[i])) changed++;
+        if (list.Count == 0 || changed > wanted.Count / 2)
+        {
+            list.ReplaceAll(wanted);
+            return;
+        }
+        for (var i = 0; i < Math.Min(list.Count, wanted.Count); i++)
+            if (!ReferenceEquals(list[i], wanted[i])) list[i] = wanted[i];
+        if (list.Count > wanted.Count) list.RemoveRange(wanted.Count, list.Count - wanted.Count);
+        else if (wanted.Count > list.Count) list.AppendRange(wanted.Skip(list.Count));
     }
 
     /// <summary>The Overview's slices and the tabs' lines from the gathered lists; a line that

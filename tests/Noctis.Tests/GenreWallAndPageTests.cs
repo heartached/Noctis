@@ -566,12 +566,18 @@ public class GenreWallAndPageTests : IDisposable
         Assert.Equal(lines, vm.AlbumLines.ToList());
         Assert.True(vm.IsTabAlbums);
 
-        // A play reorders Top Songs; the albums stay where they are.
-        var last = vm.AllSongs[^1].Track;
-        last.PlayCount = 1000;
+        // A play reorders Top Songs; the albums stay where they are, and only the rows whose
+        // rank changed are handed over (the song moved from 16th to 1st: the 16 rows above it).
+        var rowsBefore = vm.AllSongs.ToList();
+        var replaced = 0;
+        vm.AllSongs.CollectionChanged += (_, e) => replaced += e.Action == NotifyCollectionChangedAction.Reset ? 1000 : e.NewItems?.Count ?? 0;
+        var second = vm.AllSongs[1].Track;
+        second.PlayCount = 1000;
         lib.RaiseLibraryUpdated();
-        await PumpUntil(() => ReferenceEquals(vm.TopSongs[0].Track, last));
-        Assert.Same(last, vm.AllSongs[0].Track);
+        await PumpUntil(() => ReferenceEquals(vm.TopSongs[0].Track, second));
+        Assert.Same(second, vm.AllSongs[0].Track);
+        Assert.Equal(2, replaced); // ranks 1 and 2 swapped; ranks 3-16 kept their row objects
+        Assert.Equal(rowsBefore.Skip(2), vm.AllSongs.Skip(2));
     }
 
     [AvaloniaFact]
