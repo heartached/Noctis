@@ -2072,7 +2072,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [RelayCommand]
     private async Task SnoozeAlbumForMonth(Album? album)
     {
-        if (album?.Tracks is not { Count: > 0 } tracks) return;
+        if (album?.ActionTracks is not { Count: > 0 } tracks) return;
         await _library.SetTracksSnoozedAsync(tracks.ToList(), DateTime.UtcNow.AddDays(SnoozeDurationDays));
     }
 

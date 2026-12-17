@@ -267,7 +267,7 @@ public class ReleaseLinkTests
     }
 
     [Fact]
-    public void Scan_GroupsByPairOfReleases_AndLeavesTheLastOwnFileUnticked()
+    public void Scan_GroupsByPairOfReleases_AndTicksTheLastOwnFileToo()
     {
         var (scan, flex, flxtra, single) = Library();
         var vm = new DuplicateFinderViewModel(new LinkStub(scan)) { IsLinkMode = true };
@@ -282,17 +282,18 @@ public class ReleaseLinkTests
         Assert.Equal("Removes MP3 · 320 kbps · 6.7 MB · keeps FLAC · 900 kbps · 28.6 MB",
             deluxe.Rows.Single(r => r.TrackId == flxtra[1].Id).Detail);
 
-        // The single's only file: unticked, with the note.
+        // The single's only file (Discord 12-17): the single stays listed, playing the album's
+        // copy, so the row starts ticked like the others, with no note.
         var singleRow = Assert.Single(vm.LinkPairs.Single(p => p.GoneRelease == "Rocky - Single").Rows);
-        Assert.False(singleRow.Link);
-        Assert.Equal("Rocky - Single would no longer be listed", singleRow.Note);
+        Assert.True(singleRow.Link);
+        Assert.False(singleRow.HasNote);
 
-        Assert.Equal(2, vm.SelectedCount);
-        Assert.Equal("2 songs · frees 14.3 MB", vm.LinkSummary);
+        Assert.Equal(3, vm.SelectedCount);
+        Assert.Equal("3 songs · frees 20.0 MB", vm.LinkSummary);
         Assert.Equal(vm.LinkPairs.Count + vm.LinkPairs.Sum(p => p.Rows.Count), vm.Entries.Count);
 
-        singleRow.Link = true;
-        Assert.Equal(3, vm.SelectedCount);
+        singleRow.Link = false;
+        Assert.Equal(2, vm.SelectedCount);
     }
 
     [Fact]
@@ -319,15 +320,16 @@ public class ReleaseLinkTests
         vm.Confirm = q => { asked = q; return Task.FromResult(true); };
         IReadOnlyDictionary<Guid, Guid>? repointed = null;
         vm.RepointPlaylists = map => { repointed = map; return Task.CompletedTask; };
-        // Tick the single too: the question says it will no longer be listed.
-        vm.LinkPairs.SelectMany(p => p.Rows).Single(r => r.TrackId == single.Id).Link = true;
+        // The single's only file is ticked too: the question says it stays listed.
+        Assert.True(vm.LinkPairs.SelectMany(p => p.Rows).Single(r => r.TrackId == single.Id).Link);
 
         await vm.LinkSelectedCommand.ExecuteAsync(null);
 
         Assert.NotNull(asked);
         Assert.Contains("3 files", asked);
         Assert.Contains("The songs stay listed on both releases", asked);
-        Assert.Contains("Rocky - Single keeps no file of its own", asked);
+        Assert.Contains("Rocky - Single keeps no file of its own: it stays listed and plays the kept copy.", asked);
+        Assert.DoesNotContain("no longer", asked);
         var call = Assert.Single(service.Calls);
         Assert.True(call.Lyrics);
         Assert.Equal(new HashSet<Guid> { flxtra[1].Id, flxtra[2].Id, single.Id }, call.Ids.ToHashSet());
@@ -364,7 +366,7 @@ public class ReleaseLinkTests
         vm.IsLinkMode = true;
         Assert.Equal(1, service.Scans);
         Assert.False(vm.IsDuplicatesMode);
-        Assert.Equal(2, vm.SelectedCount);
+        Assert.Equal(3, vm.SelectedCount);  // the single's only file too (Discord 12-17)
 
         vm.IsDuplicatesMode = true;  // back: its list, its count, no new scan
         Assert.Equal(0, vm.SelectedCount);

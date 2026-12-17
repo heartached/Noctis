@@ -1222,13 +1222,12 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="DuplicateFinder.SongsMany" xml:space="preserve"><value>{0} songs</value><comment>Used inside other DuplicateFinder messages as {0}; {0} = number of songs</comment></data>
   <data name="DuplicateFinder.LinkSummary" xml:space="preserve"><value>{0} · frees {1}</value><comment>Link &amp; Save Space, above the list; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
   <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>Removes {0} · keeps {1}</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
-  <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>{0} would no longer be listed</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
   <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>Live release: songs may run into each other</value><comment>Note on a song row whose release is tagged live</comment></data>
   <data name="DuplicateFinder.NoteExplicit" xml:space="preserve"><value>Only one copy is marked explicit: check both are the same version</value><comment>Note on a Link &amp; Save Space song row whose copies are one marked explicit and one with no explicit/clean tag</comment></data>
   <data name="DuplicateFinder.NoReleaseCopies" xml:space="preserve"><value>No song found on more than one release</value><comment>Link &amp; Save Space status when nothing was found</comment></data>
   <data name="DuplicateFinder.ConfirmLinkNote" xml:space="preserve"><value>The songs stay listed on both releases; the copy that is kept plays on each.</value><comment>Second line of the Link &amp; Save Space confirmation</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneOne" xml:space="preserve"><value>{0} keeps no file of its own and will no longer be listed.</value><comment>Confirmation line; {0} = release (album) name</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneMany" xml:space="preserve"><value>{0} releases keep no file of their own and will no longer be listed.</value><comment>Confirmation line; {0} = number of releases</comment></data>
+  <data name="DuplicateFinder.ReleasesStayOne" xml:space="preserve"><value>{0} keeps no file of its own: it stays listed and plays the kept copy.</value><comment>Confirmation line; {0} = release (album) name; the release has no file of its own left and stays listed</comment></data>
+  <data name="DuplicateFinder.ReleasesStayMany" xml:space="preserve"><value>{0} releases keep no file of their own: they stay listed and play the kept copies.</value><comment>Confirmation line; {0} = number of releases; they have no file of their own left and stay listed</comment></data>
   <data name="DuplicateFinder.Linking" xml:space="preserve"><value>Linking {0}…</value><comment>Link &amp; Save Space status; {0} = "14 songs"</comment></data>
   <data name="DuplicateFinder.Linked" xml:space="preserve"><value>Linked {0}, freed {1}</value><comment>Link &amp; Save Space result; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
 
@@ -2295,6 +2294,8 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="RemoveFromLibrary.QuestionMany" xml:space="preserve"><value>Remove {0} tracks from your library?</value><comment>Title, {0} = number of tracks (2 or more)</comment></data>
   <data name="RemoveFromLibrary.DetailOne" xml:space="preserve"><value>Keep Files only removes it from Noctis. Move to {0} also deletes the file.</value><comment>{0} = RecycleBin or Trash</comment></data>
   <data name="RemoveFromLibrary.DetailMany" xml:space="preserve"><value>Keep Files only removes them from Noctis. Move to {0} also deletes the files.</value><comment>{0} = RecycleBin or Trash</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseOne" xml:space="preserve"><value>Remove {0} from your library? It has no files of its own: its songs stay on their own releases and no file is deleted.</value><comment>Remove from Library question for a release with no files of its own (kept by its song links); {0} = release (album) name</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseMany" xml:space="preserve"><value>Remove {0} releases from your library? They have no files of their own: their songs stay on their own releases and no file is deleted.</value><comment>Remove from Library question for releases with no files of their own; {0} = number of releases</comment></data>
 
   <!-- ReplayGainScannerDialog.axaml (auto-migrated) -->
   <data name="ReplayGainScanner.ScanReplayGain" xml:space="preserve"><value>Scan ReplayGain</value><comment>Title in ReplayGainScannerDialog.axaml</comment></data>

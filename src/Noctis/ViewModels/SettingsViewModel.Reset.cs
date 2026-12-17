@@ -145,6 +145,8 @@ public partial class SettingsViewModel
         ("animated_covers", true), ("lyrics_cache", true), ("playlist_covers", true), ("cache", true),
         ("audit", true), ("artist_info", true), ("artist_bios", false), ("lyrics_store", false),
         ("lyrics_studio_drafts", false), ("organize_undo", false),
+        // The covers of releases kept by their links (Discord 12-17): they go with the library.
+        (Services.LibraryService.LinkedReleaseCoverFolder, false),
     };
 
     /// <summary>Cleared after the settings reset: their owners let go of them only then.</summary>

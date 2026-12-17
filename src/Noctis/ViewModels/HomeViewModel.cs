@@ -235,7 +235,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     private void PlayContinueAlbum()
     {
         var album = ContinueAlbum;
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         // The album page's list: songs linked in from other releases too (AlbumLinks).
         var ordered = Helpers.AlbumTile.EditionOrder(album);
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(ordered);
@@ -1061,7 +1061,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private async Task SnoozeAlbumForMonth(Album album)
     {
-        var tracks = SelectionOr(album).SelectMany(a => a.Tracks ?? new()).ToList();
+        var tracks = SelectionOr(album).SelectMany(a => a.ActionTracks ?? new()).ToList();
         CtrlSelectedAlbums.Clear();
         await _player.SnoozeTracksForMonthAsync(tracks);
         await RefreshTimeAwareRowsAsync();
@@ -1227,7 +1227,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     private void PlayRecentRailTrack(Track track)
     {
         var album = RecentRailAlbum;
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         var tracks = Helpers.AlbumTile.EditionOrder(album);
         var index = tracks.IndexOf(track);
         if (index < 0) index = 0;
@@ -1251,7 +1251,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void PlayAlbum(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(album.EditionTracks);
     }
 
@@ -1270,14 +1270,14 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ShuffleAlbum(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayShuffled(album.EditionTracks);
     }
 
     [RelayCommand]
     private void PlayNextAlbum(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
 
         _player.AddNextRange(album.EditionTracks.ToList(), album.Name);
     }
@@ -1285,7 +1285,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void AddAlbumToQueue(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
 
         _player.AddRangeToQueue(album.EditionTracks.ToList(), album.Name);
     }
@@ -1322,8 +1322,9 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         var changed = new List<Track>();
         foreach (var a in albums)
         {
-            if (a.Tracks == null || a.Tracks.Count == 0) continue;
-            foreach (var track in a.Tracks)
+            // A release kept by its links alone: the songs it lists (Discord 12-17).
+            if (a.ActionTracks == null || a.ActionTracks.Count == 0) continue;
+            foreach (var track in a.ActionTracks)
             {
                 track.IsFavorite = newState;
                 changed.Add(track);
@@ -1404,8 +1405,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     {
         var albums = SelectionOr(album);
         if (albums.Count == 0) return;
-        var tracks = albums.SelectMany(a => a.Tracks ?? new()).ToList();
-        if (!await Helpers.LibraryRemovalHelper.RemoveWithPromptAsync(_library, tracks))
+        if (!await Helpers.LibraryRemovalHelper.RemoveAlbumsWithPromptAsync(_library, albums))
             return;
         CtrlSelectedAlbums.Clear();
     }

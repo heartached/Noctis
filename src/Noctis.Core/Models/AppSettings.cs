@@ -1377,6 +1377,10 @@ public class AppSettings : IJsonOnDeserializing
     /// Read by LibraryService when it builds albums.</summary>
     public List<AlbumSongLink> AlbumSongLinks { get; set; } = new();
 
+    /// <summary>Releases kept by their song links after their last own file went (Link &amp; Save
+    /// Space, <see cref="LinkedRelease"/>). Read by LibraryService when it builds albums.</summary>
+    public List<LinkedRelease> LinkedReleases { get; set; } = new();
+
     /// <summary>GitHub #193: the one-time re-read of songs a 1.6.8 grouping re-keyed without
     /// keeping their own album artist (LibraryService.ResolveUngroupedAlbumsAsync) has run.</summary>
     public bool AlbumGroupingOriginalsRead { get; set; }

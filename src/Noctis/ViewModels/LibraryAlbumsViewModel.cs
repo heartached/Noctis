@@ -1247,7 +1247,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     [RelayCommand]
     private void PlayAlbum(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(album.EditionTracks);
     }
 
@@ -1266,7 +1266,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     [RelayCommand]
     private void ShuffleAlbum(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayShuffled(album.EditionTracks);
     }
 
@@ -1362,7 +1362,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     [RelayCommand]
     private Task SnoozeAlbumForMonth(Album album)
     {
-        var tracks = SelectionOr(album).SelectMany(a => a.Tracks ?? new()).ToList();
+        var tracks = SelectionOr(album).SelectMany(a => a.ActionTracks ?? new()).ToList();
         ConsumeCtrlSelection();
         return _player.SnoozeTracksForMonthAsync(tracks);
     }
@@ -1413,7 +1413,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     [RelayCommand]
     private void PlayNext(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
 
         // A copy avoids collection modification issues; AddNextRange keeps album order.
         _player.AddNextRange(album.EditionTracks.ToList(), album.Name);
@@ -1422,7 +1422,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     [RelayCommand]
     private void AddToQueue(Album album)
     {
-        if (album == null || album.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
 
         _player.AddRangeToQueue(album.EditionTracks.ToList(), album.Name);
     }
@@ -1449,8 +1449,9 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
         var changed = new List<Track>();
         foreach (var a in albums)
         {
-            if (a.Tracks == null || a.Tracks.Count == 0) continue;
-            foreach (var track in a.Tracks)
+            // A release kept by its links alone: the songs it lists (Discord 12-17).
+            if (a.ActionTracks == null || a.ActionTracks.Count == 0) continue;
+            foreach (var track in a.ActionTracks)
             {
                 track.IsFavorite = newState;
                 changed.Add(track);
@@ -1619,8 +1620,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
     {
         var albums = SelectionOr(album);
         if (albums.Count == 0) return;
-        var tracks = albums.SelectMany(a => a.Tracks ?? new()).ToList();
-        if (!await Helpers.LibraryRemovalHelper.RemoveWithPromptAsync(_library, tracks))
+        if (!await Helpers.LibraryRemovalHelper.RemoveAlbumsWithPromptAsync(_library, albums))
             return;
         ConsumeCtrlSelection();
     }

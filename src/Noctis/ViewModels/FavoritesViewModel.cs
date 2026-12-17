@@ -376,35 +376,35 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
     [RelayCommand]
     private void PlayAlbum(Album album)
     {
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(album.EditionTracks);
     }
 
     [RelayCommand]
     private void ShuffleAlbum(Album album)
     {
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.WithSource(PlaySource.ForAlbum(album)).PlayShuffled(album.EditionTracks);
     }
 
     [RelayCommand]
     private void PlayNextAlbum(Album album)
     {
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.AddNextRange(album.EditionTracks.ToList(), album.Name);
     }
 
     [RelayCommand]
     private void AddAlbumToQueue(Album album)
     {
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         _player.AddRangeToQueue(album.EditionTracks.ToList(), album.Name);
     }
 
     [RelayCommand]
     private async Task AddAlbumToNewPlaylist(Album album)
     {
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         await _sidebar.CreatePlaylistWithTracksAsync(Helpers.AlbumTile.EditionOrder(album));
     }
 
@@ -433,8 +433,8 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
     [RelayCommand]
     private async Task RemoveAlbumFromLibrary(Album album)
     {
-        if (album?.Tracks == null || album.Tracks.Count == 0) return;
-        await Helpers.LibraryRemovalHelper.RemoveWithPromptAsync(_library, album.Tracks.ToList());
+        if (album == null) return;
+        await Helpers.LibraryRemovalHelper.RemoveAlbumsWithPromptAsync(_library, new[] { album });
     }
 
     // ── Unified FavoriteItem commands (used by context menu) ────

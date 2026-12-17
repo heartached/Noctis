@@ -1216,13 +1216,12 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="DuplicateFinder.SongsMany" xml:space="preserve"><value>песен: {0}</value><comment>Used inside other DuplicateFinder messages as {0}; {0} = number of songs</comment></data>
   <data name="DuplicateFinder.LinkSummary" xml:space="preserve"><value>{0} · освободится {1}</value><comment>Link &amp; Save Space, above the list; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
   <data name="DuplicateFinder.LinkDetail" xml:space="preserve"><value>Удалит {0} · оставит {1}</value><comment>Song row in Link &amp; Save Space; {0} = the removed file's format and size, {1} = the kept file's</comment></data>
-  <data name="DuplicateFinder.NoteLastFiles" xml:space="preserve"><value>«{0}» пропадёт из списка</value><comment>Note on a song row; {0} = release (album) name whose own files would all go</comment></data>
   <data name="DuplicateFinder.NoteLive" xml:space="preserve"><value>Концертный релиз: песни могут перетекать друг в друга</value><comment>Note on a song row whose release is tagged live</comment></data>
   <data name="DuplicateFinder.NoteExplicit" xml:space="preserve"><value>Только одна копия помечена как Explicit: проверьте, что это одна и та же версия</value><comment>Note on a Link &amp; Save Space song row whose copies are one marked explicit and one with no explicit/clean tag</comment></data>
   <data name="DuplicateFinder.NoReleaseCopies" xml:space="preserve"><value>Нет песен, которые есть на нескольких релизах</value><comment>Link &amp; Save Space status when nothing was found</comment></data>
   <data name="DuplicateFinder.ConfirmLinkNote" xml:space="preserve"><value>Песни останутся в обоих релизах; в каждом будет играть оставленная копия.</value><comment>Second line of the Link &amp; Save Space confirmation</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneOne" xml:space="preserve"><value>У «{0}» не останется своих файлов, и он пропадёт из списка.</value><comment>Confirmation line; {0} = release (album) name</comment></data>
-  <data name="DuplicateFinder.ReleasesGoneMany" xml:space="preserve"><value>Релизов без своих файлов, которые пропадут из списка: {0}.</value><comment>Confirmation line; {0} = number of releases</comment></data>
+  <data name="DuplicateFinder.ReleasesStayOne" xml:space="preserve"><value>У «{0}» не останется своих файлов, но он останется в списке и будет играть оставленную копию.</value><comment>Confirmation line; {0} = release (album) name; the release has no file of its own left and stays listed</comment></data>
+  <data name="DuplicateFinder.ReleasesStayMany" xml:space="preserve"><value>У {0} релизов не останется своих файлов, но они останутся в списке и будут играть оставленные копии.</value><comment>Confirmation line; {0} = number of releases; they have no file of their own left and stay listed</comment></data>
   <data name="DuplicateFinder.Linking" xml:space="preserve"><value>Связывание ({0})…</value><comment>Link &amp; Save Space status; {0} = "14 songs"</comment></data>
   <data name="DuplicateFinder.Linked" xml:space="preserve"><value>Связано ({0}), освобождено {1}</value><comment>Link &amp; Save Space result; {0} = "14 songs", {1} = size like "446.0 MB"</comment></data>
 
@@ -2289,6 +2288,8 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="RemoveFromLibrary.QuestionMany" xml:space="preserve"><value>Удалить треки из медиатеки ({0})?</value><comment>Title, {0} = number of tracks (2 or more)</comment></data>
   <data name="RemoveFromLibrary.DetailOne" xml:space="preserve"><value>«Оставить файлы» только убирает трек из Noctis. «Переместить в {0}» также удаляет файл.</value><comment>{0} = RecycleBin or Trash</comment></data>
   <data name="RemoveFromLibrary.DetailMany" xml:space="preserve"><value>«Оставить файлы» только убирает треки из Noctis. «Переместить в {0}» также удаляет файлы.</value><comment>{0} = RecycleBin or Trash</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseOne" xml:space="preserve"><value>Удалить «{0}» из медиатеки? У него нет своих файлов: его песни останутся в своих релизах, и ни один файл не будет удалён.</value><comment>Remove from Library question for a release with no files of its own (kept by its song links); {0} = release (album) name</comment></data>
+  <data name="RemoveFromLibrary.LinkedReleaseMany" xml:space="preserve"><value>Удалить {0} релизов из медиатеки? У них нет своих файлов: их песни останутся в своих релизах, и ни один файл не будет удалён.</value><comment>Remove from Library question for releases with no files of their own; {0} = number of releases</comment></data>
 
   <!-- ReplayGainScannerDialog.axaml (auto-migrated) -->
   <data name="ReplayGainScanner.ScanReplayGain" xml:space="preserve"><value>Сканирование ReplayGain</value><comment>Title in ReplayGainScannerDialog.axaml</comment></data>

@@ -385,6 +385,33 @@ public interface ILibraryService
     /// saved, rebuilt, LibraryUpdated; nothing happens when they are the same.</summary>
     Task SetAlbumSongLinksAsync(IReadOnlyList<AlbumSongLink> links) => Task.CompletedTask;
 
+    /// <summary>Releases kept by their song links after their last own file went
+    /// (<see cref="LinkedRelease"/>, <see cref="Services.LinkedReleaseAlbums"/>).</summary>
+    IReadOnlyList<LinkedRelease> LinkedReleases => Array.Empty<LinkedRelease>();
+
+    /// <summary>The album's cover as it is now: its cached cover, else the picture its own files
+    /// carry (read before those files go); null when it has none.</summary>
+    byte[]? ReadAlbumCover(Guid albumId) => null;
+
+    /// <summary>
+    /// Link &amp; Save Space took the last own files of <paramref name="releases"/>: they stay in
+    /// the library with these facts and <paramref name="covers"/> (by album id), listing the songs
+    /// of <paramref name="links"/>. Removes <paramref name="ids"/> as <see cref="RemoveTracksAsync"/>
+    /// does, but the kept releases' covers and links stay; then adds <paramref name="links"/> as
+    /// <see cref="LinkAlbumSongsAsync"/>. One rebuild, one LibraryUpdated. No file is touched here.
+    /// </summary>
+    async Task RemoveTracksKeepingReleasesAsync(IReadOnlyCollection<Guid> ids, IReadOnlyList<LinkedRelease> releases,
+        IReadOnlyList<AlbumSongLink> links, IReadOnlyDictionary<Guid, byte[]>? covers = null)
+    {
+        await RemoveTracksAsync(ids);
+        if (links.Count > 0) await LinkAlbumSongsAsync(links);
+    }
+
+    /// <summary>Removes kept releases (<see cref="LinkedReleases"/>) from the library with their
+    /// links: no file is touched, the songs they listed stay on their own releases, and they do
+    /// not come back. Rebuilt, LibraryUpdated.</summary>
+    Task ForgetLinkedReleasesAsync(IReadOnlyCollection<Guid> albumIds) => Task.CompletedTask;
+
     /// <summary>
     /// GitHub #193: switches the automatic album grouping (#178) on or off and rebuilds right
     /// away. Off puts every song the grouping re-keyed back on the album artist and album name

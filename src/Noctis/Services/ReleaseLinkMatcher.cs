@@ -3,8 +3,8 @@ using Noctis.Models;
 namespace Noctis.Services;
 
 /// <summary>What the Link &amp; Save Space list needs to know about one release.</summary>
-/// <param name="OwnCount">The release's own files (<see cref="Album.Tracks"/>): an album is built
-/// from them, so one left with none is no longer listed.</param>
+/// <param name="OwnCount">The release's own files (<see cref="Album.Tracks"/>): one left with none
+/// stays listed through its links (<see cref="LinkedReleaseAlbums"/>).</param>
 /// <param name="IsLive">Tagged a live release (RELEASETYPE, or set by hand): its songs may run
 /// into each other, so a file from another release could break the flow.</param>
 public sealed record ReleaseFacts(Guid Id, string Name, int Year, int OwnCount, bool IsLive);
@@ -218,7 +218,8 @@ public static class ReleaseLinkMatcher
     }
 
     /// <summary>The releases left with no file of their own when <paramref name="removing"/> go:
-    /// an album is built from its own files, so it would no longer be listed.</summary>
+    /// they stay listed through their links (Discord 12-17, LinkedReleaseAlbums), and the
+    /// confirmation says so.</summary>
     public static HashSet<Guid> EmptiedReleases(IEnumerable<Track> removing, IReadOnlyDictionary<Guid, ReleaseFacts> releases)
     {
         var result = new HashSet<Guid>();
