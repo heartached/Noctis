@@ -593,6 +593,49 @@ public class GenreWallAndPageTests : IDisposable
         Assert.Equal(rowsBefore.Skip(2), vm.AllSongs.Skip(2));
     }
 
+    /// <summary>Live 12-16: Top Artists stayed blank until the Artists page had been open; no one
+    /// asked for the pictures. The page asks for those it shows, once, and shows them as they land.</summary>
+    [AvaloniaFact]
+    public async Task GenrePage_AsksForItsArtistsPictures_AndShowsThemWhenTheyLand()
+    {
+        var lib = Library(["Rock"], albumsEach: 3);
+        var asked = new List<Artist>();
+        Action<Artist, string>? ready = null;
+        var arrived = new TaskCompletionSource();
+        using var vm = new GenreDetailViewModel("Rock", lib, Player(lib), fetchPictures: (artists, onReady, _) =>
+        {
+            asked.AddRange(artists);
+            ready = onReady;
+            return arrived.Task;
+        });
+        await PumpUntil(() => vm.IsLoaded && asked.Count > 0);
+        Assert.Equal(vm.TopArtists, asked);
+        var before = vm.TopArtists;
+        asked[0].ImagePath = "new.jpg";
+        ready!(asked[0], "new.jpg");
+        await PumpUntil(() => !ReferenceEquals(before, vm.TopArtists));
+        Assert.Equal(before, vm.TopArtists); // the same artists, their tiles made again
+        Assert.Contains(vm.ArtistLines, l => l.Artists.Contains(asked[0]));
+
+        // The Artists tab asks for the rest only; an unchanged library asks for nothing more.
+        vm.SelectTabCommand.Execute("artists");
+        lib.RaiseLibraryUpdated();
+        await PumpFor(200);
+        Assert.Equal(asked.Distinct().Count(), asked.Count);
+        arrived.SetResult();
+    }
+
+    [AvaloniaFact]
+    public void Tile_CountsFollowALanguageSwitch()
+    {
+        var row = new GenreRow { Name = "Rock", AlbumCount = 2, SongCount = 5 };
+        var raised = new List<string?>();
+        row.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        row.RefreshLanguage();
+        Assert.Contains(nameof(GenreRow.CountsText), raised);
+        Assert.Contains(nameof(GenreRow.DisplayName), raised);
+    }
+
     [AvaloniaFact]
     public async Task GenrePage_PlayShuffleAndASongPlayTheGenre_FromTheGenresSource()
     {

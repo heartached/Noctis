@@ -51,8 +51,10 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     public double SavedScrollOffset { get; set; }
 
     public GenreDetailViewModel(string genre, ILibraryService library, PlayerViewModel player,
-        LibraryAlbumsViewModel? libraryAlbumsVm = null, SettingsViewModel? settings = null)
+        LibraryAlbumsViewModel? libraryAlbumsVm = null, SettingsViewModel? settings = null,
+        Func<IReadOnlyList<Artist>, Action<Artist, string>?, CancellationToken, Task>? fetchPictures = null)
     {
+        _fetchPictures = fetchPictures;
         Genre = genre.Trim();
         _library = library;
         _player = player;
@@ -175,6 +177,7 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     partial void OnSelectedTabChanged(string value)
     {
         if (IsTabSongs) FillAllSongs();
+        if (IsTabArtists) RequestPictures();
         TabChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -391,6 +394,76 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasMoreAlbums));
         OnPropertyChanged(nameof(HasMoreArtists));
         OnPropertyChanged(nameof(HasArtists));
+        if (force || artistsChanged) RequestPictures();
+    }
+
+    // ── Artist pictures ──
+    // Every page asks for the pictures of the artists it shows (Home, a playlist's artists). This
+    // one did not, so they stayed blank until the Artists page had been open (live 12-16).
+
+    private readonly Func<IReadOnlyList<Artist>, Action<Artist, string>?, CancellationToken, Task>? _fetchPictures;
+    private readonly CancellationTokenSource _pictures = new();
+    private readonly HashSet<Artist> _asked = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The picture each shown artist had when its tile was made (<see cref="Artist"/> does not notify).</summary>
+    private readonly Dictionary<Artist, string?> _painted = new(ReferenceEqualityComparer.Instance);
+    private DispatcherTimer? _pictureRefresh;
+
+    /// <summary>Asks for the pictures of the artists on screen: the Overview's, or the whole tab's.</summary>
+    private void RequestPictures()
+    {
+        IReadOnlyList<Artist> shown = IsTabArtists ? _artists : TopArtists;
+        foreach (var artist in shown) _painted.TryAdd(artist, artist.ImagePath);
+        if (_fetchPictures == null || _disposed) return;
+        var wanted = shown.Where(_asked.Add).ToList();
+        if (wanted.Count > 0) _ = FetchAsync(wanted);
+    }
+
+    private async Task FetchAsync(List<Artist> artists)
+    {
+        try
+        {
+            await _fetchPictures!(artists, (_, _) => Dispatcher.UIThread.Post(SchedulePictureRefresh), _pictures.Token);
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warn(DebugLogger.Category.UI, "GenrePage.Pictures", ex.Message);
+        }
+        // Another page's sweep may have set a picture first; the fetch then reports nothing.
+        Dispatcher.UIThread.Post(RefreshPictures);
+    }
+
+    /// <summary>Pictures land one by one: shown together, at most twice a second.</summary>
+    private void SchedulePictureRefresh()
+    {
+        if (_disposed) return;
+        if (_pictureRefresh == null)
+        {
+            _pictureRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            _pictureRefresh.Tick += (_, _) => { _pictureRefresh.Stop(); RefreshPictures(); };
+        }
+        if (!_pictureRefresh.IsEnabled) _pictureRefresh.Start();
+    }
+
+    /// <summary>Makes the tiles of artists whose picture arrived again; every other tile stays.</summary>
+    private void RefreshPictures()
+    {
+        if (_disposed) return;
+        var changed = new HashSet<Artist>(ReferenceEqualityComparer.Instance);
+        foreach (var (artist, path) in _painted)
+            if (!string.Equals(artist.ImagePath, path, StringComparison.Ordinal)) changed.Add(artist);
+        if (changed.Count == 0) return;
+        foreach (var artist in changed) _painted[artist] = artist.ImagePath;
+        if (TopArtists.Any(changed.Contains)) TopArtists = TopArtists.ToList();
+        for (var i = 0; i < ArtistLines.Count; i++)
+            if (ArtistLines[i].Artists.Any(changed.Contains))
+                ArtistLines[i] = new ArtistRow { Artists = ArtistLines[i].Artists };
+    }
+
+    /// <summary>The app's language changed: the texts made here.</summary>
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(DisplayName));
+        Rebuild();
     }
 
     /// <summary>Cuts <paramref name="items"/> into lines of <paramref name="columns"/>; a line
@@ -512,6 +585,8 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _pictures.Cancel();
+        _pictureRefresh?.Stop();
         if (_libraryUpdatedHandler != null)
         {
             _library.LibraryUpdated -= _libraryUpdatedHandler;

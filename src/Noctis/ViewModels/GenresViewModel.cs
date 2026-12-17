@@ -38,6 +38,12 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
     /// A line whose genres did not change stays the same object through a rebuild.</summary>
     public BulkObservableCollection<GenreTileRow> TileRows { get; } = new();
 
+    /// <summary>The app's language changed: the counts and "Unknown" on every row and tile.</summary>
+    internal void RefreshLanguage()
+    {
+        foreach (var row in _allRows) row.RefreshLanguage();
+    }
+
     /// <summary>Tiles a line, from the page's width (<see cref="UpdateGridColumns"/>).</summary>
     [ObservableProperty] private int _gridColumns = 4;
 

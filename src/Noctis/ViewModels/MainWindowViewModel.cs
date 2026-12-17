@@ -817,6 +817,8 @@ public partial class MainWindowViewModel : ViewModelBase
             Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), LocalizedReleaseKind);
             Settings.RefreshAlbumCardCaptions();
             Player.RefreshPlaySourceText();
+            _genresVm?.RefreshLanguage();
+            (CurrentView as GenreDetailViewModel)?.RefreshLanguage();
         };
         Sidebar.SetAudioCdSectionVisible(audioCd.HasDrive);
         audioCd.DriveStateChanged += (_, _) => Dispatcher.UIThread.Post(() =>
@@ -3559,7 +3561,8 @@ public partial class MainWindowViewModel : ViewModelBase
         TopBar.SearchText = string.Empty;
         TopBar.CurrentTabName = "Genres";
 
-        var page = new GenreDetailViewModel(genre, _library, Player, _albumsVm, Settings);
+        var page = new GenreDetailViewModel(genre, _library, Player, _albumsVm, Settings,
+            _artistImageService.FetchAndCacheAsync);
         page.BackRequested += (_, _) =>
         {
             if (ReferenceEquals(CurrentView, page))

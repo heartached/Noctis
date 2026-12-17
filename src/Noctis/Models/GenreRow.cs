@@ -39,6 +39,13 @@ public sealed class GenreRow : INotifyPropertyChanged
     /// <summary>The two count lines as one text (one control on the tile, not two).</summary>
     public string CountsText => AlbumsText + "\n" + SongsText;
 
+    /// <summary>The app's language changed: the texts made here.</summary>
+    internal void RefreshLanguage()
+    {
+        foreach (var name in new[] { nameof(AlbumsText), nameof(SongsText), nameof(CountsText), nameof(DisplayName) })
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
     // ── The colour wall's tile colour (GenreTileColors) ──
 
     private Color? _coverColor;
