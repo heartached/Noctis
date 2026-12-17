@@ -2982,6 +2982,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="AccountSync.PairDevice" xml:space="preserve"><value>اتصال گوشی</value><comment>Account card button</comment></data>
   <data name="AccountSync.NewApiKey" xml:space="preserve"><value>کلید API جدید</value><comment>Account card button</comment></data>
   <data name="AccountSync.ChangePassword" xml:space="preserve"><value>تغییر گذرواژه</value><comment>Account card button</comment></data>
+  <data name="Settings.ManageAccount" xml:space="preserve"><value>مدیریت</value><comment>Account card button: opens the menu with Change picture, Change password, Delete account</comment></data>
   <data name="AccountSync.NewPassword" xml:space="preserve"><value>گذرواژهٔ جدید (حداقل 8 نویسه)</value><comment>Change password watermark</comment></data>
   <data name="AccountSync.Save" xml:space="preserve"><value>ذخیره</value><comment>Change password button</comment></data>
   <data name="AccountSync.Remove" xml:space="preserve"><value>خروج</value><comment>Account card button</comment></data>

@@ -7249,6 +7249,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>パスワードの変更</value>
     <comment>Account card button</comment>
   </data>
+  <data name="Settings.ManageAccount" xml:space="preserve"><value>管理</value><comment>Account card button: opens the menu with Change picture, Change password, Delete account</comment></data>
   <data name="AccountSync.NewPassword" xml:space="preserve">
     <value>新しいパスワード (8文字以上)</value>
     <comment>Change password watermark</comment>
