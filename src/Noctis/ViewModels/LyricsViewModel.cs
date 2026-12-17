@@ -741,6 +741,9 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// <summary>Opens the Search Lyrics (source picker) dialog; set by MainWindowViewModel.</summary>
     internal Func<LyricsSearchViewModel, Task>? ShowLyricsSearchDialog { get; set; }
 
+    /// <summary>Opens Lyrics Studio on one song (Search Lyrics' Lyrics Studio button, GitHub #317).</summary>
+    internal Func<Track, Task>? OpenLyricsStudio { get; set; }
+
     /// <summary>GitHub #212: opens the lyrics editor (Edit Info on the song's lyrics) for a
     /// track; set by MainWindowViewModel to MetadataHelper.OpenLyricsEditor, which calls
     /// <see cref="OnLyricsEdited"/> after a save.</summary>
@@ -1969,6 +1972,10 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         // GitHub #212: nothing found that fits — add the lyrics by hand.
         AddOwnLyrics = OpenLyricsEditor is { } openEditor && !track.IsRemoteStream && !string.IsNullOrWhiteSpace(track.FilePath)
             ? () => _ = openEditor(track)
+            : null,
+        // GitHub #317: the Studio takes local files only.
+        OpenStudio = OpenLyricsStudio is { } openStudio && track.SourceType == SourceType.Local && !string.IsNullOrWhiteSpace(track.FilePath)
+            ? () => _ = openStudio(track)
             : null,
     };
 

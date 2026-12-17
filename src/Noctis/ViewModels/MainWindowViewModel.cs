@@ -1127,6 +1127,11 @@ public partial class MainWindowViewModel : ViewModelBase
         _lyricsVm.ShowLyricsSearchDialog = MetadataHelper.OpenLyricsSearchDialog;
         // GitHub #212: Add Lyrics / Edit Lyrics, and the page shows the saved lyrics at once.
         _lyricsVm.OpenLyricsEditor = track => MetadataHelper.OpenLyricsEditor(track, () => _lyricsVm.OnLyricsEdited(track));
+        _lyricsVm.OpenLyricsStudio = async track =>
+        {
+            await MetadataHelper.OpenLyricsStudio(new[] { track });
+            _lyricsVm.OnLyricsEdited(track); // what the Studio saved shows at once
+        };
         Player.SetEditLyricsAction(() => _ = _lyricsVm.EditLyricsCommand.ExecuteAsync(null));
         // Lyrics saved inside audio files (GitHub #135) wait until the song is not playing.
         _lyricsVm.TagWriter = App.Services?.GetService<IDeferredTagWriter>();

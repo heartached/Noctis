@@ -536,4 +536,60 @@ public class LyricsSearchDialogTests
         return owner;
     }
 
+    private static LyricsSearchViewModel FullHeaderVm(Action? studio) =>
+        new(new Track { Title = "Test Song", Artist = "Test Artist" }, new[] { "LRCLIB", "Kugou", "NetEase" },
+            () => Task.FromResult<IReadOnlyList<string>>(new[] { "LRCLIB", "Kugou", "NetEase" }),
+            (_, _, _, _) => Task.FromResult(Hits()), (_, _) => { })
+        { OpenStudio = studio, AddOwnLyrics = () => { }, SetNoLyrics = _ => { } };
+
+    /// <summary>GitHub #317: the song goes to Lyrics Studio straight from the search.</summary>
+    [AvaloniaFact]
+    public void LyricsStudioButton_ClosesTheSearch_ThenOpensTheStudio()
+    {
+        EnsureAppStyles();
+        var opened = 0;
+        var (_, win, host) = Open(FullHeaderVm(() => opened++));
+        Assert.True(PumpUntil(() => CardSettledOpen(host)));
+        var closed = false;
+        win.Closed += (_, _) => closed = true;
+
+        Click(win, win.FindControl<Button>("StudioButton")!);
+
+        Assert.True(PumpUntil(() => closed));
+        Assert.Equal(1, opened);
+    }
+
+    [AvaloniaFact]
+    public void LyricsStudioButton_IsHidden_WhenTheStudioCannotTakeTheSong()
+    {
+        EnsureAppStyles();
+        var (_, win, _) = Open(FullHeaderVm(null));
+        Assert.False(win.FindControl<Button>("StudioButton")!.IsVisible);
+        win.Close();
+    }
+
+    [AvaloniaFact]
+    public void LyricsStudioButton_ShowsItsWholeName_InEveryLanguage()
+    {
+        if (!HeadlessTestApp.RealRendering) Assert.Skip("needs real Skia rendering (NOCTIS_TEST_SKIA=1)");
+        EnsureAppStyles();
+        var before = Loc.Instance.Culture;
+        try
+        {
+            foreach (var code in new[] { "en", "ar", "de", "es", "fa", "fr", "ja", "ko", "nl", "ru", "tr", "zh-Hans", "zh-Hant" })
+            {
+                Loc.Instance.SetCulture(code);
+                var (_, win, host) = Open(FullHeaderVm(() => { }));
+                PumpUntil(() => CardSettledOpen(host));
+                var button = win.FindControl<Button>("StudioButton")!;
+                var name = (TextBlock)button.Content!;
+                if (Environment.GetEnvironmentVariable("NOCTIS_SHOT_DIR") is { Length: > 0 } dir)
+                    win.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"searchlyrics-{code}.png"));
+                Assert.Equal(200, button.Bounds.Width);
+                Assert.False(name.TextLayout.TextLines[0].HasCollapsed, $"{code}: \"{name.Text}\" is cut");
+                win.Close();
+            }
+        }
+        finally { Loc.Instance.SetCulture(before.Name); }
+    }
 }
