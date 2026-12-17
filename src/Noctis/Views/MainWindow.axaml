@@ -64,6 +64,22 @@
         <Style Selector="Button.corner-icon:pointerover > PathIcon">
             <Setter Property="Opacity" Value="1"/>
         </Style>
+        <!-- The View button's icon: the geometry or the sidebar's PNG mask (a PNG mask carries its
+             own inset, so it is drawn 2 px larger for the same ink, as in the command palette). -->
+        <Style Selector="Button.corner-icon > Panel.view-icon">
+            <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <Style Selector="Button.corner-icon:pointerover > Panel.view-icon">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Button.corner-icon > Panel.view-icon > PathIcon">
+            <Setter Property="Width" Value="15"/>
+            <Setter Property="Height" Value="15"/>
+        </Style>
+        <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon">
+            <Setter Property="Width" Value="17"/>
+            <Setter Property="Height" Value="17"/>
+        </Style>
         <Style Selector="Button.corner-icon:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
         </Style>
@@ -133,6 +149,18 @@
             <Setter Property="Width" Value="22"/>
             <Setter Property="Height" Value="22"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile controls|MaskIcon">
+            <Setter Property="Width" Value="25"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile Panel.view-icon">
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile Panel.view-icon > PathIcon">
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.view-tile TextBlock">
             <Setter Property="FontSize" Value="12"/>
@@ -944,7 +972,15 @@
                         <ToolTip.Tip>
                             <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ViewLabel}"/></TextBlock>
                         </ToolTip.Tip>
-                        <PathIcon Data="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"/>
+                        <!-- A page's own view wears its sidebar icon (owner 12-17: the Songs layout showed a
+                             different note than the sidebar's Songs): the sidebar's PNG mask where it has
+                             one, drawn the way the sidebar draws it, else the geometry. -->
+                        <Panel Classes="view-icon">
+                            <PathIcon Data="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
+                                      IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsGeometry}}"/>
+                            <controls:MaskIcon Source="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Bitmap}}"
+                                               IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsBitmap}}"/>
+                        </Panel>
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard"
                                     FlyoutPresenterClasses="view-menu-pop"
@@ -964,7 +1000,12 @@
                                                             Command="{Binding $parent[ItemsControl].((vm:TopBarViewModel)DataContext).SelectViewCommand, FallbackValue={x:Null}}"
                                                             CommandParameter="{Binding Key}">
                                                         <StackPanel Spacing="7" VerticalAlignment="Center">
-                                                            <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"/>
+                                                            <Panel Classes="view-icon">
+                                                                <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
+                                                                          IsVisible="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.IsGeometry}}"/>
+                                                                <controls:MaskIcon Source="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Bitmap}}"
+                                                                                   IsVisible="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.IsBitmap}}"/>
+                                                            </Panel>
                                                             <TextBlock Text="{Binding Label}"/>
                                                         </StackPanel>
                                                     </Button>
