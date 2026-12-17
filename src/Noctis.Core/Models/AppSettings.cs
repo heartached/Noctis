@@ -1423,6 +1423,15 @@ public class AppSettings : IJsonOnDeserializing
     /// emptied list stays empty.</summary>
     public List<string> GenreTagSeparators { get; set; } = GenreSeparators.Defaults.ToList();
 
+    /// <summary>Discord (Halil, 12-17): genre renames and merges made on the Genres page, oldest
+    /// first ("Hip Hop" shows as "Hip-Hop"). Read-time only (<see cref="GenreRules"/>): files keep
+    /// their genre text.</summary>
+    public List<GenreAlias> GenreAliases { get; set; } = new();
+
+    /// <summary>Discord (Halil, 12-17): genres that differ only in hyphens, spaces and case are one
+    /// genre, shown in the spelling most songs use (<see cref="GenreRules.MergeSpellings"/>). Off by default.</summary>
+    public bool MergeGenreSpellings { get; set; }
+
     /// <summary>The join (ArtistCredit.JoinText) the indexed artist credits were read with —
     /// multi-value artist tags are joined with it. Every build before GitHub #117 used ", ".
     /// When the active join differs, LibraryService.ApplyArtistCreditJoinAsync re-reads the

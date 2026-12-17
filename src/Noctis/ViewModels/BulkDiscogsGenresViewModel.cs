@@ -346,7 +346,7 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
             CurrentText = genres.Count switch
             {
                 0 => L("DiscogsGenres.NoGenre"),
-                1 => Track.DotGenres(genres[0]),
+                1 => Track.DotTaggedGenres(genres[0]),
                 _ => L("DiscogsGenres.Mixed"),
             };
         }
@@ -390,7 +390,7 @@ public partial class BulkDiscogsGenresViewModel : ViewModelBase
             var proposals = Tracks.Select(t => (t, DiscogsGenreService.ComposeGenre(t.Genre, Match, options))).ToList();
             var hadChange = HasChange;
             var change = proposals.Any(p => !string.Equals(p.t.Genre, p.Item2, StringComparison.Ordinal));
-            ProposedText = Track.DotGenres(DiscogsGenreService.ComposeGenre(Tracks[0].Genre, Match, options));
+            ProposedText = Track.DotTaggedGenres(DiscogsGenreService.ComposeGenre(Tracks[0].Genre, Match, options));
             HasChange = change;
             IsIncluded = change && (initial || IsIncluded || !hadChange);
         }

@@ -56,8 +56,14 @@ public sealed partial class GenreSeparatorsViewModel : ObservableObject
 
     /// <summary>The settings the phone starts with, into the splitter: called before the library
     /// loads, so the first genre read (an album page's genre line) already uses them. The same call
-    /// as LibraryService's startup read, which on the phone runs only after the library is up.</summary>
-    public static void ApplySaved(AppSettings settings) => GenreSeparators.Configure(settings.GenreTagSeparators);
+    /// as LibraryService's startup read, which on the phone runs only after the library is up.
+    /// The genre renames, merges and the one-spelling switch (<see cref="GenreRules"/>, set on the
+    /// desktop; no phone screen) come in the same way.</summary>
+    public static void ApplySaved(AppSettings settings)
+    {
+        GenreSeparators.Configure(settings.GenreTagSeparators);
+        GenreRules.Configure(settings.GenreAliases ?? new List<GenreAlias>(), settings.MergeGenreSpellings);
+    }
 
     /// <summary>Rebuilds the rows from the splitter (opened, changed, the language switched).</summary>
     public void Sync()

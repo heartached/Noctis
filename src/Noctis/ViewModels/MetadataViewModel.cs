@@ -547,10 +547,11 @@ public partial class MetadataViewModel : ViewModelBase
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var list = new List<string>();
-        // A multi-genre track ("Rock; Pop") offers each genre, not the combination.
+        // A multi-genre track ("Rock; Pop") offers each genre, not the combination; in the
+        // files' own names, not as genre renames and merges show them (they never reach a tag).
         void Add(string? genre)
         {
-            foreach (var g in Track.SplitGenres(genre))
+            foreach (var g in Track.SplitTaggedGenres(genre))
                 if (seen.Add(g)) list.Add(g);
         }
 

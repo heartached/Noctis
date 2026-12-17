@@ -22,8 +22,9 @@ public static class GenreSeparators
 
     /// <summary>Genre names that hold a separator but are one genre: Discogs' top-level
     /// "Folk, World, &amp; Country" (MusicBrainz Picard and Discogs taggers write it as is).
-    /// Never split, whatever the separators.</summary>
-    private static readonly string[] Whole = { "Folk, World, & Country" };
+    /// Never split, whatever the separators. "Singer/Songwriter" (Apple Music's genre) stays one
+    /// genre when "/" is a separator (Discord, Halil 12-17).</summary>
+    private static readonly string[] Whole = { "Folk, World, & Country", "Singer/Songwriter", "Singer / Songwriter" };
 
     private static readonly object Gate = new();
     private static Splitter _current = new(Normalize(Defaults));
@@ -73,10 +74,12 @@ public static class GenreSeparators
     }
 
     /// <summary>The genres in a stored value, split on every active separator (see
-    /// <see cref="Track.SplitGenres"/>).</summary>
-    internal static string[] Split(string value)
+    /// <see cref="Track.SplitGenres"/>), each shown through <see cref="GenreRules"/> (renames,
+    /// merges, spellings) unless <paramref name="applyRules"/> is false (the file's own names).</summary>
+    internal static string[] Split(string value, bool applyRules = true)
     {
         var splitter = Volatile.Read(ref _current);
+        var rules = applyRules ? GenreRules.Active : null;
         var list = new List<string>(4);
         var rest = value.AsSpan();
         while (true)
@@ -85,10 +88,12 @@ public static class GenreSeparators
             var part = (cut < 0 ? rest : rest[..cut]).Trim();
             if (part.Length > 0)
             {
+                var shown = rules?.Resolve(part);
+                var name = shown != null ? shown.AsSpan() : part;
                 var exists = false;
                 foreach (var g in list)
-                    if (part.Equals(g, StringComparison.OrdinalIgnoreCase)) { exists = true; break; }
-                if (!exists) list.Add(part.ToString());
+                    if (rules != null ? rules.Same(name, g) : name.Equals(g, StringComparison.OrdinalIgnoreCase)) { exists = true; break; }
+                if (!exists) list.Add(shown ?? part.ToString());
             }
             if (cut < 0) return list.ToArray();
             rest = rest[(cut + length)..];
@@ -98,13 +103,18 @@ public static class GenreSeparators
     /// <summary>
     /// Allocation-free walk over the genres in <paramref name="value"/>: true when one of them
     /// equals any of <paramref name="genres"/> (case-insensitive). <paramref name="tagged"/>
-    /// says whether the value held any genre at all.
+    /// says whether the value held any genre at all. Both sides go through
+    /// <see cref="GenreRules"/>, so an old name ("Rap", renamed "Hip-Hop") still finds its songs:
+    /// the value's genres and <paramref name="single"/> here, <paramref name="genres"/> by the
+    /// caller (<see cref="GenreRules.ShownTargets"/>, once for every song it checks).
     /// </summary>
     internal static bool Contains(ReadOnlySpan<char> value, ReadOnlySpan<string> genres, ReadOnlySpan<char> single,
         out bool tagged)
     {
         tagged = false;
         var splitter = Volatile.Read(ref _current);
+        var rules = GenreRules.Active;
+        if (rules != null && genres.IsEmpty && rules.Resolve(single) is { } shownSingle) single = shownSingle;
         var rest = value;
         while (true)
         {
@@ -113,7 +123,22 @@ public static class GenreSeparators
             if (part.Length > 0)
             {
                 tagged = true;
-                if (genres.IsEmpty)
+                if (rules != null)
+                {
+                    var shown = rules.Resolve(part);
+                    var name = shown != null ? shown.AsSpan() : part;
+                    if (genres.IsEmpty)
+                    {
+                        if (rules.Same(name, single)) return true;
+                    }
+                    else
+                    {
+                        // Already shown names (Track.SharesGenre resolves them once, GenreRules.ShownTargets).
+                        foreach (var g in genres)
+                            if (rules.Same(name, g.AsSpan().Trim())) return true;
+                    }
+                }
+                else if (genres.IsEmpty)
                 {
                     if (part.Equals(single, StringComparison.OrdinalIgnoreCase)) return true;
                 }

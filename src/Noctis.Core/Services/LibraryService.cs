@@ -3238,6 +3238,10 @@ public partial class LibraryService : ILibraryService
             if (albumMoves.Count > 0)
                 CarryAlbumKeyedFiles(persistence, albumMoves, allTracks);
 
+            // "Treat Hip-Hop and Hip Hop as one": each genre's shown spelling is the one most
+            // of the visible songs use, picked again as the library changes (a no-op when off).
+            GenreRules.UpdateSpellings(tracks);
+
             // Build track lookup dictionary
             var ti = new Dictionary<Guid, Track>(tracks.Count);
             foreach (var t in tracks)
@@ -4284,6 +4288,7 @@ public partial class LibraryService : ILibraryService
         ArtistCredit.Configure(ArtistGroupModes.Parse(settings.ArtistGroupMode), settings.ArtistTagSeparators,
             settings.ArtistProtectedNames ?? ArtistCredit.DefaultProtectedNames.ToList());
         GenreSeparators.Configure(settings.GenreTagSeparators);
+        GenreRules.Configure(settings.GenreAliases ?? new List<GenreAlias>(), settings.MergeGenreSpellings);
         // Only ever switched on here (SettingsViewModel owns the flag and loads first): a
         // default-settings library must not switch off what the settings page turned on.
         if (settings.ShowArtistsAsTagged) ArtistCredit.ShowAsTagged = true;

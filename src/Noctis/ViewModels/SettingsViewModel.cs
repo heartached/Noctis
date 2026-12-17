@@ -4531,6 +4531,7 @@ public partial class SettingsViewModel : ViewModelBase
             ReplaceArtistTagSeparators(_settings.ArtistTagSeparators);
             ReplaceArtistProtectedNames(_settings.ArtistProtectedNames ?? ArtistCredit.DefaultProtectedNames.ToList());
             ReplaceGenreTagSeparators(_settings.GenreTagSeparators ?? GenreSeparators.Defaults.ToList());
+            LoadGenreRules(_settings);
             IgnoreLeadingWordsInArtistSort = _settings.IgnoreLeadingWordsInArtistSort;
             ReplaceArtistSortIgnoredWords(_settings.ArtistSortIgnoredWords);
 
@@ -5235,6 +5236,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ArtistTagSeparators = ArtistTagSeparators.ToList();
         _settings.ArtistProtectedNames = ArtistProtectedNames.ToList();
         _settings.GenreTagSeparators = GenreTagSeparators.ToList();
+        SaveGenreRules(_settings);
         _settings.IgnoreLeadingWordsInArtistSort = IgnoreLeadingWordsInArtistSort;
         _settings.ArtistSortIgnoredWords = ArtistSortIgnoredWords.ToList();
         _settings.LrcLibEnabled = LrcLibEnabled;
@@ -6961,6 +6963,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         var before = GenreSeparators.Version;
         GenreSeparators.Configure(GenreTagSeparators);
+        OnPropertyChanged(nameof(CanAddSlashGenreSeparator));
         if (_suspendSettingPersistence) return;
         _ = SaveAsync();
         if (GenreSeparators.Version == before) return;
@@ -10140,6 +10143,7 @@ public partial class SettingsViewModel : ViewModelBase
         // Update ViewModel with defaults (suspend persistence during update)
         var albumGroupingBefore = AlbumGroupingEnabled;
         var albumGroupingWriteTagsBefore = AlbumGroupingWriteTags;
+        var genresBefore = (GenreSeparators.Version, GenreRules.Version);
         _suspendSettingPersistence = true;
         try
         {
@@ -10222,6 +10226,7 @@ public partial class SettingsViewModel : ViewModelBase
             ReplaceArtistTagSeparators(defaultSettings.ArtistTagSeparators);
             ReplaceArtistProtectedNames(defaultSettings.ArtistProtectedNames);
             ReplaceGenreTagSeparators(defaultSettings.GenreTagSeparators);
+            LoadGenreRules(defaultSettings);
             IgnoreLeadingWordsInArtistSort = defaultSettings.IgnoreLeadingWordsInArtistSort;
             ReplaceArtistSortIgnoredWords(defaultSettings.ArtistSortIgnoredWords);
             EnableAnimatedCovers = defaultSettings.EnableAnimatedCovers;
@@ -10574,6 +10579,12 @@ public partial class SettingsViewModel : ViewModelBase
                 _ = ApplyAlbumGroupingAsync(AlbumGroupingEnabled);
             if (AlbumGroupingWriteTags != albumGroupingWriteTagsBefore)
                 _ = ApplyAlbumGroupingWriteTagsAsync(AlbumGroupingWriteTags);
+            // The genre separators and renames went back too: regroup as their own changes do.
+            if ((GenreSeparators.Version, GenreRules.Version) != genresBefore)
+            {
+                _library.NotifyMetadataChanged();
+                NotifyGenreLines();
+            }
 
             // Apply theme
             ThemeChanged?.Invoke(this, ResolveActiveThemeKey());

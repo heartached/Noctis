@@ -10294,4 +10294,30 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>沒問題</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
   <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>上一首</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
   <data name="LyricsStudio.NextSong" xml:space="preserve"><value>下一首</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
+  <data name="Genres.Rename" xml:space="preserve"><value>重新命名…</value><comment>Genre menu (Discord 12-17): rename the genre (a rule in Noctis, no tag write)</comment></data>
+  <data name="Genres.MergeInto" xml:space="preserve"><value>合併到…</value><comment>Genre menu (Discord 12-17): merge the genre into another</comment></data>
+  <data name="Genres.UndoRule" xml:space="preserve"><value>復原 {0}</value><comment>Genre menu (Discord 12-17): undo the newest rename or merge into this genre; {0} = "Hip Hop → Hip-Hop"</comment></data>
+  <data name="Genres.RenameTitle" xml:space="preserve"><value>重新命名「{0}」</value><comment>Rename genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.MergeTitle" xml:space="preserve"><value>將「{0}」合併到</value><comment>Merge genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.RuleSubtitle" xml:space="preserve"><value>僅在 Noctis 中生效：檔案的曲風標籤保持不變。</value><comment>Rename / merge genre pop-up subtitle: a rule inside Noctis, files untouched</comment></data>
+  <data name="Genres.NewName" xml:space="preserve"><value>新名稱</value><comment>Rename genre pop-up: the name field</comment></data>
+  <data name="Genres.SearchGenres" xml:space="preserve"><value>搜尋曲風</value><comment>Merge genre pop-up: search field</comment></data>
+  <data name="Genres.NoOtherGenres" xml:space="preserve"><value>沒有可合併的其他曲風。</value><comment>Merge genre pop-up: nothing to pick</comment></data>
+  <data name="Genres.RenameButton" xml:space="preserve"><value>重新命名</value><comment>Rename genre pop-up: confirm button</comment></data>
+  <data name="Genres.MergeButton" xml:space="preserve"><value>合併</value><comment>Rename / merge genre pop-up: confirm button when it merges</comment></data>
+  <data name="Genres.RenameExplain" xml:space="preserve"><value>「{0}」中的歌曲將顯示在「{1}」下。</value><comment>Rename genre pop-up footer; {0} = genre, {1} = new name</comment></data>
+  <data name="Genres.RenameIsMerge" xml:space="preserve"><value>「{1}」已存在，因此「{0}」將合併到其中。</value><comment>Rename genre pop-up footer when the new name is an existing genre; {0} = genre, {1} = existing genre</comment></data>
+  <data name="Genres.MergeExplain" xml:space="preserve"><value>「{0}」將合併到「{1}」。</value><comment>Merge genre pop-up footer; {0} = genre, {1} = genre it merges into</comment></data>
+  <data name="Genres.MergePick" xml:space="preserve"><value>選擇要合併到的曲風。</value><comment>Merge genre pop-up footer before a genre is picked</comment></data>
+  <data name="Genres.RenamedToast" xml:space="preserve"><value>曲風已重新命名</value><comment>Pill above the player after a genre rename</comment></data>
+  <data name="Genres.MergedToast" xml:space="preserve"><value>曲風已合併</value><comment>Pill above the player after a genre merge</comment></data>
+  <data name="Genres.UndoneToast" xml:space="preserve"><value>已復原曲風變更</value><comment>Pill above the player after a genre rename or merge is undone</comment></data>
+  <data name="Settings.AddSlashGenreSeparator" xml:space="preserve"><value>新增「/」</value><comment>Settings &gt; Library &gt; Genre Tag Separators: one-click add of "/" (Discord 12-17)</comment></data>
+  <data name="Settings.AddSlashGenreSeparatorTip" xml:space="preserve"><value>將「Hip-Hop/Rap」拆分為 Hip-Hop 和 Rap。「Singer/Songwriter」仍為一個曲風。</value><comment>Tooltip of the one-click "/" genre separator</comment></data>
+  <data name="Settings.MergeGenreSpellings" xml:space="preserve"><value>忽略曲風中的連字號和空格</value><comment>Settings &gt; Library switch (Discord 12-17): genres that differ only in hyphens, spaces and case are one</comment></data>
+  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop、Hip Hop 和 hip hop 顯示為同一曲風，採用大多數歌曲使用的寫法。檔案不會被變更。</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
+  <data name="Settings.GenreAliases" xml:space="preserve"><value>曲風重新命名與合併</value><comment>Settings &gt; Library (Discord 12-17): the list of genre renames and merges</comment></data>
+  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>在「曲風」頁面以右鍵點選曲風即可建立。僅在 Noctis 中生效：檔案的曲風標籤保持不變。</value><comment>Hint under Genre Renames and Merges</comment></data>
+  <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>尚無。</value><comment>Genre Renames and Merges when there is none</comment></data>
+  <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>移除此重新命名</value><comment>Tooltip of the x on a genre rename chip</comment></data>
 </root>

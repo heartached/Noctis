@@ -126,6 +126,9 @@ public static class FileOrganizePlanner
         .Replace("{DiscNo}", track.DiscNumber > 0 ? track.DiscNumber.ToString() : "1")
         .Replace("{Year}", track.Year > 0 ? track.Year.ToString() : string.Empty)
         // The first genre: a folder named "Rock; Pop" is no genre folder (GitHub #123 follow-up).
+        // As Noctis shows it (Discord 12-17: genre renames, merges, one spelling), so "Hip Hop"
+        // and "Hip-Hop" songs shown as one genre land in one folder, as the separators already
+        // decide the folder; only the path follows, the files' genre tags stay as they are.
         .Replace("{Genre}", Track.SplitGenres(track.Genre).FirstOrDefault() ?? string.Empty);
 
     private static string Nz(string? v, string fallback) => string.IsNullOrWhiteSpace(v) ? fallback : v.Trim();
