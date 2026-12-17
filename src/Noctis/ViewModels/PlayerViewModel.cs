@@ -4908,7 +4908,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         // beat and silence data describe: either side playing one keeps both off.
         var musicVideoAudio = IsPlayingMusicVideoAudio ||
                               !string.Equals(nextPlayPath, nextTrack.FilePath, StringComparison.Ordinal);
-        var plan = AutoMixTransitionPlanner.CreateTransitionPlan(CurrentTrack, nextTrack, CreateAutoMixOptions(musicVideoAudio));
+        var plan = AutoMixTransitionPlanner.CreateTransitionPlan(CurrentTrack, nextTrack,
+            CreateAutoMixOptions(musicVideoAudio) with { SameAlbumSource = IsFromAlbumSource(CurrentTrack) && IsFromAlbumSource(nextTrack) });
         LogAutoMixPlan(CurrentTrack, nextTrack, plan);
 
         if (!plan.IsEnabled)

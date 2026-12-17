@@ -86,6 +86,14 @@ public partial class PlayerViewModel
             ? (id, s.Name ?? string.Empty)
             : null;
 
+    /// <summary>The queue plays an album and <paramref name="track"/> is one of its songs (one it
+    /// lists from another release too), not one added with Play Next. After a restart the list the
+    /// album started is not known: the album says which songs are its own.</summary>
+    private bool IsFromAlbumSource(Track track) =>
+        PlaySource is { Kind: PlaySourceKind.Album } s && Guid.TryParse(s.Id, out var id)
+        && (_playSourceTrackIds?.Contains(track.Id)
+            ?? (track.AlbumId == id || _library.GetAlbumById(id)?.LinkedTracks.Any(t => t.Id == track.Id) == true));
+
     /// <summary>The "Playing from …" link is shown.</summary>
     public bool HasPlaySource => ShowPlaySource && IsCurrentFromPlaySource;
 

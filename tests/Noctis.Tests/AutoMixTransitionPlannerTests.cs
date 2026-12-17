@@ -31,6 +31,33 @@ public class AutoMixTransitionPlannerTests
         Assert.Contains("same album sequential", plan.Reason);
     }
 
+    [Theory]
+    [InlineData(1, 3, 1, 4, true)]
+    [InlineData(0, 3, 1, 4, true)]   // no disc tag = disc 1
+    [InlineData(1, 12, 2, 1, true)]  // the next disc
+    [InlineData(1, 3, 1, 3, true)]   // numbered twice
+    [InlineData(1, 0, 1, 0, true)]   // unnumbered
+    [InlineData(1, 2, 1, 7, false)]  // two songs of one album in a playlist
+    [InlineData(1, 4, 1, 3, false)]
+    [InlineData(1, 3, 2, 4, false)]
+    [InlineData(2, 1, 1, 2, false)]
+    public void IsSequentialAlbumTrack_ReadsTheTags(int disc, int number, int nextDisc, int nextNumber, bool follows)
+    {
+        var albumId = Guid.NewGuid();
+        var current = Track("One", number, albumId);
+        var next = Track("Two", nextNumber, albumId);
+        (current.DiscNumber, next.DiscNumber) = (disc, nextDisc);
+
+        Assert.Equal(follows, AutoMixTransitionPlanner.IsSequentialAlbumTrack(current, next));
+    }
+
+    [Fact]
+    public void IsSequentialAlbumTrack_SongsWithoutAnAlbumAreNotOne()
+    {
+        var bucket = Noctis.Models.Track.UnknownAlbumBucketId;
+        Assert.False(AutoMixTransitionPlanner.IsSequentialAlbumTrack(Track("One", 0, bucket), Track("Two", 0, bucket)));
+    }
+
     [Fact]
     public void CreateTransitionPlan_UsesBeatMatchedCrossfadeForCompatibleMetadata()
     {

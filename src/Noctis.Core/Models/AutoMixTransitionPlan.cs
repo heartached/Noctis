@@ -46,7 +46,9 @@ public sealed record AutoMixPlannerOptions(
     double CrossfadeDurationSeconds = 6,
     // Skip Silence: the silence measured at each end of a song, when known (null = estimate
     // from the hand-set start/stop times only).
-    Func<Track, AudioSilenceProfile?>? DetectedSilence = null);
+    Func<Track, AudioSilenceProfile?>? DetectedSilence = null,
+    // The queue plays an album and both songs are that album's (GitHub #319).
+    bool SameAlbumSource = false);
 
 public sealed record AutoMixTransitionPlan(
     AutoMixTransitionType TransitionType,

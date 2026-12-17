@@ -45,13 +45,16 @@ public class GaplessWithSongTransitionsTests : IDisposable
         };
     }
 
-    private static (FakeAudioPlayer Player, PlayerViewModel Vm) Start(AutoMixTransitionMode mode, params Track[] queue)
+    private static (FakeAudioPlayer Player, PlayerViewModel Vm) Start(AutoMixTransitionMode mode, params Track[] queue) =>
+        Start(mode, null, queue);
+
+    private static (FakeAudioPlayer Player, PlayerViewModel Vm) Start(AutoMixTransitionMode mode, PlaySource? source, params Track[] queue)
     {
         var player = new FakeAudioPlayer();
         var vm = new PlayerViewModel(
             player, new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
         vm.AutoMixTransitionMode = mode;
-        vm.ReplaceQueueAndPlay(queue, 0);
+        vm.WithSource(source).ReplaceQueueAndPlay(queue, 0);
         Dispatcher.UIThread.RunJobs();
         typeof(PlayerViewModel)
             .GetField("_autoMixCommitGuardUntilUtc", BindingFlags.NonPublic | BindingFlags.Instance)!
@@ -128,5 +131,76 @@ public class GaplessWithSongTransitionsTests : IDisposable
 
         Assert.DoesNotContain(b.FilePath, player.PreparedPaths);
         Assert.Equal(a.Id, vm.CurrentTrack?.Id);
+    }
+
+    /// <summary>GitHub #319: an album played in order is never crossfaded, whatever its tags
+    /// say: untagged, numbered twice (two sets in one album), with a gap, or on two discs.</summary>
+    [AvaloniaTheory]
+    [InlineData(1, 3, 1, 3)]
+    [InlineData(1, 0, 1, 0)]
+    [InlineData(1, 2, 1, 5)]
+    [InlineData(1, 12, 2, 1)]
+    [InlineData(0, 3, 1, 4)]
+    public void AlbumPlayedInOrder_IsNotCrossfaded_WhateverItsNumbers(int disc, int number, int nextDisc, int nextNumber)
+    {
+        var album = new Album { Id = Guid.NewGuid(), Name = "One Recording" };
+        var a = AlbumTrack(album.Id, 1);
+        var b = AlbumTrack(album.Id, 2);
+        (a.DiscNumber, a.TrackNumber, b.DiscNumber, b.TrackNumber) = (disc, number, nextDisc, nextNumber);
+        var (player, vm) = Start(AutoMixTransitionMode.Crossfade, PlaySource.ForAlbum(album), a, b);
+        var duration = TimeSpan.FromMinutes(3);
+
+        Assert.False(vm.TryAdvanceForAutoMix(duration - TimeSpan.FromSeconds(5), duration));
+        Assert.False(vm.TryAdvanceForAutoMix(duration - TimeSpan.FromSeconds(4), duration));
+        Assert.Equal(a.Id, vm.CurrentTrack?.Id);
+        Assert.False(Tick(vm, duration - TimeSpan.FromSeconds(4), duration));
+        Assert.Contains(b.FilePath, player.PreparedPaths);
+    }
+
+    [AvaloniaFact]
+    public void ShuffledAlbum_StillCrossfades()
+    {
+        var album = new Album { Id = Guid.NewGuid(), Name = "One Recording" };
+        var a = AlbumTrack(album.Id, 4);
+        var b = AlbumTrack(album.Id, 2);
+        var (_, vm) = Start(AutoMixTransitionMode.Crossfade, PlaySource.ForAlbum(album), a, b);
+        vm.IsShuffleEnabled = true;
+
+        AssertCrossfades(vm, a);
+    }
+
+    [AvaloniaFact]
+    public void SongOfAnotherAlbum_QueuedIntoAnAlbum_StillCrossfades()
+    {
+        var album = new Album { Id = Guid.NewGuid(), Name = "One Recording" };
+        var a = AlbumTrack(album.Id, 1);
+        var other = AlbumTrack(Guid.NewGuid(), 2);
+        var (_, vm) = Start(AutoMixTransitionMode.Crossfade, PlaySource.ForAlbum(album), a, AlbumTrack(album.Id, 3));
+        vm.AddNext(other);
+
+        AssertCrossfades(vm, a);
+    }
+
+    [AvaloniaFact]
+    public void SongTheAlbumListsFromAnotherRelease_IsPartOfTheAlbum()
+    {
+        var a = AlbumTrack(Guid.NewGuid(), 1);
+        var linked = AlbumTrack(Guid.NewGuid(), 9);
+        var album = new Album { Id = a.AlbumId, Name = "One Recording", Tracks = new List<Track> { a }, LinkedTracks = new List<Track> { linked } };
+        var (_, vm) = Start(AutoMixTransitionMode.Crossfade, PlaySource.ForAlbum(album), a, linked);
+        var duration = TimeSpan.FromMinutes(3);
+
+        Assert.False(vm.TryAdvanceForAutoMix(duration - TimeSpan.FromSeconds(5), duration));
+        Assert.False(vm.TryAdvanceForAutoMix(duration - TimeSpan.FromSeconds(4), duration));
+        Assert.Equal(a.Id, vm.CurrentTrack?.Id);
+    }
+
+    // The first tick inside the window stages the next song, the second one fades into it.
+    private static void AssertCrossfades(PlayerViewModel vm, Track current)
+    {
+        var duration = TimeSpan.FromMinutes(3);
+        Assert.Equal(current.Id, vm.CurrentTrack?.Id);
+        vm.TryAdvanceForAutoMix(duration - TimeSpan.FromSeconds(5), duration);
+        Assert.True(vm.TryAdvanceForAutoMix(duration - TimeSpan.FromSeconds(4), duration));
     }
 }
