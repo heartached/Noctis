@@ -5087,8 +5087,6 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>آهنگ‌ها برای زمان‌بندی</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
   <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>هنوز چیزی در فهرست نیست</value><comment>Lyrics Studio step 1: empty list title</comment></data>
   <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>آهنگ‌ها یا آلبوم‌های کامل را برای زمان‌بندی انتخاب کنید. آهنگ‌هایی که قالب انتخاب‌شده را ندارند اول پیشنهاد می‌شوند.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
-  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>اول بررسی کن</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
-  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>آهنگ‌ها را یکی‌یکی بدون زمان‌بندی باز کنید: متن خودشان را ویرایش کنید، متن بچسبانید یا هر بار یک آهنگ را زمان‌بندی کنید.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
   <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>زمان‌بندی {0} آهنگ</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
   <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>زمان‌بندی ۱ آهنگ</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
   <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby همهٔ آهنگ‌های در انتظار را یکی پس از دیگری زمان‌بندی می‌کند، حتی وقتی نیستید. هر کدام آماده شد بررسی‌اش کنید؛ تا آن موقع چیزی ذخیره نمی‌شود.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
@@ -5104,21 +5102,18 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>پخش یا توقف این آهنگ</value><comment>Lyrics Studio step 2: round play button</comment></data>
   <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>رد کردن آهنگ</value><comment>Lyrics Studio step 2: footer button</comment></data>
   <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>این آهنگ را همان‌طور بگذار و بعدی را باز کن. چیزی برایش ذخیره نمی‌شود.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
-  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>درست است، بعدی</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
-  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>این متن را ذخیره کن و آهنگ بعدی را باز کن · میان‌بر Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>درست است، آهنگ بعدی</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>این آهنگ را بررسی‌شده علامت بزن و بعدی را باز کن. مرحلهٔ ۳ همهٔ آهنگ‌های بررسی‌شده را ذخیره می‌کند · میان‌بر Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
   <data name="LyricsStudio.Back" xml:space="preserve"><value>بازگشت</value><comment>Lyrics Studio: footer button, the step before</comment></data>
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>همهٔ آهنگ‌های فهرست: هر کدام را باز کنید</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>هنوز ذخیره نشده</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
-  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>تا ذخیره یا رد کردنش به‌صورت پیش‌نویس می‌ماند، حتی اگر بیرون بروید</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
-  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>گوش دادن</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
-  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>زمان‌بندی</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>آهنگ‌های بررسی‌شده به‌صورت پیش‌نویس می‌مانند، حتی اگر بیرون بروید یا دوباره راه‌اندازی کنید، تا مرحلهٔ ۳ آن‌ها را ذخیره کند</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
   <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>نمایش پیش‌نمایش</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
   <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>زمان‌بندی دوباره</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
   <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby این آهنگ را با متن نمایش‌داده‌شده دوباره زمان‌بندی می‌کند. تا وقتی آن را بررسی نکنید چیزی ذخیره نمی‌شود.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
   <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>پخش در صفحهٔ متن ترانه</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
   <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>زمان‌بندی {0} از {1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0} ذخیره شد</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
-  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} هنوز ذخیره نشده</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} هنوز برای بررسی</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
   <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>{0} رد شد</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
   <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>{0} ناموفق</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
@@ -5126,4 +5121,48 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="LyricsStudio.PickMore" xml:space="preserve"><value>انتخاب آهنگ‌های بیشتر</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
   <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>تگ‌های فایل صوتی</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}٪ متن زمان‌بندی‌شده دارند</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
+  <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>درست است</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
+  <data name="LyricsStudio.NextStep" xml:space="preserve"><value>بعدی: {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>ذخیرهٔ {0} آهنگ</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>ذخیرهٔ ۱ آهنگ</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
+  <data name="LyricsStudio.StepOf" xml:space="preserve"><value>مرحلهٔ {0} از {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
+  <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{0} از {1} بررسی شد</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
+  <data name="LyricsStudio.ToGo" xml:space="preserve"><value>{0} مانده</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
+  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0} زمان‌بندی می‌شود</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
+  <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} برای ذخیره</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
+  <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} بررسی نشده</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
+  <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} آهنگ آمادهٔ ذخیره</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.ReadyToSaveOne" xml:space="preserve"><value>۱ آهنگ آمادهٔ ذخیره</value><comment>Lyrics Studio step 3 title: one checked song</comment></data>
+  <data name="LyricsStudio.NothingChecked" xml:space="preserve"><value>هنوز چیزی بررسی نشده</value><comment>Lyrics Studio step 3 title: no song checked or saved yet</comment></data>
+  <data name="LyricsStudio.ResultsNotChecked" xml:space="preserve"><value>{0} زمان‌بندی‌شده ولی بررسی‌نشده</value><comment>Lyrics Studio step 3 detail: songs with timings that were not checked</comment></data>
+  <data name="LyricsStudio.ResultsSavedAlready" xml:space="preserve"><value>{0} قبلاً ذخیره شده</value><comment>Lyrics Studio step 3 detail: songs saved before</comment></data>
+  <data name="LyricsStudio.OnlyCheckedWritten" xml:space="preserve"><value>فقط آهنگ‌های بررسی‌شده نوشته می‌شوند.</value><comment>Lyrics Studio step 3 detail: what Save writes</comment></data>
+  <data name="LyricsStudio.WillWrite" xml:space="preserve"><value>{0} را می‌نویسد</value><comment>Lyrics Studio step 3 row: what a save writes for a checked song, {0} = .elrc + .lrc etc.</comment></data>
+  <data name="LyricsStudio.GroupToSave" xml:space="preserve"><value>برای ذخیره</value><comment>Lyrics Studio step 3 group heading: checked songs</comment></data>
+  <data name="LyricsStudio.GroupSaved" xml:space="preserve"><value>ذخیره‌شده</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotChecked" xml:space="preserve"><value>زمان‌بندی‌شده، هنوز بررسی‌نشده</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotTimed" xml:space="preserve"><value>هنوز زمان‌بندی نشده</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupFailed" xml:space="preserve"><value>ناموفق</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupSkipped" xml:space="preserve"><value>ردشده</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.WhatGetsWritten" xml:space="preserve"><value>چه چیزی نوشته می‌شود</value><comment>Lyrics Studio step 3: the save options card</comment></data>
+  <data name="LyricsStudio.SaveFailed" xml:space="preserve"><value>ذخیره نشد: {0}</value><comment>Lyrics Studio: a song's save failed, {0} = why</comment></data>
+  <data name="LyricsStudio.SaveFailedCount" xml:space="preserve"><value>{0} ذخیره نشد: {1}</value><comment>Lyrics Studio step 3: songs a Save could not write, {0} = how many, {1} = their titles</comment></data>
+  <data name="LyricsStudio.SaveReplaceConfirm" xml:space="preserve"><value>{0} از {1} آهنگ از قبل متن دارند.
+
+ذخیره آن‌ها را با متن‌هایی که بررسی کردید جایگزین می‌کند. فایل متنی که Noctis ننوشته اول به {2} می‌رود.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
+  <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>افزودن آهنگ</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
+  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>آهنگ‌های در انتظار را هنگام ادامه زمان‌بندی کن</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
+  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Lullaby ادامه می‌دهد تا شما آماده‌ها را بررسی کنید.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
+  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>خاموش: یکی‌یکی باز کنید و هر بار یک آهنگ را زمان‌بندی کنید.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
+  <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>در حال زمان‌بندی همهٔ کلمه‌ها</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
+  <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>در حال زمان‌بندی خط‌ها</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
+  <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>همهٔ کلمه‌ها زمان‌بندی شد</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>
+  <data name="LyricsStudio.WordsLineSub" xml:space="preserve"><value>این آهنگ فقط زمان خط دارد. Lullaby به هر کلمه زمان خودش را می‌دهد و زمان خط‌ها می‌ماند.</value><comment>Lyrics Studio step 2 card: the song has line times only</comment></data>
+  <data name="LyricsStudio.WordsPartSub" xml:space="preserve"><value>{0} از {1} خط زمان کلمه دارند. «زمان‌بندی همهٔ کلمه‌ها» بقیه را انجام می‌دهد.</value><comment>Lyrics Studio step 2 card: {0} of {1} lines have word times</comment></data>
+  <data name="LyricsStudio.WordsDoneSub" xml:space="preserve"><value>{0} خط، {1} کلمه. روی یک کلمه کلیک کنید تا آن را بشنوید یا جابه‌جا کنید.</value><comment>Lyrics Studio step 2 card: {0} lines, {1} words</comment></data>
+  <data name="LyricsStudio.WordsLrcSub" xml:space="preserve"><value>کلمه‌هایش زمان دارند، اما زمان‌بندی خط (LRC) انتخاب شده. «زمان‌بندی همهٔ کلمه‌ها» آن‌ها را هم ذخیره می‌کند.</value><comment>Lyrics Studio step 2 card: words are timed but line timings (LRC) are chosen</comment></data>
+  <data name="LyricsStudio.SaveNow" xml:space="preserve"><value>این آهنگ را همین حالا ذخیره کن</value><comment>Lyrics Studio step 2: the song's menu, write it now</comment></data>
+  <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>درست است</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
+  <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>آهنگ قبلی</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
+  <data name="LyricsStudio.NextSong" xml:space="preserve"><value>آهنگ بعدی</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
 </root>

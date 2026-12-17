@@ -159,14 +159,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         && (Queue.Any(i => i.Status == StudioStatus.Waiting) || Selected is { Status: StudioStatus.Loaded or StudioStatus.Ready });
     /// <summary>"Start" runs the queue; with nothing queued the button re-times the song on screen.</summary>
     public string StartLabel => Queue.Any(i => i.Status == StudioStatus.Waiting) ? "Start" : Selected is { Status: StudioStatus.Loaded or StudioStatus.Ready } ? "Re-sync" : "Start";
-    /// <summary>
-    /// Step 2's "Time again" (Start with no song waiting: the song on screen timed again; 12-17 it left
-    /// the bar under the song for the Timing row). Not beside "Time every word" in word timings, where
-    /// both would run Lullaby over the same lines into the same format.
-    /// </summary>
-    public bool ShowTimeAgain => CanStart && !Queue.Any(i => i.Status == StudioStatus.Waiting)
-        && Selected is { Status: StudioStatus.Loaded or StudioStatus.Ready } && !(ReviewCanUpgrade && WordTimings);
-    private void RaiseStartState() { OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(StartLabel)); OnPropertyChanged(nameof(ShowTimeAgain)); RefreshQueuePills(); }
+    private void RaiseStartState() { OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(StartLabel)); RaiseWordCard(); RefreshQueuePills(); }
 
     /// <summary>
     /// The format pill only earns its place on the songs that differ: the page queues the songs
@@ -186,9 +179,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
     }
 
     // ── Review ──
-    public bool HasReview => Selected is { Status: StudioStatus.Ready or StudioStatus.Saved or StudioStatus.Loaded, Result: not null };
+    public bool HasReview => Selected is { Status: StudioStatus.Ready or StudioStatus.Saved or StudioStatus.Loaded or StudioStatus.Checked, Result: not null };
     /// <summary>Line-level lyrics were loaded: offer to time every word.</summary>
-    public bool ReviewCanUpgrade => !IsRunning && Selected is { Status: StudioStatus.Loaded, Existing.Format: LyricsFormat.Lrc };
+    public bool ReviewCanUpgrade => !IsRunning && Selected is { Status: StudioStatus.Loaded or StudioStatus.Checked, Existing.Format: LyricsFormat.Lrc };
     public string ReviewTitle => Selected?.Title ?? string.Empty;
     public string ReviewSubtitle => Selected?.Subtitle ?? string.Empty;
     public bool ReviewIsExplicit => Selected?.Track.IsExplicit == true;
@@ -215,7 +208,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
           })}{(SaveTtml ? " + TTML" : string.Empty)}"
         : string.Empty;
     public bool ReviewIsTranscription => Selected?.Result?.Source == LyricsStudioSource.Transcription;
-    public bool CanSave => Selected is { Status: StudioStatus.Ready or StudioStatus.Loaded } && ReviewLines.Count > 0;
+    public bool CanSave => Selected is { Status: StudioStatus.Ready or StudioStatus.Loaded or StudioStatus.Checked } && ReviewLines.Count > 0;
 
     // ── Compose: a song with no timed lyrics yet (paste / import / experimental transcript) ──
 
@@ -269,11 +262,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
             if (t.SourceType != SourceType.Local || Queue.Any(i => i.Track.Id == t.Id)) continue;
             var item = new StudioItem(t);
             if (withDrafts is not null && withDrafts.Contains(t.Id) && _drafts!.TryLoad(t.Id, out var draft))
-            {
-                item.Result = draft.ToResult(t);
-                item.Status = StudioStatus.Ready;
-                item.StatusText = "Restored · review";
-            }
+                Restore(item, draft);
             Queue.Add(item);
             added++;
         }
@@ -330,9 +319,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
             // A review left unfinished when the app closed comes back as it was — no re-run.
             if (withDrafts is not null && withDrafts.Contains(t.Id) && _drafts!.TryLoad(t.Id, out var draft))
             {
-                item.Result = draft.ToResult(t);
-                item.Status = StudioStatus.Ready;
-                item.StatusText = "Restored · review";
+                Restore(item, draft);
                 restored++;
             }
             Queue.Add(item);
@@ -347,9 +334,17 @@ public partial class LyricsStudioViewModel : ViewModelBase
             : Queue.Count == 0 ? "No local songs selected."
             : restored == 0 ? $"{queued} song{(queued == 1 ? "" : "s")} queued"
             : $"{restored} restored · {queued} queued";
-        if (restored > 0)
-            Selected = Queue.First(i => i.Status == StudioStatus.Ready);
+        if (restored > 0 && Queue.FirstOrDefault(i => i.Status == StudioStatus.Ready) is { } firstReady)
+            Selected = firstReady;
         InitSteps();
+    }
+
+    /// <summary>A draft's review back on its song: to check, or checked and waiting for step 3's Save.</summary>
+    private static void Restore(StudioItem item, LyricsStudioDraft draft)
+    {
+        item.Result = draft.ToResult(item.Track);
+        item.Status = draft.Checked ? StudioStatus.Checked : StudioStatus.Ready;
+        item.StatusText = draft.Checked ? string.Empty : "Restored · review";
     }
 
     /// <summary>
@@ -360,15 +355,15 @@ public partial class LyricsStudioViewModel : ViewModelBase
     {
         if (_drafts is null || item.Result is not { } result) return;
         var onScreen = ReferenceEquals(Selected, item) && ReviewLines.Count > 0;
-        // Model results are always kept; lyrics loaded from the song itself only once edited.
-        if (item.Status == StudioStatus.Loaded ? !(onScreen && _reviewDirty) : item.Status != StudioStatus.Ready) return;
+        // Model results and checked songs are always kept; lyrics loaded from the song itself only once edited.
+        if (item.Status == StudioStatus.Loaded ? !(onScreen && _reviewDirty) : item.Status is not (StudioStatus.Ready or StudioStatus.Checked)) return;
         IReadOnlyList<AlignedLine>? lines = null;
         if (onScreen)
         {
             lines = ReviewLines.Select(l => l.ToAlignedLine()).Where(l => l.Text.Length > 0).ToList();
             item.Result = result with { Lines = lines };
         }
-        _drafts.Save(item.Track.Id, LyricsStudioDraft.From(item.Result, lines));
+        _drafts.Save(item.Track.Id, LyricsStudioDraft.From(item.Result, lines, item.Status == StudioStatus.Checked));
     }
 
     partial void OnSelectedLanguageChanged(SpeechLanguageOption value) => PersistPrefs();
@@ -377,6 +372,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         PersistPrefs();
         OnPropertyChanged(nameof(ReviewConfidenceText));
         OnPropertyChanged(nameof(LineTimings));
+        OnPropertyChanged(nameof(WillWriteText));
         // The rows show the chosen format: word tags for ELRC, plain text for LRC.
         foreach (var line in ReviewLines) line.ShowWordTags = value;
         ScheduleLivePreview();
@@ -390,18 +386,32 @@ public partial class LyricsStudioViewModel : ViewModelBase
         PersistPrefs();
         OnPropertyChanged(nameof(GpuOptionNote));
     }
-    partial void OnEmbedTagsChanged(bool value) => PersistPrefs();
+    partial void OnEmbedTagsChanged(bool value)
+    {
+        PersistPrefs();
+        OnPropertyChanged(nameof(WillWriteText));
+    }
     partial void OnOnlineLyricsChanged(bool value) => PersistPrefs();
     partial void OnLyricsFilesIndexChanged(int value)
     {
         PersistPrefs();
         OnPropertyChanged(nameof(ReviewConfidenceText));
+        OnPropertyChanged(nameof(FilesBoth));
+        OnPropertyChanged(nameof(FilesElrcOnly));
+        OnPropertyChanged(nameof(FilesLrcOnly));
+        OnPropertyChanged(nameof(WillWriteText));
     }
     partial void OnSaveTtmlChanged(bool value)
     {
         PersistPrefs();
         OnPropertyChanged(nameof(ReviewConfidenceText));
+        OnPropertyChanged(nameof(WillWriteText));
     }
+
+    // Step 3's "What gets written" segments (radio buttons over LyricsFilesIndex); an unchecked one changes nothing.
+    public bool FilesBoth { get => LyricsFilesIndex == (int)LyricsStudioFiles.ElrcAndLrc; set { if (value) LyricsFilesIndex = (int)LyricsStudioFiles.ElrcAndLrc; } }
+    public bool FilesElrcOnly { get => LyricsFilesIndex == (int)LyricsStudioFiles.ElrcOnly; set { if (value) LyricsFilesIndex = (int)LyricsStudioFiles.ElrcOnly; } }
+    public bool FilesLrcOnly { get => LyricsFilesIndex == (int)LyricsStudioFiles.LrcOnly; set { if (value) LyricsFilesIndex = (int)LyricsStudioFiles.LrcOnly; } }
     partial void OnIsRunningChanged(bool value)
     {
         OnPropertyChanged(nameof(CanStop));
@@ -527,9 +537,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
     private bool _reviewDirty;
     private void MarkReviewDirty()
     {
-        var first = !_reviewDirty;
         _reviewDirty = true;
-        if (first) OnPropertyChanged(nameof(ReviewUnsaved));
+        // A tapped or edited line can change how many lines have word times.
+        RaiseWordCard();
         ScheduleDraftSave();
         ScheduleLivePreview();
     }
@@ -610,7 +620,6 @@ public partial class LyricsStudioViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ReviewCanUpgrade));
         OnPropertyChanged(nameof(StartLabel));
-        OnPropertyChanged(nameof(ShowTimeAgain));
         OnPropertyChanged(nameof(HasReview));
         OnPropertyChanged(nameof(ReviewTitle));
         OnPropertyChanged(nameof(ReviewSubtitle));
@@ -625,7 +634,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSelectedLoading));
         OnPropertyChanged(nameof(ShowReviewEmpty));
         OnPropertyChanged(nameof(CanAlignDraft));
-        OnPropertyChanged(nameof(ReviewUnsaved));
+        OnPropertyChanged(nameof(CanAcceptAndNext));
+        OnPropertyChanged(nameof(LooksRightText));
+        RaiseWordCard();
         RaiseLrcRedState();
         RefreshLivePreview();
     }
@@ -1104,7 +1115,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
     private async Task SyncWithLrcRed()
     {
         if (!CanLrcRedSync || Selected is not { LrcRedMatch: { } match } item || _lrcRed is not { } lrcRed) return;
-        if ((item.Result is not null && item.Status is StudioStatus.Loaded or StudioStatus.Ready || item.HasUnsavedLyricsBox)
+        if ((item.Result is not null && item.Status is StudioStatus.Loaded or StudioStatus.Ready or StudioStatus.Checked || item.HasUnsavedLyricsBox)
             && !await ConfirmAsync(Loc("LyricsStudio.LrcRedSyncConfirm", item.Title)))
             return;
         if (!CanLrcRedSync || !ReferenceEquals(Selected, item)) return;
@@ -1205,7 +1216,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
     /// being edited or tapped — so a song that finishes waits in the list instead of taking the
     /// pane (it used to take it from an edited or tapped .lrc, ending tap mode mid-line).
     /// </summary>
-    private bool KeepsSelection => Selected is { Status: StudioStatus.Ready }
+    private bool KeepsSelection => Selected is { Status: StudioStatus.Ready or StudioStatus.Checked }
         || Selected is { Status: StudioStatus.Loaded } && (_reviewDirty || IsTapping);
 
     private async Task RunAsync(List<StudioItem> items)
@@ -1451,7 +1462,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
     private async Task<StudioItem?> SaveSelectedAsync()
     {
         // Loaded = the song's own timed lyrics, possibly edited or shifted here: Save writes them too.
-        if (Selected is not { Status: StudioStatus.Ready or StudioStatus.Loaded, Result: not null } item || ReviewLines.Count == 0) return null;
+        if (Selected is not { Status: StudioStatus.Ready or StudioStatus.Loaded or StudioStatus.Checked, Result: not null } item || ReviewLines.Count == 0) return null;
         // Never replace lyrics without asking: sidecar files, and with "write into the file's tags"
         // on, the lyrics already stored in the audio file's tags too.
         // Settings ▸ Lyrics ▸ Save lyrics to (GitHub #135) may put them inside the file too.
@@ -1472,6 +1483,22 @@ public partial class LyricsStudioViewModel : ViewModelBase
             return null;
         if (!ReferenceEquals(Selected, item)) return null;
         var lines = ReviewLines.Select(l => l.ToAlignedLine()).Where(l => l.Text.Length > 0).ToList();
+        try { await WriteAsync(item, lines); }
+        catch (Exception ex)
+        {
+            item.StatusText = Loc("LyricsStudio.SaveFailed", ex.Message);
+            return null;
+        }
+        return item;
+    }
+
+    /// <summary>
+    /// Writes one song's lines in the chosen format (off the UI thread) and marks it saved: the files,
+    /// the tags when asked, the "no lyrics" mark gone, its draft deleted. Throws when the write failed;
+    /// the song then keeps its state (a checked song stays checked).
+    /// </summary>
+    private async Task WriteAsync(StudioItem item, List<AlignedLine> lines)
+    {
         var plain = TimedLyricsBuilder.BuildPlain(lines);
         var synced = WordTimings ? TimedLyricsBuilder.BuildElrc(lines) : TimedLyricsBuilder.BuildLrc(lines);
         // Same timings as the ELRC/LRC: word spans with word timings on, line-level otherwise.
@@ -1480,54 +1507,45 @@ public partial class LyricsStudioViewModel : ViewModelBase
             : null;
         var embed = EmbedTags;
         var files = LyricsFiles;
-        try
+        // Off the UI thread: trashing the old file can wait on the OS (macOS asks Finder, up to 15 s).
+        // A tag write runs later (never while the song plays); only one that finally fails is told.
+        void TagWriteFailed() => Dispatcher.UIThread.Post(() => OnTagWriteFailed(item));
+        var (outcome, written) = await Task.Run(() =>
         {
-            // Off the UI thread: trashing the old file can wait on the OS (macOS asks Finder, up to 15 s).
-            // A tag write runs later (never while the song plays); only one that finally fails is told.
-            void TagWriteFailed() => Dispatcher.UIThread.Post(() => OnTagWriteFailed(item));
-            var (outcome, written) = await Task.Run(() =>
-            {
-                var saved = _writer.SaveDetailed(item.Track, plain, synced, embed, replaceForeignSidecar: true, ttml, files: files, tagWriteFailed: TagWriteFailed);
-                // Step 3 lists the files the song has now (the same listing the replace prompt reads).
-                var names = new List<string>();
-                try { names = ExistingLyricsFiles(item.Track); } catch { }
-                return (saved, names);
-            });
-            if (outcome.TagsQueued || (embed && outcome.Wrote)) written.Add(Loc("LyricsStudio.SavedIntoTags"));
-            item.SavedFilesText = string.Join(", ", written);
-            // Lyrics made by hand: the song has lyrics after all (GitHub #162).
-            if (outcome.Saved) ClearNoLyricsMark(item.Track);
-            // What was written, edits included: reopening the saved song showed the result from
-            // before the edits (drafts stop at Save, so nothing else carried them).
-            item.Result = item.Result! with { Lines = lines };
-            item.Status = StudioStatus.Saved;
-            _drafts?.Delete(item.Track.Id);
-            item.Existing = null;
-            item.LyricsCleared = false;
-            item.RefreshExistingFormat();
-            // ELRC with no word timed yet is written as plain LRC; say what actually landed.
-            var format = !WordTimings || files == LyricsStudioFiles.LrcOnly ? (ttml is null ? "line timings (LRC)" : "line timings (LRC + TTML)")
-                : lines.Any(l => l.Words.Count > 0) ? (files == LyricsStudioFiles.ElrcOnly ? "word timings (ELRC" : "word timings (ELRC + LRC")
-                    + (ttml is null ? ")" : " + TTML)")
-                : "line timings (LRC) · no words timed yet";
-            item.StatusText = outcome.KeptForeignSidecar ? $"Saved · {format} · an old lyrics file was kept, couldn't move it to the recycle bin"
-                : !outcome.SidecarWritten ? $"Saved · {format} · no lyrics file written"
-                : outcome.ReplacedForeignSidecar ? $"Saved · {format} · old lyrics file moved to the recycle bin"
-                : $"Saved · {format}";
-            _savedCount++;
-            OnPropertyChanged(nameof(SummaryText));
-            try { LyricsSaved?.Invoke(this, item.Track); }
-            catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.Lyrics, "LyricsStudio.SavedNotifyFailed", ex.Message); }
-            // A preview of this review would now hide the file just written.
-            try { ClearLyricsPagePreview?.Invoke(); } catch { }
-        }
-        catch (Exception ex)
-        {
-            item.StatusText = $"Save failed — {ex.Message}";
-            return null;
-        }
+            var saved = _writer.SaveDetailed(item.Track, plain, synced, embed, replaceForeignSidecar: true, ttml, files: files, tagWriteFailed: TagWriteFailed);
+            // Step 3 lists the files the song has now (the same listing the replace prompt reads).
+            var names = new List<string>();
+            try { names = ExistingLyricsFiles(item.Track); } catch { }
+            return (saved, names);
+        });
+        if (outcome.TagsQueued || (embed && outcome.Wrote)) written.Add(Loc("LyricsStudio.SavedIntoTags"));
+        item.SavedFilesText = string.Join(", ", written);
+        // Lyrics made by hand: the song has lyrics after all (GitHub #162).
+        if (outcome.Saved) ClearNoLyricsMark(item.Track);
+        // What was written, edits included: reopening the saved song showed the result from
+        // before the edits (drafts stop at Save, so nothing else carried them).
+        item.Result = item.Result! with { Lines = lines };
+        item.Status = StudioStatus.Saved;
+        _drafts?.Delete(item.Track.Id);
+        item.Existing = null;
+        item.LyricsCleared = false;
+        item.RefreshExistingFormat();
+        // ELRC with no word timed yet is written as plain LRC; say what actually landed.
+        var format = !WordTimings || files == LyricsStudioFiles.LrcOnly ? (ttml is null ? "line timings (LRC)" : "line timings (LRC + TTML)")
+            : lines.Any(l => l.Words.Count > 0) ? (files == LyricsStudioFiles.ElrcOnly ? "word timings (ELRC" : "word timings (ELRC + LRC")
+                + (ttml is null ? ")" : " + TTML)")
+            : "line timings (LRC) · no words timed yet";
+        item.StatusText = outcome.KeptForeignSidecar ? $"Saved · {format} · an old lyrics file was kept, couldn't move it to the recycle bin"
+            : !outcome.SidecarWritten ? $"Saved · {format} · no lyrics file written"
+            : outcome.ReplacedForeignSidecar ? $"Saved · {format} · old lyrics file moved to the recycle bin"
+            : $"Saved · {format}";
+        _savedCount++;
+        OnPropertyChanged(nameof(SummaryText));
+        try { LyricsSaved?.Invoke(this, item.Track); }
+        catch (Exception ex) { DebugLogger.Warn(DebugLogger.Category.Lyrics, "LyricsStudio.SavedNotifyFailed", ex.Message); }
+        // A preview of this review would now hide the file just written.
+        try { ClearLyricsPagePreview?.Invoke(); } catch { }
         RefreshQueuePills();
-        return item;
     }
 
     // ── Publish to LRCLIB (Discord 12-13) ──
@@ -1553,7 +1571,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
 
     /// <summary>A review on screen (fresh, loaded or just saved), nothing running, no publish under way.</summary>
     public bool CanPublish => _lrcLibPublisher != null && !IsPublishing && !IsRunning && ReviewLines.Count > 0
-        && Selected is { Status: StudioStatus.Ready or StudioStatus.Loaded or StudioStatus.Saved };
+        && Selected is { Status: StudioStatus.Ready or StudioStatus.Loaded or StudioStatus.Saved or StudioStatus.Checked };
 
     /// <summary>
     /// Uploads the lyrics on screen to LRCLIB's public database, after asking: it is public and
@@ -1729,7 +1747,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         }
         // As Re-sync and lrc.red's sync do: a review on screen, or lyrics typed into the box, is replaced
         // only after asking. The transcript used to replace them unasked, the box's text for good.
-        if ((item.Result is not null && item.Status is StudioStatus.Loaded or StudioStatus.Ready || item.HasUnsavedLyricsBox)
+        if ((item.Result is not null && item.Status is StudioStatus.Loaded or StudioStatus.Ready or StudioStatus.Checked || item.HasUnsavedLyricsBox)
             && !await ConfirmAsync($"What Lullaby hears will replace the lyrics shown for “{item.Title}”.\n\nNothing is written to disk until you press Save lyrics."))
             return;
         if (IsRunning || !ReferenceEquals(Selected, item)) return;
@@ -2264,8 +2282,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
     }
 
     /// <summary><see cref="Loaded"/> = existing timed lyrics shown for review without a model run.
-    /// <see cref="NeedsLyrics"/> = no lyrics found, or a transcript waiting to be corrected: the lyrics box is shown.</summary>
-    public enum StudioStatus { Waiting, Working, Ready, Saved, Skipped, Failed, Loaded, NeedsLyrics }
+    /// <see cref="NeedsLyrics"/> = no lyrics found, or a transcript waiting to be corrected: the lyrics box is shown.
+    /// <see cref="Checked"/> = "Looks right" pressed (owner 12-17, design A): kept as a draft until step 3's Save writes it.</summary>
+    public enum StudioStatus { Waiting, Working, Ready, Saved, Skipped, Failed, Loaded, NeedsLyrics, Checked }
 
     /// <summary>One step of a song's run in the review pane's step row.</summary>
     public sealed partial class StudioStageStep(string label) : ObservableObject
@@ -2300,6 +2319,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
             StudioStatus.Working => "Working",
             StudioStatus.Ready => "Ready to review",
             StudioStatus.Saved => "Saved",
+            StudioStatus.Checked => Localization.Loc.T("LyricsStudio.StateChecked"),
             StudioStatus.Skipped => "Skipped",
             StudioStatus.Failed => "Failed",
             StudioStatus.NeedsLyrics => IsTranscriptDraft ? "Transcript" : "Needs lyrics",
@@ -2376,6 +2396,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         [NotifyPropertyChangedFor(nameof(IsReady))]
         [NotifyPropertyChangedFor(nameof(IsSaved))]
         [NotifyPropertyChangedFor(nameof(IsFailed))]
+        [NotifyPropertyChangedFor(nameof(IsChecked))]
         [NotifyPropertyChangedFor(nameof(StateText))]
         [NotifyPropertyChangedFor(nameof(ShowStatePill))]
         private StudioStatus _status = StudioStatus.Waiting;
@@ -2449,5 +2470,6 @@ public partial class LyricsStudioViewModel : ViewModelBase
         public bool IsReady => Status == StudioStatus.Ready;
         public bool IsSaved => Status == StudioStatus.Saved;
         public bool IsFailed => Status == StudioStatus.Failed;
+        public bool IsChecked => Status == StudioStatus.Checked;
     }
 }

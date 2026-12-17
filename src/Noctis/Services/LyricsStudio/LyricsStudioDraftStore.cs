@@ -15,10 +15,12 @@ public sealed record LyricsStudioDraft(
     double Confidence,
     string Language,
     int HeardWords,
-    IReadOnlyList<AlignedLine> Lines)
+    IReadOnlyList<AlignedLine> Lines,
+    bool Checked = false)
 {
-    public static LyricsStudioDraft From(LyricsStudioResult result, IReadOnlyList<AlignedLine>? lines = null) =>
-        new(result.Track.FilePath, DateTime.UtcNow, result.Source, result.Confidence, result.Language, result.HeardWords, lines ?? result.Lines);
+    /// <param name="isChecked">"Looks right" was pressed: the song waits for step 3's Save (owner 12-17, design A).</param>
+    public static LyricsStudioDraft From(LyricsStudioResult result, IReadOnlyList<AlignedLine>? lines = null, bool isChecked = false) =>
+        new(result.Track.FilePath, DateTime.UtcNow, result.Source, result.Confidence, result.Language, result.HeardWords, lines ?? result.Lines, isChecked);
 
     public LyricsStudioResult ToResult(Track track) =>
         new(track, Lines, Source, Confidence, Language, HeardWords);
@@ -28,7 +30,9 @@ public sealed record LyricsStudioDraft(
 /// Keeps Lyrics Studio reviews across restarts: one JSON file per track id under the app's
 /// data directory, written the moment a song finishes (and again with the user's edits when
 /// they move on or close), deleted when the song is saved or skipped. A missing or unreadable
-/// file simply means "nothing to restore" — the model can always run again.
+/// file simply means "nothing to restore" — the model can always run again. A song marked
+/// "Looks right" keeps its draft, flagged <see cref="LyricsStudioDraft.Checked"/>, until step 3
+/// writes it: checked songs come back after a restart even when not in the page's new list.
 /// </summary>
 public sealed class LyricsStudioDraftStore
 {
@@ -62,6 +66,18 @@ public sealed class LyricsStudioDraftStore
         {
             DebugLogger.Warn(DebugLogger.Category.Lyrics, "LyricsStudio.DraftListFailed", ex.Message);
         }
+        return ids;
+    }
+
+    /// <summary>
+    /// Ids of the tracks whose draft is checked ("Looks right", not saved yet). Reads every draft
+    /// file: call it off the UI thread (the page does, before it opens a Studio).
+    /// </summary>
+    public HashSet<Guid> ListCheckedTrackIds()
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var id in ListTrackIds())
+            if (TryLoad(id, out var draft) && draft.Checked) ids.Add(id);
         return ids;
     }
 

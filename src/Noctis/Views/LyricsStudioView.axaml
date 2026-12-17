@@ -7,9 +7,9 @@
              x:Class="Noctis.Views.LyricsStudioView"
              x:DataType="vm:LyricsStudioPageViewModel">
 
-    <!-- Sidebar section (owner 12-16, design D "Step by step"): the shared Studio surface
-         (LyricsStudioPanel) with its three steps; step 1 gets the page's own parts, the library's
-         coverage over the list and Choose songs beside it (it was a pop-up). -->
+    <!-- Sidebar section (owner 12-16 three steps; 12-17 design A "One at a time"): the shared Studio
+         surface (LyricsStudioPanel); step 1's "Add songs" tab gets the page's own parts, the library's
+         coverage over Choose songs (it was a pop-up). -->
     <UserControl.Resources>
         <!-- The library's coverage: how many songs, how many have timed lyrics, one bar and its key. -->
         <DataTemplate x:Key="CoverageCard" x:DataType="vm:LyricsStudioPageViewModel">
@@ -22,7 +22,7 @@
                         <TextBlock Text="{loc:T LyricsStudio.Loading}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding !HasCounts}" />
                     </StackPanel>
                     <!-- Discord 11-29: the lyrics page backdrops live in Settings › Lyrics › Lyrics background. -->
-                    <Button Grid.Column="1" Classes="studio-chip"
+                    <Button Grid.Column="1" Classes="studio-btn pill-outline"
                             ToolTip.Tip="{loc:T LyricsStudio.BackdropsTip}"
                             AutomationProperties.Name="{loc:T PlaybackBar.LyricsBackgroundSettings}"
                             Content="{loc:T PlaybackBar.LyricsBackgroundSettings}"
@@ -165,35 +165,17 @@
             <Setter Property="FontSize" Value="13.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
-        <!-- Lyrics background settings: one quiet chip (09-19). -->
-        <Style Selector="Button.studio-chip">
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="14,6" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.studio-chip /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <Setter Property="CornerRadius" Value="999" />
-        </Style>
-        <Style Selector="Button.studio-chip:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-        </Style>
-        <Style Selector="Button.studio-chip:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)" />
-        </Style>
-        <!-- The picker card's buttons: the Studio's pills. -->
+        <!-- The coverage card's and the picker card's buttons: the Studio's pills (owner 12-17: one look,
+             13 px semibold, 34 high; the font on the button so a string Content draws in the same face). -->
         <Style Selector="Button.studio-btn">
             <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="16,0" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="{DynamicResource InterSemiBold}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -209,6 +191,13 @@
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+        <Style Selector="Button.accent-btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{TemplateBinding Background}" />
+            <Setter Property="Foreground" Value="{TemplateBinding Foreground}" />
+        </Style>
+        <Style Selector="Button.accent-btn:disabled">
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
         <!-- The picker's rows (the pop-up's recipe): highlight in place, never zoom. -->
         <Style Selector="TextBlock.lsp-section">

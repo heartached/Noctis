@@ -548,6 +548,10 @@ public static class MetadataHelper
         await ShowDialogOwned(new LyricsStudioDialog(CreateLyricsStudioViewModel(tracks)));
     }
 
+    /// <summary>The Studio's unsaved reviews and checked songs, kept across restarts (lyrics_studio_drafts in the app's data).</summary>
+    public static Services.LyricsStudio.LyricsStudioDraftStore LyricsStudioDrafts() =>
+        new(Path.Combine(App.Services!.GetRequiredService<IPersistenceService>().DataDirectory, "lyrics_studio_drafts"));
+
     /// <summary>The Studio over a track list, wired to the app's engine, writer and prefs (dialog and sidebar page).</summary>
     public static LyricsStudioViewModel CreateLyricsStudioViewModel(IReadOnlyList<Track> tracks)
     {
@@ -560,8 +564,7 @@ public static class MetadataHelper
             main?.Player,
             () => main?.Settings.GetSettings() ?? new AppSettings(),
             s => { if (main is not null) main.Settings.ApplyLyricsStudioSettings(s); },
-            new Services.LyricsStudio.LyricsStudioDraftStore(
-                Path.Combine(App.Services!.GetRequiredService<IPersistenceService>().DataDirectory, "lyrics_studio_drafts")))
+            LyricsStudioDrafts())
         {
             // "Sync with lrc.red's model" beside Lullaby (offered while lrc.red is on in Settings).
             LrcRed = App.Services!.GetService<ILrcRedLyricsService>(),

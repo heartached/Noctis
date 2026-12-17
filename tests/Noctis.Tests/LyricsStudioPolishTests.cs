@@ -91,6 +91,19 @@ public class LyricsStudioPolishTests : IDisposable
     }
 
     /// <summary>What the title would measure with no cap at all: the width it needs to show whole.</summary>
+    /// <summary>The width the title can have: all it needs, or (design A, the song's buttons beside it) its cell less the E badge.</summary>
+    private static double RoomFor(TextBlock title)
+    {
+        var cell = (Grid)title.Parent!.Parent!;
+        var badge = cell.Children.OfType<Border>().FirstOrDefault(b => b.Name?.EndsWith("ExplicitBadge") == true && b.IsVisible);
+        var reserved = badge is null ? 0 : badge.Bounds.Width + badge.Margin.Left + badge.Margin.Right;
+        return Math.Min(NaturalWidth(title), cell.Bounds.Width - reserved);
+    }
+
+    /// <summary>The title shows whole, or (too long for its cell) is capped at its cell's room, not at a stale width.</summary>
+    private static bool HasItsRoom(TextBlock title) =>
+        title.Bounds.Width >= NaturalWidth(title) - 0.5 || ((Control)title.Parent!).MaxWidth >= RoomFor(title) - 0.5;
+
     private static double NaturalWidth(TextBlock shown)
     {
         var probe = new TextBlock { Text = shown.Text, FontSize = shown.FontSize, FontWeight = shown.FontWeight, FontFamily = shown.FontFamily };
@@ -98,8 +111,9 @@ public class LyricsStudioPolishTests : IDisposable
         return probe.DesiredSize.Width;
     }
 
+    /// <summary>The song's title while it runs: design A (owner 12-17) keeps the song's head on every state.</summary>
     private static TextBlock WorkingTitle(LyricsStudioPanel panel) =>
-        (TextBlock)panel.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "WorkingTitleBox").Child!;
+        (TextBlock)panel.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SongTitleBox").Child!;
 
     // ── A: the title on the run progress view ─────────────────────────────
 
@@ -129,7 +143,7 @@ public class LyricsStudioPolishTests : IDisposable
             Assert.True(title.IsEffectivelyVisible);
             Assert.True(title.Bounds.Width >= NaturalWidth(title) - 0.5,
                 $"the title is {title.Bounds.Width:F1}px wide (box MaxWidth {((Control)title.Parent!).MaxWidth:F1}, cell {((Control)title.Parent!.Parent!).Bounds.Width:F1}) but needs {NaturalWidth(title):F1}px");
-            var badge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "WorkingExplicitBadge");
+            var badge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SongExplicitBadge");
             Assert.True(badge.IsEffectivelyVisible);
             Assert.True(badge.Bounds.Width > 0);
 
@@ -155,14 +169,15 @@ public class LyricsStudioPolishTests : IDisposable
             Settle(win);
             var title = WorkingTitle(panel);
             Assert.Equal("Ballin", title.Text);
-            Assert.True(title.Bounds.Width >= NaturalWidth(title) - 0.5, $"first title {title.Bounds.Width:F1}px of {NaturalWidth(title):F1}px");
+            Assert.True(HasItsRoom(title), $"first title {title.Bounds.Width:F1}px, cap {((Control)title.Parent!).MaxWidth:F1} of {RoomFor(title):F1}px");
 
             engine.Finish();
             await Wait(engine.Started);
             vm.Selected = vm.Queue[1];
             Settle(win);
             Assert.Equal("Look Back at It (Remix)", title.Text);
-            Assert.True(title.Bounds.Width >= NaturalWidth(title) - 0.5, $"second title {title.Bounds.Width:F1}px of {NaturalWidth(title):F1}px");
+            Assert.True(HasItsRoom(title), $"second title {title.Bounds.Width:F1}px, cap {((Control)title.Parent!).MaxWidth:F1} of {RoomFor(title):F1}px");
+            Assert.True(RoomFor(title) > 200, $"the title has {RoomFor(title):F1}px");
 
             engine.Finish();
             await run;
@@ -185,14 +200,13 @@ public class LyricsStudioPolishTests : IDisposable
         return (win, panel, vm);
     }
 
-    /// <summary>The review's top block: title, the Listen and Timing rows, the nudge bar, tap bar.</summary>
-    private static StackPanel ReviewTop(LyricsStudioPanel panel) =>
-        (StackPanel)panel.GetVisualDescendants().OfType<StackPanel>().Single(w => w.Classes.Contains("review-groups"))
-            .GetVisualAncestors().OfType<StackPanel>().First();
+    /// <summary>The song's card (design A, owner 12-17): its head with Skip song and Looks right, the Time every
+    /// word card, the tools over the lyrics (play, speed, preview, shift, the nudge bar, the tap bar).</summary>
+    private static Border ReviewTop(LyricsStudioPanel panel) =>
+        panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("song-card"));
 
     /// <summary>The rounded review pane that clips everything in it.</summary>
-    private static Border ReviewPane(LyricsStudioPanel panel) =>
-        ReviewTop(panel).GetVisualAncestors().OfType<Border>().First(b => b.ClipToBounds);
+    private static Border ReviewPane(LyricsStudioPanel panel) => ReviewTop(panel);
 
     /// <summary>
     /// Every action and tool in the review header stays whole inside the review pane, at the
@@ -212,8 +226,10 @@ public class LyricsStudioPolishTests : IDisposable
                 win.Width = width;
                 Settle(win);
                 var pane = ReviewPane(panel);
+                // The lyrics rows scroll and wrap inside their own viewport; the fixed parts are checked.
                 foreach (var c in ReviewTop(panel).GetVisualDescendants().OfType<Control>()
-                             .Where(c => c is Button or TextBlock && c.IsEffectivelyVisible && c.Bounds.Width > 0))
+                             .Where(c => c is Button or TextBlock && c.IsEffectivelyVisible && c.Bounds.Width > 0
+                                         && !c.GetVisualAncestors().OfType<ScrollViewer>().Any()))
                 {
                     var right = c.TranslatePoint(new Point(c.Bounds.Width, 0), pane)!.Value.X;
                     Assert.True(right <= pane.Bounds.Width + 0.5,
@@ -225,27 +241,25 @@ public class LyricsStudioPolishTests : IDisposable
     }
 
     /// <summary>
-    /// Step 2 (owner 12-16, design D): one accent action, "Looks right, next" (saves, opens the
-    /// next song) in the bar under the song, Skip song beside it. The song's head has no accent:
-    /// Time every word and Preview are plain pills, and Save (staying on the song) and Transcribe
-    /// instead are in the "…" menu with their commands and tooltip. (Was: Save the head's accent,
-    /// Skip in the menu.)
+    /// Step 2 (owner 12-17, design A): the song's head holds Skip song and the accent "Looks right, next
+    /// song" (checks it, opens the next song); the Time every word card right above the lyrics holds the
+    /// other accent, Time every word. The footer's Next stays grey while songs are left to check. Save
+    /// this song now, Time again and Transcribe instead are in the "…" menu with their commands and tooltips.
     /// </summary>
     [AvaloniaFact]
-    public void ReviewHeader_SaveIsTheOnlyAccentAction_SkipAndTranscribeAreInTheMoreMenu()
+    public void ReviewHeader_LooksRightAndTimeEveryWord_AreTheAccents_SaveNowAndTranscribeAreInTheMoreMenu()
     {
         var (win, panel, vm) = MountReview(1700);
         try
         {
             var top = ReviewTop(panel);
             var buttons = top.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
-            Assert.DoesNotContain(buttons, b => b.Classes.Contains("accent-btn"));
-            var footer = panel.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("accent-btn")).ToList();
-            var accent = Assert.Single(footer);
-            Assert.Same(vm.AcceptAndNextCommand, accent.Command);
+            var accents = panel.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("accent-btn")).ToList();
+            Assert.Equal(new System.Windows.Input.ICommand?[] { vm.AcceptAndNextCommand, vm.TimeEveryWordCommand }, accents.Select(b => b.Command).ToArray());
+            Assert.All(accents, b => Assert.Contains(b, buttons));
             Assert.Single(panel.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && ReferenceEquals(b.Command, vm.SkipSongCommand));
-            var upgrade = Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.UpgradeToWordTimingsCommand));
-            Assert.Contains("pill-outline", upgrade.Classes);
+            var upgrade = Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.TimeEveryWordCommand));
+            Assert.Contains(upgrade, panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card")).GetVisualDescendants().OfType<Button>());
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.UpgradeTip"), ToolTip.GetTip(upgrade));
             // Owner 12-17: Preview (the lyrics page) is in the "…" menu; the Listen row plays the song here.
             Assert.DoesNotContain(buttons, b => ReferenceEquals(b.Command, vm.PreviewOnLyricsPageCommand));
@@ -262,7 +276,8 @@ public class LyricsStudioPolishTests : IDisposable
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.PreviewTip"), ToolTip.GetTip(lyricsPage));
             Assert.True(lyricsPage.IsVisible);
             var save = Assert.Single(items, i => ReferenceEquals(i.Command, vm.SaveCommand));
-            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Save"), save.Header);
+            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.SaveNow"), save.Header);
+            Assert.Single(items, i => ReferenceEquals(i.Command, vm.TimeAgainCommand));
             Assert.DoesNotContain(items, i => ReferenceEquals(i.Command, vm.SkipCommand));
             var redo = Assert.Single(items, i => ReferenceEquals(i.Command, vm.RedoAsTranscriptionCommand));
             // Owner 12-13: the name without "· Experimental", then a red BETA badge; Publish to LRCLIB too.
