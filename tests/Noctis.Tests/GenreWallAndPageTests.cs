@@ -396,20 +396,27 @@ public class GenreWallAndPageTests : IDisposable
     {
         using var w = await MountWall(Twelve);
         var tile = w.Tiles[1];
-        var actions = tile.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("genre-tile-actions"));
-        Assert.Equal(0, actions.Opacity);
+        var actions = tile.GetVisualDescendants().OfType<LazyCell>().Single(p => p.Classes.Contains("genre-tile-actions"));
+        Assert.False(actions.IsVisible);
+        Assert.Null(actions.Child); // not built before it is wanted
         var centre = tile.TranslatePoint(new Point(tile.Bounds.Width / 2, 30), w.Window)!.Value;
         w.Window.MouseMove(centre);
         await PumpFor(400);
+        Assert.True(actions.IsVisible);
+        Assert.NotNull(actions.Child);
         Assert.Equal(1, actions.Opacity, 2);
         w.Window.MouseMove(new Point(2, w.Window.Bounds.Height - 2));
         await PumpFor(400);
-        Assert.Equal(0, actions.Opacity, 2);
+        Assert.False(actions.IsVisible);
 
-        // Focus inside the tile (Tab onto its Play button) shows them too.
+        // Keyboard focus on the tile shows them too, and Tab goes on to its Play button.
+        Assert.True(tile.Focus(NavigationMethod.Tab));
+        await PumpFor(400);
+        Assert.True(actions.IsVisible);
         var play = actions.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("play"));
         play.Focus(NavigationMethod.Tab);
         await PumpFor(400);
+        Assert.True(actions.IsVisible);
         Assert.Equal(1, actions.Opacity, 2);
         Assert.Same(w.Vm.PlayGenreCommand, play.Command);
         Assert.Same(tile.DataContext, play.CommandParameter);
@@ -439,7 +446,7 @@ public class GenreWallAndPageTests : IDisposable
             Assert.True(box.X >= -0.5 && box.Right <= tile.Bounds.Width + 0.5, $"name runs out of its tile ({box} in {tile.Bounds.Width:0})");
             // Two lines at most: the body's 2 px border, the 14 px top margin, two 27 px lines.
             Assert.True(box.Bottom <= 2 + 14 + 2 * 27 + 1, $"the name keeps to two lines ({box})");
-            foreach (var line in tile.GetVisualDescendants().OfType<TextBlock>().Where(t => t is not HighlightTextBlock && t.IsEffectivelyVisible))
+            foreach (var line in tile.GetVisualDescendants().OfType<TextBlock>().Where(t => t is not HighlightTextBlock && t.IsEffectivelyVisible).ToList())
             {
                 var r = In(line, tile);
                 Assert.True(r.Bottom <= tile.Bounds.Height && r.X >= -0.5 && r.Right <= tile.Bounds.Width + 0.5, $"counts fit the tile ({r})");

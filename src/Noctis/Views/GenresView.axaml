@@ -114,8 +114,11 @@
         <Style Selector="Button.genre-tile:pointerover Border.genre-tile-cover">
             <Setter Property="RenderTransform" Value="rotate(14deg) translateY(-4px)" />
         </Style>
-        <!-- Play / Shuffle: under the pointer, or while the tile or one of them has the keyboard focus. -->
-        <Style Selector="StackPanel.genre-tile-actions">
+        <!-- Play / Shuffle: under the pointer, or while the tile or one of them has the keyboard
+             focus. Built the first time they show (LazyCell): a tile never pointed at carries
+             none of their six controls while the wall scrolls. -->
+        <Style Selector="ctrl|LazyCell.genre-tile-actions">
+            <Setter Property="IsVisible" Value="False" />
             <Setter Property="Opacity" Value="0" />
             <Setter Property="Transitions">
                 <Transitions>
@@ -123,7 +126,8 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.genre-tile:pointerover StackPanel.genre-tile-actions, Button.genre-tile:focus-within StackPanel.genre-tile-actions">
+        <Style Selector="Button.genre-tile:pointerover ctrl|LazyCell.genre-tile-actions, Button.genre-tile:focus-within ctrl|LazyCell.genre-tile-actions">
+            <Setter Property="IsVisible" Value="True" />
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Button.genre-tile-action">
@@ -201,14 +205,20 @@
                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                                     Margin="0,0,-6,-26"
                                                     CornerRadius="8"
-                                                    BoxShadow="0 8 20 0 #66000000"
+                                                    
                                                     IsHitTestVisible="False">
                                                 <Border CornerRadius="8" ClipToBounds="True" Background="#33FFFFFF">
                                                     <Panel>
-                                                        <Path Data="{StaticResource TagIcon}" Stretch="Uniform" Height="34"
-                                                              Fill="White" Opacity="0.55"
-                                                              HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                              IsVisible="{Binding !HasArtwork}" />
+                                                        <!-- The tag glyph, built only for a genre without a cover. -->
+                                                        <ctrl:LazyCell IsVisible="{Binding !HasArtwork}">
+                                                            <ctrl:LazyCell.CellTemplate>
+                                                                <DataTemplate>
+                                                                    <Path Data="{StaticResource TagIcon}" Stretch="Uniform" Height="34"
+                                                                          Fill="White" Opacity="0.55"
+                                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </DataTemplate>
+                                                            </ctrl:LazyCell.CellTemplate>
+                                                        </ctrl:LazyCell>
                                                         <ctrl:CachedImage SourcePath="{Binding ArtworkPath}"
                                                                           DecodeWidth="256"
                                                                           Stretch="UniformToFill"
@@ -230,13 +240,15 @@
                                                                          MaxLines="2"
                                                                          TextTrimming="CharacterEllipsis"
                                                                          Margin="0,0,0,3" />
-                                                <TextBlock Text="{Binding AlbumsText}" Foreground="White" Opacity="0.85"
-                                                           FontSize="12" FontWeight="SemiBold" MaxLines="1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding SongsText}" Foreground="White" Opacity="0.85"
-                                                           FontSize="12" FontWeight="SemiBold" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                                                <!-- "346 albums" over "1,607 songs": one text of two lines. -->
+                                                <TextBlock Text="{Binding CountsText}" Foreground="White" Opacity="0.85"
+                                                           FontSize="12" FontWeight="SemiBold" LineHeight="17" MaxLines="2" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
-                                            <StackPanel Classes="genre-tile-actions" Orientation="Horizontal" Spacing="8"
-                                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,14">
+                                            <ctrl:LazyCell Classes="genre-tile-actions"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,14">
+                                                <ctrl:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:GenreRow">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <Button Classes="genre-tile-action play"
                                                         ToolTip.Tip="{loc:T Genres.PlayTip}"
                                                         AutomationProperties.Name="{loc:T Genres.PlayTip}"
@@ -254,6 +266,9 @@
                                                           Fill="{Binding $parent[Button].Foreground}" />
                                                 </Button>
                                             </StackPanel>
+                                                    </DataTemplate>
+                                                </ctrl:LazyCell.CellTemplate>
+                                            </ctrl:LazyCell>
                                         </Panel>
                                     </Border>
                                 </Button>

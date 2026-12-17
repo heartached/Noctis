@@ -36,6 +36,9 @@ public sealed class GenreRow : INotifyPropertyChanged
     public string AlbumsText => Loc.Plural("Count.Albums", AlbumCount);
     public string SongsText => Loc.Plural("Count.Songs", SongCount);
 
+    /// <summary>The two count lines as one text (one control on the tile, not two).</summary>
+    public string CountsText => AlbumsText + "\n" + SongsText;
+
     // ── The colour wall's tile colour (GenreTileColors) ──
 
     private Color? _coverColor;
@@ -66,7 +69,8 @@ public sealed class GenreRow : INotifyPropertyChanged
         ?? (HasArtwork ? GenreTileColors.NameColor(Name, unknown: true) : GenreTileColors.NameColor(Name, IsUnknown)));
 
     /// <summary>The tile's background: <see cref="TileColor"/> deepening towards the lower right.
-    /// Built on first use, on the UI thread (a brush is an Avalonia object).</summary>
+    /// Built on first use, on the UI thread (a brush is an Avalonia object); immutable, so a tile
+    /// re-bound to another genre while the wall scrolls hands the renderer a finished brush.</summary>
     public IBrush TileBrush => _tileBrush ??= new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -76,7 +80,7 @@ public sealed class GenreRow : INotifyPropertyChanged
             new GradientStop(TileColor, 0),
             new GradientStop(GenreTileColors.TileShade(TileColor), 1),
         },
-    };
+    }.ToImmutable();
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
