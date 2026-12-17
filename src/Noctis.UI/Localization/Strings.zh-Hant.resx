@@ -10194,6 +10194,13 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>清單中的所有歌曲：開啟任意一首</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>尚未儲存</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
   <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>在你儲存或略過之前作為草稿保留，離開也一樣</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>收聽</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
+  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>計時</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>顯示預覽</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
+  <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>重新計時</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
+  <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby 會依顯示的歌詞為這首歌重新計時。在你檢查之前不會儲存任何內容。</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
+  <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>在歌詞頁播放</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
+  <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>正在計時 {0}/{1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>已儲存 {0} 首</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
   <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} 首尚未儲存</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} 首待檢查</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>

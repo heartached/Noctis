@@ -185,9 +185,9 @@ public class LyricsStudioPolishTests : IDisposable
         return (win, panel, vm);
     }
 
-    /// <summary>The review's top block: title, actions, source and timing tools, tap bar.</summary>
+    /// <summary>The review's top block: title, the Listen and Timing rows, the nudge bar, tap bar.</summary>
     private static StackPanel ReviewTop(LyricsStudioPanel panel) =>
-        (StackPanel)panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-actions"))
+        (StackPanel)panel.GetVisualDescendants().OfType<StackPanel>().Single(w => w.Classes.Contains("review-groups"))
             .GetVisualAncestors().OfType<StackPanel>().First();
 
     /// <summary>The rounded review pane that clips everything in it.</summary>
@@ -247,7 +247,8 @@ public class LyricsStudioPolishTests : IDisposable
             var upgrade = Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.UpgradeToWordTimingsCommand));
             Assert.Contains("pill-outline", upgrade.Classes);
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.UpgradeTip"), ToolTip.GetTip(upgrade));
-            Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.PreviewOnLyricsPageCommand));
+            // Owner 12-17: Preview (the lyrics page) is in the "…" menu; the Listen row plays the song here.
+            Assert.DoesNotContain(buttons, b => ReferenceEquals(b.Command, vm.PreviewOnLyricsPageCommand));
             Assert.DoesNotContain(buttons, b => ReferenceEquals(b.Command, vm.SkipCommand) || ReferenceEquals(b.Command, vm.RedoAsTranscriptionCommand));
 
             var more = Assert.Single(buttons, b => b.Classes.Contains("studio-more"));
@@ -256,6 +257,10 @@ public class LyricsStudioPolishTests : IDisposable
             menu.ShowAt(more);
             Settle(win);
             var items = menu.Items.OfType<MenuItem>().ToList();
+            var lyricsPage = Assert.Single(items, i => ReferenceEquals(i.Command, vm.PreviewOnLyricsPageCommand));
+            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.PlayOnLyricsPage"), lyricsPage.Header);
+            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.PreviewTip"), ToolTip.GetTip(lyricsPage));
+            Assert.True(lyricsPage.IsVisible);
             var save = Assert.Single(items, i => ReferenceEquals(i.Command, vm.SaveCommand));
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Save"), save.Header);
             Assert.DoesNotContain(items, i => ReferenceEquals(i.Command, vm.SkipCommand));

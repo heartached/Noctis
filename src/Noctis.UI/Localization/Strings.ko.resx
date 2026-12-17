@@ -10194,6 +10194,13 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>목록의 모든 곡: 아무 곡이나 열기</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>아직 저장 안 됨</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
   <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>저장하거나 건너뛸 때까지 초안으로 남아요. 나가도 유지돼요</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>듣기</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
+  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>타이밍</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>미리 보기 표시</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
+  <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>다시 타이밍 맞추기</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
+  <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby가 표시된 가사로 이 곡의 타이밍을 다시 맞춥니다. 확인하기 전에는 아무것도 저장되지 않습니다.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
+  <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>가사 페이지에서 재생</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
+  <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>타이밍 맞추는 중 {0}/{1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0}곡 저장됨</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
   <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0}곡 아직 저장 안 됨</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0}곡 확인 남음</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>

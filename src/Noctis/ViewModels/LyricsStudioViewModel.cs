@@ -133,6 +133,8 @@ public partial class LyricsStudioViewModel : ViewModelBase
     [ObservableProperty] private double _batchProgress;
     /// <summary>"Song 2 of 5" while a run is going.</summary>
     [ObservableProperty] private string _batchText = string.Empty;
+    /// <summary>"Timing 2 of 5": the run's place in step 2's bar, beside the song menu's own "Song 3 of 40" (12-17).</summary>
+    [ObservableProperty] private string _runProgressText = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowBatchProgress))]
     private int _batchTotal;
@@ -157,7 +159,14 @@ public partial class LyricsStudioViewModel : ViewModelBase
         && (Queue.Any(i => i.Status == StudioStatus.Waiting) || Selected is { Status: StudioStatus.Loaded or StudioStatus.Ready });
     /// <summary>"Start" runs the queue; with nothing queued the button re-times the song on screen.</summary>
     public string StartLabel => Queue.Any(i => i.Status == StudioStatus.Waiting) ? "Start" : Selected is { Status: StudioStatus.Loaded or StudioStatus.Ready } ? "Re-sync" : "Start";
-    private void RaiseStartState() { OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(StartLabel)); RefreshQueuePills(); }
+    /// <summary>
+    /// Step 2's "Time again" (Start with no song waiting: the song on screen timed again; 12-17 it left
+    /// the bar under the song for the Timing row). Not beside "Time every word" in word timings, where
+    /// both would run Lullaby over the same lines into the same format.
+    /// </summary>
+    public bool ShowTimeAgain => CanStart && !Queue.Any(i => i.Status == StudioStatus.Waiting)
+        && Selected is { Status: StudioStatus.Loaded or StudioStatus.Ready } && !(ReviewCanUpgrade && WordTimings);
+    private void RaiseStartState() { OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(StartLabel)); OnPropertyChanged(nameof(ShowTimeAgain)); RefreshQueuePills(); }
 
     /// <summary>
     /// The format pill only earns its place on the songs that differ: the page queues the songs
@@ -601,6 +610,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ReviewCanUpgrade));
         OnPropertyChanged(nameof(StartLabel));
+        OnPropertyChanged(nameof(ShowTimeAgain));
         OnPropertyChanged(nameof(HasReview));
         OnPropertyChanged(nameof(ReviewTitle));
         OnPropertyChanged(nameof(ReviewSubtitle));
@@ -657,15 +667,6 @@ public partial class LyricsStudioViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleLivePreview() => ShowLivePreview = !ShowLivePreview;
-
-    /// <summary>The pane's Play: the song under review from just before the selected line (else its first), like Preview's lead-in.</summary>
-    [RelayCommand]
-    private Task PlayLivePreview()
-    {
-        if (ReviewLines.Count == 0) return Task.CompletedTask;
-        var from = SelectedLine?.Start ?? ReviewLines[0].Start;
-        return PlayFromTime(from - TimeSpan.FromSeconds(2));
-    }
 
     /// <summary>The pane's state changed (the review, the song playing, the pane itself): say so and bring it up to date.</summary>
     /// <summary>
@@ -988,7 +989,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         {
             // Nothing queued: "Re-sync" re-times the song on screen, after a warning.
             if (Selected is not { Status: StudioStatus.Loaded or StudioStatus.Ready } current) return;
-            if (!await ConfirmAsync($"Re-sync will replace the timings shown for “{current.Title}” with a fresh run of Lullaby.\n\nNothing is written to disk until you press Save lyrics."))
+            if (!await ConfirmAsync($"Time again will replace the timings shown for “{current.Title}” with a fresh run of Lullaby.\n\nNothing is written to disk until you press Save lyrics."))
                 return;
             Requeue(current);
             // The user's own lyrics (pasted, typed, a corrected transcript) are re-timed as the
@@ -1300,6 +1301,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
                 _working = item;
                 FollowWorkingSong(item);
                 BatchText = Loc("LyricsStudio.BatchProgress", done + 1, total);
+                RunProgressText = Loc("LyricsStudio.RunProgress", done + 1, total);
                 RunStatusText = $"Working on {item.Title} ({done + 1} of {total})";
                 DebugLogger.Info(DebugLogger.Category.Lyrics, "LyricsStudio.ItemStart",
                     $"{item.Title} ({done + 1}/{total}) | existing={item.ExistingFormat}, sourceLines={(options.SourceLines?.Count.ToString() ?? "none")}");

@@ -440,14 +440,140 @@ public class LyricsStudioStepsTests : IDisposable
             }
             // Reached by keys or by other parts of the screen rather than a button of their own:
             // Tap / CancelTap (the tap bar, Space / Esc), SelectWord / StartTap (the word strip),
-            // DownloadModel / CancelModelDownload (the model card), PlayLivePreview (the idle look),
+            // DownloadModel / CancelModelDownload (the model card),
             // Close (the dialog's X), Skip (old "…" entry, now Skip song), and the step commands.
             var elsewhere = new[]
             {
                 "TapCommand", "CancelTapCommand", "SelectWordCommand", "StartTapCommand", "DownloadModelCommand", "CancelModelDownloadCommand",
-                "PlayLivePreviewCommand", "SkipCommand", "AlignDraftCommand", "ImportLyricsFileCommand", "TranscribeDraftCommand",
+                "SkipCommand", "AlignDraftCommand", "ImportLyricsFileCommand", "TranscribeDraftCommand",
             };
             Assert.True(!missing.Except(elsewhere).Any(), "not on screen: " + string.Join(", ", missing.Except(elsewhere)));
+        }
+        finally { win.Close(); }
+    }
+
+    // ── Step 2's buttons (owner 12-17, "organize those buttons") ─────────
+
+    private static List<Button> Shown(Control root) =>
+        root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+
+    private static Border CheckFooter(Control panel) =>
+        panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("step-footer") && b.IsEffectivelyVisible);
+
+    /// <summary>
+    /// The bar under the song is navigation: Back and the song menu (and the list's own run) on the
+    /// left, Skip song and the one accent "Looks right, next" on the right. Play and the speed are the
+    /// Listen row's; Time every word and Shift all lines the Timing row's; one button per action.
+    /// </summary>
+    [AvaloniaFact]
+    public void Step2_TheBarIsNavigation_ListenAndTimingRowsHoldTheTools_OneButtonPerAction()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = Studio(new[] { Song("One", Lrc()), Song("Two", Lrc()), Song("Three") }, player: player, wordTimings: true);
+        vm.ShowOnLyricsPage = (_, _) => Task.CompletedTask;
+        vm.UpdateLivePreview = (_, _) => { };
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        var win = Show(panel, 1400, 900);
+        try
+        {
+            vm.Step = StudioStep.Check;
+            vm.Selected = vm.Queue[0];
+            Settle(win);
+            Assert.True(vm.HasReview);
+
+            var footer = CheckFooter(panel);
+            var right = footer.GetVisualDescendants().OfType<WrapPanel>().Single(w => DockPanel.GetDock(w) == Dock.Right);
+            Assert.Equal(new ICommand?[] { vm.SkipSongCommand, vm.AcceptAndNextCommand }, Shown(right).Select(b => b.Command).ToArray());
+            Assert.Same(vm.AcceptAndNextCommand, Assert.Single(Shown(panel), b => b.Classes.Contains("accent-btn")).Command);
+            Assert.DoesNotContain(Shown(footer), b => ReferenceEquals(b.Command, vm.PlayPauseSongCommand));
+            // Songs still waiting: the list's run sits by the song menu, as step 1's main button says it.
+            var run = Assert.Single(Shown(footer), b => ReferenceEquals(b.Command, vm.StartCommand));
+            Assert.Equal(vm.TimeAllText, Assert.IsType<TextBlock>(run.Content).Text);
+            Assert.Contains(Shown(footer), b => ReferenceEquals(b.Command, vm.GoToPickCommand));
+
+            var listen = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible);
+            Assert.Single(Shown(listen), b => ReferenceEquals(b.Command, vm.PlayPauseSongCommand));
+            Assert.Single(Shown(listen), b => ReferenceEquals(b.Command, vm.ToggleLivePreviewCommand));
+            Assert.Contains(listen.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("studio-speed") && b.IsEffectivelyVisible);
+            var timing = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-timing"));
+            Assert.Single(Shown(timing), b => ReferenceEquals(b.Command, vm.UpgradeToWordTimingsCommand));
+            Assert.Equal(new ICommand?[] { vm.NudgeEarlierCommand, vm.NudgeLaterCommand },
+                timing.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill")).GetVisualDescendants().OfType<Button>().Select(b => b.Command).ToArray());
+            // Waiting songs: Start runs them, so "Time again" (the song on screen) is not offered.
+            Assert.DoesNotContain(Shown(panel), b => b.Classes.Contains("studio-time-again"));
+            // The preview pane offers no Play of its own; every action is on one button only.
+            var pane = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-preview"));
+            Assert.True(pane.IsEffectivelyVisible);
+            Assert.Empty(Shown(pane));
+            // (The step bar's own step buttons go to a step as Back does: they are the steps, not actions.)
+            foreach (var group in Shown(panel).Where(b => b.Command is not null && b.CommandParameter is null && !b.Classes.Contains("step-btn")).GroupBy(b => b.Command))
+                Assert.True(group.Count() == 1, $"{group.Count()} buttons for one command: {string.Join(", ", group.Select(b => b.Classes.FirstOrDefault()))}");
+
+            // Every song opened (none waiting): the bar's run button goes, "Time again" is in the Timing
+            // row, except beside Time every word in word timings (both would time the same words).
+            vm.Selected = vm.Queue[1];
+            vm.Selected = vm.Queue[0];
+            vm.Queue[2].Status = LyricsStudioViewModel.StudioStatus.Skipped;
+            Settle(win);
+            Assert.False(vm.ShowTimeAll);
+            Assert.DoesNotContain(Shown(CheckFooter(panel)), b => ReferenceEquals(b.Command, vm.StartCommand));
+            Assert.True(vm.ReviewCanUpgrade);
+            Assert.False(vm.ShowTimeAgain);
+            vm.WordTimings = false;
+            Settle(win);
+            Assert.True(vm.ShowTimeAgain);
+            var again = Assert.Single(Shown(timing), b => b.Classes.Contains("studio-time-again"));
+            Assert.Same(vm.StartCommand, again.Command);
+            Assert.Equal(Localization.Loc.T("LyricsStudio.TimeAgain"), Assert.IsType<TextBlock>(again.Content).Text);
+            Assert.Equal("Re-sync", vm.StartLabel); // the command is the old Re-sync
+
+            // A song with no lyrics: the lyrics box shows the Listen row too (Play, speed), no preview toggle.
+            vm.Queue[2].Status = LyricsStudioViewModel.StudioStatus.Waiting;
+            vm.Selected = vm.Queue[2];
+            Settle(win);
+            Assert.True(vm.IsComposing);
+            var composeListen = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible);
+            Assert.Single(Shown(composeListen), b => ReferenceEquals(b.Command, vm.PlayPauseSongCommand));
+            Assert.DoesNotContain(Shown(composeListen), b => ReferenceEquals(b.Command, vm.ToggleLivePreviewCommand));
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Play turns into Pause and Show preview into Hide preview without the pills changing width.</summary>
+    [AvaloniaFact]
+    public void Step2_PlayAndPreviewPills_SayWhatTheyDo_AndKeepTheirWidth()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = Studio(new[] { Song("One", Lrc()) }, player: player);
+        vm.UpdateLivePreview = (_, _) => { };
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        var win = Show(panel, 1400, 900);
+        try
+        {
+            vm.Step = StudioStep.Check;
+            vm.Selected = vm.Queue[0];
+            Settle(win);
+            var listen = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible);
+            var play = Assert.Single(Shown(listen), b => ReferenceEquals(b.Command, vm.PlayPauseSongCommand));
+            var toggle = Assert.Single(Shown(listen), b => ReferenceEquals(b.Command, vm.ToggleLivePreviewCommand));
+            static string? Said(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Opacity > 0.5).Text;
+
+            Assert.Equal(Localization.Loc.T("LyricsStudio.LivePreviewPlay"), Said(play));
+            Assert.Equal(vm.ShowLivePreview ? Localization.Loc.T("LyricsStudio.HidePreview") : Localization.Loc.T("LyricsStudio.ShowPreview"), Said(toggle));
+            var (playWidth, toggleWidth) = (play.Bounds.Width, toggle.Bounds.Width);
+
+            player.CurrentTrack = vm.Selected!.Track;
+            player.State = PlaybackState.Playing;
+            vm.RefreshPlayState();
+            vm.ShowLivePreview = !vm.ShowLivePreview;
+            Settle(win);
+            Assert.True(vm.IsSongPlaying);
+            Assert.Equal(Localization.Loc.T("Home.Pause"), Said(play));
+            Assert.Equal(vm.ShowLivePreview ? Localization.Loc.T("LyricsStudio.HidePreview") : Localization.Loc.T("LyricsStudio.ShowPreview"), Said(toggle));
+            Assert.Equal(playWidth, play.Bounds.Width, 1);
+            Assert.Equal(toggleWidth, toggle.Bounds.Width, 1);
         }
         finally { win.Close(); }
     }
@@ -505,14 +631,21 @@ public class LyricsStudioStepsTests : IDisposable
 
         foreach (var light in new[] { false, true })
         foreach (var width in new[] { 1500, 900, 640 })
-        foreach (var scene in new[] { "pick", "check", "check-words", "working", "compose", "model", "save", "empty", "rtl", "scale150", "dialog" })
+        foreach (var scene in new[] { "pick", "check", "check-words", "working", "compose", "plain", "running", "saved", "failed", "model", "save", "empty", "rtl", "scale150", "de", "dialog" })
         {
-            if (scene is "rtl" or "scale150" && (light || width != 1500)) continue;
-            if (width == 640 && (light || scene is not ("pick" or "check" or "save"))) continue;
+            if (scene is "rtl" or "scale150" or "de" && (light || width != 1500)) continue;
+            // 640 px (owner 12-17): step 2 in both themes, its other states dark.
+            if (width == 640 && (light ? scene is not ("check" or "check-words") : scene is not ("pick" or "check" or "check-words" or "compose" or "running" or "save"))) continue;
+            if (width == 900 && scene is "plain" or "saved" or "failed") continue;
             var theme = light ? ThemeVariant.Light : ThemeVariant.Dark;
             var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
             var lyrics = new LyricsViewModel(player, new StubLrcLib(), new StubNetEase(), new StubMetadata(), new TestPersistenceService(), new FakeLibraryService());
-            var engine = new Engine(_root, scene != "model") { Gate = scene == "working" ? new TaskCompletionSource() : null };
+            var engine = new Engine(_root, scene != "model")
+            {
+                Gate = scene == "working" ? new TaskCompletionSource() : null,
+                GateAfterFirst = scene == "running" ? new TaskCompletionSource() : null,
+            };
+            if (scene == "de") Localization.Loc.Instance.SetCulture("de");
             var tracks = new List<Track>
             {
                 Song("GOOBA", Lrc(), explicitSong: true, artist: "6ix9ine"), Song("Bloody Blade", Lrc(words: true), artist: "Juice WRLD"),
@@ -552,7 +685,7 @@ public class LyricsStudioStepsTests : IDisposable
                         foreach (var p in content.GetVisualDescendants().OfType<LyricsStudioPanel>()) p.PreviewLyrics = lyrics;
                     switch (scene)
                     {
-                        case "check" or "check-words" or "dialog" or "scale150":
+                        case "check" or "check-words" or "dialog" or "scale150" or "rtl" or "de":
                             vm.Step = StudioStep.Check;
                             vm.Selected = vm.Queue[scene == "check-words" ? 1 : 2];
                             player.CurrentTrack = vm.Selected!.Track;
@@ -568,6 +701,30 @@ public class LyricsStudioStepsTests : IDisposable
                             break;
                         case "compose":
                             vm.Step = StudioStep.Check;
+                            vm.Selected = vm.Queue[3];
+                            break;
+                        case "plain":
+                            // Plain lyrics: the lyrics box, filled, ready to be timed.
+                            vm.Step = StudioStep.Check;
+                            vm.Selected = vm.Queue[3];
+                            vm.Queue[3].DraftText = string.Join("\n", Lines);
+                            break;
+                        case "running":
+                            // A run going: the first song is back and on screen, the rest are still being timed.
+                            _ = vm.TimeAllCommand.ExecuteAsync(null);
+                            await Until(() => vm.Queue[0].Status == LyricsStudioViewModel.StudioStatus.Ready, "the first song ready");
+                            vm.Selected = vm.Queue[0];
+                            vm.Tick();
+                            break;
+                        case "saved":
+                            vm.Step = StudioStep.Check;
+                            vm.Selected = vm.Queue[2];
+                            await vm.SaveCommand.ExecuteAsync(null);
+                            break;
+                        case "failed":
+                            vm.Step = StudioStep.Check;
+                            vm.Queue[3].Status = LyricsStudioViewModel.StudioStatus.Failed;
+                            vm.Queue[3].StatusText = "Couldn't decode the audio — ffmpeg exited with code 1";
                             vm.Selected = vm.Queue[3];
                             break;
                         case "save":
@@ -587,6 +744,8 @@ public class LyricsStudioStepsTests : IDisposable
                 finally
                 {
                     if (engine.Gate is { Task.IsCompleted: false } g) { vm.StopCommand.Execute(null); g.TrySetResult(); }
+                    if (engine.GateAfterFirst is { Task.IsCompleted: false } g2) { vm.StopCommand.Execute(null); g2.TrySetResult(); }
+                    if (scene == "de") Localization.Loc.Instance.SetCulture("en");
                     win.Close();
                     UiScale.SetFactor(1.0);
                 }

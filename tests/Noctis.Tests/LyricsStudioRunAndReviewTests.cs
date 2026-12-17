@@ -146,9 +146,14 @@ public class LyricsStudioRunAndReviewTests : IDisposable
     {
         var (win, panel, _) = MountReview(width);
         Rect InGrid(Control c) => new(c.Bounds.Position, c.Bounds.Size);
-        foreach (var cls in new[] { "review-tools", "review-actions" })
+        // Owner 12-17: the Listen row (Play, speed, preview) and the Timing row (Time every word,
+        // Shift all lines), each beside its caption. Was: review-actions / review-tools.
+        foreach (var cls in new[] { "review-timing", "review-listen" })
         {
-            var group = panel.GetVisualDescendants().OfType<WrapPanel>().First(s => s.Classes.Contains(cls));
+            // The Listen row needs a player or the live preview (this Studio has neither).
+            var group = panel.GetVisualDescendants().OfType<WrapPanel>().FirstOrDefault(s => s.Classes.Contains(cls) && s.IsEffectivelyVisible);
+            if (group is null && cls == "review-listen") continue;
+            Assert.NotNull(group);
             var grid = (Panel)group.GetVisualParent()!;
             var other = grid.Children.First(c => c != group);
             var groupBox = InGrid(group);
@@ -156,11 +161,11 @@ public class LyricsStudioRunAndReviewTests : IDisposable
 
             // 11-26 redesign: the shift tools are a group of the toolbar under the title and meta line
             // (they sat beside the source line and dropped under it when narrow).
-            if (cls == "review-tools")
+            if (cls == "review-timing")
             {
                 var meta = panel.GetVisualDescendants().OfType<WrapPanel>().First(w => w.Classes.Contains("review-meta"));
                 var metaBottom = meta.TranslatePoint(new Point(0, meta.Bounds.Height), panel)!.Value.Y;
-                Assert.True(group.TranslatePoint(default, panel)!.Value.Y >= metaBottom - 0.5, $"review-tools above the meta line at {width}px");
+                Assert.True(group.TranslatePoint(default, panel)!.Value.Y >= metaBottom - 0.5, $"review-timing above the meta line at {width}px");
             }
             Assert.False(groupBox.Intersects(otherBox), $"{cls} {groupBox} overlap {otherBox} at {width}px");
             // Every button stays inside the review pane.
