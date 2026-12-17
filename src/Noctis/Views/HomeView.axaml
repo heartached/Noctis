@@ -662,8 +662,8 @@
                 <!-- ── Continue listening (owner 12-16, Home design D): a banner with the track you
                      left off on. Its cover fills the right side and fades into its own colours,
                      spread further left (owner 12-17), and those into the card; the title,
-                     "Artist · Album · Year" and Resume/Pause + Play album stand at the lower
-                     left. UpdateContinueBanner sizes it. ── -->
+                     "Artist · Album · Year" and Resume/Pause + Play album stand at the left, in the
+                     middle of its height (owner 12-17). UpdateContinueBanner sizes it. ── -->
                 <Border x:Name="ContinueHero"
                         Height="240"
                         CornerRadius="20"
@@ -726,7 +726,7 @@
                                 </Panel>
                             </Button>
 
-                            <StackPanel x:Name="ContinueText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28,0,0,24" Spacing="3">
+                            <StackPanel x:Name="ContinueText" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="28,0,0,0" Spacing="3">
                                 <TextBlock Text="{loc:T Home.ContinueListening}"
                                            FontSize="13"
                                            FontWeight="SemiBold"

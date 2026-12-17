@@ -81,6 +81,12 @@ public class HomeViewMountTests
         Assert.NotNull(hero);
         Assert.True(hero!.IsVisible);
 
+        // The text and its buttons stand in the middle of the banner's height (owner 12-17).
+        var text = view.FindControl<StackPanel>("ContinueText")!;
+        var top = text.TranslatePoint(default, hero)!.Value.Y;
+        Assert.True(text.Bounds.Height > 0);
+        Assert.Equal(top, hero.Bounds.Height - top - text.Bounds.Height, tolerance: 1.0);
+
         // Charts sit side by side (two star columns) at this width.
         var grid = view.FindControl<Grid>("HeroGrid")!;
         Assert.True(grid.ColumnDefinitions[2].Width.IsStar);
