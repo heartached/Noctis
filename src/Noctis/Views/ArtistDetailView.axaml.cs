@@ -172,10 +172,11 @@ public partial class ArtistDetailView : UserControl
         {
             ReleaseBackdrop();
             _backdropFor = key;
+            var ui = Dispatcher.UIThread; // taken here: asked for from the task, a headless test run can bind it to that thread
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 var made = ArtistPageBackdrop.Make(key.path, key.Item2);
-                Dispatcher.UIThread.Post(() =>
+                ui.Post(() =>
                 {
                     if (_backdropFor != key || _backdropMade) { made?.Dispose(); return; }
                     PageBackdrop.Source = made;
