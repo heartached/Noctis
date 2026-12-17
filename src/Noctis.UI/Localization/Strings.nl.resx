@@ -4003,6 +4003,12 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>Vult de balk of tekent een dunne lijn terwijl het nummer speelt</value><comment>Footnote</comment></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>Alleen downloaden via wifi</value><comment>Setting switch</comment></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>Downloads wachten op wifi, maar streamen werkt gewoon</value><comment>Footnote</comment></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>Meldingen</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctis gebruikt een melding om te tonen welke nummers van je computer worden gedownload en wanneer ze klaar zijn. Muziek speelt ook zonder, en je kunt dit later wijzigen in Instellingen › Bibliotheek › Downloads.</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>Meldingen toestaan</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>Niet nu</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>Aan</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>Toont welke nummers van je computer worden gedownload en wanneer ze klaar zijn</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>Vloeiende beweging</value><comment>Setting switch (screen refresh rate)</comment></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>Tot 120 Hz</value><comment>Switch subtitle</comment></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>Vloeiender scrollen op schermen met 120 Hz, maar gebruikt meer batterij</value><comment>Footnote</comment></data>

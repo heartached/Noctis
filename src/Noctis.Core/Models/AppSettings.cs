@@ -309,6 +309,11 @@ public class AppSettings : IJsonOnDeserializing
     /// computer only on an unmetered network (Wi-Fi), never over mobile data. On by default.</summary>
     public bool MobileDownloadWifiOnly { get; set; } = true;
 
+    /// <summary>Phone, Android 13 and later (GitHub #316): the start's note on notifications was
+    /// answered (Allow Notifications or Not Now), so it is not shown again. Settings › Library ›
+    /// Downloads › Notifications stays the way back.</summary>
+    public bool MobileNotificationsAnswered { get; set; }
+
     /// <summary>Phone, Account › Only Songs on This Phone (Discord #mobile-beta 12-08, 12-10): the
     /// computer's songs the phone has not downloaded stay off the phone's library, while playlists,
     /// favorites and plays still sync for the songs it has. Off by default.</summary>

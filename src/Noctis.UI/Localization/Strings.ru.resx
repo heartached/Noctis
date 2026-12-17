@@ -3985,6 +3985,12 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>Заливка панели или тонкая линия во время песни</value></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>Скачивать только по Wi‑Fi</value></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>Загрузки ждут Wi-Fi а стриминг работает</value></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>Уведомления</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctis показывает в уведомлении, какие песни загружаются с вашего компьютера и когда загрузка закончится. Музыка играет и без него, а изменить это можно позже в разделе Настройки › Медиатека › Загрузки.</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>Разрешить уведомления</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>Не сейчас</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>Вкл.</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>Показывает, какие песни загружаются с компьютера и когда загрузка закончится</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>Плавное движение</value></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>До 120 Гц</value></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>Плавнее прокрутка на экранах 120 Гц но больше расход батареи</value></data>

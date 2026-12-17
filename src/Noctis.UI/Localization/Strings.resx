@@ -4003,6 +4003,12 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>Fill the bar or draw a thin line as the song plays</value><comment>Footnote</comment></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>Download on Wi-Fi Only</value><comment>Setting switch</comment></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>Downloads wait for Wi-Fi but streaming still works</value><comment>Footnote</comment></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>Notifications</value><comment>Settings › Downloads row and the start note's title (GitHub #316)</comment></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctis uses a notification to show songs downloading from your computer and when they're done. Music plays without it, and you can change this later in Settings › Library › Downloads.</value><comment>Start note before Android's notification dialog (Android 13+). Settings › Library › Downloads = the phone's own labels</comment></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>Allow Notifications</value><comment>Start note button: opens Android's notification dialog</comment></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>Not Now</value><comment>Start note's dismiss button</comment></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>On</value><comment>Notifications row value: allowed</comment></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>Shows songs downloading from your computer and when they're done</value><comment>Footnote under the Notifications row</comment></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>Smooth Motion</value><comment>Setting switch (screen refresh rate)</comment></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>Up to 120 Hz</value><comment>Switch subtitle</comment></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>Smoother scrolling on 120 Hz screens but uses more battery</value><comment>Footnote</comment></data>

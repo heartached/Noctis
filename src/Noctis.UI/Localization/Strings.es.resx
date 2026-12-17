@@ -3975,6 +3975,12 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>Rellena la barra o dibuja una línea fina mientras suena la canción</value><comment>Footnote</comment></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>Descargar solo con Wi-Fi</value><comment>Setting switch</comment></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>Las descargas esperan al Wi-Fi pero el streaming sigue funcionando</value><comment>Footnote</comment></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>Notificaciones</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctis usa una notificación para mostrar las canciones que se descargan desde tu ordenador y cuándo terminan. La música suena sin ella, y puedes cambiarlo más tarde en Ajustes › Biblioteca › Descargas.</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>Permitir notificaciones</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>Ahora no</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>Activado</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>Muestra las canciones que se descargan desde tu ordenador y cuándo terminan</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>Movimiento fluido</value><comment>Setting switch (screen refresh rate)</comment></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>Hasta 120 Hz</value><comment>Switch subtitle</comment></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>Desplazamiento más fluido en pantallas de 120 Hz pero gasta más batería</value><comment>Footnote</comment></data>

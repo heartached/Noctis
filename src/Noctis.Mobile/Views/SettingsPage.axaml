@@ -1250,6 +1250,21 @@
                                 </Border>
                                 <TextBlock Classes="group-footnote" Text="{loc:T Mobile.Settings.RemoveDownloadsHint}" />
                             </StackPanel>
+                            <!-- Notifications (Android 13+, GitHub #316): off, Android's dialog (or the app's
+                                 notification settings once it no longer asks); on, those settings. -->
+                            <StackPanel Name="NotificationsGroup" IsVisible="{Binding Shell.Notifications.ShowsRow}">
+                                <Border Name="NotificationsCard" Classes="group-card">
+                                    <Button Name="NotificationsRow" Classes="row" Command="{Binding Shell.Notifications.ChangeCommand}"
+                                            AutomationProperties.Name="{Binding Shell.Notifications.RowName}">
+                                        <views:SettingRow Classes="setting-row" ColumnDefinitions="*,Auto,Auto">
+                                            <TextBlock Classes="row-label" Text="{loc:T Mobile.Notifications.Row}" />
+                                            <TextBlock Grid.Column="1" Name="NotificationsValueLabel" Classes="row-value" Text="{Binding Shell.Notifications.Value}" />
+                                            <views:GridIcon Grid.Column="2" Classes="row-chevron" Data="{DynamicResource PhChevronRight}" />
+                                        </views:SettingRow>
+                                    </Button>
+                                </Border>
+                                <TextBlock Classes="group-footnote" Text="{loc:T Mobile.Notifications.RowHint}" />
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- What's New: the phone has no release feed, so this build's changes, plainly. -->

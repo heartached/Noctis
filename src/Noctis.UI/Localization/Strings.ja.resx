@@ -9067,6 +9067,12 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>再生中にバーを塗りつぶすか細い線を表示</value></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>Wi-Fi接続時のみダウンロード</value></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>ダウンロードはWi-Fiを待ちますがストリーミングは使えます</value></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>通知</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctisは通知を使って、コンピューターからダウンロード中の曲と、その完了をお知らせします。通知がなくても音楽は再生でき、あとから「設定 › ライブラリ › ダウンロード」で変更できます。</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>通知を許可</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>後で</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>オン</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>コンピューターからダウンロード中の曲と、その完了を表示します</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>スムーズモーション</value></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>最大120Hz</value></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>120 Hz画面でスクロールがなめらかになりますが電池を多く使います</value></data>
