@@ -46,8 +46,32 @@ public partial class HomeView : UserControl, ITrackSelectionSource
         InitializeComponent();
         AddHandler(PointerPressedEvent, OnTilePointerPressed, RoutingStrategies.Tunnel);
         SizeChanged += (_, e) => UpdateHeroLayout(e.NewSize.Width);
+        ContinueHero.SizeChanged += (_, e) => { if (e.WidthChanged) UpdateContinueBanner(e.NewSize.Width); };
         // Forward Ctrl+A from the window so it works without first clicking a tile.
         _ = new WindowKeyForwarder(this, OnViewKeyDown);
+    }
+
+    /// <summary>The Continue listening banner for a card <paramref name="width"/> wide: its height,
+    /// and the width of the picture's side. The picture takes 58 % of the card (the mockup) up to
+    /// 2.2 times the height: a cover is square, so on a wide window more would leave only a thin
+    /// strip of it. The banner grows with the window in return, 260 to 380.</summary>
+    internal static (double Height, double Picture) ContinueBannerSize(double width)
+    {
+        var height = Math.Round(Math.Clamp(width * 0.22, 260, 380));
+        return (height, Math.Round(Math.Min(width * 0.58, height * 2.2)));
+    }
+
+    private void UpdateContinueBanner(double width)
+    {
+        if (width <= 0) return;
+        var (height, picture) = ContinueBannerSize(width);
+        ContinueHero.Height = height;
+        ContinueArtButton.Width = picture;
+        ContinueArt.Width = ContinueArt.Height = picture;
+        // A little under the cover's top: faces and titles sit in its upper half.
+        ContinueArt.Margin = new Thickness(0, -Math.Round((picture - height) * 0.28), 0, 0);
+        // The text ends where the picture is still mostly card.
+        ContinueText.MaxWidth = Math.Max(200, width - 32 - picture * 0.62);
     }
 
     /// <summary>
