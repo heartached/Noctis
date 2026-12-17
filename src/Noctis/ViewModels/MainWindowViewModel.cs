@@ -522,6 +522,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly LibraryFoldersViewModel _foldersVm;
     /// <summary>Genres page (GitHub #220); a genre opens on the Albums grid (<see cref="OpenGenre"/>).</summary>
     private readonly GenresViewModel _genresVm;
+    private readonly GenreRuleActions _genreRuleActions;
     private readonly InboxViewModel _inboxVm;
     private readonly ServerViewModel _serverVm;
     private readonly AudioCdViewModel _audioCdVm;
@@ -942,6 +943,9 @@ public partial class MainWindowViewModel : ViewModelBase
         _foldersVm = new LibraryFoldersViewModel(library, Player, persistence, Sidebar);
         _genresVm = new GenresViewModel(library, Player);
         _genresVm.GenreOpened += (_, genre) => OpenGenre(genre);
+        // Discord 12-17: Rename… / Merge Into… / Undo on a genre (rules in Settings, no tag write).
+        _genreRuleActions = new GenreRuleActions(Settings, library, Player) { ShowDialog = Noctis.Views.GenreRuleDialog.ShowAsync };
+        _genresVm.RuleActions = _genreRuleActions;
         // Genres sort and layout (wall / list): mirrored into the top bar's corner icons and
         // saved like the Artists page's; the saved choice is adopted once settings load.
         var adoptingGenreView = false;
@@ -3568,7 +3572,7 @@ public partial class MainWindowViewModel : ViewModelBase
         TopBar.CurrentTabName = "Genres";
 
         var page = new GenreDetailViewModel(genre, _library, Player, _albumsVm, Settings,
-            _artistImageService.FetchAndCacheAsync);
+            _artistImageService.FetchAndCacheAsync) { RuleActions = _genreRuleActions };
         page.BackRequested += (_, _) =>
         {
             if (ReferenceEquals(CurrentView, page))

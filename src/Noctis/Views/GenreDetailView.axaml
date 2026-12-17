@@ -383,6 +383,17 @@
                                     <MenuItem Header="{loc:T ArtistDetail.AddQueue}" Command="{Binding AddAllToQueueCommand}">
                                         <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineAddToQueue}"/></MenuItem.Icon>
                                     </MenuItem>
+                                    <!-- Discord 12-17: rules inside Noctis, never a tag write (GenreRuleActions). -->
+                                    <Separator IsVisible="{Binding CanEditGenre}" />
+                                    <MenuItem x:Name="RenameGenreItem" Header="{loc:T Genres.Rename}" Command="{Binding RenameGenreCommand}" IsVisible="{Binding CanEditGenre}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEdit}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem x:Name="MergeGenreItem" Header="{loc:T Genres.MergeInto}" Command="{Binding MergeGenreCommand}" IsVisible="{Binding CanEditGenre}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineGroupAlbums}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem x:Name="UndoGenreItem" Header="{Binding UndoGenreRuleText}" Command="{Binding UndoGenreRuleCommand}" IsVisible="{Binding CanUndoGenreRule}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineUngroup}"/></MenuItem.Icon>
+                                    </MenuItem>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>

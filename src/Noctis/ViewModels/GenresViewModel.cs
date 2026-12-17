@@ -12,7 +12,8 @@ namespace Noctis.ViewModels;
 /// The Genres page (GitHub #220, MusicBee's genre browser as the example): every genre in the
 /// library with its album and song counts. Multi-genre tags count under each of their genres
 /// (<see cref="Track.SplitGenres"/>: ';' plus the Genre Separators setting, GitHub #260), spellings merge
-/// case-insensitively, and untagged songs gather under "Unknown". Opening a genre opens its own
+/// case-insensitively, renames and merges apply (<see cref="GenreRules"/>, the right-click menu's
+/// Rename… / Merge Into… / Undo, Discord 12-17), and untagged songs gather under "Unknown". Opening a genre opens its own
 /// page (<see cref="GenreDetailViewModel"/>). Shown as the colour wall (owner's design A, 12-16:
 /// a tile per genre in its cover's colour, <see cref="TileRows"/>) or as the list
 /// (<see cref="Rows"/>), the choice and the sort saved like the Artists page's.
@@ -272,6 +273,32 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         if (tracks.Count > 0) _player.WithSource(PlaySource.ForGenre(row.Name)).PlayShuffled(tracks);
     }
 
+    // ── Rename / Merge Into / Undo (Discord, Halil 12-17: the right-click menu) ──
+    // Rules inside Noctis (GenreRules), never a tag write. Saving one regroups the library; its
+    // LibraryUpdated rebuilds the rows in place (KeepUnchangedRows + SyncTo), so the list and the
+    // wall keep their scroll.
+
+    /// <summary>Set by MainWindowViewModel (the pop-up and Settings); null in tests that don't need it.</summary>
+    public GenreRuleActions? RuleActions { get; set; }
+
+    [RelayCommand]
+    private async Task RenameGenre(GenreRow? row)
+    {
+        if (row != null && RuleActions != null) await RuleActions.RenameAsync(row.Name);
+    }
+
+    [RelayCommand]
+    private async Task MergeGenre(GenreRow? row)
+    {
+        if (row != null && RuleActions != null) await RuleActions.MergeAsync(row.Name);
+    }
+
+    [RelayCommand]
+    private void UndoGenreRule(GenreRow? row)
+    {
+        if (row != null) RuleActions?.Undo(row.Name);
+    }
+
     // ── The wall's lines ──
 
     /// <summary>Re-cuts <see cref="Rows"/> into lines of <see cref="GridColumns"/>: a line that
@@ -354,9 +381,11 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
     /// <summary>One row per genre: songs carrying it, albums with at least one such song.</summary>
     internal static List<GenreRow> BuildRows(IEnumerable<Album> albums)
     {
-        var acc = new Dictionary<string, (string Name, int Albums, int Songs, long Ticks, string? Art, long ArtPlays, int ArtSongs)>(StringComparer.OrdinalIgnoreCase);
+        // Grouped as the genre rules compare (case, and hyphens and spaces with one spelling on).
+        var comparer = GenreRules.NameComparer;
+        var acc = new Dictionary<string, (string Name, int Albums, int Songs, long Ticks, string? Art, long ArtPlays, int ArtSongs)>(comparer);
         // This album's songs and plays under each of its genres.
-        var inAlbum = new Dictionary<string, (long Plays, int Songs)>(StringComparer.OrdinalIgnoreCase);
+        var inAlbum = new Dictionary<string, (long Plays, int Songs)>(comparer);
         foreach (var album in albums)
         {
             inAlbum.Clear();
