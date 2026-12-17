@@ -1934,6 +1934,8 @@ public partial class SettingsViewModel : ViewModelBase
 
         LaunchAtStartupError = !value
             ? Loc.T("Settings.LaunchAtLoginRemoveFailed")
+            : Helpers.StartupHelper.IsStoreCopy
+                ? Loc.T("Settings.LaunchAtLoginStore")
             : OperatingSystem.IsMacOS() && !Helpers.StartupHelper.IsRunningFromMacAppBundle
                 ? Loc.T("Settings.LaunchAtLoginNeedsAppBundle")
                 : Loc.T("Settings.LaunchAtLoginRegisterFailed");
@@ -2993,7 +2995,10 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsTaskbarProgressSupported => OperatingSystem.IsWindows();
 
     // ── File types (Windows "Open with" / Default apps registration) ──
-    public bool IsFileAssociationSupported => OperatingSystem.IsWindows();
+    // Not in a Microsoft Store copy: the package manifest declares the file types, and
+    // registry keys written from here would stay private to the package.
+    public bool IsFileAssociationSupported =>
+        OperatingSystem.IsWindows() && UpdateService.Source != InstallSource.Store;
     [ObservableProperty] private bool _isRegisteredForAudioFiles;
     [ObservableProperty] private string _fileTypesStatus = string.Empty;
 
@@ -3889,7 +3894,8 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Shows the "Update available" button that opens GitHub for Scoop /
     /// portable copies, which can't safely use the in-app installer.</summary>
-    public bool ShowManualUpdateButton => IsUpdateAvailable && !CanInstallInApp;
+    public bool ShowManualUpdateButton =>
+        IsUpdateAvailable && !CanInstallInApp && UpdateService.Source != InstallSource.Store;
 
     /// <summary>Manager-specific update guidance for Scoop / portable copies
     /// (e.g. "Update with: scoop update noctis"); null for in-app-updatable builds.</summary>

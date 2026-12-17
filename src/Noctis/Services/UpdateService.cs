@@ -105,6 +105,7 @@ public sealed class UpdateService : IReleaseNotesSource
         InstallSource.Scoop => Noctis.Localization.Loc.T("Settings.UpdateHintScoop"),
         InstallSource.Portable => Noctis.Localization.Loc.T("Settings.UpdateHintPortable"),
         InstallSource.DebPackage => Noctis.Localization.Loc.T("Settings.UpdateHintDeb"),
+        InstallSource.Store => Noctis.Localization.Loc.T("Settings.UpdateHintStore"),
         _ => null
     };
 
@@ -201,6 +202,12 @@ public sealed class UpdateService : IReleaseNotesSource
         static string Norm(string p) => p.Replace('/', '\\').TrimEnd('\\').ToLowerInvariant();
 
         var appDir = Norm(appDirectory);
+
+        // A Microsoft Store (MSIX) copy runs from ...\WindowsApps\<package full name>\.
+        // The Store owns its files and its updates, so it is checked first: an Inno
+        // install of the same user must never make the Store copy run Setup.exe.
+        if (appDir.Contains(@"\windowsapps\"))
+            return InstallSource.Store;
 
         if (!string.IsNullOrEmpty(innoInstallLocation) && Norm(innoInstallLocation) == appDir)
             return InstallSource.Installed;
@@ -1221,5 +1228,9 @@ public enum InstallSource
     Portable,
     /// <summary>Installed by the Linux .deb (GitHub #191): dpkg owns the files, so the
     /// in-app updater must never extract a tarball over them.</summary>
-    DebPackage
+    DebPackage,
+    /// <summary>Installed from the Microsoft Store (MSIX package). The Store updates it,
+    /// and the package's registry writes are private to it, so the per-user Run key and
+    /// the file-type keys written from Settings would have no effect.</summary>
+    Store
 }

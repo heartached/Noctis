@@ -23,6 +23,10 @@ public class UpdateInstallSourceTests
     // Inno entry points somewhere else and we're not scoop → Portable.
     [InlineData(@"D:\Apps\Noctis-portable",
                 @"C:\Program Files\Noctis", InstallSource.Portable)]
+    // Microsoft Store package → Store, even when an Inno install exists as well.
+    [InlineData(@"C:\Program Files\WindowsApps\heartached.Noctis_1.8.0.0_x64__abcdefgh12345", null, InstallSource.Store)]
+    [InlineData(@"C:\Program Files\WindowsApps\heartached.Noctis_1.8.0.0_x64__abcdefgh12345\",
+                @"C:\Program Files\Noctis", InstallSource.Store)]
     public void ClassifyInstall_categorizesRunningCopy(
         string appDir, string? innoInstallLocation, InstallSource expected)
     {

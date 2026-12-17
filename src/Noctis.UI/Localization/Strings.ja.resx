@@ -9720,6 +9720,8 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.UpdateHintDeb" xml:space="preserve"><value>GitHub から新しい .deb をダウンロードし、開いてインストールしてください。</value><comment>How to update a .deb install</comment></data>
   <data name="Settings.ScanSkippedAway" xml:space="preserve"><value>{0} が接続されていません。戻るまでその曲は非表示です。ほかのフォルダーはスキャンしました。</value><comment>Settings status line; {0} music folders not connected (Hide Songs on Disconnected Drives on)</comment></data>
   <data name="Settings.ScanHeldBackOtherMusic" xml:space="preserve"><value>{0} には以前と別の音楽があります。その曲は非表示です。やり直すには「切断されたドライブの曲を隠す」をオフにするか、フォルダーを削除して追加し直してください。</value><comment>Settings status line; {0} music folders now on another card or drive (Hide Songs on Disconnected Drives on)</comment></data>
+  <data name="Settings.UpdateHintStore" xml:space="preserve"><value>アップデートは Microsoft Store から届きます。</value><comment>How to update a Microsoft Store install</comment></data>
+  <data name="Settings.LaunchAtLoginStore" xml:space="preserve"><value>Microsoft Store 版の Noctis は、Windows の設定 › アプリ › スタートアップ から Windows と同時に起動できます。</value><comment>Settings › General launch-at-login note for the Microsoft Store copy</comment></data>
   <data name="Settings.ScanAbortedUnreachable" xml:space="preserve"><value>{0} にアクセスできません — ライブラリは変更されていません。ドライブを確認してから更新してください。</value><comment>Settings status line; {0} unreachable music folders</comment></data>
   <data name="Settings.ArtworkCacheCleared" xml:space="preserve"><value>アートワークのキャッシュを消去しました。</value><comment>Settings status line</comment></data>
   <data name="Settings.ClearCacheFailed" xml:space="preserve"><value>キャッシュを消去できませんでした: {0}</value><comment>Settings status line</comment></data>
