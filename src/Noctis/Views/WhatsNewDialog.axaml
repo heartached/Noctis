@@ -164,6 +164,7 @@
                        IsVisible="{Binding IsUnavailable}" />
 
             <ScrollViewer x:Name="NotesScroll"
+                          Classes="card-scroll"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto"
                           IsVisible="{Binding IsLoaded}">
