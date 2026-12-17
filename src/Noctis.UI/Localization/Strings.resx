@@ -1151,6 +1151,8 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="CoverFlow.UPNEXT" xml:space="preserve"><value>UP NEXT</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve"><value>Nothing playing</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.PlaySomeMusicSee" xml:space="preserve"><value>Play some music to see the queue flow</value><comment>Text in CoverFlowView.axaml</comment></data>
+  <data name="CoverFlow.ShowAlbums" xml:space="preserve"><value>Show Albums</value><comment>Cover Flow with an empty queue: button that switches it to the library's albums</comment></data>
+  <data name="CoverFlow.NoAlbums" xml:space="preserve"><value>No albums in your library yet</value><comment>Cover Flow showing albums, with none in the library</comment></data>
 
   <!-- CreatePlaylistDialog.axaml (auto-migrated) -->
   <data name="CreatePlaylist.CreateNewPlaylist" xml:space="preserve"><value>Create New Playlist</value><comment>Title in CreatePlaylistDialog.axaml</comment></data>
@@ -3684,6 +3686,10 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>CD Jewel Case</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselVinyl" xml:space="preserve"><value>Vinyl</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselCassette" xml:space="preserve"><value>Cassette</value><comment>Albums view menu: carousel case style</comment></data>
+  <data name="Main.CoverFlowShow" xml:space="preserve"><value>Show</value><comment>View menu (Cover Flow): heading of the Up Next / Albums switch</comment></data>
+  <data name="Main.CoverFlowLayout" xml:space="preserve"><value>Layout</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
+  <data name="Main.CarouselCase" xml:space="preserve"><value>Case</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
+  <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
   <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>Carousel style (Carousel view only)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>Show as Carousel</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>Show as Grid</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
