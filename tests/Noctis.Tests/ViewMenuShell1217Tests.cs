@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Noctis.Localization;
 using Noctis.Models;
@@ -132,5 +133,34 @@ public class ViewMenuShell1217Tests
         vm.Settings.AlbumCarouselEnabled = true;
         ArtistAboutSheetTests.PumpFor(100);
         Assert.Equal(new[] { "grid", "carousel", "coverflow" }, Tiles(vm));
+    }
+
+    /// <summary>Space is play / pause everywhere, but on Cover Flow (focused) it plays the
+    /// middle cover, as a click on it does.</summary>
+    [AvaloniaFact]
+    public void SpaceOnCoverFlow_PlaysTheMiddleCover()
+    {
+        using var s = SidebarAutoHideTests.Start(() => new AppSettings(),
+            w => w.DataTemplates.Insert(0, new Noctis.Controls.CachedViewLocator(new Dictionary<Type, Func<Avalonia.Controls.Control>>
+            {
+                [typeof(CoverFlowViewModel)] = () => new Noctis.Views.CoverFlowView(),
+            })));
+        var vm = s.Vm;
+        var t = Enumerable.Range(0, 4).Select(i => new Track { Title = $"t{i}", FilePath = $"t{i}.mp3" }).ToArray();
+        vm.Player.ReplaceQueueAndPlay(t, 0);
+        Go(vm, "albums");
+        Pick(vm, "coverflow");
+        var flow = Assert.IsType<CoverFlowViewModel>(vm.CurrentView);
+        var view = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(s.Window).OfType<Noctis.Views.CoverFlowView>().Single();
+        view.Focus();
+        flow.BrowseBy(2);
+        s.Window.KeyPress(Avalonia.Input.Key.Space, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Space, null);
+        ArtistAboutSheetTests.PumpFor(100);
+        Assert.Same(t[2], vm.Player.CurrentTrack);
+        Assert.True(vm.Player.IsPlaying);
+        s.Window.KeyPress(Avalonia.Input.Key.Space, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Space, null);
+        ArtistAboutSheetTests.PumpFor(100);
+        Assert.Same(t[2], vm.Player.CurrentTrack);
+        Assert.False(vm.Player.IsPlaying);
     }
 }

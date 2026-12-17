@@ -2856,6 +2856,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         // presses that control. After a mouse click it stays play/pause, so clicking Next and
         // then pressing Space doesn't skip again.
         if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Space or Key.Enter && IsKeyboardFocusedControl(e.Source)) return;
+        // Cover Flow with the focus (12-17): Space and Enter play its middle cover (pause it when
+        // it is the one playing), the same rule as a click on it.
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Space or Key.Enter
+            && e.Source is CoverFlowView { DataContext: CoverFlowViewModel { HasItems: true } }) return;
 
         // An unmodified key (Space, or whatever the user bound) must still type in an
         // edit box: typing a space in the search box stays typing a space. Ctrl+←/→ in
