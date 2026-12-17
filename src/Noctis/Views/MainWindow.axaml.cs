@@ -3223,6 +3223,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// <summary>Re-applies the selection class to the realized rows (they are recycled).</summary>
     private void SyncQueueSelectionVisuals(ListBox listBox)
     {
+        // One selected row is a quiet fill, two or more have the outline, as in the song lists.
+        listBox.Classes.Set(TrackListKeys<Track>.MultiClass, _queueSelection is { Count: > 1 });
         foreach (var container in listBox.GetRealizedContainers())
             container.Classes.Set(QueueSelectedClass,
                 _queueSelection?.Contains(listBox.IndexFromContainer(container)) == true);

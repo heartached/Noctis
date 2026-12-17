@@ -1591,6 +1591,9 @@
                                     <!-- GitHub #85: selected rows (click / Ctrl / Shift) carry the app's
                                          selection plate (GitHub #209); declared after hover so it wins. -->
                                     <Style Selector="ListBoxItem.ctrl-selected Border.queue-row">
+                                        <Setter Property="Background" Value="{DynamicResource SelectionQuietFillBrush}"/>
+                                    </Style>
+                                    <Style Selector="ListBox.sel-multi ListBoxItem.ctrl-selected Border.queue-row">
                                         <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource SelectionStrokeBrush}"/>
                                     </Style>

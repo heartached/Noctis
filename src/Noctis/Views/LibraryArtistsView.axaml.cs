@@ -170,6 +170,8 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
     {
         foreach (var tile in ArtistListBox.GetVisualDescendants().OfType<Button>())
             if (tile.Classes.Contains("artist-tile")) PaintTile(tile, animate);
+        // One selected row is a quiet fill, two or more have the outline, as in the song lists.
+        ArtistTable.Classes.Set(TrackListKeys<Track>.MultiClass, _vm?.SelectedArtists.Count > 1);
         foreach (var container in ArtistTable.GetRealizedContainers())
             if (container is ListBoxItem item) PaintRow(item, animate);
     }
