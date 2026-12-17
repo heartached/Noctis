@@ -400,7 +400,8 @@ public class ArtistAboutSheetTests
         ClickTitle(b);
         page.OpenGenreCommand.Execute("Pop");
         AssertClosed(b, page);
-        Assert.IsType<LibraryAlbumsViewModel>(b.Vm.CurrentView);
+        // 12-16: a genre opens its own page (design C), no longer the narrowed Albums grid.
+        Assert.IsType<GenreDetailViewModel>(b.Vm.CurrentView);
     }
 
     [AvaloniaFact]

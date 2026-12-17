@@ -926,6 +926,16 @@ public class AppSettings : IJsonOnDeserializing
     /// with Albums / Songs / Time / Genre columns, like the Songs page).</summary>
     public string ArtistViewMode { get; set; } = "grid";
 
+    /// <summary>Genres page sort: "name", "songs", "albums" or "time" (total length).</summary>
+    public string GenreSortMode { get; set; } = "name";
+
+    /// <summary>Genres page sort direction.</summary>
+    public bool GenreSortAscending { get; set; } = true;
+
+    /// <summary>Genres page layout: "grid" (the colour wall of tiles, the default) or "list"
+    /// (rows with Albums / Songs / Time columns).</summary>
+    public string GenreViewMode { get; set; } = "grid";
+
     /// <summary>GitHub #233: leave artists with fewer than <see cref="SmallArtistMinSongs"/>
     /// songs out of the Artists page (search and artist links still reach them). Off by default.</summary>
     public bool HideSmallArtists { get; set; }
