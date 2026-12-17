@@ -228,6 +228,35 @@ public class IntegrationTiles1217Tests : IDisposable
         finally { window.Close(); }
     }
 
+    /// <summary>A button that reads "Turn on" turns it on and shows its options; once on it only opens them.</summary>
+    [AvaloniaFact]
+    public async Task TurnOn_TurnsItOn_AndOpensItsOptions()
+    {
+        var vm = await NewSettings(_root);
+        var (view, window) = Mount(vm);
+        try
+        {
+            foreach (var (name, key, isOn) in new (string, string, Func<bool>)[]
+                     {
+                         ("DiscordTileButton", SettingsViewModel.IntegrationDiscord, () => vm.DiscordRichPresenceEnabled),
+                         ("WebRemoteTileButton", SettingsViewModel.AccountWebRemote, () => vm.WebRemoteEnabled),
+                         ("LocalApiTileButton", SettingsViewModel.AccountLocalApi, () => vm.LocalApiEnabled),
+                     })
+            {
+                var button = Named<Button>(view, name);
+                Assert.False(isOn(), name);
+                for (var press = 0; press < 2; press++)
+                {
+                    button.Command!.Execute(button.CommandParameter);
+                    Assert.True(isOn(), name);
+                    Assert.Equal(key, vm.OpenIntegration);
+                    vm.OpenIntegration = null;
+                }
+            }
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task Esc_ClosesThePopup_AndAClickOnTheTileOpensIt()
     {

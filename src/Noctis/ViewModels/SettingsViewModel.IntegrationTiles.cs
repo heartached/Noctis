@@ -32,6 +32,20 @@ public partial class SettingsViewModel
     partial void OnOpenIntegrationChanged(string? value) => OnPropertyChanged(nameof(IsIntegrationPopupOpen));
 
     [RelayCommand]
+    private void PressTile(string? key)
+    {
+        // A button that reads "Turn on" does it; the pop-up then shows the options that go with it.
+        // A click elsewhere on the tile only opens the pop-up.
+        switch (key)
+        {
+            case IntegrationDiscord: DiscordRichPresenceEnabled = true; break;
+            case AccountWebRemote: WebRemoteEnabled = true; break;
+            case AccountLocalApi: LocalApiEnabled = true; break;
+        }
+        OpenIntegrationPopup(key);
+    }
+
+    [RelayCommand]
     private void OpenIntegrationPopup(string? key)
     {
         // Integrations' services and, since Account & Devices design A (owner 12-17), that page's

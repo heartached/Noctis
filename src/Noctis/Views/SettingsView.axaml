@@ -9060,7 +9060,7 @@
                         <Button Grid.Row="4" x:Name="WebRemoteTileButton" Classes="pill-action tile-button"
                                 Content="{Binding WebRemoteTileAction}"
                                 AutomationProperties.Name="{Binding WebRemoteTileButtonName}"
-                                Command="{Binding OpenIntegrationPopupCommand}"
+                                Command="{Binding PressTileCommand}"
                                 CommandParameter="{x:Static vm:SettingsViewModel.AccountWebRemote}"/>
                     </Grid>
                 </Border>
@@ -9082,7 +9082,7 @@
                         <Button Grid.Row="4" x:Name="LocalApiTileButton" Classes="pill-action tile-button"
                                 Content="{Binding LocalApiTileAction}"
                                 AutomationProperties.Name="{Binding LocalApiTileButtonName}"
-                                Command="{Binding OpenIntegrationPopupCommand}"
+                                Command="{Binding PressTileCommand}"
                                 CommandParameter="{x:Static vm:SettingsViewModel.AccountLocalApi}"/>
                     </Grid>
                 </Border>
@@ -9134,7 +9134,7 @@
                         <Button Grid.Row="4" x:Name="DiscordTileButton" Classes="pill-action tile-button"
                                 Content="{Binding DiscordTileAction}"
                                 AutomationProperties.Name="{Binding DiscordTileButtonName}"
-                                Command="{Binding OpenIntegrationPopupCommand}"
+                                Command="{Binding PressTileCommand}"
                                 CommandParameter="{x:Static vm:SettingsViewModel.IntegrationDiscord}"/>
                     </Grid>
                 </Border>
