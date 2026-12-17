@@ -141,6 +141,8 @@ public class GenresScrollCostTests : IDisposable
         EnsureAppStyles();
         var lib = GenreLibrary(genres, Covers(24));
         var vm = new GenresViewModel(lib, Player(lib));
+        // The list look; the colour wall (the default since 12-16) has its own tests (GenreWallTests).
+        vm.ViewMode = "list";
         keep?.Invoke(vm);
         var view = new GenresView { DataContext = vm };
         var window = new Window { Width = WindowWidth, Height = WindowHeight, Content = view };

@@ -939,6 +939,39 @@ public partial class MainWindowViewModel : ViewModelBase
         _foldersVm = new LibraryFoldersViewModel(library, Player, persistence, Sidebar);
         _genresVm = new GenresViewModel(library, Player);
         _genresVm.GenreOpened += (_, genre) => OpenGenre(genre);
+        // Genres sort and layout (wall / list): mirrored into the top bar's corner icons and
+        // saved like the Artists page's; the saved choice is adopted once settings load.
+        var adoptingGenreView = false;
+        _genresVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(GenresViewModel.SortMode))
+            {
+                TopBar.GenreSortMode = _genresVm.SortMode;
+                TopBar.GenreSortLabel = _genresVm.SortLabel;
+                if (!adoptingGenreView) Settings.GenreSortMode = _genresVm.SortMode;
+            }
+            else if (e.PropertyName == nameof(GenresViewModel.SortAscending))
+            {
+                TopBar.GenreSortAscending = _genresVm.SortAscending;
+                if (!adoptingGenreView) Settings.GenreSortAscending = _genresVm.SortAscending;
+            }
+            else if (e.PropertyName == nameof(GenresViewModel.ViewMode))
+            {
+                TopBar.IsGenreListView = _genresVm.IsListView;
+                if (!adoptingGenreView) Settings.GenreViewMode = _genresVm.ViewMode;
+            }
+        };
+        Settings.ViewStateLoaded += (_, _) =>
+        {
+            adoptingGenreView = true;
+            try
+            {
+                _genresVm.SortMode = Settings.GenreSortMode;
+                _genresVm.SortAscending = Settings.GenreSortAscending;
+                _genresVm.ViewMode = Settings.GenreViewMode;
+            }
+            finally { adoptingGenreView = false; }
+        };
         _inboxVm = new InboxViewModel(library, Player, Sidebar);
         // The Inbox entry follows Settings › Library › Inbox for New Music (and stays while
         // songs still wait in it). Leaving it shown on a page that no longer has an entry
@@ -2532,9 +2565,9 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        if (CurrentView is ArtistDetailViewModel)
+        if (CurrentView is ArtistDetailViewModel or GenreDetailViewModel)
         {
-            // No context title: the hero already carries the artist's name.
+            // No context title: the hero already carries the artist's (genre's) name.
             TopBar.ShowBackButton("Back", GoBackInHistoryCommand);
             return;
         }
@@ -2807,6 +2840,7 @@ public partial class MainWindowViewModel : ViewModelBase
             // The artist page opens under Artists (OpenArtistDiscography); Back to it used to
             // highlight the section it was opened from (Home) instead.
             ArtistDetailViewModel => Sidebar.NavItems.FirstOrDefault(n => n.Key == "artists"),
+            GenreDetailViewModel => Sidebar.NavItems.FirstOrDefault(n => n.Key == "genres"),
             _ when ReferenceEquals(target.View, _albumsVm) => Sidebar.NavItems.FirstOrDefault(n => n.Key == (_albumsVm.IsGenreFiltered ? "genres" : "albums")),
             _ => Sidebar.NavItems.FirstOrDefault(n => n.Key == target.SectionKey)
                  ?? Sidebar.FavoritesItems.FirstOrDefault(n => n.Key == target.SectionKey)
@@ -3170,6 +3204,8 @@ public partial class MainWindowViewModel : ViewModelBase
         else if (key == "artists")
             TopBar.ShowArtistSort(_artistsVm.SetSortCommand, _artistsVm.SortLabel, _artistsVm.SortMode, _artistsVm.SortAscending,
                 _artistsVm.ToggleViewModeCommand, _artistsVm.IsListView);
+        else if (key == "genres")
+            ShowGenresTopBar();
 
         RefreshBackButton();
         UiStallWatchdog.ReportIfSlow("Navigate", navigateStart, $"key={key}");
@@ -3503,9 +3539,12 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// A genre's page (GitHub #220): the Albums grid narrowed to the genre, its most played songs
-    /// on top, Play/Shuffle in the top bar. Opened from the Genres page and from the genre labels
-    /// on album and artist pages; Back returns to where it was opened.
+    /// A genre's page (GitHub #220; owner's design C, 12-16): <see cref="GenreDetailViewModel"/>,
+    /// built like the artist page (header of covers, Play / Shuffle / "…", Overview | Albums |
+    /// Artists | Songs). Every genre link leads here: the Genres page, the genre labels on album,
+    /// artist, song and lyrics pages, the Statistics format lists and "go to the playing source".
+    /// It replaced the Albums grid narrowed to the genre. Back returns to where it was opened;
+    /// Back to it lands on its tab and scroll position (the page stays in history).
     /// </summary>
     public void OpenGenre(string genre)
     {
@@ -3520,10 +3559,18 @@ public partial class MainWindowViewModel : ViewModelBase
         TopBar.SearchText = string.Empty;
         TopBar.CurrentTabName = "Genres";
 
-        _albumsVm.SetGenreFilter(genre);
-        CurrentView = _albumsVm;
+        var page = new GenreDetailViewModel(genre, _library, Player, _albumsVm, Settings);
+        page.BackRequested += (_, _) =>
+        {
+            if (ReferenceEquals(CurrentView, page))
+                GoBackInHistory();
+        };
+        page.AlbumOpened += (_, album) => OpenAlbumDetail(album, backButtonText: page.DisplayName);
+        page.ArtistOpened += (_, name) => OpenArtistDiscography(name);
+        page.SearchLyricsRequested += (_, track) => SearchLyricsForTrack(track);
+        CurrentView = page;
         HighlightSidebarSection("genres");
-        TopBar.ShowArtistActions(_albumsVm.ShuffleAllArtistTracksCommand, _albumsVm.PlayAllArtistTracksCommand);
+        // No top-bar Play / Shuffle pills: the page's own header carries them (as the artist page).
         RefreshBackButton();
     }
 
@@ -3784,8 +3831,14 @@ public partial class MainWindowViewModel : ViewModelBase
         TopBar.HideFavoritesActions();
         TopBar.HideFoldersActions();
         TopBar.HideArtistSort();
+        TopBar.HideGenreSort();
         TopBar.HideViewModeToggle();
     }
+
+    /// <summary>The Genres page's corner icons: sort and the View menu (wall / list).</summary>
+    private void ShowGenresTopBar() =>
+        TopBar.ShowGenreSort(_genresVm.SetSortCommand, _genresVm.SortLabel, _genresVm.SortMode, _genresVm.SortAscending,
+            _genresVm.ToggleViewModeCommand, _genresVm.IsListView);
 
     private void WireLyricsPageToPlayer()
     {
@@ -3980,6 +4033,8 @@ public partial class MainWindowViewModel : ViewModelBase
         else if (ReferenceEquals(view, _artistsVm))
             TopBar.ShowArtistSort(_artistsVm.SetSortCommand, _artistsVm.SortLabel, _artistsVm.SortMode, _artistsVm.SortAscending,
                 _artistsVm.ToggleViewModeCommand, _artistsVm.IsListView);
+        else if (ReferenceEquals(view, _genresVm))
+            ShowGenresTopBar();
         // Artist actions for _albumsVm are restored in CaptureRestoreState's lambda
     }
 
@@ -4010,6 +4065,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // The artist page lives under Artists (SyncSidebarSelectionToHistoryEntry): without this
         // it fell through to "home", so opening Settings over it highlighted Home (11-30).
         if (CurrentView is ArtistDetailViewModel) return "artists";
+        if (CurrentView is GenreDetailViewModel) return "genres";
         if (CurrentView is PlaylistViewModel) return "playlists";
         // Opened from Statistics, which has no sidebar row either (GitHub #281).
         if (CurrentView is FormatSongsViewModel) return "statistics";
