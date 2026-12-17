@@ -11,8 +11,8 @@ using Avalonia.VisualTree;
 namespace Noctis.Helpers;
 
 /// <summary>
-/// Rubber-band selection over a grid of tiles (GitHub #226): the Albums page, and Favorites
-/// since 12-17. A left mouse press on empty space (page margins, the gaps between rows, a
+/// Rubber-band selection over a grid of tiles (GitHub #226): the Albums page, Favorites since
+/// 12-17, and the Artists grid (GitHub #318). A left mouse press on empty space (page margins, the gaps between rows, a
 /// tile's own padding) and a drag past <see cref="Threshold"/> draws a translucent accent
 /// rectangle; the items it meets become the selection (Ctrl held: added to it). Near the top or
 /// bottom edge the grid scrolls on its own. Hits are worked out by data, not by realized tiles
@@ -51,6 +51,10 @@ public sealed class TileRubberBand<T> where T : class
     private Press? _press;
     private State? _band;
     private Point _last;
+
+    /// <summary>The class of the tile Buttons whose extents make the grid's rows and columns
+    /// (the Artists page's round portraits are "artist-tile", GitHub #318).</summary>
+    public string TileClass { get; init; } = "album-tile";
 
     /// <summary>Whether the page shows a grid a band can sweep. Default: always.</summary>
     public Func<bool>? CanStart { get; init; }
@@ -245,7 +249,7 @@ public sealed class TileRubberBand<T> where T : class
             if (!container.IsVisible) continue;
             var index = _rows.IndexFromContainer(container);
             if (index < 0) continue;
-            var tiles = container.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("album-tile")).ToList();
+            var tiles = container.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains(TileClass)).ToList();
             if (_itemsOfRow(container.DataContext) != null && tiles.Count > 0)
             {
                 double top = double.MaxValue, bottom = double.MinValue;

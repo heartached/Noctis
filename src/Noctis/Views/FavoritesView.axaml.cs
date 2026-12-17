@@ -374,6 +374,38 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
         menu.Open(owner);
     }
 
+    // ── The favorite artists row (GitHub #318): a small v2 menu of its own ──
+
+    private ContextMenu? _artistMenu;
+    private MenuItem? _artistAddToPlaylist, _artistUnfavorite;
+    private string? _artistMenuCulture;
+
+    private void OnFavoriteArtistContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not Button tile || tile.DataContext is not Artist artist) return;
+        if (DataContext is not FavoritesViewModel vm) return;
+        // Rebuilt after a live language switch so the menu follows it.
+        if (_artistMenu == null || _artistMenuCulture != Loc.Instance.Culture.Name)
+        {
+            _artistMenuCulture = Loc.Instance.Culture.Name;
+            _artistMenu = new ContextMenu();
+            _artistMenu.Classes.Add(MenuV2.MenuClass);
+            _artistAddToPlaylist = MenuV2.Row(this, Loc.T("ArtistDetail.AddPlaylist"), "MenuLinePlaylistAdd");
+            _artistUnfavorite = MenuV2.Row(this, Loc.T("LibraryArtists.RemoveFromFavorites"), "MenuLineHeart");
+            MenuV2.IconPath(_artistUnfavorite.Icon)?.Classes.Add("mv2-fav");
+            _artistMenu.Items.Add(_artistAddToPlaylist);
+            _artistMenu.Items.Add(_artistUnfavorite);
+        }
+        _artistMenu.DataContext = artist;
+        _artistAddToPlaylist!.Command = vm.AddFavoriteArtistToPlaylistCommand;
+        _artistAddToPlaylist.CommandParameter = artist;
+        _artistUnfavorite!.Command = vm.RemoveFavoriteArtistCommand;
+        _artistUnfavorite.CommandParameter = artist;
+        MenuV2.RefreshLayout(_artistMenu.Items);
+        OpenMenu(_artistMenu, tile);
+        e.Handled = true;
+    }
+
     /// <summary>Left-click handler: play track or open album depending on item type.</summary>
     private void OnFavoriteCardClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

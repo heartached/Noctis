@@ -857,7 +857,7 @@ public partial class MainWindowViewModel : ViewModelBase
             else if (e.PropertyName == nameof(LibraryAlbumsViewModel.CarouselStyle))
                 TopBar.AlbumCarouselStyle = _albumsVm.CarouselStyle.ToString();
         };
-        _artistsVm = new LibraryArtistsViewModel(library, Player);
+        _artistsVm = new LibraryArtistsViewModel(library, Player, Sidebar);
         _artistsVm.SetArtistImageService(artistImageService);
         // Artists sort: mirror the grid's sort state into the top-bar chip and persist
         // changes — same shape as the Albums sort. Settings load asynchronously, so the
@@ -1104,6 +1104,8 @@ public partial class MainWindowViewModel : ViewModelBase
             });
         };
         _favoritesVm = new FavoritesViewModel(Player, library, persistence, Sidebar, Settings);
+        // GitHub #318: the favorite artists show on Favorites too.
+        _favoritesVm.SetFavoriteArtists(_artistsVm, artistImageService);
         _queueVm = new QueueViewModel(Player);
         _lyricsVm = new LyricsViewModel(Player, lrcLib, netEase, metadata, persistence, library);
         _lyricsVm.PluginLyricsSources = () => Plugins.LyricsProviders;

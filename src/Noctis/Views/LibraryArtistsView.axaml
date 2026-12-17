@@ -4,6 +4,7 @@
              xmlns:vm="using:Noctis.ViewModels"
              xmlns:m="using:Noctis.Models"
              xmlns:ctrl="using:Noctis.Controls"
+             xmlns:views="using:Noctis.Views"
              x:Class="Noctis.Views.LibraryArtistsView"
              x:DataType="vm:LibraryArtistsViewModel"
              Background="{DynamicResource AppMainBackground}">
@@ -15,6 +16,18 @@
         </Style>
         <Style Selector="Button.artist-tile:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- Ctrl-selection (GitHub #318): the album tiles' plate (Border.select-ring, Styles.axaml),
+             as a disc a little wider than the portrait and behind it, so it shows as a tinted rim
+             with the accent outline and the photo itself is not tinted. MultiSelectHelper sets
+             .ctrl-selected (and .sel-instant on a scroll re-bind) on the disc's Panel. -->
+        <Style Selector="Panel.artist-disc.ctrl-selected > Border.select-ring">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Panel.artist-disc.sel-instant > Border.select-ring">
+            <Setter Property="Transitions">
+                <Transitions />
+            </Setter>
         </Style>
     </UserControl.Styles>
 
@@ -73,7 +86,8 @@
                                          the name underneath no longer open the artist. -->
                                     <StackPanel Spacing="10" HorizontalAlignment="Center" Margin="4,6">
                                     <!-- 190px disc (user ask 09-15, up from 160); the artist page's Similar Artists tiles match. -->
-                                    <Panel HorizontalAlignment="Center" Width="190" Height="190">
+                                    <Panel Classes="artist-disc" HorizontalAlignment="Center" Width="190" Height="190">
+                                    <Border Classes="select-ring" Margin="-6" CornerRadius="101" />
                                     <Button Classes="artist-tile"
                                             AutomationProperties.Name="{Binding Name}"
                                             Focusable="False"
@@ -87,6 +101,7 @@
                                             Cursor="Hand"
                                             Command="{Binding $parent[UserControl].((vm:LibraryArtistsViewModel)DataContext).OpenArtistCommand, FallbackValue={x:Null}}"
                                             CommandParameter="{Binding}"
+                                            Loaded="OnArtistTileLoaded"
                                             ContextRequested="OnArtistTileContextRequested">
                                         <Button.Clip>
                                             <EllipseGeometry Center="95,95" RadiusX="95" RadiusY="95" />
@@ -162,6 +177,18 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <!-- Rubber-band selection, as on Albums and Favorites (GitHub #318): placed from code
+                 while a drag that began on empty space (the page margins, the gaps between the
+                 portraits) sweeps the grid. -->
+            <Canvas x:Name="BandLayer" IsHitTestVisible="False" ClipToBounds="True">
+                <Border x:Name="BandRect"
+                        IsVisible="False"
+                        CornerRadius="3"
+                        BorderThickness="1"
+                        Background="{DynamicResource SelectionFillBrush}"
+                        BorderBrush="{DynamicResource SelectionStrokeBrush}" />
+            </Canvas>
 
             <!-- List view (Discord, vari): one row per artist, laid out like the Songs page —
                  the same header buttons, row-body box, stripe and hover. The
@@ -252,11 +279,10 @@
                         <Style Selector="Border.row-body:pointerover">
                             <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
                         </Style>
-                        <!-- Last, so it wins on striped and hovered rows: the selected row (click or
-                             arrow keys) takes the Songs list's selection wash. -->
-                        <Style Selector="ListBox.artist-list ListBoxItem:selected Border.row-body">
-                            <Setter Property="Background" Value="{DynamicResource TrackListMultiSelectBrush}" />
-                        </Style>
+                        <!-- The selected rows (a click, the arrow keys, Ctrl / Shift + click, Ctrl+A)
+                             carry .ctrl-selected and show the Songs list's selection plate (the row
+                             template's select-ring, GitHub #318); the ListBox's own :selected row is
+                             only the keyboard's place and paints nothing of its own. -->
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="m:ArtistListRow">
@@ -397,6 +423,11 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center" />
             </StackPanel>
+
+            <!-- GitHub #318: the Songs page's floating selection bar, for two or more artists
+                 (their songs to a playlist, or next in the queue). -->
+            <views:TrackSelectionBar x:Name="SelectionBar"
+                                     DataContext="{Binding Selection}" />
         </Grid>
 
         </DockPanel>

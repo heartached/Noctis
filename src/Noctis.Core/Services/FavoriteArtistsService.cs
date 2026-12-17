@@ -48,6 +48,19 @@ public class FavoriteArtistsService
         lock (_gate) return _names.Contains(artistName);
     }
 
+    /// <summary>Raised after the set changed (a favorite added or removed, or <see cref="Clear"/>),
+    /// on the caller's thread: the Favorites page shows the favorite artists (GitHub #318).</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>The favorite artists' names, A to Z (the order the file keeps them in).</summary>
+    public IReadOnlyList<string> Names
+    {
+        get
+        {
+            lock (_gate) return _names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+    }
+
     public void SetFavorite(string artistName, bool favorite)
     {
         if (string.IsNullOrWhiteSpace(artistName)) return;
@@ -57,6 +70,7 @@ public class FavoriteArtistsService
             if (!changed) return;
             Save();
         }
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Forgets every favorite artist and deletes the file (Settings › Reset Everything).
@@ -70,6 +84,7 @@ public class FavoriteArtistsService
             try { File.Delete(_filePath); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[FavoriteArtists] Clear failed: {ex.Message}"); }
         }
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Called under <see cref="_gate"/>. Write-to-temp + move so a crash
