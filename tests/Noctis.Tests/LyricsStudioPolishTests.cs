@@ -312,7 +312,7 @@ public class LyricsStudioPolishTests : IDisposable
         var (win, panel, vm) = MountReview(1700);
         try
         {
-            var pill = ReviewTop(panel).GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill"));
+            var pill = ReviewTop(panel).GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill") && b.IsEffectivelyVisible); // (a low window shows its twin in the card)
             var steps = pill.GetVisualDescendants().OfType<Button>().ToList();
             Assert.Equal(2, steps.Count);
             Assert.Same(vm.NudgeEarlierCommand, steps[0].Command);

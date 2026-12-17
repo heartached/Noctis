@@ -213,10 +213,18 @@ public partial class LyricsStudioViewModel : ViewModelBase
     // ── Compose: a song with no timed lyrics yet (paste / import / experimental transcript) ──
 
     /// <summary>The selected song has nothing to review: show the lyrics box instead.</summary>
-    public bool IsComposing => !HasReview && Selected is { Status: StudioStatus.Waiting or StudioStatus.NeedsLyrics or StudioStatus.Failed, IsLoadingLyrics: false };
+    public bool IsComposing => !HasReview && !IsReviewFrozen && Selected is { Status: StudioStatus.Waiting or StudioStatus.NeedsLyrics or StudioStatus.Failed, IsLoadingLyrics: false };
     /// <summary>The selected song is being run: the review pane shows its progress.</summary>
     public bool IsSelectedWorking => Selected is { Status: StudioStatus.Working };
-    public bool ShowReviewEmpty => !HasReview && !IsComposing && !IsSelectedWorking && !IsSelectedLoading;
+    public bool ShowReviewEmpty => !HasReview && !IsComposing && !IsSelectedWorking && !IsSelectedLoading && !IsReviewFrozen;
+
+    /// <summary>The song on screen is being timed again over lines it had: they stay in the lyrics column,
+    /// read only and dimmed, until the result or (stopped, failed) the review as it was replaces them.</summary>
+    public bool IsReviewFrozen => Selected is { } s && IsRerunning(s) && ReviewLines.Count > 0;
+    /// <summary>The lyrics column is on screen: a review, or the frozen lines of a run.</summary>
+    public bool ShowLines => HasReview || IsReviewFrozen;
+    /// <summary>A song being run with no lines to show: the centred stage view (decode, listen, time).</summary>
+    public bool ShowStageView => IsSelectedWorking && !IsReviewFrozen;
     public bool CanAlignDraft => !IsRunning && Selected is { } s && !string.IsNullOrWhiteSpace(s.DraftText);
     public bool CanTranscribeDraft => !IsRunning && IsModelInstalled && HasFfmpeg;
 
@@ -445,14 +453,24 @@ public partial class LyricsStudioViewModel : ViewModelBase
     private void OnSelectedItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(StudioItem.DraftText)) OnPropertyChanged(nameof(CanAlignDraft));
-        else if (e.PropertyName is nameof(StudioItem.Status) or nameof(StudioItem.IsLoadingLyrics)) RaiseReviewChanged();
+        else if (e.PropertyName is nameof(StudioItem.Status) or nameof(StudioItem.IsLoadingLyrics))
+        {
+            // A run over kept lines ended with no review (a transcript, no lyrics found): the lines go.
+            if (sender is StudioItem { Result: null } item && !IsRerunning(item) && ReviewLines.Count > 0)
+            {
+                ResetReviewSelection();
+                ReviewLines.Clear();
+            }
+            RaiseReviewChanged();
+        }
     }
 
     partial void OnSelectedChanged(StudioItem? value)
     {
         // The song's own lyrics are read off the UI thread (sidecars, the lyrics store, and for
         // lyrics kept in the tags the audio file itself); the review fills in when they arrive.
-        if (value is { Result: null } unread)
+        // A song being run again shows the lines it started from (ShowSelectedReview), nothing to read.
+        if (value is { Result: null } unread && !IsRerunning(unread))
         {
             SelectionLoad = LoadSongLyricsAsync(unread);
             // Read inline (tests): the load has already shown the review.
@@ -515,12 +533,17 @@ public partial class LyricsStudioViewModel : ViewModelBase
         ShowSelectedReview(item);
     }
 
+    /// <summary>The song is queued or running again over a review it had (Time every word, Time again).</summary>
+    private static bool IsRerunning(StudioItem item) =>
+        item is { Status: StudioStatus.Waiting or StudioStatus.Working, BeforeRerun: not null };
+
     private void ShowSelectedReview(StudioItem? value)
     {
         ResetReviewSelection();
         ReviewLines.Clear();
         _reviewDirty = false;
-        if (value?.Result is { } result)
+        // Back on a song being run again: the lines it started from, read only (IsReviewFrozen).
+        if ((value is not null && IsRerunning(value) ? value.BeforeRerun!.Result : value?.Result) is { } result)
         {
             foreach (var line in result.Lines)
             {
@@ -631,6 +654,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(IsComposing));
         OnPropertyChanged(nameof(IsSelectedWorking));
+        OnPropertyChanged(nameof(IsReviewFrozen));
+        OnPropertyChanged(nameof(ShowLines));
+        OnPropertyChanged(nameof(ShowStageView));
         OnPropertyChanged(nameof(IsSelectedLoading));
         OnPropertyChanged(nameof(ShowReviewEmpty));
         OnPropertyChanged(nameof(CanAlignDraft));
@@ -1187,7 +1213,11 @@ public partial class LyricsStudioViewModel : ViewModelBase
         if (ReferenceEquals(Selected, item))
         {
             ResetReviewSelection();
-            ReviewLines.Clear();
+            // Owner 12-17 (design A): the lines the run started from stay on screen, read only and
+            // dimmed, where they were scrolled, until the result (or, stopped or failed, the review
+            // as it was) takes their place. For display only: the run reads the song's own lyrics
+            // or SourceOverride, never these. A song with no lines keeps the stage view.
+            if (item.BeforeRerun is null) ReviewLines.Clear();
         }
         RaiseReviewChanged();
     }
@@ -1911,7 +1941,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
     /// <summary>Shifts the whole song; an earlier shift stops when the first line reaches 0:00, so the gaps between lines never change.</summary>
     private void Nudge(TimeSpan delta)
     {
-        if (ReviewLines.Count == 0) return;
+        if (ReviewLines.Count == 0 || IsReviewFrozen) return;
         var first = ReviewLines.Min(l => l.Start);
         if (first + delta < TimeSpan.Zero) delta = -first;
         if (delta == TimeSpan.Zero) return;
@@ -2003,7 +2033,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
     /// </summary>
     internal bool NudgeSelectionBy(TimeSpan delta)
     {
-        if (IsRunning || SelectedLine is not { } line) return false;
+        if (IsRunning || IsReviewFrozen || SelectedLine is not { } line) return false;
         var i = ReviewLines.IndexOf(line);
         if (i < 0) return false;
         // A word dropped by a text edit no longer has a chip: the line is what is left selected.

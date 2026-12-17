@@ -54,9 +54,6 @@ public partial class LyricsStudioPanel : UserControl
     /// at 900 px or less. A plain class, not a container query (see the studio-narrow styles).</summary>
     internal const double NarrowBodyWidth = 900;
 
-    /// <summary>A short body (a low window): the Time every word card keeps its title and button only.</summary>
-    internal const double ShortBodyHeight = 560;
-
     /// <summary>Narrow and below this height, "How it will look" has no room under the lyrics and hides.</summary>
     internal const double CrampedBodyHeight = 700;
 
@@ -65,9 +62,19 @@ public partial class LyricsStudioPanel : UserControl
         if (sender is not Grid body) return;
         var narrow = e.NewSize.Width <= NarrowBodyWidth;
         body.Classes.Set("studio-narrow", narrow);
-        body.Classes.Set("studio-short", e.NewSize.Height <= ShortBodyHeight);
         body.Classes.Set("studio-cramped", narrow && e.NewSize.Height < CrampedBodyHeight);
     }
+
+    /// <summary>
+    /// Below this panel height (a window lower than about 740 px) step 2 makes room for its lines
+    /// (owner 12-17: at least four at 780 x 500): the bars tighten, the song's head shrinks, the
+    /// card takes Play, the speed and Shift all lines into its row, and the nudge bar shows only
+    /// while a line or word is picked (the studio-low styles).
+    /// </summary>
+    internal const double LowPanelHeight = 600;
+
+    private void OnRootSizeChanged(object? sender, SizeChangedEventArgs e) =>
+        StudioRoot.Classes.Set("studio-low", e.NewSize.Height < LowPanelHeight);
 
     /// <summary>The step bar keeps only the current step's name below this width.</summary>
     internal const double NarrowStepBarWidth = 760;

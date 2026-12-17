@@ -588,7 +588,7 @@ public class LyricsStudioPickerDialogTests : IDisposable
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(presenter.Background));
             }
             foreach (var b in preview.Append(settings)) AssertFilled(b);
-            var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill"));
+            var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill") && b.IsEffectivelyVisible); // (a low window shows its twin in the card)
             Assert.Equal(PillFill, AccentTestHarness.ColorOf(nudge.Background));
             Assert.Equal(default, nudge.BorderThickness);
         }

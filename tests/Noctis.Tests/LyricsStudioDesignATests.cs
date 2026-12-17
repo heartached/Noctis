@@ -605,6 +605,188 @@ public class LyricsStudioDesignATests : IDisposable
         finally { Localization.Loc.Instance.SetCulture("en"); }
     }
 
+    // ── A run over lines the song had: they stay on screen (owner 12-17) ──
+
+    private static List<string> Texts(LyricsStudioViewModel vm) => vm.ReviewLines.Select(l => l.Text).ToList();
+
+    [AvaloniaTheory]
+    [InlineData(false)] // stopped
+    [InlineData(true)]  // failed
+    public async Task TimeEveryWord_KeepsTheLinesOnScreen_ReadOnly_AndStoppedOrFailed_BringsThemBackAsTheyWere(bool fail)
+    {
+        var engine = new Engine(_root) { Gate = new TaskCompletionSource(), Fail = fail };
+        var vm = Studio(new[] { Song("One", Lrc()) }, engine, wordTimings: true);
+        vm.GoToCheckCommand.Execute(null);
+        vm.ReviewLines[1].Text = "Every window knows my name";
+        vm.ReviewLines[3].Shift(TimeSpan.FromMilliseconds(300));
+        var before = Texts(vm);
+        var starts = vm.ReviewLines.Select(l => l.Start).ToList();
+        Assert.False(vm.IsReviewFrozen);
+
+        var run = vm.TimeEveryWordCommand.ExecuteAsync(null);
+        await Until(() => vm.Selected!.Status == Status.Working, "the song runs");
+        // The lines it started from, edits included, read only; the card times; no stage view.
+        Assert.True(vm.IsReviewFrozen);
+        Assert.True(vm.ShowLines);
+        Assert.False(vm.ShowStageView);
+        Assert.False(vm.IsComposing);
+        Assert.Equal(before, Texts(vm));
+        Assert.Equal(WordCardState.Timing, vm.WordCard);
+        Assert.False(vm.CanSave);
+        // Nothing edits them while the run goes.
+        vm.NudgeEarlierCommand.Execute(null);
+        vm.SelectLine(vm.ReviewLines[2]);
+        Assert.False(vm.NudgeSelectionBy(TimeSpan.FromMilliseconds(100)));
+        Assert.Equal(starts, vm.ReviewLines.Select(l => l.Start).ToList());
+
+        if (fail) engine.Gate.SetResult();
+        else vm.StopCommand.Execute(null);
+        await run;
+
+        // Back exactly as they were, edits included, editable again.
+        Assert.False(vm.IsReviewFrozen);
+        Assert.Equal(Status.Loaded, vm.Selected!.Status);
+        Assert.Equal(before, Texts(vm));
+        Assert.Equal(starts, vm.ReviewLines.Select(l => l.Start).ToList());
+        Assert.True(vm.CanSave);
+        Assert.Equal(WordCardState.LineTimes, vm.WordCard);
+    }
+
+    [AvaloniaFact]
+    public async Task TheTimedLines_ReplaceTheKeptOnes_WhenTheResultLands()
+    {
+        var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
+        var vm = Studio(new[] { Song("One", Lrc()) }, engine, wordTimings: true);
+        vm.GoToCheckCommand.Execute(null);
+        var run = vm.TimeEveryWordCommand.ExecuteAsync(null);
+        await Until(() => vm.IsReviewFrozen, "frozen");
+        Assert.All(vm.ReviewLines, l => Assert.False(l.HasWordTimings));
+        engine.Gate.SetResult();
+        await run;
+        Assert.False(vm.IsReviewFrozen);
+        Assert.Equal(Status.Ready, vm.Selected!.Status);
+        Assert.All(vm.ReviewLines, l => Assert.True(l.HasWordTimings));
+        Assert.Equal(WordCardState.AllWords, vm.WordCard);
+    }
+
+    [AvaloniaFact]
+    public async Task ASongWithNoLines_KeepsTheStageView()
+    {
+        var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
+        var vm = Studio(new[] { Song("No lyrics") }, engine);
+        vm.Step = StudioStep.Pick;
+        var run = vm.NextCommand.ExecuteAsync(null);
+        await Until(() => vm.Selected is { Status: Status.Working }, "the song runs");
+        Assert.False(vm.IsReviewFrozen);
+        Assert.True(vm.ShowStageView);
+        Assert.Empty(vm.ReviewLines);
+        engine.Gate.SetResult();
+        await run;
+    }
+
+    /// <summary>On screen: the kept lines stay where they were scrolled, take no clicks, the nudge bar and the
+    /// shift go, the stages are in the card; the timed lines land at the same scroll position.</summary>
+    [AvaloniaFact]
+    public async Task TheKeptLines_StayWhereTheyWereScrolled_AndTheResultLandsThere()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
+        var vm = Studio(new[] { Song("One", Lrc(count: 30)) }, engine, wordTimings: true);
+        vm.GoToCheckCommand.Execute(null);
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        var win = Show(panel, 1400, 640);
+        try
+        {
+            var scroller = panel.GetVisualDescendants().OfType<ScrollViewer>().Single(v => v.Name == "ReviewScroller");
+            Assert.True(scroller.Extent.Height > scroller.Viewport.Height + 40, $"nothing to scroll ({scroller.Extent.Height} in {scroller.Viewport.Height})");
+            scroller.Offset = new Vector(0, 40);
+            Settle(win);
+            var offset = scroller.Offset.Y;
+            Assert.True(offset > 0);
+
+            var run = vm.TimeEveryWordCommand.ExecuteAsync(null);
+            await Until(() => vm.Selected!.Status == Status.Working, "the song runs");
+            Settle(win);
+            var rows = panel.GetVisualDescendants().OfType<KeptRowsItemsControl>().Single();
+            Assert.True(rows.IsEffectivelyVisible);
+            Assert.Contains("frozen", rows.Classes);
+            Assert.False(rows.IsHitTestVisible);
+            Assert.True(rows.Opacity < 0.6);
+            Assert.Equal(offset, scroller.Offset.Y, 1);
+            Assert.False(panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("review-nudge")).IsEffectivelyVisible);
+            Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("nudge-pill") && b.IsEffectivelyVisible);
+            var card = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card"));
+            Assert.True(card.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Classes.Contains("word-stages")).IsEffectivelyVisible);
+            Assert.Equal(3, card.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("stage-step") && b.IsEffectivelyVisible));
+            Assert.Contains(card.GetVisualDescendants().OfType<Button>(), b => ReferenceEquals(b.Command, vm.StopCommand) && b.IsEffectivelyVisible);
+
+            engine.Gate.SetResult();
+            await run;
+            Settle(win);
+            Assert.DoesNotContain("frozen", rows.Classes);
+            Assert.True(rows.IsHitTestVisible);
+            Assert.Equal(offset, scroller.Offset.Y, 1);
+        }
+        finally { win.Close(); }
+    }
+
+    // ── A low window (owner 12-17): at least four lines ──
+
+    /// <summary>Step 2 at 780 x 500 and 780 x 600 (the page is the window less the rail, 74 px, and a 32 px
+    /// title bar): at least four whole lines show, the footer is on screen, nothing overlaps.</summary>
+    [AvaloniaTheory]
+    [InlineData(500, false)]
+    [InlineData(600, false)]
+    [InlineData(500, true)]
+    [InlineData(600, true)]
+    public void ALowWindow_ShowsAtLeastFourLines(double windowHeight, bool light)
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = Studio(new[] { Song("A Very Long Title That Has To Trim Before The Badge Somewhere", Lrc(count: 12), explicitSong: true), Song("Two") },
+            player: player, wordTimings: true);
+        vm.UpdateLivePreview = (_, _) => { };
+        var page = new LyricsStudioPageViewModel(new FakeLibraryService(), () => true, _ => vm) { Studio = vm };
+        var view = new LyricsStudioView { DataContext = page };
+        var win = Show(view, 780 - 74, windowHeight - 32, light ? ThemeVariant.Light : ThemeVariant.Dark);
+        try
+        {
+            vm.GoToCheckCommand.Execute(null);
+            Settle(win, 150);
+            var panel = view.GetVisualDescendants().OfType<LyricsStudioPanel>().Single();
+            var scroller = panel.GetVisualDescendants().OfType<ScrollViewer>().Single(v => v.Name == "ReviewScroller");
+            int WholeLines() => panel.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.Classes.Contains("review-line") && b.IsEffectivelyVisible)
+                .Select(b => new Rect(b.TranslatePoint(default, scroller)!.Value, b.Bounds.Size))
+                .Count(r => r.Top >= -0.5 && r.Bottom <= scroller.Viewport.Height + 0.5);
+            string Where(Control c) => $"{c.GetType().Name}.{string.Join(".", c.Classes)}#{c.Name}:{c.TranslatePoint(default, view)!.Value.Y:0}+{c.Bounds.Height:0}";
+            var layout = string.Join(" | ", panel.GetVisualDescendants().OfType<Control>()
+                .Where(c => c.IsEffectivelyVisible && (c.Name is "StepBar" or "SongStripRow" or "ReviewScroller" or "WordCard" || c.Classes.Contains("song-head") || c.Classes.Contains("studio-footer") || c.Classes.Contains("song-card") || c.Classes.Contains("review-top")))
+                .Select(Where));
+            Assert.True(WholeLines() >= 4, $"{WholeLines()} whole lines in a {scroller.Viewport.Height:0} px list at 780 x {windowHeight}: {layout}");
+
+            // The footer whole and on screen, above the floating player's room; nothing of the card over the list.
+            var footer = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-footer"));
+            var f = new Rect(footer.TranslatePoint(default, view)!.Value, footer.Bounds.Size);
+            Assert.True(f.Bottom <= view.Bounds.Height - 96 + 0.5, $"footer {f} in {view.Bounds.Height}");
+            Assert.True(footer.Bounds.Height >= 40);
+            var card = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card"));
+            Assert.True(card.TranslatePoint(new Point(0, card.Bounds.Height), view)!.Value.Y <= scroller.TranslatePoint(default, view)!.Value.Y + 0.5);
+            foreach (var b in panel.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Bounds.Width > 0
+                         && !b.GetVisualAncestors().OfType<ScrollViewer>().Any()))
+            {
+                var r = new Rect(b.TranslatePoint(default, panel)!.Value, b.Bounds.Size);
+                Assert.True(r.Left >= -0.5 && r.Right <= panel.Bounds.Width + 0.5 && r.Bottom <= panel.Bounds.Height + 0.5, $"{b.Name} {r} outside {panel.Bounds}");
+            }
+            // Picking a line brings the nudge bar back (fewer lines then, never under the card).
+            vm.SelectLine(vm.ReviewLines[1]);
+            Settle(win, 120);
+            Assert.True(panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("review-nudge")).IsEffectivelyVisible);
+            Assert.True(WholeLines() >= 2, $"{WholeLines()} whole lines with the nudge bar");
+        }
+        finally { win.Close(); }
+    }
+
     // ── Pictures ─────────────────────────────────────────────────────────
 
     [AvaloniaFact]
@@ -619,15 +801,15 @@ public class LyricsStudioDesignATests : IDisposable
         // 1600 and 780 windows: the page is the window less the sidebar rail (~74 px).
         foreach (var light in new[] { false, true })
         foreach (var window in new[] { 1600, 780 })
-        foreach (var scene in new[] { "pick", "pick-add", "check-lines", "check-words", "timing", "compose", "failed", "checked", "save", "save-failed", "strip40", "strip400", "de", "ru", "fr", "dialog", "short" })
+        foreach (var scene in new[] { "pick", "pick-add", "check-lines", "check-words", "timing", "compose", "failed", "checked", "save", "save-failed", "strip40", "strip400", "de", "ru", "fr", "dialog", "low500", "low600", "timing-low" })
         {
             if (only is not null && !only.Contains(scene)) continue;
-            if (scene is "de" or "ru" or "fr" or "strip400" or "short" && light) continue;
+            if (scene is "de" or "ru" or "fr" or "strip400" && light) continue;
             if (scene is "dialog" && window != 1600) continue;
             var theme = light ? ThemeVariant.Light : ThemeVariant.Dark;
             var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
             var lyrics = new LyricsViewModel(player, new StubLrcLib(), new StubNetEase(), new StubMetadata(), new TestPersistenceService(), new FakeLibraryService());
-            var engine = new Engine(_root) { Gate = scene == "timing" ? new TaskCompletionSource() : null };
+            var engine = new Engine(_root) { Gate = scene is "timing" or "timing-low" ? new TaskCompletionSource() : null };
             if (scene is "de" or "ru" or "fr") Localization.Loc.Instance.SetCulture(scene);
             var tracks = new List<Track>
             {
@@ -654,7 +836,8 @@ public class LyricsStudioDesignATests : IDisposable
                     ? new LyricsStudioPanel { DataContext = vm, ShowHeader = true, PreviewLyrics = lyrics }
                     : new LyricsStudioView { DataContext = page };
                 var width = scene == "dialog" ? 1000 : window - 74;
-                var height = scene == "dialog" ? 720 : scene == "short" ? 600 : window == 780 ? 820 : 1000;
+                // Low scenes: the window's height less a 32 px system title bar.
+                var height = scene == "dialog" ? 720 : scene is "low500" or "timing-low" ? 468 : scene == "low600" ? 568 : window == 780 ? 820 : 1000;
                 var win = new Window
                 {
                     Width = width, Height = height, Content = content, RequestedThemeVariant = theme,
@@ -678,16 +861,16 @@ public class LyricsStudioDesignATests : IDisposable
                         case "pick-add":
                             content.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "AddTab").IsChecked = true;
                             break;
-                        case "check-lines" or "de" or "ru" or "fr" or "short" or "dialog":
+                        case "check-lines" or "de" or "ru" or "fr" or "dialog" or "low500" or "low600":
                             Open(2);
-                            vm.SelectLine(vm.ReviewLines[2]);
+                            if (scene is not ("low500" or "low600")) vm.SelectLine(vm.ReviewLines[2]);
                             break;
                         case "check-words":
                             Open(1);
                             vm.SelectLine(vm.ReviewLines[2]);
                             vm.ToggleWordsCommand.Execute(vm.ReviewLines[2]);
                             break;
-                        case "timing":
+                        case "timing" or "timing-low":
                             Open(2);
                             _ = vm.TimeEveryWordCommand.ExecuteAsync(null);
                             await Until(() => vm.Selected!.Status == Status.Working, "timing");
@@ -758,6 +941,8 @@ public class LyricsStudioDesignATests : IDisposable
     {
         /// <summary>Holds every song until set (a run in progress).</summary>
         public TaskCompletionSource? Gate { get; init; }
+        /// <summary>The run fails once the gate opens.</summary>
+        public bool Fail { get; set; }
         private int _runs;
         public int Runs => _runs;
 
@@ -770,6 +955,7 @@ public class LyricsStudioDesignATests : IDisposable
             progress?.Report(new LyricsStudioProgress(LyricsStudioStage.Listening, 0.4));
             if (Gate is { } gate) await gate.Task.WaitAsync(ct);
             Interlocked.Increment(ref _runs);
+            if (Fail) throw new InvalidOperationException("Couldn't decode the audio");
             var lines = Lines.Select((text, i) =>
             {
                 var start = TimeSpan.FromSeconds(12.4 + i * 3.2);

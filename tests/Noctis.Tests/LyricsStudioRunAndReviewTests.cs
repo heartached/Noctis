@@ -153,7 +153,7 @@ public class LyricsStudioRunAndReviewTests : IDisposable
         var card = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card"));
         Assert.True(card.IsEffectivelyVisible);
         Assert.True(InPanel(card).Top >= metaBottom - 0.5, $"the Time every word card above the meta line at {width}px");
-        var shift = panel.GetVisualDescendants().OfType<StackPanel>().Single(s => s.Classes.Contains("review-shift"));
+        var shift = panel.GetVisualDescendants().OfType<StackPanel>().Single(s => s.Classes.Contains("review-shift") && s.IsEffectivelyVisible);
         Assert.True(InPanel(shift).Top >= InPanel(card).Bottom - 0.5, $"Shift all lines over the card at {width}px");
         // The listen row needs a player or the live preview (this Studio may have neither).
         if (panel.GetVisualDescendants().OfType<WrapPanel>().FirstOrDefault(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible) is { } listen)

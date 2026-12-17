@@ -141,6 +141,23 @@
                 </Panel>
             </WrapPanel>
         </DataTemplate>
+        <!-- Shift all lines as one [− 0.1s +] pill (keys [ and ]): under the card, or in a low window in the card's row. -->
+        <DataTemplate x:Key="StudioShiftPill" x:DataType="vm:LyricsStudioViewModel">
+            <StackPanel Classes="review-shift" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" ToolTip.Tip="{loc:T LyricsStudio.ShiftAllLines}">
+                <TextBlock Classes="shift-label" Text="{loc:T LyricsStudio.ShiftAllLines}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                <Border Classes="nudge-pill studio-shift" Height="34">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="nudge-step" Command="{Binding NudgeEarlierCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeEarlier}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeEarlier}">
+                            <TextBlock Text="−" />
+                        </Button>
+                        <TextBlock Text="0.1s" FontSize="12.5" Opacity="0.75" FontFeatures="+tnum" VerticalAlignment="Center" />
+                        <Button Classes="nudge-step" Command="{Binding NudgeLaterCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeLater}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeLater}">
+                            <TextBlock Text="+" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
         <!-- Line icons of the steps' buttons (24-unit grid, each centred on 12,12). -->
         <StreamGeometry x:Key="StudioArrowBack">M19 12H5M11 6l-6 6 6 6</StreamGeometry>
         <StreamGeometry x:Key="StudioArrowNext">M5 12h14M13 6l6 6-6 6</StreamGeometry>
@@ -902,27 +919,17 @@
         <Style Selector="Border.word-card.done controls|LineIcon.word-badge-icon">
             <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
         </Style>
-        <!-- Narrow or short: the card keeps its title and button, the explanation goes. -->
-        <Style Selector="Grid#StudioBody.studio-narrow Panel.word-detail, Grid#StudioBody.studio-short Panel.word-detail">
+        <!-- Narrow: the card keeps its title and button, the explanation goes. -->
+        <Style Selector="Grid#StudioBody.studio-narrow Panel.word-detail">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <Style Selector="Grid#StudioBody.studio-narrow Border.word-card, Grid#StudioBody.studio-short Border.word-card">
+        <Style Selector="Grid#StudioBody.studio-narrow Border.word-card">
             <Setter Property="Padding" Value="12,10" />
         </Style>
         <Style Selector="Grid#StudioBody.studio-narrow Border.word-card Border.word-badge">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="34" />
             <Setter Property="CornerRadius" Value="17" />
-        </Style>
-        <Style Selector="Grid#StudioBody.studio-short Border.word-card Border.word-badge">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="Grid#StudioBody.studio-short Border.word-card">
-            <Setter Property="Padding" Value="14,6" />
-        </Style>
-        <Style Selector="Grid#StudioBody.studio-short Border.song-cover.song-head-cover">
-            <Setter Property="Width" Value="44" />
-            <Setter Property="Height" Value="44" />
         </Style>
         <!-- The lyrics | How it will look. Narrow, the look goes under the lyrics. -->
         <Style Selector="Grid.lyrics-split ScrollViewer#ReviewScroller">
@@ -996,9 +1003,106 @@
         <Style Selector="Button.studio-next.in-dialog.save-done">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <!-- Rest values of what a low window changes (a local value would always win over the low styles). -->
+        <Style Selector="Grid#StepBar">
+            <Setter Property="Margin" Value="24,8,24,12" />
+        </Style>
+        <Style Selector="Grid#StudioBody">
+            <Setter Property="Margin" Value="24,0,24,14" />
+        </Style>
+        <Style Selector="Grid#CheckStep">
+            <Setter Property="RowSpacing" Value="12" />
+        </Style>
+        <Style Selector="Grid.song-head">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="Border.word-card">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="Border.song-cover.song-head-cover">
+            <Setter Property="Width" Value="52" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+        <Style Selector="StackPanel.review-top">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <!-- ── A low window (owner 12-17: at least four lines at 780 x 500): what is least needed goes
+             first. The bars and the footer tighten, the song's head drops its cover size, source and
+             status line, the card is one row that also holds Play, the speed and Shift all lines, and
+             the nudge bar shows only while a line or word is picked. ── -->
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid#StepBar">
+            <Setter Property="Margin" Value="24,2,24,4" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.studio-footer">
+            <Setter Property="Height" Value="42" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid#StudioBody">
+            <Setter Property="Margin" Value="24,0,24,4" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid#CheckStep">
+            <Setter Property="RowSpacing" Value="6" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.song-card">
+            <Setter Property="Padding" Value="14,8,14,2" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.song-head">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.song-cover.song-head-cover">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low TextBlock.song-title">
+            <Setter Property="FontSize" Value="15" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.song-head Panel.meta-extra, DockPanel#StudioRoot.studio-low Grid.song-head TextBlock.meta-extra,
+                         DockPanel#StudioRoot.studio-low TextBlock.song-status">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card">
+            <Setter Property="Padding" Value="12,2" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card Border.word-badge,
+                         DockPanel#StudioRoot.studio-low Border.word-card Panel.word-detail,
+                         DockPanel#StudioRoot.studio-low Border.word-card controls|SmoothProgressBar.word-share,
+                         DockPanel#StudioRoot.studio-low Border.word-card ItemsControl.word-stages,
+                         DockPanel#StudioRoot.studio-low Border.word-card.offers TextBlock.word-title,
+                         DockPanel#StudioRoot.studio-low DockPanel.review-tools">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- The card's own row of tools shows only in a low window. -->
+        <Style Selector="Border.word-card StackPanel.card-tools">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card StackPanel.card-tools">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card controls|SmoothProgressBar">
+            <Setter Property="Width" Value="140" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low StackPanel.review-top">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.review-nudge.idle">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.review-nudge TextBlock.nudge-label,
+                         DockPanel#StudioRoot.studio-low Grid.review-nudge TextBlock.nudge-label-strut">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- The lines a run started from: read only and dimmed while it runs (the wheel still scrolls them). -->
+        <!-- (KeptRowsItemsControl styles as an ItemsControl: its StyleKeyOverride.) -->
+        <Style Selector="ItemsControl.review-rows.frozen">
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
     </UserControl.Styles>
 
-    <DockPanel>
+    <DockPanel x:Name="StudioRoot" SizeChanged="OnRootSizeChanged">
         <!-- Header (the sidebar page draws its own and hides this one) -->
         <Grid DockPanel.Dock="Top" Margin="24,18,24,6" ColumnDefinitions="*,Auto"
               IsVisible="{Binding $parent[views:LyricsStudioPanel].ShowHeader}">
@@ -1015,7 +1119,7 @@
         <!-- The step bar (owner 12-16, design D): 1 Pick songs, 2 Check the timing, 3 Save, centred;
              a done step shows a check, every step is a button both ways. Settings (language and
              run options) at its right end, as in the mockup's header. -->
-        <Grid x:Name="StepBar" DockPanel.Dock="Top" Margin="24,8,24,12" ColumnDefinitions="*,Auto,*" SizeChanged="OnStepBarSizeChanged">
+        <Grid x:Name="StepBar" DockPanel.Dock="Top" ColumnDefinitions="*,Auto,*" SizeChanged="OnStepBarSizeChanged">
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Button x:Name="StepPickButton" Classes="step-btn" Classes.current="{Binding IsPickStep}" Classes.done="{Binding IsPickDone}"
                         Command="{Binding GoToPickCommand}" AutomationProperties.Name="{loc:T LyricsStudio.StepPick}">
@@ -1188,7 +1292,7 @@
 
         <!-- The steps, each one centred column (design A). Narrow (900 px or less) and short (560 px or
              less), set from the code-behind as plain classes. -->
-        <Grid x:Name="StudioBody" Margin="24,0,24,14" SizeChanged="OnStudioBodySizeChanged">
+        <Grid x:Name="StudioBody" SizeChanged="OnStudioBodySizeChanged">
 
             <!-- ── Step 1: Pick songs ── the format as two cards, the list (or the library to add from), and
                  whether Next times the waiting songs. -->
@@ -1322,7 +1426,7 @@
 
             <!-- ── Step 2: Check the timing ── a strip of the songs, then one song's card: its head with Skip
                  song and Looks right, the Time every word card, the tools, and the lyrics beside how they will look. -->
-            <Grid x:Name="CheckStep" Classes="studio-column" RowDefinitions="Auto,*" RowSpacing="12" IsVisible="{Binding IsCheckStep}">
+            <Grid x:Name="CheckStep" Classes="studio-column" RowDefinitions="Auto,*" IsVisible="{Binding IsCheckStep}">
                 <Grid x:Name="SongStripRow" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
                     <Button Classes="studio-btn pill-outline studio-round" Command="{Binding PreviousSongCommand}" IsEnabled="{Binding HasSongs}"
                             ToolTip.Tip="{loc:T LyricsStudio.PreviousSong}" AutomationProperties.Name="{loc:T LyricsStudio.PreviousSong}">
@@ -1408,15 +1512,15 @@
                         <!-- The song's head: cover, title + E, artist, where the timings came from; Skip song,
                              Looks right and (behind "…") the rarely used actions on its right. -->
                         <Grid DockPanel.Dock="Top" Classes="song-head" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"
-                              Margin="0,0,0,12" IsVisible="{Binding HasSelected}">
-                            <Border Grid.Column="0" Classes="song-cover song-head-cover" Width="52" Height="52" CornerRadius="10" VerticalAlignment="Center">
+                              IsVisible="{Binding HasSelected}">
+                            <Border Grid.Column="0" Classes="song-cover song-head-cover" VerticalAlignment="Center">
                                 <controls:CachedImage SourcePath="{Binding SelectedArtworkPath}" DecodeWidth="128" Stretch="UniformToFill" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                                 <!-- Same title + E badge as the queue row. -->
                                 <Grid ColumnDefinitions="Auto,Auto" ClipToBounds="True" LayoutUpdated="OnTitleCellLayoutUpdated">
                                     <Border Grid.Column="0" Name="SongTitleBox">
-                                        <TextBlock Text="{Binding ReviewTitle}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="song-title" Text="{Binding ReviewTitle}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                                     </Border>
                                     <Border Grid.Column="1" Name="SongExplicitBadge"
                                             Background="{DynamicResource IslandExplicitBadge}" CornerRadius="2" Padding="4,0" Height="14"
@@ -1428,14 +1532,16 @@
                                 </Grid>
                                 <WrapPanel Classes="review-meta" ItemSpacing="8" LineSpacing="4">
                                     <TextBlock Text="{Binding ReviewSubtitle}" FontSize="12.5" Opacity="0.6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    <Border CornerRadius="999" Padding="9,2" Background="{DynamicResource ChipBackground}" VerticalAlignment="Center"
-                                            IsVisible="{Binding ReviewSourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                        <TextBlock Text="{Binding ReviewSourceText}" FontSize="11" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    </Border>
-                                    <TextBlock Text="{Binding ReviewConfidenceText}" FontSize="11.5" Opacity="0.55" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <Panel Classes="meta-extra">
+                                        <Border CornerRadius="999" Padding="9,2" Background="{DynamicResource ChipBackground}" VerticalAlignment="Center"
+                                                IsVisible="{Binding ReviewSourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <TextBlock Text="{Binding ReviewSourceText}" FontSize="11" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                    </Panel>
+                                    <TextBlock Classes="meta-extra" Text="{Binding ReviewConfidenceText}" FontSize="11.5" Opacity="0.55" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 </WrapPanel>
                                 <!-- The song's own line: restored, saved (and what), or why a save or a run failed. -->
-                                <TextBlock Text="{Binding Selected.StatusText}" FontSize="11.5" Opacity="0.7" TextWrapping="Wrap" MaxLines="2"
+                                <TextBlock Classes="song-status" Text="{Binding Selected.StatusText}" FontSize="11.5" Opacity="0.7" TextWrapping="Wrap" MaxLines="2"
                                            TextTrimming="CharacterEllipsis">
                                     <!-- While the song runs, the card below says how far. -->
                                     <TextBlock.IsVisible>
@@ -1542,9 +1648,9 @@
                         <!-- Time every word (owner 12-17: "easy to see, in a different placement"): right above the
                              lyrics, wide, in its state: only line times (Time every word), timing (its progress and
                              Stop), every word timed (Time again). -->
-                        <Border x:Name="WordCard" DockPanel.Dock="Top" Classes="word-card" Classes.done="{Binding WordCardDone}" Margin="0,0,0,12"
+                        <Border x:Name="WordCard" DockPanel.Dock="Top" Classes="word-card" Classes.done="{Binding WordCardDone}" Classes.offers="{Binding WordCardOffers}"
                                 IsVisible="{Binding ShowWordCard}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16">
                                 <Border Classes="word-badge">
                                     <Panel>
                                         <controls:LineIcon Classes="word-badge-icon" Data="{StaticResource StudioWave}" Width="20" Height="20" StrokeThickness="2.25"
@@ -1570,11 +1676,36 @@
                                     <controls:SmoothProgressBar Height="4" Width="320" HorizontalAlignment="Left" Margin="0,6,0,0"
                                                                 Value="{Binding Selected.Progress, FallbackValue=0}" IsVisible="{Binding WordCardTiming}"
                                                                 FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
-                                    <controls:SmoothProgressBar Height="4" Width="320" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                    <controls:SmoothProgressBar Classes="word-share" Height="4" Width="320" HorizontalAlignment="Left" Margin="0,6,0,0"
                                                                 Value="{Binding WordCardShare}" IsVisible="{Binding WordCardShowsShare}"
                                                                 FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
+                                    <!-- Timed again over lines it had (the lines stay below): decode, listen, time. -->
+                                    <ItemsControl Classes="word-stages" ItemsSource="{Binding Selected.Steps, FallbackValue={x:Null}}" Margin="0,8,0,0" IsVisible="{Binding IsReviewFrozen}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioStageStep">
+                                                <Border Classes="stage-step" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Panel Width="12" Height="12" VerticalAlignment="Center">
+                                                            <Ellipse Classes="stage-dot" IsVisible="{Binding !IsDone}" />
+                                                            <PathIcon Data="{StaticResource CheckmarkIcon}" Width="10" Height="10" IsVisible="{Binding IsDone}"
+                                                                      Foreground="{DynamicResource AccentColorBrush}" />
+                                                        </Panel>
+                                                        <TextBlock Classes="stage-label" Text="{Binding Label}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
-                                <Panel Grid.Column="2" VerticalAlignment="Center">
+                                <!-- Low window: Play, the speed and Shift all lines share the card's row (one row less above the lyrics). -->
+                                <StackPanel Grid.Column="2" Classes="card-tools" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioListenRow}" />
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioShiftPill}" IsVisible="{Binding !IsReviewFrozen}" />
+                                </StackPanel>
+                                <Panel Grid.Column="3" VerticalAlignment="Center">
                                     <Button x:Name="TimeEveryWordButton" Classes="studio-btn accent-btn" Command="{Binding TimeEveryWordCommand}"
                                             IsEnabled="{Binding CanTimeEveryWord}" IsVisible="{Binding WordCardOffers}"
                                             ToolTip.Tip="{loc:T LyricsStudio.UpgradeTip}" AutomationProperties.Name="{loc:T LyricsStudio.Upgrade}">
@@ -1602,9 +1733,10 @@
 
                             <TextBlock IsVisible="{Binding IsSelectedLoading}" Text="{loc:T LyricsStudio.LoadingLyrics}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12.5" Opacity="0.5" />
 
-                            <!-- The song on screen is being run (09-29): its three steps (decode, listen, time), what it
-                                 is doing in words is on the card above, and where the run is in the queue. -->
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding IsSelectedWorking}">
+                            <!-- The song on screen is being run with no lines to show (09-29): its three steps (decode,
+                                 listen, time), what it is doing in words is on the card above, and where the run is in the
+                                 queue. Run again over lines it had, the lines stay and the steps are in the card. -->
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding ShowStageView}">
                                 <ItemsControl ItemsSource="{Binding Selected.Steps, FallbackValue={x:Null}}" HorizontalAlignment="Center">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
@@ -1679,25 +1811,13 @@
                                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsEnabled="{Binding !IsRunning}" />
                             </DockPanel>
 
-                            <DockPanel IsVisible="{Binding HasReview}">
-                                <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,6">
-                                    <!-- Play, speed and the preview on the left; the whole-song shift ([ and ]) on the right. -->
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Classes="review-shift" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Top"
-                                                    ToolTip.Tip="{loc:T LyricsStudio.ShiftAllLines}">
-                                            <TextBlock Classes="shift-label" Text="{loc:T LyricsStudio.ShiftAllLines}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                                            <Border Classes="nudge-pill studio-shift" Height="34">
-                                                <StackPanel Orientation="Horizontal" Spacing="2">
-                                                    <Button Classes="nudge-step" Command="{Binding NudgeEarlierCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeEarlier}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeEarlier}">
-                                                        <TextBlock Text="−" />
-                                                    </Button>
-                                                    <TextBlock Text="0.1s" FontSize="12.5" Opacity="0.75" FontFeatures="+tnum" VerticalAlignment="Center" />
-                                                    <Button Classes="nudge-step" Command="{Binding NudgeLaterCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeLater}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeLater}">
-                                                        <TextBlock Text="+" />
-                                                    </Button>
-                                                </StackPanel>
-                                            </Border>
-                                        </StackPanel>
+                            <DockPanel IsVisible="{Binding ShowLines}">
+                                <StackPanel DockPanel.Dock="Top" Classes="review-top" Spacing="8">
+                                    <!-- Play, speed and the preview on the left; the whole-song shift ([ and ]) on the right.
+                                         Low window: they move into the card's row. -->
+                                    <DockPanel Classes="review-tools">
+                                        <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource StudioShiftPill}" Margin="12,0,0,0"
+                                                        IsVisible="{Binding !IsReviewFrozen}" />
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioListenRow}" />
                                     </DockPanel>
                             <!-- Nudge bar (Discord "Manual lyrics editing", 10-14): the selected line or word,
@@ -1707,7 +1827,7 @@
                                  controls sit right-aligned and never move as it changes; one stepper pill
                                  [−0.1 −0.01 +0.01 +0.1]; with nothing picked only the hint shows, in a row that
                                  keeps its height. Narrow, the label goes above the controls. -->
-                            <Border Container.Name="ReviewNudge" Container.Sizing="Width">
+                            <Border Container.Name="ReviewNudge" Container.Sizing="Width" IsVisible="{Binding !IsReviewFrozen}">
                                 <Grid Classes="review-nudge" Classes.idle="{Binding !HasNudgeTarget}" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                                     <TextBlock Classes="nudge-label" Text="{Binding NudgeTargetText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"
                                                FontFeatures="+tnum" TextTrimming="CharacterEllipsis" />
@@ -1781,8 +1901,10 @@
 
                                 <Grid x:Name="LyricsSplit" Classes="lyrics-split" ColumnDefinitions="1.35*,14,*" RowDefinitions="*,Auto"
                                       Classes.previewing="{Binding IsLivePreviewOpen}">
-                                    <ScrollViewer x:Name="ReviewScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
-                                        <controls:KeptRowsItemsControl Rows="{Binding ReviewLines}">
+                                    <!-- Transparent: the wheel still scrolls the frozen lines, which take no clicks. -->
+                                    <ScrollViewer x:Name="ReviewScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0"
+                                                  Background="Transparent">
+                                        <controls:KeptRowsItemsControl Classes="review-rows" Classes.frozen="{Binding IsReviewFrozen}" Rows="{Binding ReviewLines}">
                                             <!-- Virtualized: only the lines in view exist. As a StackPanel every line of
                                                  the song (a TextBox, buttons and a word strip each) was built and laid
                                                  out when a song was picked in the list: ~0.8-1.5 s for 76 lines

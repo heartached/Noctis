@@ -528,7 +528,7 @@ public partial class LyricsStudioViewModel
     {
         get
         {
-            if (Selected is { Status: StudioStatus.Working }) return WordCardState.Timing;
+            if (Selected is { Status: StudioStatus.Working } || IsReviewFrozen) return WordCardState.Timing;
             if (!HasReview || Selected is { Status: StudioStatus.Saved } || ReviewLines.Count == 0) return WordCardState.Hidden;
             var timed = WordTimedLines;
             if (timed == 0) return WordCardState.LineTimes;

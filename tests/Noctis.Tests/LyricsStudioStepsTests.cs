@@ -526,7 +526,7 @@ public class LyricsStudioStepsTests : IDisposable
             Assert.Single(Shown(listen), b => ReferenceEquals(b.Command, vm.PlayPauseSongCommand));
             Assert.Single(Shown(listen), b => ReferenceEquals(b.Command, vm.ToggleLivePreviewCommand));
             Assert.Contains(listen.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("studio-speed") && b.IsEffectivelyVisible);
-            var shift = panel.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("review-shift"));
+            var shift = panel.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("review-shift") && p.IsEffectivelyVisible);
             Assert.Equal(new ICommand?[] { vm.NudgeEarlierCommand, vm.NudgeLaterCommand }, shift.GetVisualDescendants().OfType<Button>().Select(b => b.Command).ToArray());
             // The preview pane offers no Play of its own.
             var pane = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-preview"));
