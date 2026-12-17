@@ -1034,6 +1034,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.TotalLengthTile" xml:space="preserve"><value>Общая длительность</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Чаще всего</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>В медиатеке с</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>В вашей медиатеке</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>Нет в вашей медиатеке</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>Поклонников: {0}</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Поиск похожих исполнителей…</value><comment>Text in ArtistDetailView.axaml</comment></data>

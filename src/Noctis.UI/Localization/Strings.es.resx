@@ -1026,6 +1026,7 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="ArtistDetail.TotalLengthTile" xml:space="preserve"><value>Duración total</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Más escuchada</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>En la biblioteca desde</value><comment>Text in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>En tu biblioteca</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>No está en tu biblioteca</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} fans</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Buscando artistas similares…</value><comment>Text in ArtistDetailView.axaml</comment></data>

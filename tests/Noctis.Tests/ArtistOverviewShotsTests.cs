@@ -245,7 +245,7 @@ public class ArtistOverviewShotsTests : IDisposable
                 var path = Path.Combine(dir, $"{tag}-{scene.Name}.png");
                 Crop(full, path, new SKRectI(0, (int)top.Y - 70, int.MaxValue, (int)bottom.Y + 50));
                 File.Delete(full);
-                _o.WriteLine($"{path}  row {row.Bounds.Width:0}x{row.Bounds.Height:0} stacked={row.Classes.Contains("stacked")}");
+                _o.WriteLine($"{path}  row {row.Bounds.Width:0}x{row.Bounds.Height:0} narrow={row.Classes.Contains("narrow")}");
                 foreach (var line in Describe(view, win)) _o.WriteLine("  " + line);
             }
             finally
@@ -272,9 +272,7 @@ public class ArtistOverviewShotsTests : IDisposable
         if (rows.Count > 0) yield return $"rows {rows.Count}: first {R(rows[0])}, last {R(rows[^1])}";
         var cover = row.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("latest-cover"));
         yield return $"cover: {R(cover)}";
-        var stats = row.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("library-stat") && b.IsEffectivelyVisible).ToList();
-        if (stats.Count > 0) yield return $"tiles: first {R(stats[0])}, last {R(stats[^1])}";
-        var about = row.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("about-card"));
+        var about = view.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("about-card"));
         yield return $"about card: {R(about)}";
     }
 

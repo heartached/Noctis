@@ -254,15 +254,16 @@ public class ArtistDetailViewMountTests
         var tiles = view.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("album-tile"));
         Assert.Equal(3, tiles);
         var rows = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("song-row")).ToList();
-        Assert.Equal(ArtistDetailViewModel.MaxPopular, rows.Count);
+        var shown = ArtistDetailViewModel.PopularRows * vm.PopularColumns;
+        Assert.Equal(shown, rows.Count);
         var menuButtons = rows.Sum(r => r.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("row-menu-btn")));
-        Assert.Equal(ArtistDetailViewModel.MaxPopular, menuButtons);
+        Assert.Equal(shown, menuButtons);
         // Inner buttons per row: the "…" menu glyph and (09-14) the hover Play over the art.
         var playOverlays = rows.Sum(r => r.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("art-play-overlay")));
-        Assert.Equal(ArtistDetailViewModel.MaxPopular, playOverlays);
-        Assert.Equal(ArtistDetailViewModel.MaxPopular * 2, rows.Sum(r => r.GetVisualDescendants().OfType<Button>().Count()) ); // no other inner buttons
-        // Year under the title (the reference's "2017"), not the album name.
-        Assert.Contains("2019", texts);
+        Assert.Equal(shown, playOverlays);
+        Assert.Equal(shown * 2, rows.Sum(r => r.GetVisualDescendants().OfType<Button>().Count()) ); // no other inner buttons
+        // "Album · Year" under the title (12-17).
+        Assert.Contains("Phases · 2019", texts);
         // Tile captions read "Album · 2019" (title case), the kicker form stays upper-case,
         // and end with the song count (GitHub #258).
         Assert.Contains("Album · 2019 · 12 songs", texts);
@@ -278,15 +279,8 @@ public class ArtistDetailViewMountTests
         Assert.Single(playingRows);
         Assert.Same(top, ((TopSongRow)playingRows[0].DataContext!).Track);
 
-        // Rank numerals: plain theme text at full opacity, no podium tints (09-13 ask).
-        var ranks = view.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => t.Classes.Contains("rank-num")).ToList();
-        Assert.Equal(ArtistDetailViewModel.MaxPopular, ranks.Count);
-        Assert.All(ranks, r =>
-        {
-            Assert.Equal(1.0, r.Opacity);
-            Assert.False(r.Classes.Contains("gold") || r.Classes.Contains("silver") || r.Classes.Contains("bronze"));
-        });
+        // No rank numbers in the columns (12-17): the order reads down them.
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("rank-num") && t.IsEffectivelyVisible);
 
         // Singles & EPs tab: the Overview folds away, one tile in the full grid.
         vm.SelectTabCommand.Execute("singles");
@@ -330,9 +324,8 @@ public class ArtistDetailViewMountTests
         var row = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("song-row"));
         var presenter = row.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
         var hover = (Avalonia.Media.IBrush)view.FindResource(Avalonia.Styling.ThemeVariant.Dark, "HomeCardHoverBackground")!;
-        var rest = (Avalonia.Media.IBrush)view.FindResource(Avalonia.Styling.ThemeVariant.Dark, "HomeCardBackground")!;
 
-        Assert.Same(rest, presenter.Background);
+        Assert.Equal(Avalonia.Media.Colors.Transparent, ((Avalonia.Media.ISolidColorBrush)presenter.Background!).Color); // flat since 12-17
         var brushTransition = Assert.IsType<Avalonia.Animation.BrushTransition>(Assert.Single(presenter.Transitions!));
         Assert.Equal(ContentPresenter.BackgroundProperty, brushTransition.Property);
         Assert.Equal(TimeSpan.FromMilliseconds(80), brushTransition.Duration);
@@ -345,7 +338,7 @@ public class ArtistDetailViewMountTests
         Assert.Same(hover, presenter.Background);
 
         ((Avalonia.Controls.IPseudoClasses)row.Classes).Set(":pointerover", false);
-        Assert.Same(rest, presenter.Background);
+        Assert.Equal(Avalonia.Media.Colors.Transparent, ((Avalonia.Media.ISolidColorBrush)presenter.Background!).Color);
     }
 
     // -- Track menu after "Remove from Favorites" (09-14 user report: "freezes the UI,
@@ -739,36 +732,6 @@ public class ArtistDetailViewMountTests
         bool IMetadataService.WriteAdvancedFields(string filePath, AdvancedTagIO.AdvancedFields fields,
             AdvancedTagIO.AdvancedFields original) => false;
         public AudioFileInfo? ReadFileInfo(string filePath) => null;
-    }
-
-    /// <summary>A narrow page (wide sidebar, smaller window) squeezed Top Songs to a sliver
-    /// beside the fixed Latest Release and About columns; About now stacks underneath, and
-    /// a wide page keeps the three columns.</summary>
-    [AvaloniaTheory]
-    [InlineData(900, true)]
-    [InlineData(1700, false)]
-    public void Overview_StacksTheAboutCard_OnlyWhenNarrow(double width, bool stacked)
-    {
-        EnsureAppStyles();
-        var lib = new FakeLibraryService();
-        ((List<Album>)lib.Albums).Add(MakeAlbum("Phases", "Chase Atlantic", 2019, 12));
-        var persistence = new TestPersistenceService();
-        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
-        var view = new ArtistDetailView { DataContext = new ArtistDetailViewModel("Chase Atlantic", lib, player) };
-        var win = new Window { Width = width, Height = 900, Content = view };
-        win.Show();
-        Dispatcher.UIThread.RunJobs();
-
-        var row = view.FindControl<Grid>("OverviewTopRow")!;
-        var about = row.Children.OfType<Border>().Single(b => b.Classes.Contains("about-card"));
-        Assert.Equal(stacked, row.Classes.Contains("stacked"));
-        // 11-30: the top row is OverviewMain (Top Songs, Latest Release) | About.
-        Assert.Equal(stacked ? 1 : 0, Grid.GetRow(about));
-        Assert.Equal(stacked ? 0 : 1, Grid.GetColumn(about));
-        // Top Songs keeps a usable width either way.
-        var popular = view.FindControl<StackPanel>("TopSongsColumn")!;
-        Assert.True(popular.Bounds.Width >= 300, $"Top Songs column is {popular.Bounds.Width}px");
-        win.Close();
     }
 
     /// <summary>

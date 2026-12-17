@@ -24,7 +24,16 @@ public sealed class TopSongRow
     public bool IsSecond => !IsLastPlayed && Rank == 2;
     public bool IsThird => !IsLastPlayed && Rank == 3;
 
-    /// <summary>Artist page "Top Songs" row subtitle: the release year (same tag the
-    /// album page prints), falling back to the album name for untagged files.</summary>
+    /// <summary>Artist page "Top Songs" subtitle: "Album · Year".</summary>
+    public string AlbumYearText => Track.DisplayYear > 0 && Track.Album.Length > 0
+        ? $"{Track.Album} · {Track.DisplayYear}"
+        : SubtitleText;
+
+    /// <summary>Artist page, Songs by album: set on the first song of each album, which shows the
+    /// album's line above it.</summary>
+    public Album? GroupAlbum { get; init; }
+
+    /// <summary>Song row subtitle: the release year (same tag the album page prints), falling
+    /// back to the album name for untagged files.</summary>
     public string SubtitleText => Track.DisplayYear > 0 ? Track.DisplayYear.ToString() : Track.Album;
 }

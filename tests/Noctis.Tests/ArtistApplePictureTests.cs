@@ -926,9 +926,9 @@ public class ArtistApplePictureTests : IDisposable
     [Theory]
     [InlineData(600, 400)]     // a small window: the old height
     [InlineData(700, 400)]
-    [InlineData(900, 513)]
-    [InlineData(1070, 610)]    // the owner's window (2560x1440 at 125%, maximized)
-    [InlineData(1440, 821)]
+    [InlineData(900, 450)]
+    [InlineData(1070, 535)]    // the owner's window (2560x1440 at 125%, maximized)
+    [InlineData(1440, 720)]
     [InlineData(2160, 900)]    // capped
     [InlineData(0, 400)]
     [InlineData(double.NaN, 400)]
@@ -954,7 +954,7 @@ public class ArtistApplePictureTests : IDisposable
             Settle(win);
             Assert.True(scroller.Bounds.Height > 800, $"page {scroller.Bounds}");
             Assert.Equal(ArtistDetailView.HeroHeightFor(scroller.Bounds.Height), hero.Bounds.Height);
-            Assert.True(hero.Bounds.Height > 480, $"hero {hero.Bounds}");
+            Assert.True(hero.Bounds.Height > 420, $"hero {hero.Bounds}");
 
             // The fade into the page keeps its old depth at the band's foot: the video above it is clear.
             var fade = view.FindControl<Border>("HeroPageFade")!;

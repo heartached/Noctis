@@ -954,6 +954,9 @@ public class AppSettings : IJsonOnDeserializing
     /// (release date), "oldest" (undated releases last) or "name" (A–Z). One setting for
     /// both tabs and every artist.</summary>
     public string ArtistReleaseSortMode { get; set; } = "newest";
+    /// <summary>Artist page, Songs tab order: "plays", "newest", "added", "title" or "album"
+    /// (grouped, an album line above its songs). One setting for every artist.</summary>
+    public string ArtistSongSortMode { get; set; } = "plays";
 
     /// <summary>Whether the artist page Overview's "Similar Artists" section shows its
     /// tiles (Luwi, Discord 10-04). One setting for every artist; defaults to expanded,

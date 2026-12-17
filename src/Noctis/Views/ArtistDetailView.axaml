@@ -172,6 +172,14 @@
                 </MultiBinding>
             </Setter>
         </Style>
+        <Style Selector="Button.song-sort" x:DataType="vm:ArtistDetailViewModel">
+            <Setter Property="AutomationProperties.Name">
+                <MultiBinding StringFormat="{}{0} {1}">
+                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" />
+                    <Binding Path="SongSortLabel" />
+                </MultiBinding>
+            </Setter>
+        </Style>
         <!-- No hover zoom on covers and portraits: opt out of the global button scale. -->
         <Style Selector="Button.latest-cover:pointerover, Button.similar-tile:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)" />
@@ -182,43 +190,58 @@
         <Style Selector="Button.similar-tile:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <!-- Overview top row (owner 11-30). Grid places live here, not on the elements: a local
-             value would beat the stacked / narrow styles below. Margins of the About card are
-             set by the code-behind (its top follows the header row). -->
-        <Style Selector="Border.about-card">
-            <Setter Property="Width" Value="340" />
-            <Setter Property="Grid.Column" Value="1" />
-        </Style>
-        <Style Selector="Grid#OverviewTopRow.stacked Border.about-card">
-            <Setter Property="Width" Value="NaN" />
-            <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="2" />
-        </Style>
-        <!-- Latest Release beside Top Songs: title in the header row (Top Songs' header margins
-             plus the 24 px gap), the block in the rows' row, its top on the first row's top. -->
+        <!-- Overview top row (owner 12-17, design B): Latest Release | Top Songs in columns. Grid
+             places live here, not on the elements: a local value would beat the narrow styles. -->
         <Style Selector="TextBlock.latest-title">
-            <Setter Property="Grid.Row" Value="0" />
-            <Setter Property="Grid.Column" Value="1" />
-            <Setter Property="Margin" Value="26,0,0,4" />
-            <Setter Property="MaxWidth" Value="466" />
+            <Setter Property="Margin" Value="2,0,24,4" />
+            <Setter Property="MaxWidth" Value="440" />
         </Style>
         <Style Selector="Grid.latest-block">
             <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Grid.Column" Value="1" />
-            <Setter Property="Margin" Value="24,3,0,0" />
+            <Setter Property="Margin" Value="0,3,24,0" />
         </Style>
-        <!-- Narrow page: Latest Release under Top Songs and its tiles, so Top Songs keeps a
-             readable width. -->
-        <Style Selector="Grid#OverviewTopRow.narrow TextBlock.latest-title">
-            <Setter Property="Grid.Row" Value="3" />
+        <Style Selector="Grid.top-songs-header">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="StackPanel.top-songs">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.Row" Value="1" />
+        </Style>
+        <!-- Narrow page: Top Songs over the whole width, Latest Release under them. -->
+        <Style Selector="Grid#OverviewTopRow.narrow Grid.top-songs-header, Grid#OverviewTopRow.narrow StackPanel.top-songs">
             <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid#OverviewTopRow.narrow TextBlock.latest-title">
+            <Setter Property="Grid.Row" Value="2" />
             <Setter Property="Margin" Value="2,24,0,4" />
         </Style>
         <Style Selector="Grid#OverviewTopRow.narrow Grid.latest-block">
-            <Setter Property="Grid.Row" Value="4" />
-            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="3" />
             <Setter Property="Margin" Value="0,9,0,0" />
+        </Style>
+        <!-- About | In your library under them; stacked on a narrower page. -->
+        <Style Selector="StackPanel.library-facts">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Width" Value="400" />
+            <Setter Property="Margin" Value="48,0,0,0" />
+        </Style>
+        <Style Selector="Grid#AboutRow.stacked StackPanel.library-facts">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Margin" Value="0,24,0,0" />
+        </Style>
+        <Style Selector="Grid.library-fact">
+            <Setter Property="Height" Value="34" />
+        </Style>
+        <!-- The hairline under a song row and a library fact. -->
+        <Style Selector="Border.song-line">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="Opacity" Value="0.1" />
+            <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
         <!-- The whole About card opens the About pop-up (owner 12-06: no arrow by the title,
              the card itself is the button). The title underlines on keyboard focus only
@@ -227,7 +250,7 @@
         <Style Selector="Button.about-open">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="20,16,20,18" />
+            <Setter Property="Padding" Value="2,0" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -286,12 +309,6 @@
         <Style Selector="Button.similar-tile:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Border.library-stat">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="12,9" />
-            <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
     </UserControl.Styles>
 
@@ -389,16 +406,50 @@
             </Button>
         </DataTemplate>
 
-        <!-- Ranked song row shared by Top Songs, Top Favorites and the Songs tab (reference:
-             rank · art · title / year · duration · … ; the playing row filled in accent).
-             Playing takes a DOUBLE click (user ask 09-14), as in every flat track list, so the
-             command is invoked from the code-behind instead of Button.Command; the Play button
-             over the artwork stays a single click. -->
-        <DataTemplate x:Key="SongPill" x:DataType="m:TopSongRow">
-            <Button Classes="browse-item song-row"
+        <!-- A song row's artwork, with the hover Play over it. -->
+        <DataTemplate x:Key="SongArt" x:DataType="m:TopSongRow">
+            <Panel>
+                <TextBlock Text="{loc:T ArtistDetail.Text}"
+                           FontSize="14"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Opacity="0.2"
+                           IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <ctrl:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}"
+                                  Stretch="UniformToFill"
+                                  RenderOptions.BitmapInterpolationMode="HighQuality"
+                                  IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <!-- Hover Play over the art (09-14), as in the Songs list rows. -->
+                <Button Classes="art-play-overlay"
+                        Background="#66000000"
+                        BorderThickness="0"
+                        Padding="0"
+                        CornerRadius="4"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Cursor="Hand"
+                        ToolTip.Tip="{loc:T LibrarySongs.PlayFromHereTip}"
+                        Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TogglePlayRowCommand}"
+                        CommandParameter="{Binding}">
+                    <Panel>
+                        <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" IsVisible="{Binding !Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PlayIcon}" /></Viewbox>
+                        <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PauseIcon}" /></Viewbox>
+                    </Panel>
+                </Button>
+            </Panel>
+        </DataTemplate>
+
+        <!-- Song row of Top Songs and Top Favorites (owner 12-17, design B; Apple Music's): flat, in
+             columns, art · title / "Album · Year" · heart · time · … over a hairline. Playing takes
+             a DOUBLE click (user ask 09-14), as in every flat track list, so the command is invoked
+             from the code-behind instead of Button.Command; the Play button over the artwork
+             stays a single click. The playing row is filled in accent. -->
+        <DataTemplate x:Key="SongCell" x:DataType="m:TopSongRow">
+            <Button Classes="browse-item song-row flat"
                     Classes.playing="{Binding Track.IsNowPlaying}"
                     AutomationProperties.Name="{Binding Track, Converter={x:Static helpers:AccessibleNames.ItemName}}"
-                    Background="{DynamicResource HomeCardBackground}"
                     BorderThickness="0"
                     CornerRadius="6"
                     Padding="0"
@@ -410,51 +461,18 @@
                     helpers:DragFileBehavior.EnableFileDrag="True"
                     ContextRequested="OnPopularContextRequested"
                     DoubleTapped="OnSongRowDoubleTapped">
-                <Grid ColumnDefinitions="40,40,*,Auto,Auto,40">
-                    <TextBlock Grid.Column="0"
-                               Classes="rank-num"
-                               Text="{Binding Rank}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-                    <Border Grid.Column="1"
+                <Grid ColumnDefinitions="48,*,Auto,Auto,40">
+                    <Border Grid.ColumnSpan="5" Classes="song-line" Margin="54,0,6,0" />
+                    <Border Grid.Column="0"
                             Width="36" Height="36"
                             CornerRadius="4"
                             ClipToBounds="True"
                             VerticalAlignment="Center"
                             Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                        <Panel>
-                            <TextBlock Text="{loc:T ArtistDetail.Text}"
-                                       FontSize="14"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Opacity="0.2"
-                                       IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                            <ctrl:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}"
-                                              Stretch="UniformToFill"
-                                              RenderOptions.BitmapInterpolationMode="HighQuality"
-                                              IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <!-- Hover Play over the art (09-14), as in the Songs list rows. -->
-                            <Button Classes="art-play-overlay"
-                                    Background="#66000000"
-                                    BorderThickness="0"
-                                    Padding="0"
-                                    CornerRadius="4"
-                                    HorizontalAlignment="Stretch"
-                                    VerticalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    VerticalContentAlignment="Center"
-                                    Cursor="Hand"
-                                    ToolTip.Tip="{loc:T LibrarySongs.PlayFromHereTip}"
-                                    Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).TogglePlaySongCommand}"
-                                    CommandParameter="{Binding Track}">
-                                <Panel>
-                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" IsVisible="{Binding !Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PlayIcon}" /></Viewbox>
-                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PauseIcon}" /></Viewbox>
-                                </Panel>
-                            </Button>
-                        </Panel>
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SongArt}"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                     </Border>
-                    <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center" Margin="14,0,16,0">
+                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" Margin="6,0,12,0">
                         <TextBlock FontSize="13"
                                    FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"
@@ -473,24 +491,24 @@
                             </InlineUIContainer>
                         </TextBlock>
                         <TextBlock Classes="song-row-dim"
-                                   Text="{Binding SubtitleText}"
+                                   Text="{Binding AlbumYearText}"
                                    FontSize="11"
                                    Opacity="0.55"
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="1" />
                     </StackPanel>
-                    <ctrl:HeartIcon Grid.Column="3" Size="14" ShowWhenOff="False"
-                                    Margin="0,0,14,0" VerticalAlignment="Center"
+                    <ctrl:HeartIcon Grid.Column="2" Size="14" ShowWhenOff="False"
+                                    Margin="0,0,10,0" VerticalAlignment="Center"
                                     IsFavorite="{Binding Track.IsFavorite}" />
-                    <TextBlock Grid.Column="4"
+                    <TextBlock Grid.Column="3"
                                Classes="song-row-dim"
                                Text="{Binding Track.DurationFormatted}"
                                FontSize="12"
                                Opacity="0.7"
                                VerticalAlignment="Center"
-                               Margin="0,0,6,0" />
+                               Margin="0,0,4,0" />
                     <!-- "…": the same track menu as a right-click, anchored to the glyph. -->
-                    <Button Grid.Column="5"
+                    <Button Grid.Column="4"
                             Classes="header-icon-btn row-menu-btn"
                             Background="Transparent"
                             BorderThickness="0"
@@ -507,60 +525,128 @@
             </Button>
         </DataTemplate>
 
-        <!-- In your library: five stat tiles. One template, shown under a short Top Songs list or
-             under the full list and the latest release (OverviewMain, code-behind). -->
-        <DataTemplate x:Key="StatTiles" x:DataType="vm:ArtistDetailViewModel">
-            <!-- Five star columns with spacing, not a UniformGrid with a margin per tile: the
-                 UniformGrid rounded every tile up to a whole pixel, so the last one ran 2 px past
-                 the release text above it (or stopped 2 px short of the stacked About card). The
-                 Grid spreads the rounding, the row ends exactly on the column's edge. -->
-            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8" Margin="0,16,0,0">
-                <Border Classes="library-stat" Grid.Column="0">
-                    <StackPanel Spacing="1">
-                        <TextBlock Classes="fact-value" FontWeight="Bold" Text="{Binding ReleaseCount}" />
-                        <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.ReleasesTile}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="library-stat" Grid.Column="1">
-                    <StackPanel Spacing="1">
-                        <TextBlock Classes="fact-value" FontWeight="Bold" Text="{Binding SongCount}" />
-                        <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.SongsTile}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="library-stat" Grid.Column="2">
-                    <StackPanel Spacing="1">
-                        <TextBlock Classes="fact-value" FontWeight="Bold" Text="{Binding TotalLengthDisplay}" />
-                        <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.TotalLengthTile}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="library-stat" Grid.Column="3" IsVisible="{Binding HasMostPlayed}">
-                    <StackPanel Spacing="1">
-                        <TextBlock Classes="fact-value" FontWeight="Bold" Text="{Binding MostPlayedTitle}"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.MostPlayedTile}" />
-                    </StackPanel>
-                </Border>
-                <Border Classes="library-stat" Grid.Column="{Binding InLibrarySinceColumn}" IsVisible="{Binding HasInLibrarySince}">
-                    <StackPanel Spacing="1">
-                        <!-- The whole month and year, never "December 2…" (lead 12-16: a narrow tile
-                             beside a short Top Songs list, or a long month name in German or Russian):
-                             drawn smaller only when the tile is too narrow for it. -->
-                        <Viewbox x:Name="InLibrarySinceFit" Stretch="Uniform" StretchDirection="DownOnly"
-                                 HorizontalAlignment="Left">
-                        <TextBlock Classes="fact-value" FontWeight="Bold"
-                                   TextWrapping="NoWrap" MaxLines="1">
-                            <TextBlock.Text>
-                                <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="yearmonth">
-                                    <Binding Path="InLibrarySinceDate" />
-                                    <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
-                                </MultiBinding>
-                            </TextBlock.Text>
-                        </TextBlock>
-                        </Viewbox>
-                        <TextBlock Classes="fact-label" LetterSpacing="0" FontWeight="SemiBold" FontSize="11" Text="{loc:T ArtistDetail.SinceTile}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
+        <!-- Songs tab row: number · art · title / year · album · plays · heart · time · …, under the
+             headers of SongsToolbar (the same column widths). By album, the first song of an album
+             carries the album's line above it. -->
+        <DataTemplate x:Key="SongTableRow" x:DataType="m:TopSongRow">
+            <StackPanel>
+                <ctrl:LazyCell IsVisible="{Binding GroupAlbum, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ctrl:LazyCell.CellTemplate>
+                        <DataTemplate x:DataType="m:TopSongRow">
+                            <Grid Classes="album-group" ColumnDefinitions="Auto,*,Auto" Margin="0,18,6,6">
+                                <Button Grid.Column="0" Classes="latest-cover"
+                                        Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
+                                        Width="56" Height="56"
+                                        ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
+                                        AutomationProperties.Name="{Binding GroupAlbum.Name, FallbackValue=''}"
+                                        Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).OpenAlbumCommand}"
+                                        CommandParameter="{Binding GroupAlbum}">
+                                    <Border CornerRadius="6" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
+                                        <ctrl:CachedImage SourcePath="{Binding GroupAlbum.ArtworkPath, FallbackValue={x:Null}}"
+                                                          DecodeWidth="256" Stretch="UniformToFill"
+                                                          RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                    </Border>
+                                </Button>
+                                <StackPanel Grid.Column="1" Margin="14,0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding GroupAlbum.Name, FallbackValue=''}" FontSize="16" FontWeight="Bold"
+                                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                    <TextBlock Text="{Binding GroupAlbum.KindCardCaption, FallbackValue=''}" FontSize="12" Opacity="0.6" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="grey-pill" Padding="18,7" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{loc:T ArtistDetail.Play}"
+                                        Command="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).PlayRowCommand}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:T ArtistDetail.Play}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ctrl:LazyCell.CellTemplate>
+                </ctrl:LazyCell>
+                <Button Classes="browse-item song-row flat"
+                        Classes.playing="{Binding Track.IsNowPlaying}"
+                        AutomationProperties.Name="{Binding Track, Converter={x:Static helpers:AccessibleNames.ItemName}}"
+                        BorderThickness="0"
+                        CornerRadius="6"
+                        Padding="0"
+                        Height="48"
+                        Margin="0,3"
+                        Cursor="Hand"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        helpers:DragFileBehavior.EnableFileDrag="True"
+                        ContextRequested="OnPopularContextRequested"
+                        DoubleTapped="OnSongRowDoubleTapped">
+                    <Grid ColumnDefinitions="40,40,3*,2*,70,30,56,40">
+                        <Border Grid.ColumnSpan="8" Classes="song-line" Margin="94,0,6,0" />
+                        <TextBlock Grid.Column="0"
+                                   Classes="rank-num"
+                                   Text="{Binding Rank}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Border Grid.Column="1"
+                                Width="36" Height="36"
+                                CornerRadius="4"
+                                ClipToBounds="True"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SongArt}"
+                                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                        </Border>
+                        <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center" Margin="14,0,16,0">
+                            <TextBlock FontSize="13"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="1">
+                                <Run Text="{Binding Track.Title}" />
+                                <InlineUIContainer BaselineAlignment="Center">
+                                    <Border Classes="explicit-badge compact"
+                                            Margin="6,0,0,0"
+                                            IsVisible="{Binding Track.IsExplicit}"
+                                            ToolTip.Tip="{loc:T ArtistDetail.ExplicitTip}">
+                                        <TextBlock Text="E"
+                                                   Classes="explicit-badge-text compact"
+                                                   FontSize="8"
+                                                   Opacity="0.9" />
+                                    </Border>
+                                </InlineUIContainer>
+                            </TextBlock>
+                            <TextBlock Classes="song-row-dim"
+                                       Text="{Binding SubtitleText}"
+                                       FontSize="11"
+                                       Opacity="0.55"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="1" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="3" Classes="song-row-dim" Text="{Binding Track.Album}"
+                                   FontSize="12" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,16,0"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <TextBlock Grid.Column="4" Classes="song-row-dim" Text="{Binding Track.PlayCount, StringFormat={}{0:N0}}"
+                                   FontSize="12" Opacity="0.7" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                        <ctrl:HeartIcon Grid.Column="5" Size="14" ShowWhenOff="False"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        IsFavorite="{Binding Track.IsFavorite}" />
+                        <TextBlock Grid.Column="6" Classes="song-row-dim" Text="{Binding Track.DurationFormatted}"
+                                   FontSize="12" Opacity="0.7" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" />
+                        <!-- "…": the same track menu as a right-click, anchored to the glyph. -->
+                        <Button Grid.Column="7"
+                                Classes="header-icon-btn row-menu-btn"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                Width="28" Height="28"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Cursor="Hand"
+                                Click="OnRowMenuClick"
+                                ToolTip.Tip="{loc:T ArtistDetail.OptionsTip}">
+                            <PathIcon Classes="row-dots-icon" Data="{StaticResource MoreDotsIcon}" Width="14" Height="14" />
+                        </Button>
+                    </Grid>
+                </Button>
+            </StackPanel>
         </DataTemplate>
 
         <!-- Not in Library tile (GitHub #277): the AlbumTile's look (cover, title, kind · year)
@@ -1217,130 +1303,109 @@
 
             <!-- ── Overview ─────────────────────────────────────────── -->
             <StackPanel x:Name="OverviewPanel" Classes="tab-page" IsVisible="{Binding IsTabOverview}">
-                <!-- Top Songs | Latest Release | About (owner 11-30: placed on purpose, every edge
-                     on a neighbour). OverviewMain is one grid: the two section titles share its
-                     first row, so they sit on one line; the song rows and the release share the
-                     second, the cover's top on the first row's top. The cover is as tall as the
-                     rows (code-behind, from the rows' own metrics): five rows, the cover ends on
-                     the fifth's bottom and the stat tiles run under both; a shorter list keeps the
-                     tiles under its rows and the cover ends on the tiles' bottom instead.
-                     The About card starts on the rows' top too. "stacked" (code-behind, below
-                     OverviewStackBelow of row) moves About under the other two; "narrow" (below
-                     OverviewNarrowBelow) moves Latest Release under Top Songs as well, so Top
-                     Songs is never squeezed. -->
-                <Grid x:Name="OverviewTopRow" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="32,22,32,0">
-                    <Grid x:Name="OverviewMain" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                        <Grid x:Name="TopSongsHeader" Grid.Row="0" Grid.Column="0" ColumnDefinitions="*,Auto" Margin="2,0,0,4">
-                            <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.Popular}" Classes="section-title" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
-                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
-                                        Command="{Binding SelectTabCommand}" CommandParameter="songs" VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
-
-                        <StackPanel x:Name="TopSongsColumn" Grid.Row="1" Grid.Column="0" VerticalAlignment="Top">
-                            <ItemsControl x:Name="PopularList" ItemsSource="{Binding PopularSongs}" ItemTemplate="{StaticResource SongPill}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                            <TextBlock Text="{loc:T ArtistDetail.NoSongsMatch}"
-                                       FontSize="13" Opacity="0.5" Margin="2,4,0,0"
-                                       IsVisible="{Binding !HasPopular}" />
-                            <!-- In your library: stat tiles under a short list (see above). They used
-                                 to sit in the About card, where a long bio pushed the whole row's
-                                 height and left a hole under Top Songs. -->
-                            <ContentControl x:Name="StatTilesUnderSongs" Content="{Binding}" ContentTemplate="{StaticResource StatTiles}" />
-                        </StackPanel>
-
-                        <!-- Under a full list the tiles run under the release too. -->
-                        <ContentControl x:Name="StatTilesSpanning" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
-                                        Content="{Binding}" ContentTemplate="{StaticResource StatTiles}" IsVisible="False" />
-
-                        <!-- Latest release (by release date): cover beside the facts. Same title
-                             margins as Top Songs' header, centred in the shared row. -->
-                        <TextBlock x:Name="LatestReleaseTitle" Classes="section-title latest-title"
-                                   Text="{loc:T ArtistDetail.LatestRelease}"
-                                   HorizontalAlignment="Left"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" MaxLines="1"
-                                   IsVisible="{Binding HasLatestRelease}" />
-                        <!-- Top margin 3: the song rows' own margin, so the cover's top is the
-                             first row's top. -->
-                        <Grid x:Name="LatestReleaseBlock" Classes="latest-block" ColumnDefinitions="Auto,18,Auto"
-                              VerticalAlignment="Top"
-                              IsVisible="{Binding HasLatestRelease}">
-                            <Button x:Name="LatestCover" Grid.Column="0" Classes="latest-cover"
-                                    Background="Transparent" BorderThickness="0" Padding="0"
-                                    Cursor="Hand"
-                                    VerticalAlignment="Top"
-                                    Width="264" Height="264"
-                                    Command="{Binding OpenAlbumCommand}"
-                                    CommandParameter="{Binding LatestRelease}"
-                                    AutomationProperties.Name="{Binding LatestRelease.Name, FallbackValue=''}"
-                                    ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}">
-                                <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
-                                    <Panel>
-                                        <TextBlock Text="{loc:T ArtistDetail.Text}" FontSize="40" Opacity="0.15"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   IsVisible="{Binding LatestRelease.ArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue=True}" />
-                                        <ctrl:CachedImage SourcePath="{Binding LatestRelease.ArtworkPath, FallbackValue={x:Null}}"
-                                                          DecodeWidth="600"
-                                                          Stretch="UniformToFill"
-                                                          RenderOptions.BitmapInterpolationMode="HighQuality"
-                                                          IsVisible="{Binding LatestRelease.ArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
-                                    </Panel>
-                                </Border>
-                            </Button>
-                            <!-- The facts on the cover's top edge, Play on its bottom edge; a fixed
-                                 width, so a long name wraps (three lines at most) instead of
-                                 widening the column. -->
-                            <Grid x:Name="LatestReleaseText" Grid.Column="2" Width="160" RowDefinitions="Auto,*,Auto"
-                                  Height="{Binding #LatestCover.Height}">
-                                <StackPanel x:Name="LatestReleaseInfo" Grid.Row="0" Spacing="4">
-                                    <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" FontSize="11" FontWeight="Bold" LetterSpacing="0.8" Opacity="0.55">
-                                        <TextBlock.Text>
-                                            <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="short">
-                                                <Binding Path="LatestRelease" />
-                                                <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
-                                            </MultiBinding>
-                                        </TextBlock.Text>
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding LatestRelease.Name, FallbackValue=''}"
-                                               FontSize="17" FontWeight="Bold"
-                                               TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding LatestRelease.ReleaseKindYearLine, FallbackValue=''}" FontSize="12" Opacity="0.6" />
-                                    <TextBlock Text="{Binding LatestReleaseSongsLine}" FontSize="12" Opacity="0.6" />
-                                </StackPanel>
-                                <Button x:Name="LatestPlay" Grid.Row="2" Classes="grey-pill" Margin="0,10,0,0" Padding="20,7"
-                                        HorizontalAlignment="Left"
-                                        Command="{Binding PlayLatestReleaseCommand}"
-                                        AutomationProperties.Name="{loc:T ArtistDetail.Play}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
-                                        <TextBlock Text="{loc:T ArtistDetail.Play}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                        </Grid>
+                <!-- Latest Release | Top Songs (owner 12-17, design B with Apple Music's order): the
+                     two titles on one line; Top Songs flow down columns of five rows, as tall as the
+                     264 px cover beside them, as many columns as fit (code-behind, up to three).
+                     "narrow" (below OverviewNarrowBelow) puts Latest Release under Top Songs. -->
+                <Grid x:Name="OverviewTopRow" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="32,22,32,0">
+                    <Grid x:Name="TopSongsHeader" Classes="top-songs-header" ColumnDefinitions="*,Auto" Margin="2,0,0,4">
+                        <TextBlock Grid.Column="0" Text="{loc:T ArtistDetail.Popular}" Classes="section-title" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                            <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.SeeAll}"
+                                    Command="{Binding SelectTabCommand}" CommandParameter="songs" VerticalAlignment="Center" />
+                        </Border>
                     </Grid>
 
-                    <!-- About card: a preview (bio, FROM, BORN). Shown even when the web lookup
-                         found nothing. Its top is the song rows' top (code-behind: the header
-                         row's height + the rows' margin), beside the cover's. The whole card is
-                         one button that opens the About pop-up, which also has the genres and
-                         the links (owner 12-06). -->
-                    <Border x:Name="AboutCard" Classes="about-card"
-                            Background="{DynamicResource HomeCardBackground}"
-                            CornerRadius="12"
-                            VerticalAlignment="Top">
+                    <StackPanel x:Name="TopSongsColumn" Classes="top-songs" VerticalAlignment="Top">
+                        <ItemsControl x:Name="PopularList" ItemsSource="{Binding PopularSongs}" ItemTemplate="{StaticResource SongCell}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ctrl:ColumnFlowPanel Columns="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).PopularColumns, FallbackValue=3}"
+                                                          MinRows="3" ColumnSpacing="24" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Text="{loc:T ArtistDetail.NoSongsMatch}"
+                                   FontSize="13" Opacity="0.5" Margin="2,4,0,0"
+                                   IsVisible="{Binding !HasPopular}" />
+                    </StackPanel>
+
+                    <!-- Latest release (by release date): cover beside the facts. -->
+                    <TextBlock x:Name="LatestReleaseTitle" Classes="section-title latest-title"
+                               Text="{loc:T ArtistDetail.LatestRelease}"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" MaxLines="1"
+                               IsVisible="{Binding HasLatestRelease}" />
+                    <!-- Top margin 3: the song rows' own margin, so the cover's top is the
+                         first row's top. -->
+                    <Grid x:Name="LatestReleaseBlock" Classes="latest-block" ColumnDefinitions="Auto,18,Auto"
+                          VerticalAlignment="Top"
+                          IsVisible="{Binding HasLatestRelease}">
+                        <Button x:Name="LatestCover" Grid.Column="0" Classes="latest-cover"
+                                Background="Transparent" BorderThickness="0" Padding="0"
+                                Cursor="Hand"
+                                VerticalAlignment="Top"
+                                Width="264" Height="264"
+                                Command="{Binding OpenAlbumCommand}"
+                                CommandParameter="{Binding LatestRelease}"
+                                AutomationProperties.Name="{Binding LatestRelease.Name, FallbackValue=''}"
+                                ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}">
+                            <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource ChipBackground}">
+                                <Panel>
+                                    <TextBlock Text="{loc:T ArtistDetail.Text}" FontSize="40" Opacity="0.15"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding LatestRelease.ArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue=True}" />
+                                    <ctrl:CachedImage SourcePath="{Binding LatestRelease.ArtworkPath, FallbackValue={x:Null}}"
+                                                      DecodeWidth="600"
+                                                      Stretch="UniformToFill"
+                                                      RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                      IsVisible="{Binding LatestRelease.ArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                                </Panel>
+                            </Border>
+                        </Button>
+                        <!-- The facts on the cover's top edge, Play on its bottom edge; a fixed
+                             width, so a long name wraps (three lines at most) instead of
+                             widening the column. -->
+                        <Grid x:Name="LatestReleaseText" Grid.Column="2" Width="160" RowDefinitions="Auto,*,Auto"
+                              Height="{Binding #LatestCover.Height}">
+                            <StackPanel x:Name="LatestReleaseInfo" Grid.Row="0" Spacing="4">
+                                <TextBlock FlowDirection="{Binding $self.Text, Converter={x:Static views:TextFlowConverter.Instance}}" HorizontalAlignment="Left" FontSize="11" FontWeight="Bold" LetterSpacing="0.8" Opacity="0.55">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="short">
+                                            <Binding Path="LatestRelease" />
+                                            <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                                <TextBlock Text="{Binding LatestRelease.Name, FallbackValue=''}"
+                                           FontSize="17" FontWeight="Bold"
+                                           TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding LatestRelease.ReleaseKindYearLine, FallbackValue=''}" FontSize="12" Opacity="0.6" />
+                                <TextBlock Text="{Binding LatestReleaseSongsLine}" FontSize="12" Opacity="0.6" />
+                            </StackPanel>
+                            <Button x:Name="LatestPlay" Grid.Row="2" Classes="grey-pill" Margin="0,10,0,0" Padding="20,7"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding PlayLatestReleaseCommand}"
+                                    AutomationProperties.Name="{loc:T ArtistDetail.Play}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:T ArtistDetail.Play}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- About (bio, FROM, BORN; shown even when the web lookup found nothing; one button
+                     that opens the About pop-up, owner 12-06) | In your library. -->
+                <Grid x:Name="AboutRow" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="32,28,32,0">
+                    <Border x:Name="AboutCard" Classes="about-card" MaxWidth="760" HorizontalAlignment="Left" VerticalAlignment="Top">
                         <Button x:Name="AboutCardButton" Classes="about-open"
                                 Command="{Binding OpenAboutCommand}">
                             <StackPanel Spacing="12">
                                 <TextBlock Classes="about-title-text" HorizontalAlignment="Left"
-                                           FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxLines="1">
+                                           FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxLines="1">
                                     <Run Text="{loc:T ArtistDetail.AboutTitle}" /><Run Text="{Binding ArtistName}" />
                                 </TextBlock>
                                 <StackPanel Spacing="4" IsVisible="{Binding About.HasBio, FallbackValue=False}">
@@ -1352,8 +1417,8 @@
                                                Opacity="0.85"
                                                TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis"
-                                               MaxLines="7" />
-                                    <!-- Only when the seven lines really cut the text (code-behind reads the
+                                               MaxLines="5" />
+                                    <!-- Only when the five lines really cut the text (code-behind reads the
                                          text layout). Plain text: the card around it is the button. -->
                                     <TextBlock x:Name="ReadMoreText" Margin="0,4,0,4"
                                                HorizontalAlignment="Left"
@@ -1371,7 +1436,7 @@
 
                                 <!-- Facts, Apple Music style: FROM / BORN (FORMED for a group) as
                                      label-over-value pairs; each hidden when the source lacks it. -->
-                                <StackPanel Spacing="10" Margin="0,2,0,0" IsVisible="{Binding HasCardFacts}">
+                                <StackPanel Orientation="Horizontal" Spacing="40" Margin="0,2,0,0" IsVisible="{Binding HasCardFacts}">
                                     <StackPanel Spacing="2" IsVisible="{Binding About.HasFrom, FallbackValue=False}">
                                         <TextBlock Classes="fact-label" Text="{loc:T ArtistDetail.FROM}" />
                                         <TextBlock Classes="fact-value" Text="{Binding About.FromDisplay, FallbackValue=''}" />
@@ -1392,6 +1457,41 @@
                             </StackPanel>
                         </Button>
                     </Border>
+                    <StackPanel x:Name="LibraryFacts" Classes="library-facts" VerticalAlignment="Top">
+                        <TextBlock Text="{loc:T ArtistDetail.InYourLibrary}" Classes="section-title" Margin="0,0,0,6" />
+                        <Grid Classes="library-fact" ColumnDefinitions="Auto,*">
+                            <Border Grid.ColumnSpan="2" Classes="song-line" />
+                            <TextBlock Text="{loc:T ArtistDetail.ReleasesTile}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding ReleaseCount}" FontSize="13" FontWeight="SemiBold" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        </Grid>
+                        <Grid Classes="library-fact" ColumnDefinitions="Auto,*">
+                            <Border Grid.ColumnSpan="2" Classes="song-line" />
+                            <TextBlock Text="{loc:T ArtistDetail.SongsTile}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding SongCount}" FontSize="13" FontWeight="SemiBold" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        </Grid>
+                        <Grid Classes="library-fact" ColumnDefinitions="Auto,*">
+                            <Border Grid.ColumnSpan="2" Classes="song-line" />
+                            <TextBlock Text="{loc:T ArtistDetail.TotalLengthTile}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding TotalLengthDisplay}" FontSize="13" FontWeight="SemiBold" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        </Grid>
+                        <Grid Classes="library-fact" ColumnDefinitions="Auto,*" IsVisible="{Binding HasMostPlayed}">
+                            <Border Grid.ColumnSpan="2" Classes="song-line" />
+                            <TextBlock Text="{loc:T ArtistDetail.MostPlayedTile}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding MostPlayedTitle}" FontSize="13" FontWeight="SemiBold" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        </Grid>
+                        <Grid Classes="library-fact" ColumnDefinitions="Auto,*" IsVisible="{Binding HasInLibrarySince}">
+                            <Border Grid.ColumnSpan="2" Classes="song-line" />
+                            <TextBlock Text="{loc:T ArtistDetail.SinceTile}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                            <TextBlock x:Name="InLibrarySinceText" Grid.Column="1" FontSize="13" FontWeight="SemiBold" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="yearmonth">
+                                        <Binding Path="InLibrarySinceDate" />
+                                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[ArtistDetail.FROM]" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </Grid>
+                    </StackPanel>
                 </Grid>
 
                 <!-- Albums, then Singles & EPs (then Live Albums / Compilations when any): one full-width row of each at Home's tile size (09-14) -->
@@ -1866,31 +1966,82 @@
                                     Command="{Binding ShuffleFavoritesCommand}" VerticalAlignment="Center" />
                         </Border>
                     </Grid>
-                    <ItemsControl ItemsSource="{Binding FavoriteSongs}" ItemTemplate="{StaticResource SongPill}">
+                    <ItemsControl x:Name="FavoritesSongList" ItemsSource="{Binding FavoriteSongs}" ItemTemplate="{StaticResource SongCell}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel />
+                                <ctrl:ColumnFlowPanel Columns="{Binding $parent[UserControl].((vm:ArtistDetailViewModel)DataContext).FavoriteColumns, FallbackValue=3}"
+                                                      ColumnSpacing="24" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </StackPanel>
-                <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T ArtistDetail.Songs}" Classes="section-title" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding SongCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                <!-- Title, sort, filter, Shuffle and the column names. Stays at the top of the page
+                     while the list scrolls under it (code-behind, UpdateSongsToolbar). -->
+                <Border x:Name="SongsToolbar" ZIndex="2" Padding="0,6,0,4">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0,0,0">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T ArtistDetail.Songs}" Classes="section-title" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SongCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                                <Button x:Name="SongSortPill" Classes="grey-pill sort-pill song-sort"
+                                        Height="34"
+                                        Padding="12,0"
+                                        VerticalContentAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Cursor="Hand">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                            <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="SongSortLabel" /></MultiBinding></TextBlock.Text>
+                                        </TextBlock>
+                                        <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                                  Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                                    helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                            <MenuItem Header="{loc:T Main.MostPlayed}" Command="{Binding SetSongSortCommand}" CommandParameter="plays" />
+                                            <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetSongSortCommand}" CommandParameter="newest" />
+                                            <MenuItem Header="{loc:T Main.RecentlyAdded}" Command="{Binding SetSongSortCommand}" CommandParameter="added" />
+                                            <MenuItem Header="{loc:T Main.TitleZ}" Command="{Binding SetSongSortCommand}" CommandParameter="title" />
+                                            <MenuItem Header="{loc:T Main.Album}" Command="{Binding SetSongSortCommand}" CommandParameter="album" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                            <TextBox x:Name="SongFilterBox" Grid.Column="1" Classes="search-box"
+                                     Text="{Binding SongFilter, Mode=TwoWay}"
+                                     PlaceholderText="{loc:T Main.FilterTip}"
+                                     AutomationProperties.Name="{loc:T Main.FilterTip}"
+                                     Width="240" MinWidth="0" MinHeight="34" Height="34" Padding="8,0,12,0"
+                                     FontSize="12"
+                                     VerticalContentAlignment="Center" VerticalAlignment="Center"
+                                     HorizontalAlignment="Left" Margin="10,0,12,0">
+                                <TextBox.InnerLeftContent>
+                                    <PathIcon Data="{StaticResource SearchIcon}" Width="12" Height="12" Opacity="0.5"
+                                              Margin="12,0,0,0" VerticalAlignment="Center" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
+                            <Border Grid.Column="2" Classes="tab-bubble" VerticalAlignment="Center">
+                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
+                                        Command="{Binding ShuffleAllCommand}" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <!-- SongTableRow's columns. -->
+                        <Grid ColumnDefinitions="40,40,3*,2*,70,30,56,40">
+                            <TextBlock Grid.Column="2" Text="{loc:T LibrarySongs.Title}" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="14,0,0,0" />
+                            <TextBlock Grid.Column="3" Text="{loc:T LibrarySongs.Album}" FontSize="12" FontWeight="SemiBold" Opacity="0.6" />
+                            <TextBlock Grid.Column="4" Text="{loc:T LibrarySongs.Plays}" FontSize="12" FontWeight="SemiBold" Opacity="0.6" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="6" Text="{loc:T LibrarySongs.Time}" FontSize="12" FontWeight="SemiBold" Opacity="0.6" HorizontalAlignment="Right" Margin="0,0,6,0" />
+                        </Grid>
                     </StackPanel>
-                    <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
-                        <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
-                                Command="{Binding ShuffleAllCommand}" VerticalAlignment="Center" />
-                    </Border>
-                </Grid>
+                </Border>
                 <!-- Virtualized (09-24): only the rows inside the page's viewport exist. The
                      panel reads its window from the outer PageScrollViewer's effective
                      viewport, so it works nested in the page. As a plain StackPanel every
                      song was a live row: a 175-song artist realized all 175 on the tab
                      switch (~0.7 MB and ~7 ms each in the headless probe), a multi-second
                      stall and hundreds of MB of garbage for the GC (ArtistPageStreamingTests). -->
-                <ItemsControl ItemsSource="{Binding AllSongs}" ItemTemplate="{StaticResource SongPill}">
+                <ItemsControl x:Name="AllSongsList" ItemsSource="{Binding AllSongs}" ItemTemplate="{StaticResource SongTableRow}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <VirtualizingStackPanel />

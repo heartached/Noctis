@@ -2700,6 +2700,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>加入資料庫時間</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>在你的資料庫中</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>不在你的資料庫中</value>
     <comment>Text in ArtistDetailView.axaml</comment>

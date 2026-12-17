@@ -118,11 +118,11 @@ public class ArtistGridSpacingProbeTests
         var title = row.GetVisualDescendants().OfType<TextBlock>().First(t => t.FontSize == 13);
         var tp = title.TranslatePoint(new Point(0, 0), row)!.Value;
         _o.WriteLine($"row h={row.Bounds.Height:0.#} padding={row.Padding} | art at x={ap.X:0.#} y={ap.Y:0.#} size={art.Width} radius={art.CornerRadius} | title x={tp.X:0.#}");
-        // Home's chart row: 48 tall, rank column 40, 36px art (radius 4) in a 40 column, title 14 in.
+        // Top Songs (12-17): 48 tall, 36px art (radius 4) at the row's left, the title 54 in; no rank.
         Assert.Equal(48, row.Bounds.Height, 1);
         Assert.Equal(36, art.Width); Assert.Equal(4, art.CornerRadius.TopLeft);
-        Assert.Equal(42, ap.X, 1); Assert.Equal(6, ap.Y, 1);
-        Assert.Equal(94, tp.X, 1);
+        Assert.Equal(6, ap.X, 1); Assert.Equal(6, ap.Y, 1);
+        Assert.Equal(54, tp.X, 1);
         win.Close();
     }
 }

@@ -2700,6 +2700,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>في المكتبة منذ</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>في مكتبتك</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>ليس في مكتبتك</value>
     <comment>Text in ArtistDetailView.axaml</comment>

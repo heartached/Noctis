@@ -39,7 +39,15 @@ namespace Noctis.ViewModels;
 public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDisposable
 {
     /// <summary>Ranked songs shown in the Overview's Popular section (uncapped while searching).</summary>
-    public const int MaxPopular = 5;
+    /// <summary>Top Songs stand in columns of this many rows (the Latest Release cover beside
+    /// them is as tall), up to <see cref="MaxPopularColumns"/> where the page has room.</summary>
+    public const int PopularRows = 5, MaxPopularColumns = 3;
+    public const int MaxPopular = PopularRows * MaxPopularColumns;
+    /// <summary>How many columns of Top Songs the page has room for (set by the view).</summary>
+    [ObservableProperty] private int _popularColumns = MaxPopularColumns;
+    partial void OnPopularColumnsChanged(int value) { if (_allSongs.Count > 0) ApplyLists(); }
+    /// <summary>Columns of the Songs tab's Top Favorites (set by the view).</summary>
+    [ObservableProperty] private int _favoriteColumns = MaxPopularColumns;
     /// <summary>Favourited songs shown in the Songs tab's Top Favorites section.</summary>
     public const int MaxFavorites = 6;
     /// <summary>Tiles per Overview release row: four beside the other row, eight alone.</summary>
@@ -638,6 +646,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         ArtistName = (artistName ?? string.Empty).Trim();
         _settings = settings;
         ReleaseSortMode = settings?.ArtistReleaseSortMode ?? "newest";
+        SongSortMode = NormalizeSongSort(settings?.ArtistSongSortMode);
         _library = library;
         _player = player;
         LibraryAlbumsVm = libraryAlbumsVm;
@@ -855,7 +864,11 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             }
             // The tab sort is shared by every artist page: a pick made on another page
             // while this one sat in history applies on the way back.
-            if (value && _settings != null) ReleaseSortMode = _settings.ArtistReleaseSortMode;
+            if (value && _settings != null)
+            {
+                ReleaseSortMode = _settings.ArtistReleaseSortMode;
+                SongSortMode = NormalizeSongSort(_settings.ArtistSongSortMode);
+            }
             if (value && _settings != null) IsOverviewSimilarExpanded = _settings.ArtistSimilarExpanded;
             if (value && _settings != null) IsOverviewShowingAllReleases = _settings.ArtistOverviewShowAllReleases;
             if (value) AdoptAlbumsView();
@@ -930,7 +943,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>Same tracks at the same ranks: TopSongRow is rebuilt per pass, so compare what it shows.</summary>
     internal static bool SameRows(IList<TopSongRow> current, IList<TopSongRow> next)
         => current.Count == next.Count &&
-           current.Zip(next).All(p => ReferenceEquals(p.First.Track, p.Second.Track) && p.First.Rank == p.Second.Rank);
+           current.Zip(next).All(p => ReferenceEquals(p.First.Track, p.Second.Track) && p.First.Rank == p.Second.Rank
+               && ReferenceEquals(p.First.GroupAlbum, p.Second.GroupAlbum));
 
     private static void ReplaceAlbums(ObservableCollection<Album> target, IList<Album> next)
     {
@@ -963,7 +977,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // the pointer flickered, and a track menu whose owner row left the tree was
         // closed by Avalonia and could not re-open (same root cause as Home, 09-13).
         ReplaceRows(FavoriteSongs, RankPopular(favorites, q, searching ? 0 : MaxFavorites));
-        ReplaceRows(PopularSongs, RankPopular(_allSongs, q, searching ? 0 : MaxPopular));
+        ReplaceRows(PopularSongs, RankPopular(_allSongs, q, searching ? 0 : PopularRows * PopularColumns));
 
         var matching = _allReleases.Where(a => AlbumMatches(a, q)).ToList();
         var albums = FilterReleases(matching, "albums").ToList();
@@ -1032,6 +1046,90 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             SelectedTab = "overview";
     }
 
+    // ── Songs tab: order and filter (owner 12-17, design B) ──
+
+    /// <summary>"plays" (the page's order until then), "newest", "added", "title" or "album". One
+    /// setting for every artist (<see cref="SettingsViewModel.ArtistSongSortMode"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SongSortLabel))]
+    private string _songSortMode = "plays";
+
+    public string SongSortLabel => Loc.T(SongSortMode switch
+    {
+        "newest" => "ArtistDetail.SortNewest",
+        "added" => "Main.RecentlyAdded",
+        "title" => "Main.TitleZ",
+        "album" => "Main.Album",
+        _ => "Main.MostPlayed",
+    });
+
+    partial void OnSongSortModeChanged(string value)
+    {
+        if (_settings != null) _settings.ArtistSongSortMode = value;
+        if (IsTabSongs) FillAllSongs();
+    }
+
+    [RelayCommand]
+    private void SetSongSort(string? mode) => SongSortMode = NormalizeSongSort(mode);
+
+    private static string NormalizeSongSort(string? mode) => mode is "newest" or "added" or "title" or "album" ? mode : "plays";
+
+    /// <summary>The Songs tab's own filter box; narrows the list on top of the page's search.</summary>
+    [ObservableProperty] private string _songFilter = string.Empty;
+    partial void OnSongFilterChanged(string value) { if (IsTabSongs) FillAllSongs(); }
+
+    private List<TopSongRow> SongRows()
+    {
+        var rows = RankPopular(_allSongs, _query.Trim(), 0);
+        if (SongFilter.Trim() is { Length: > 0 } filter)
+            rows = RankPopular(rows.Select(r => r.Track).ToList(), filter, 0);
+        return SortSongRows(rows, SongSortMode, _allReleases.Concat(_allAppearsOn));
+    }
+
+    /// <summary>Orders the ranked <paramref name="rows"/>; the number shown is the place in the
+    /// list. By album: the releases' own order, songs by disc and track with their track numbers,
+    /// the first of each carrying its album; songs of no listed album last.</summary>
+    internal static List<TopSongRow> SortSongRows(List<TopSongRow> rows, string mode, IEnumerable<Album> albums)
+    {
+        if (mode == "plays") return rows;
+        var songs = rows.Select(r => r.Track);
+        if (mode != "album")
+        {
+            songs = mode switch
+            {
+                "newest" => songs.OrderByDescending(t => t.DisplayYear)
+                    .ThenByDescending(t => t.ReleaseDate ?? string.Empty, StringComparer.Ordinal)
+                    .ThenBy(t => t.Album, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber),
+                "added" => songs.OrderByDescending(t => t.DateAdded),
+                _ => songs.OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase),
+            };
+            return songs.Select((t, i) => new TopSongRow { Track = t, Rank = i + 1 }).ToList();
+        }
+
+        var place = new Dictionary<Guid, (int Index, Album Album)>();
+        foreach (var album in albums) place.TryAdd(album.Id, (place.Count, album));
+        var result = new List<TopSongRow>(rows.Count);
+        foreach (var group in songs.GroupBy(t => t.AlbumId)
+                     .OrderBy(g => place.TryGetValue(g.Key, out var p) ? p.Index : int.MaxValue))
+        {
+            var first = true;
+            var number = 0;
+            foreach (var t in group.OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber).ThenBy(t => t.TrackNumber))
+            {
+                number++;
+                result.Add(new TopSongRow
+                {
+                    Track = t,
+                    Rank = t.TrackNumber > 0 ? t.TrackNumber : number,
+                    GroupAlbum = first && place.TryGetValue(group.Key, out var p) ? p.Album : null,
+                });
+                first = false;
+            }
+        }
+        return result;
+    }
+
     /// <summary>The ranking the Songs list was last filled from (null once cleared).</summary>
     private List<TopSongRow>? _allSongsRanking;
 
@@ -1041,7 +1139,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// which stalled the page and tore down the row under the pointer or under an open menu.</summary>
     private void FillAllSongs()
     {
-        var rows = RankPopular(_allSongs, _query.Trim(), 0);
+        var rows = SongRows();
         if (_allSongsRanking != null && SameRows(_allSongsRanking, rows)) return;
         // Same songs in the same order, the stream finished: new objects swap in place (#223).
         if (_allSongsRanking != null && InPlaceUpdate.TryReplace(AllSongs, rows, RowKey))
@@ -1500,6 +1598,30 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (track == null) return;
         if (track.IsNowPlaying) { _player.PlayPauseCommand.Execute(null); return; }
         PlaySong(track);
+    }
+
+    /// <summary>The Play button over a row's artwork.</summary>
+    [RelayCommand]
+    private void TogglePlayRow(TopSongRow? row)
+    {
+        if (row == null) return;
+        if (row.Track.IsNowPlaying) { _player.PlayPauseCommand.Execute(null); return; }
+        PlayRow(row);
+    }
+
+    /// <summary>Plays a row and goes on down the list it stands in: Top Favorites, the Songs list
+    /// in the order it shows, else (Top Songs) every song by plays.</summary>
+    [RelayCommand]
+    private void PlayRow(TopSongRow? row)
+    {
+        if (row == null) return;
+        var rows = FavoriteSongs.Contains(row) ? FavoriteSongs.ToList()
+            : _allSongsRanking is { } list && list.Contains(row) ? list
+            : RankPopular(_allSongs, string.Empty, 0);
+        var songs = rows.Select(r => r.Track).ToList();
+        var index = songs.IndexOf(row.Track);
+        if (index < 0) { songs.Insert(0, row.Track); index = 0; }
+        _player.WithSource(PlaySource.ForArtist(ArtistName)).ReplaceQueueAndPlay(songs, index);
     }
 
     [RelayCommand]

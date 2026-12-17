@@ -168,6 +168,11 @@
     <Style Selector="Button.song-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
     </Style>
+    <!-- A flat row (the artist page since 12-17) has no card. A style, before .playing: set on the
+         row itself it would hide the playing row's accent. -->
+    <Style Selector="Button.song-row.flat">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
     <!-- The playing row SNAPS to the accent: the global Button brush transition and the
          presenter's hover tween both lerp ARGB from the translucent grey (#28FFFFFF) to
          the opaque accent, and the mid values are a bright pale pink - the row flickered
