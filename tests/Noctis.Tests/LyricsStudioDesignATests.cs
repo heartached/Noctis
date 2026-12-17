@@ -716,7 +716,7 @@ public class LyricsStudioDesignATests : IDisposable
             Assert.False(panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("review-nudge")).IsEffectivelyVisible);
             Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("nudge-pill") && b.IsEffectivelyVisible);
             var card = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card"));
-            Assert.True(card.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Classes.Contains("word-stages")).IsEffectivelyVisible);
+            Assert.True(card.GetVisualDescendants().OfType<Panel>().Single(i => i.Classes.Contains("word-stages")).IsEffectivelyVisible);
             Assert.Equal(3, card.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("stage-step") && b.IsEffectivelyVisible));
             Assert.Contains(card.GetVisualDescendants().OfType<Button>(), b => ReferenceEquals(b.Command, vm.StopCommand) && b.IsEffectivelyVisible);
 
