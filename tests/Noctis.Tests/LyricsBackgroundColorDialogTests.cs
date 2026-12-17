@@ -451,6 +451,16 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.False(note.IsVisible);
             player.LyricsBackgroundMediaPath = System.IO.Path.Combine(_dir, "clip.mp4");
             Assert.True(PumpUntil(() => note.IsVisible));
+            player.LyricsBackgroundMediaPath = string.Empty;
+            Assert.True(PumpUntil(() => !note.IsVisible));
+
+            // Discord (Halil, 12-17): a music video behind the lyrics covers the colour too;
+            // in the cover slot it does not.
+            player.CurrentMusicVideoPath = System.IO.Path.Combine(_dir, "mv.mp4");
+            Pump(60);
+            Assert.False(note.IsVisible);
+            player.MusicVideoAsBackground = true;
+            Assert.True(PumpUntil(() => note.IsVisible));
         }
         finally { dialog.Close(); PumpUntil(() => !dialog.IsVisible); }
     }
