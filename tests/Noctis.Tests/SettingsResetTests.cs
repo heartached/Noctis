@@ -15,6 +15,7 @@ namespace Noctis.Tests;
 /// (upmix, shortcuts, accent-follows-artwork, music videos, per-song lyrics clips, the
 /// Songs columns, Lyrics Studio, ...) was written straight back over the defaults.
 /// </summary>
+[Collection("GenreSeparators global configuration")]
 public class SettingsResetTests : IDisposable
 {
     private readonly string _root =
