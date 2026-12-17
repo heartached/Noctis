@@ -1103,6 +1103,12 @@
                                                 <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineAddToQueue}"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
+                                        <!-- GitHub #318: every song Play All plays → the Add to Playlist dialog. -->
+                                        <MenuItem Header="{loc:T ArtistDetail.AddPlaylist}" Command="{Binding AddAllToPlaylistCommand}">
+                                            <MenuItem.Icon>
+                                                <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlaylistAdd}"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                         <MenuItem Header="{loc:T ArtistDetail.ShufflePopular}" Command="{Binding ShufflePopularCommand}">
                                             <MenuItem.Icon>
                                                 <ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineShuffle}"/>

@@ -1609,6 +1609,14 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _player.AddRangeToQueue(GetAllTracks(), ArtistName);
     }
 
+    /// <summary>GitHub #318: the header menu's Add to Playlist, with the songs Play All plays.</summary>
+    [RelayCommand]
+    private Task AddAllToPlaylist()
+    {
+        var tracks = GetAllTracks();
+        return tracks.Count == 0 || _sidebar == null ? Task.CompletedTask : _sidebar.OpenAddToPlaylistAsync(tracks);
+    }
+
     [RelayCommand]
     private void PlayLatestRelease()
     {

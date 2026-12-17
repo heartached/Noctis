@@ -643,8 +643,9 @@ public class ContextMenuV2ViewsTests
             Assert.Contains(MenuV2.MenuClass, menu.Classes);
 
             string?[] Visible() => menu.Items.OfType<MenuItem>().Where(i => i.IsVisible).Select(i => i.Header as string).ToArray();
-            // Not a favourite, no picture: Set as Favorite, Snooze, Choose, Find, Send to Folder (GitHub #121); no Remove Picture.
-            Assert.Equal(new[] { Loc.T("LibraryArtists.SetAsFavorite"), Loc.T("Menu.Snooze"), Loc.T("LibraryArtists.ChooseFromFile"), Loc.T("LibraryArtists.FindPictureOnline"), Loc.T("SendTo.Title") }, Visible());
+            // Not a favourite, no picture: Select and Add to Playlist (GitHub #318), Set as Favorite, Snooze,
+            // Choose, Find, Send to Folder (GitHub #121); no Remove Picture.
+            Assert.Equal(new[] { Loc.T("Menu.Select"), Loc.T("ArtistDetail.AddPlaylist"), Loc.T("LibraryArtists.SetAsFavorite"), Loc.T("Menu.Snooze"), Loc.T("LibraryArtists.ChooseFromFile"), Loc.T("LibraryArtists.FindPictureOnline"), Loc.T("SendTo.Title") }, Visible());
             Assert.All(menu.Items.OfType<MenuItem>().Where(i => i.IsVisible), i =>
             {
                 Assert.NotNull(i.Command);
@@ -659,10 +660,10 @@ public class ContextMenuV2ViewsTests
             RightClick(drake);
             Assert.Same(menu, drake.ContextMenu);
             Assert.Null(plain.ContextMenu);
-            Assert.Equal(new[] { Loc.T("LibraryArtists.RemoveFromFavorites"), Loc.T("Menu.Snooze"), Loc.T("LibraryArtists.ChooseFromFile"),
+            Assert.Equal(new[] { Loc.T("Menu.Select"), Loc.T("ArtistDetail.AddPlaylist"), Loc.T("LibraryArtists.RemoveFromFavorites"), Loc.T("Menu.Snooze"), Loc.T("LibraryArtists.ChooseFromFile"),
                 Loc.T("LibraryArtists.FindPictureOnline"), Loc.T("SendTo.Title"), Loc.T("LibraryArtists.RemovePicture") }, Visible());
             Assert.All(menu.Items.OfType<MenuItem>().Where(i => i.IsVisible), i => Assert.Same(artists[1], i.CommandParameter));
-            Assert.Contains("mv2-fav", MenuV2.IconPath(menu.Items.OfType<MenuItem>().First(i => i.IsVisible).Icon)!.Classes);
+            Assert.Contains("mv2-fav", MenuV2.IconPath(menu.Items.OfType<MenuItem>().First(i => i.IsVisible && Equals(i.Header, Loc.T("LibraryArtists.RemoveFromFavorites"))).Icon)!.Classes);
             Assert.Contains("danger", LastVisible(menu).Classes);
             AssertSeparatorsClean(menu.Items);
             menu.Close();

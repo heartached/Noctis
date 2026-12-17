@@ -135,6 +135,7 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="FavoriteButton"
+                        IsVisible="{Binding CanFavorite}"
                         IsEnabled="{Binding HasAny}"
                         ToolTip.Tip="{loc:T SelectionBar.AddToFavoritesTip}">
                     <StackPanel Orientation="Horizontal" Spacing="6">

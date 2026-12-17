@@ -15,7 +15,7 @@ using Noctis.ViewModels;
 
 namespace Noctis.Views;
 
-public partial class LibraryArtistsView : UserControl
+public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
 {
     private LibraryArtistsViewModel? _vm;
     private EventHandler? _pendingScrollRestore;
@@ -39,7 +39,186 @@ public partial class LibraryArtistsView : UserControl
         ArtistTable.ContainerPrepared += OnArtistTableContainerPrepared;
         ArtistTable.ContainerClearing += OnArtistTableContainerClearing;
 
+        // GitHub #318: multi-select in both layouts (Ctrl / Shift + click, Ctrl+A, Esc, a
+        // rubber band over the grid), kept by artist in the view model.
+        AddHandler(PointerPressedEvent, OnViewPointerPressed, RoutingStrategies.Tunnel);
+        _ = new WindowKeyForwarder(this, OnViewKeyDown);
+        MultiSelectHelper.KeepRowsUnselected(ArtistListBox);
+        SelectionBar.AddToPlaylistRequested += async (_, _) => await RunBarAction(vm => vm.AddSelectionToPlaylistAsync);
+        SelectionBar.PlayNextRequested += async (_, _) => await RunBarAction(vm => t => { vm.PlaySelectionNext(t); return Task.CompletedTask; });
+        SelectionBar.DoneRequested += (_, _) => _vm?.ClearArtistSelection();
+
         DataContextChanged += OnDataContextChanged;
+    }
+
+    // ── Multi-select (GitHub #318) ──
+
+    /// <summary>Drag over empty space in the grid selects the portraits it meets, as on Albums.
+    /// Made with the first view model: it edits that view model's selection set.</summary>
+    private TileRubberBand<Artist>? _band;
+
+    /// <summary>The selected artists' songs, for window shortcuts (GitHub #131 ReplayGain).</summary>
+    public IReadOnlyList<Track> GetSelectedTracks() => _vm?.SelectedTracks() ?? new List<Track>();
+
+    private void OnViewPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_vm is not { } vm) return;
+        // The selection bar's own presses are its buttons' business.
+        if ((e.Source as Visual)?.FindAncestorOfType<TrackSelectionBar>(includeSelf: true) != null) return;
+        if (vm.IsListView)
+        {
+            OnListPointerPressed(vm, e);
+            return;
+        }
+
+        if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not { } tile
+            || !tile.Classes.Contains("artist-tile") || tile.DataContext is not Artist artist)
+        {
+            // A click beside the portraits clears the selection (GitHub #209, as on Albums), and a
+            // drag from there draws a rubber band. The gaps are no part of a tile: the tile is
+            // the clipped disc itself.
+            if (vm.SelectedArtists.Count > 0 && MultiSelectHelper.IsPlainBackgroundPress(e, rowsAreLayout: true))
+                vm.ClearArtistSelection();
+            _band?.Arm(e, paddingTile: null);
+            return;
+        }
+        if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return; // a right press opens the menu on the selection
+
+        if (EditSelectionByPress(vm, artist, e)) return;
+        // A plain click opens the artist (the tile's command) and drops the selection.
+        vm.ClearArtistSelection();
+    }
+
+    /// <summary>Shift+click spans from the last clicked artist, Ctrl+click toggles one; both
+    /// consume the press (no artist opens). False for a plain press.</summary>
+    private bool EditSelectionByPress(LibraryArtistsViewModel vm, Artist artist, PointerPressedEventArgs e)
+    {
+        var ctrl = e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier);
+        if (MultiSelectHelper.IsRangePress(e))
+            vm.RangeAnchor = MultiSelectHelper.SelectRange(vm.ShownArtists, vm.RangeAnchor, artist, ctrl, vm.SelectedArtists);
+        else if (ctrl)
+        {
+            if (!vm.SelectedArtists.Remove(artist)) vm.SelectedArtists.Add(artist);
+            vm.RangeAnchor = artist;
+        }
+        else return false;
+
+        e.Handled = true;
+        vm.SelectionEdited();
+        PaintSelection();
+        if (vm.IsListView && !ArtistTable.IsKeyboardFocusWithin) ArtistTable.Focus();
+        return true;
+    }
+
+    private void OnListPointerPressed(LibraryArtistsViewModel vm, PointerPressedEventArgs e)
+    {
+        var item = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        if (item?.DataContext is not ArtistListRow row)
+        {
+            // Below the last row, the header, the page margins: clears, as in the Songs list.
+            if (vm.SelectedArtists.Count > 0 && MultiSelectHelper.IsPlainBackgroundPress(e))
+                ClearListSelection(vm);
+            return;
+        }
+        if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return;
+        if (EditSelectionByPress(vm, row.Artist, e)) return;
+        // The 3-dots button: its menu acts on the selection the row is part of.
+        if (MultiSelectHelper.IsRowControlPress(e.Source)) return;
+        // A plain click selects the row alone (the Songs list's rule); the ListBox still takes
+        // it as its keyboard place, and a double click opens the artist.
+        SelectOnly(vm, row.Artist);
+    }
+
+    private void SelectOnly(LibraryArtistsViewModel vm, Artist artist)
+    {
+        vm.SelectedArtists.Clear();
+        vm.SelectedArtists.Add(artist);
+        vm.RangeAnchor = artist;
+        vm.SelectionEdited();
+        PaintSelection();
+    }
+
+    private void ClearListSelection(LibraryArtistsViewModel vm)
+    {
+        vm.ClearArtistSelection();
+        ArtistTable.SelectedItem = null;
+    }
+
+    private void OnViewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm is not { } vm || !IsEffectivelyVisible) return;
+        if (e.Key == Key.Escape && vm.SelectedArtists.Count > 0)
+        {
+            ClearListSelection(vm);
+            e.Handled = true;
+            return;
+        }
+        if (e.Key != Key.A || !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)) return;
+        e.Handled = true;
+        // Ctrl+A again (everything is selected already) clears, as on Albums.
+        var shown = vm.ShownArtists;
+        if (shown.Count > 0 && shown.All(vm.SelectedArtists.Contains))
+            vm.SelectedArtists.Clear();
+        else
+            vm.SelectedArtists.UnionWith(shown);
+        vm.SelectionEdited();
+        PaintSelection();
+    }
+
+    /// <summary>Repaints the realized portraits and rows from the selection.</summary>
+    private void PaintSelection(bool animate = true)
+    {
+        foreach (var tile in ArtistListBox.GetVisualDescendants().OfType<Button>())
+            if (tile.Classes.Contains("artist-tile")) PaintTile(tile, animate);
+        foreach (var container in ArtistTable.GetRealizedContainers())
+            if (container is ListBoxItem item) PaintRow(item, animate);
+    }
+
+    /// <summary>The plate is on the portrait's Panel (behind the disc), not on the clipped Button.</summary>
+    private void PaintTile(Button tile, bool animate = false)
+    {
+        if (tile.Parent is Panel disc)
+            MultiSelectHelper.SetSelectedVisual(disc,
+                tile.DataContext is Artist a && _vm?.SelectedArtists.Contains(a) == true, animate);
+    }
+
+    private void PaintRow(ListBoxItem item, bool animate = false) =>
+        MultiSelectHelper.SetSelectedVisual(item,
+            item.DataContext is ArtistListRow r && _vm?.SelectedArtists.Contains(r.Artist) == true, animate);
+
+    /// <summary>A portrait realized on scroll takes its state at once; a row re-used for other
+    /// artists (TileRow) re-binds its tiles instead of loading them.</summary>
+    private void OnArtistTileLoaded(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button tile) return;
+        PaintTile(tile);
+        tile.DataContextChanged -= OnArtistTileRebound;
+        tile.DataContextChanged += OnArtistTileRebound;
+    }
+
+    private void OnArtistTileRebound(object? sender, EventArgs e)
+    {
+        if (sender is Button tile) PaintTile(tile);
+    }
+
+    private void OnArtistSelectionChanged(object? sender, EventArgs e) => PaintSelection(animate: false);
+
+    /// <summary>The bar's buttons: the selected artists' songs in the page's order, then the
+    /// selection is done with (the Songs page's rule).</summary>
+    private async Task RunBarAction(Func<LibraryArtistsViewModel, Func<IReadOnlyList<Track>, Task>> action)
+    {
+        // async void callers: an escaped exception would crash the app.
+        try
+        {
+            if (_vm is not { } vm || vm.SelectedArtists.Count == 0) return;
+            var tracks = vm.SelectedTracks();
+            ClearListSelection(vm);
+            await action(vm)(tracks);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ArtistsView] Selection bar action failed: {ex.Message}");
+        }
     }
 
     /// <summary>The list the page shows now: the portrait grid, or the list view's rows.</summary>
@@ -86,6 +265,8 @@ public partial class LibraryArtistsView : UserControl
         target = Math.Clamp(target, 0, count - 1);
         ArtistTable.SelectedIndex = target;
         ArtistTable.ScrollIntoView(target);
+        // The row moved to is the selection, as a click on it makes it (GitHub #318).
+        if (_vm != null && ArtistTable.SelectedItem is ArtistListRow moved) SelectOnly(_vm, moved.Artist);
         e.Handled = true;
     }
 
@@ -118,6 +299,7 @@ public partial class LibraryArtistsView : UserControl
         // A row parked by RetainingVirtualizingStackPanel is prepared again without being cleared.
         item.ContextRequested -= OnArtistRowContextRequested;
         item.ContextRequested += OnArtistRowContextRequested;
+        PaintRow(item);
     }
 
     private void OnArtistTableContainerClearing(object? sender, ContainerClearingEventArgs e)
@@ -185,6 +367,8 @@ public partial class LibraryArtistsView : UserControl
                 snoozeArtist: new RelayCommand<Artist>(a => { if (a != null) SnoozeArtistForMonth(a); }));
         }
         _artistMenu.Bind(artist);
+        // GitHub #318: Add to Playlist (the whole selection when the artist is part of it) and Select.
+        _artistMenu.BindSelection(artist, vm.AddArtistToPlaylistCommand, vm.SelectArtistCommand, vm.SelectedArtists.Contains(artist));
         // Refreshed in the layout by BindSendToFolder below.
         _artistMenu.UseAlbumCover.IsVisible = vm.CanUseAlbumCover(artist);
         _artistMenu.BindSendToFolder(artist, (DataContext as LibraryArtistsViewModel)?.SendArtistToFolderCommand); // GitHub #121
@@ -223,12 +407,18 @@ public partial class LibraryArtistsView : UserControl
         public MenuItem UseAlbumCover { get; }
         public MenuItem RemoveImage { get; }
         public MenuItem SendToFolder { get; }
+        public MenuItem Select { get; }
+        public MenuItem AddToPlaylist { get; }
 
         public ArtistTileMenu(Control host, ICommand toggleFavorite, ICommand chooseImage, ICommand findImage, ICommand removeImage, ICommand snoozeArtist,
             ICommand? useAlbumCover = null)
         {
             Menu.Classes.Add(MenuV2.MenuClass);
             var items = Menu.Items;
+            // GitHub #318: Select and Add to Playlist head the favorite group, as on a song's menu
+            // (shown by BindSelection).
+            items.Add(Select = MenuV2.Row(host, Loc.T("Menu.Select"), "MenuLineCheck", visible: false));
+            items.Add(AddToPlaylist = MenuV2.Row(host, Loc.T("ArtistDetail.AddPlaylist"), "MenuLinePlaylistAdd", visible: false));
             items.Add(Favorite = MenuV2.Row(host, Loc.T("LibraryArtists.SetAsFavorite"), "MenuLineHeart"));
             items.Add(Unfavorite = MenuV2.Row(host, Loc.T("LibraryArtists.RemoveFromFavorites"), "MenuLineHeart"));
             MenuV2.IconPath(Unfavorite.Icon)?.Classes.Add("mv2-fav");
@@ -263,6 +453,19 @@ public partial class LibraryArtistsView : UserControl
             Favorite.IsVisible = !artist.IsFavorite;
             Unfavorite.IsVisible = artist.IsFavorite;
             RemoveImage.IsVisible = !string.IsNullOrEmpty(artist.ImagePath);
+            MenuV2.RefreshLayout(Menu.Items);
+        }
+
+        /// <summary>GitHub #318: Add to Playlist and Select for the artist (each hidden when null;
+        /// Select also while the artist is selected already). Call after Bind.</summary>
+        public void BindSelection(Artist artist, ICommand? addToPlaylist, ICommand? select, bool isSelected)
+        {
+            AddToPlaylist.Command = addToPlaylist;
+            AddToPlaylist.CommandParameter = artist;
+            AddToPlaylist.IsVisible = addToPlaylist != null;
+            Select.Command = select;
+            Select.CommandParameter = artist;
+            Select.IsVisible = select != null && !isSelected;
             MenuV2.RefreshLayout(Menu.Items);
         }
 
@@ -370,13 +573,23 @@ public partial class LibraryArtistsView : UserControl
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (_vm != null)
+        {
             _vm.ArtistRows.CollectionChanged -= OnArtistRowsChanged;
+            _vm.ArtistSelectionChanged -= OnArtistSelectionChanged;
+        }
 
         _vm = DataContext as LibraryArtistsViewModel;
         if (_vm != null)
         {
             _vm.ArtistRows.CollectionChanged += OnArtistRowsChanged;
+            _vm.ArtistSelectionChanged += OnArtistSelectionChanged;
             _scrollResetFilterKey = _vm.FilterKey;
+            _band ??= new TileRubberBand<Artist>(this, ArtistListBox, BandLayer, BandRect, _vm.SelectedArtists,
+                row => (row as ArtistRow)?.Artists, () => { _vm?.SelectionEdited(); PaintSelection(); })
+            {
+                TileClass = "artist-tile",
+                CanStart = () => _vm is { IsListView: false },
+            };
         }
     }
 
@@ -416,7 +629,13 @@ public partial class LibraryArtistsView : UserControl
                 vm.SavedScrollOffset = sv.Offset.Y;
         }
         if (_vm != null)
+        {
             _vm.ArtistRows.CollectionChanged -= OnArtistRowsChanged;
+            _vm.ArtistSelectionChanged -= OnArtistSelectionChanged;
+            // The selection does not wait for the page to come back (as on Albums).
+            _band?.Cancel();
+            _vm.ClearArtistSelection();
+        }
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -465,6 +684,8 @@ public partial class LibraryArtistsView : UserControl
         {
             _vm.ArtistRows.CollectionChanged -= OnArtistRowsChanged;
             _vm.ArtistRows.CollectionChanged += OnArtistRowsChanged;
+            _vm.ArtistSelectionChanged -= OnArtistSelectionChanged;
+            _vm.ArtistSelectionChanged += OnArtistSelectionChanged;
             _scrollResetFilterKey = _vm.FilterKey;
         }
 
