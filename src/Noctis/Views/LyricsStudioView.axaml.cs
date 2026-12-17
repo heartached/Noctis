@@ -1,6 +1,10 @@
 using System;
+using System.ComponentModel;
+using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Noctis.Helpers;
 using Noctis.Services;
@@ -12,17 +16,17 @@ namespace Noctis.Views;
 public partial class LyricsStudioView : UserControl
 {
     /// <summary>How many missing-format songs the picker lists before any search.</summary>
-    private const int LyricsStudioPickerSuggestionCap = 80;
+    private const int LyricsStudioPickerSuggestionCap = LyricsStudioPageViewModel.PickerSuggestionCap;
 
     public LyricsStudioView()
     {
         InitializeComponent();
-        // Choose songs lives in the Studio's queue header (09-23); the panel bubbles the click here.
+        // Narrow, step 1's library side gives way to the Choose songs pop-up; the panel bubbles the click here.
         AddHandler(LyricsStudioPanel.ChooseSongsRequestedEvent, (s, e) => OnChooseSongsClick(s, e));
     }
 
-    /// <summary>Choose songs: search the library, tick songs or albums, pick ELRC or LRC, and
-    /// the page runs the Studio over exactly those (user ask 09-19).</summary>
+    /// <summary>Choose songs as a pop-up (the page too narrow for it beside the list): search the library,
+    /// tick songs or albums, pick ELRC or LRC, and the page runs the Studio over exactly those (user ask 09-19).</summary>
     private async void OnChooseSongsClick(object? sender, RoutedEventArgs e)
     {
         // async void: an escaped exception would crash the app.
@@ -34,7 +38,7 @@ public partial class LyricsStudioView : UserControl
             var library = App.Services?.GetService<ILibraryService>();
             if (library == null) return;
 
-            var vm = new LyricsStudioPickerViewModel(library, main.Settings.GetSettings().LyricsStudioWordTimings,
+            var vm = new LyricsStudioPickerViewModel(library, page.Studio?.WordTimings ?? main.Settings.GetSettings().LyricsStudioWordTimings,
                 suggest: wordTimings => page.SuggestMissingAsync(wordTimings, LyricsStudioPickerSuggestionCap));
             vm.Confirmed += (_, pick) => page.UsePicked(pick.Tracks, pick.WordTimings);
             var dialog = new LyricsStudioPickerDialog { DataContext = vm };
@@ -52,5 +56,42 @@ public partial class LyricsStudioView : UserControl
     private void OnLyricsBackgroundSettingsClick(object? sender, RoutedEventArgs e)
     {
         if (TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel main) main.OpenLyricsBackgroundSettings();
+    }
+
+    /// <summary>The empty page's two cards stack when narrow (the Studio's own body rule).</summary>
+    private void OnEmptyColumnsSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (sender is Grid grid) grid.Classes.Set("narrow", e.NewSize.Width <= LyricsStudioPanel.NarrowBodyWidth);
+    }
+
+    // ── The coverage bar: one star column per format, sized by its count ──
+
+    private void OnCoverageBarAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is not Grid bar || DataContext is not LyricsStudioPageViewModel page) return;
+        void OnPage(object? s, PropertyChangedEventArgs a)
+        {
+            if (a.PropertyName == nameof(LyricsStudioPageViewModel.Counts)) SizeCoverageBar(bar, page);
+        }
+        page.PropertyChanged += OnPage;
+        bar.Tag = (PropertyChangedEventHandler)OnPage;
+        SizeCoverageBar(bar, page);
+    }
+
+    private void OnCoverageBarDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is Grid { Tag: PropertyChangedEventHandler handler } bar && DataContext is LyricsStudioPageViewModel page)
+        {
+            page.PropertyChanged -= handler;
+            bar.Tag = null;
+        }
+    }
+
+    /// <summary>Word timings, line timings, plain only, then the empty track for no lyrics.</summary>
+    internal static void SizeCoverageBar(Grid bar, LyricsStudioPageViewModel page)
+    {
+        var counts = page.Counts.Select(c => Math.Max(0, c.Count)).ToList();
+        while (counts.Count < 4) counts.Add(0);
+        bar.ColumnDefinitions = new ColumnDefinitions(string.Join(",", counts.Take(4).Select(c => $"{c}*")));
     }
 }

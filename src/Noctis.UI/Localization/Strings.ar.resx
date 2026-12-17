@@ -10165,4 +10165,42 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Wishlist.Songs" xml:space="preserve"><value>الأغاني</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>الأغاني غير الموجودة في مكتبتك</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>أسفل ألبوم تملك جزءًا منه فقط، تُعرض أغانيه الأخرى لتضيفها إلى قائمة الأمنيات. يُبحث عنها في Deezer عند فتح الألبوم، ولا يحدث ذلك أبدًا عندما يكون Deezer متوقفًا في مصادر البيانات الوصفية.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
+  <data name="LyricsStudio.StepPick" xml:space="preserve"><value>اختيار الأغاني</value><comment>Lyrics Studio step bar: step 1</comment></data>
+  <data name="LyricsStudio.StepCheck" xml:space="preserve"><value>التحقق من التوقيت</value><comment>Lyrics Studio step bar: step 2; also step 1's main button when nothing waits to be timed</comment></data>
+  <data name="LyricsStudio.StepSave" xml:space="preserve"><value>الحفظ</value><comment>Lyrics Studio step bar: step 3</comment></data>
+  <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>أغانٍ للتوقيت</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
+  <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>لا شيء في القائمة بعد</value><comment>Lyrics Studio step 1: empty list title</comment></data>
+  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>اختر أغاني أو ألبومات كاملة لتوقيتها. تُقترح أولًا الأغاني التي ينقصها التنسيق المختار.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
+  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>التحقق أولًا</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
+  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>افتح الأغاني واحدة تلو الأخرى دون توقيتها: عدّل كلماتها، أو الصق كلمات، أو وقّت أغنية واحدة في كل مرة.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
+  <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>توقيت {0} أغانٍ</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
+  <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>توقيت أغنية واحدة</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
+  <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>يوقّت Lullaby كل أغنية في الانتظار واحدة تلو الأخرى، حتى أثناء غيابك. تحقق من كل واحدة حين تجهز؛ لا يُحفظ شيء قبل ذلك.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
+  <data name="LyricsStudio.WillTimeWords" xml:space="preserve"><value>{0} بتوقيت الأسطر: يُوقَّت كل كلمة</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with line timings</comment></data>
+  <data name="LyricsStudio.WillTimePlain" xml:space="preserve"><value>{0} بكلمات بلا توقيت: تُوقَّت</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with plain lyrics</comment></data>
+  <data name="LyricsStudio.WillLookUp" xml:space="preserve"><value>{0} بلا كلمات: يُبحث عنها على الإنترنت أو تلصقها أنت</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup on</comment></data>
+  <data name="LyricsStudio.WillPaste" xml:space="preserve"><value>{0} بلا كلمات: تلصقها أنت</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup off</comment></data>
+  <data name="LyricsStudio.WillSkipDone" xml:space="preserve"><value>{0} بهذا التنسيق أصلًا: تُتخطّى</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format (skip option on)</comment></data>
+  <data name="LyricsStudio.WillRetime" xml:space="preserve"><value>{0} بهذا التنسيق أصلًا: يُعاد توقيتها</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format</comment></data>
+  <data name="LyricsStudio.WillNothingSaved" xml:space="preserve"><value>لا يُحفظ شيء قبل أن تتحقق منه</value><comment>Lyrics Studio step 1: last part of the run summary</comment></data>
+  <data name="LyricsStudio.HowItWillLook" xml:space="preserve"><value>كيف سيبدو</value><comment>Lyrics Studio step 2: title over the live preview</comment></data>
+  <data name="LyricsStudio.StartTip" xml:space="preserve"><value>وقّت الأغاني المنتظرة بـLullaby (إن لم يبقَ شيء: أعد توقيت هذه الأغنية)</value><comment>Lyrics Studio step 2: Start / Re-sync button tooltip</comment></data>
+  <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>تشغيل هذه الأغنية أو إيقافها مؤقتًا</value><comment>Lyrics Studio step 2: round play button</comment></data>
+  <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>تخطي الأغنية</value><comment>Lyrics Studio step 2: footer button</comment></data>
+  <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>اترك هذه الأغنية كما هي وافتح التالية. لا يُحفظ لها شيء.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>يبدو صحيحًا، التالي</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>احفظ هذه الكلمات وافتح الأغنية التالية · الاختصار Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.Back" xml:space="preserve"><value>رجوع</value><comment>Lyrics Studio: footer button, the step before</comment></data>
+  <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>كل الأغاني في القائمة: افتح أيًّا منها</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
+  <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>لم يُحفظ بعد</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>محفوظ كمسودة حتى تحفظه أو تتخطاه، حتى عند المغادرة</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>حُفظت {0}</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
+  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} لم تُحفظ بعد</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
+  <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} بانتظار التحقق</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
+  <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>تُخطّيت {0}</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
+  <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>فشلت {0}</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
+  <data name="LyricsStudio.OpenSongTip" xml:space="preserve"><value>افتح هذه الأغنية في التحقق من التوقيت</value><comment>Lyrics Studio step 3: tooltip of a song row</comment></data>
+  <data name="LyricsStudio.PickMore" xml:space="preserve"><value>اختيار أغانٍ أخرى</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
+  <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>وسوم الملف الصوتي</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
+  <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}% لديها كلمات موقّتة</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
 </root>

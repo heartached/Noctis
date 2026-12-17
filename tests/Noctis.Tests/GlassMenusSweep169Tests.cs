@@ -658,6 +658,7 @@ public class GlassMenusSweep169Tests
             ["SidebarView.axaml Popup SearchPopup"] = "the search field capsule, not a menu",
             ["SettingsView.axaml Popup PART_Popup"] = "the pill-combo ComboBox template: GlassMenus drop-down",
             ["LyricsStudioPanel.axaml Flyout studio-options-pop"] = "option menu: presenter tracked, pill-popover card frosts",
+            ["LyricsStudioPanel.axaml Flyout studio-songs-pop"] = "step 2's song menu: presenter tracked, pill-popover card frosts",
             ["MetadataSearchPanel.axaml Flyout ms-pop"] = "option menus: presenter tracked, ms-pop-card frosts",
             ["MetadataWindow.axaml Flyout search-pop"] = "artwork search panels, not menus",
             ["MetadataWindow.axaml Flyout search-pop library-pop"] = "the artist artwork library card, not a menu",
@@ -684,7 +685,7 @@ public class GlassMenusSweep169Tests
         Assert.True(unknown.Count == 0, "Classify (frost or say why not) in GlassMenusSweep169Tests: " + string.Join(", ", unknown));
 
         // The tracked option-menu presenters really are tracked.
-        foreach (var (file, cls) in new[] { ("LyricsStudioPanel.axaml", "studio-options-pop"), ("MetadataSearchPanel.axaml", "ms-pop") })
+        foreach (var (file, cls) in new[] { ("LyricsStudioPanel.axaml", "studio-options-pop"), ("LyricsStudioPanel.axaml", "studio-songs-pop"), ("MetadataSearchPanel.axaml", "ms-pop") })
         {
             var text = File.ReadAllText(Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), file, SearchOption.AllDirectories).First());
             var style = Regex.Match(text, $@"<Style Selector=""FlyoutPresenter\.{Regex.Escape(cls)}"">(.*?)</Style>", RegexOptions.Singleline);

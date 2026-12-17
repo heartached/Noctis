@@ -74,11 +74,62 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         if (oldValue is not null)
         {
             oldValue.LyricsSaved -= OnStudioLyricsSaved;
+            oldValue.PropertyChanged -= OnStudioPropertyChanged;
             // Its timers stop with it (a model download kept its tick running).
             oldValue.Detach();
         }
-        if (newValue is not null) newValue.LyricsSaved += OnStudioLyricsSaved;
+        if (newValue is not null)
+        {
+            newValue.LyricsSaved += OnStudioLyricsSaved;
+            newValue.PropertyChanged += OnStudioPropertyChanged;
+            // The page's Studio opens on its list (step 1); the per-song pop-up lands on checking.
+            newValue.Step = StudioStep.Pick;
+            if (_picker is { } picker) picker.WordTimings = newValue.WordTimings;
+        }
     }
+
+    /// <summary>The format chosen in the Studio is the one the songs on the right are suggested for.</summary>
+    private void OnStudioPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LyricsStudioViewModel.WordTimings) && sender is LyricsStudioViewModel studio
+            && _picker is { } picker && picker.WordTimings != studio.WordTimings)
+            picker.WordTimings = studio.WordTimings;
+    }
+
+    // ── Step 1's library side (owner 12-16, design D): the coverage and Choose songs, on the page ──
+
+    private LyricsStudioPickerViewModel? _picker;
+    /// <summary>How many missing-format songs the picker lists before any search.</summary>
+    internal const int PickerSuggestionCap = 80;
+
+    /// <summary>Choose songs, on the page itself (it was a pop-up): search songs and albums, tick, Add.
+    /// Made on first use; a new one after every Add (a pick is handed over once).</summary>
+    public LyricsStudioPickerViewModel Picker => _picker ??= NewPicker();
+
+    private LyricsStudioPickerViewModel NewPicker()
+    {
+        var vm = new LyricsStudioPickerViewModel(_library, Studio?.WordTimings ?? _wordTimings(),
+            suggest: wordTimings => SuggestMissingAsync(wordTimings, PickerSuggestionCap));
+        vm.Confirmed += (_, pick) =>
+        {
+            UsePicked(pick.Tracks, pick.WordTimings);
+            // A fresh picker (the old one hands over once), keeping the format.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                _picker = NewPicker();
+                OnPropertyChanged(nameof(Picker));
+            });
+        };
+        return vm;
+    }
+
+    /// <summary>Every local song the scan met.</summary>
+    public int TotalSongs => Counts.Sum(c => c.Count);
+    /// <summary>"4,333 songs".</summary>
+    public string TotalSongsText => TotalSongs == 1 ? Localization.Loc.T("StudioPicker.OneSong") : Localization.Loc.T("StudioPicker.SongCount", TotalSongs.ToString("N0"));
+    /// <summary>"92% have timed lyrics" (word or line timings).</summary>
+    public string CoverageText => TotalSongs == 0 ? string.Empty
+        : Localization.Loc.T("LyricsStudio.CoveragePercent", (int)Math.Round(100.0 * Counts.Take(2).Sum(c => c.Count) / TotalSongs));
 
     private void OnStudioLyricsSaved(object? sender, Track track) => _ = UpdateSavedFormatAsync(track);
 
@@ -117,7 +168,13 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         _scannedFormats = updated;
         Counts = SettingsViewModel.BuildLyricsStudioCounts(updated);
     }
-    partial void OnCountsChanged(IReadOnlyList<LyricsStudioCount> value) => OnPropertyChanged(nameof(HasCounts));
+    partial void OnCountsChanged(IReadOnlyList<LyricsStudioCount> value)
+    {
+        OnPropertyChanged(nameof(HasCounts));
+        OnPropertyChanged(nameof(TotalSongs));
+        OnPropertyChanged(nameof(TotalSongsText));
+        OnPropertyChanged(nameof(CoverageText));
+    }
 
     /// <summary>True when the open Studio must not be replaced by a rescan: a run, a review on screen,
     /// or lyrics typed or transcribed into a song's box (a rescan after a save used to drop them).</summary>

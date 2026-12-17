@@ -340,6 +340,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
             : $"{restored} restored · {queued} queued";
         if (restored > 0)
             Selected = Queue.First(i => i.Status == StudioStatus.Ready);
+        InitSteps();
     }
 
     /// <summary>
@@ -517,7 +518,9 @@ public partial class LyricsStudioViewModel : ViewModelBase
     private bool _reviewDirty;
     private void MarkReviewDirty()
     {
+        var first = !_reviewDirty;
         _reviewDirty = true;
+        if (first) OnPropertyChanged(nameof(ReviewUnsaved));
         ScheduleDraftSave();
         ScheduleLivePreview();
     }
@@ -612,6 +615,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSelectedLoading));
         OnPropertyChanged(nameof(ShowReviewEmpty));
         OnPropertyChanged(nameof(CanAlignDraft));
+        OnPropertyChanged(nameof(ReviewUnsaved));
         RaiseLrcRedState();
         RefreshLivePreview();
     }
@@ -693,6 +697,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsLivePreviewOpen));
         OnPropertyChanged(nameof(LivePreviewOnSong));
         OnPropertyChanged(nameof(ShowLivePreviewIdle));
+        OnPropertyChanged(nameof(IsSongPlaying));
         ScheduleLivePreview();
     }
 
@@ -1293,6 +1298,7 @@ public partial class LyricsStudioViewModel : ViewModelBase
                 item.BeginRun(meter, transcribe, WordTimings);
                 item.Status = StudioStatus.Working;
                 _working = item;
+                FollowWorkingSong(item);
                 BatchText = Loc("LyricsStudio.BatchProgress", done + 1, total);
                 RunStatusText = $"Working on {item.Title} ({done + 1} of {total})";
                 DebugLogger.Info(DebugLogger.Category.Lyrics, "LyricsStudio.ItemStart",
@@ -1433,8 +1439,17 @@ public partial class LyricsStudioViewModel : ViewModelBase
     [RelayCommand]
     private async Task Save()
     {
+        if (await SaveSelectedAsync() is not { } item) return;
+        SelectNextReady(item);
+        RaiseReviewChanged();
+    }
+
+    /// <summary>Writes the review on screen (asking first when it replaces lyrics). The saved song, or
+    /// null when nothing was written (declined, failed, or another song was picked meanwhile).</summary>
+    private async Task<StudioItem?> SaveSelectedAsync()
+    {
         // Loaded = the song's own timed lyrics, possibly edited or shifted here: Save writes them too.
-        if (Selected is not { Status: StudioStatus.Ready or StudioStatus.Loaded, Result: not null } item || ReviewLines.Count == 0) return;
+        if (Selected is not { Status: StudioStatus.Ready or StudioStatus.Loaded, Result: not null } item || ReviewLines.Count == 0) return null;
         // Never replace lyrics without asking: sidecar files, and with "write into the file's tags"
         // on, the lyrics already stored in the audio file's tags too.
         // Settings ▸ Lyrics ▸ Save lyrics to (GitHub #135) may put them inside the file too.
@@ -1447,13 +1462,13 @@ public partial class LyricsStudioViewModel : ViewModelBase
                 found.Add("lyrics in the audio file's tags");
             return found;
         });
-        if (!ReferenceEquals(Selected, item)) return;
+        if (!ReferenceEquals(Selected, item)) return null;
         // macOS/Linux say "Trash": there is no Recycle Bin there (the lyrics page's prompt does the same).
         var bin = OperatingSystem.IsWindows() ? "Recycle Bin" : "Trash";
         if (existing.Count > 0 && !await ConfirmAsync(
                 $"“{item.Title}” already has {string.Join(" and ", existing)}.\n\nSaving replaces {(existing.Count == 1 ? "it" : "them")} with the lyrics on screen. A lyrics file Noctis didn't write goes to the {bin} first."))
-            return;
-        if (!ReferenceEquals(Selected, item)) return;
+            return null;
+        if (!ReferenceEquals(Selected, item)) return null;
         var lines = ReviewLines.Select(l => l.ToAlignedLine()).Where(l => l.Text.Length > 0).ToList();
         var plain = TimedLyricsBuilder.BuildPlain(lines);
         var synced = WordTimings ? TimedLyricsBuilder.BuildElrc(lines) : TimedLyricsBuilder.BuildLrc(lines);
@@ -1468,7 +1483,16 @@ public partial class LyricsStudioViewModel : ViewModelBase
             // Off the UI thread: trashing the old file can wait on the OS (macOS asks Finder, up to 15 s).
             // A tag write runs later (never while the song plays); only one that finally fails is told.
             void TagWriteFailed() => Dispatcher.UIThread.Post(() => OnTagWriteFailed(item));
-            var outcome = await Task.Run(() => _writer.SaveDetailed(item.Track, plain, synced, embed, replaceForeignSidecar: true, ttml, files: files, tagWriteFailed: TagWriteFailed));
+            var (outcome, written) = await Task.Run(() =>
+            {
+                var saved = _writer.SaveDetailed(item.Track, plain, synced, embed, replaceForeignSidecar: true, ttml, files: files, tagWriteFailed: TagWriteFailed);
+                // Step 3 lists the files the song has now (the same listing the replace prompt reads).
+                var names = new List<string>();
+                try { names = ExistingLyricsFiles(item.Track); } catch { }
+                return (saved, names);
+            });
+            if (outcome.TagsQueued || (embed && outcome.Wrote)) written.Add(Loc("LyricsStudio.SavedIntoTags"));
+            item.SavedFilesText = string.Join(", ", written);
             // Lyrics made by hand: the song has lyrics after all (GitHub #162).
             if (outcome.Saved) ClearNoLyricsMark(item.Track);
             // What was written, edits included: reopening the saved song showed the result from
@@ -1498,11 +1522,10 @@ public partial class LyricsStudioViewModel : ViewModelBase
         catch (Exception ex)
         {
             item.StatusText = $"Save failed — {ex.Message}";
-            return;
+            return null;
         }
         RefreshQueuePills();
-        SelectNextReady(item);
-        RaiseReviewChanged();
+        return item;
     }
 
     // ── Publish to LRCLIB (Discord 12-13) ──
@@ -2363,6 +2386,8 @@ public partial class LyricsStudioViewModel : ViewModelBase
         /// <summary>What the run is doing now, in words ("Listening to the vocals…"), for the review pane.</summary>
         [ObservableProperty] private string _stageText = string.Empty;
         [ObservableProperty] private LyricsStudioResult? _result;
+        /// <summary>After a save: the lyrics files the song has now (and "the tags"), for step 3.</summary>
+        [ObservableProperty] private string _savedFilesText = string.Empty;
 
         /// <summary>The three steps the review pane shows while the song runs: decode, listen, time.</summary>
         public IReadOnlyList<StudioStageStep> Steps { get; } = new[]

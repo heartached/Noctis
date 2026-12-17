@@ -388,7 +388,7 @@ public class ViewThemeVisibilityTests
         const string studio = "src/Noctis/Views/LyricsStudioPanel.axaml";
         const string lrc = "src/Noctis/Views/LrcEditorDialog.axaml";
         const string playlist = "src/Noctis/Views/PlaylistView.axaml";
-        string[] studioCard = { studio + "|<Border CornerRadius=\"14\" ClipToBounds=\"True\" Background=|Background" };
+        string[] studioCard = { studio + "|Selector=\"Border.studio-card\"|Background" };
         string[] lrcCard = { "SystemControlBackgroundChromeMediumBrush" };
         AssertReadable(new[]
         {
@@ -399,6 +399,10 @@ public class ViewThemeVisibilityTests
             new Case(studio, "Selector=\"Button.word-chip\"", "Background", 1.1, studioCard),
             new Case(studio, "Selector=\"Button.word-toggle\"", "Background", 1.1, studioCard),
             new Case(studio, "Selector=\"Border.stage-step Ellipse.stage-dot\"", "Fill", 2.0, studioCard),
+            // The step flow (owner 12-16): the step bar's dots and joins on the page, the songs' state pills on their cards.
+            new Case(studio, "Selector=\"Button.step-btn Ellipse.step-dot\"", "Fill", 1.1, Array.Empty<string>()),
+            new Case(studio, "Selector=\"Border.step-line\"", "Background", 1.1, Array.Empty<string>()),
+            new Case(studio, "Selector=\"Border.state-pill\"", "Background", 1.1, studioCard),
             new Case(lrc, "Selector=\"Button.lrc-pill\"", "Background", 1.1, lrcCard),
             new Case(lrc, "Selector=\"Button.lrc-nudge\"", "Background", 1.1, lrcCard),
             new Case(playlist, "Selector=\"Button.suggest-add\"", "BorderBrush", 1.3, Array.Empty<string>()),

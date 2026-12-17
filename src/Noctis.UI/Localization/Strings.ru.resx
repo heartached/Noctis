@@ -5073,4 +5073,42 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Wishlist.Songs" xml:space="preserve"><value>Песни</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Песни, которых нет в медиатеке</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Под альбомом, который есть у вас лишь частично, показывает остальные песни, чтобы добавить их в список желаний. Ищется в Deezer при открытии альбома и никогда, если Deezer выключен в разделе «Источники метаданных».</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
+  <data name="LyricsStudio.StepPick" xml:space="preserve"><value>Выбор песен</value><comment>Lyrics Studio step bar: step 1</comment></data>
+  <data name="LyricsStudio.StepCheck" xml:space="preserve"><value>Проверка тайминга</value><comment>Lyrics Studio step bar: step 2; also step 1's main button when nothing waits to be timed</comment></data>
+  <data name="LyricsStudio.StepSave" xml:space="preserve"><value>Сохранение</value><comment>Lyrics Studio step bar: step 3</comment></data>
+  <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>Песни для тайминга</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
+  <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>Список пока пуст</value><comment>Lyrics Studio step 1: empty list title</comment></data>
+  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>Выберите песни или целые альбомы. Сначала предлагаются песни без выбранного формата.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
+  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>Сначала проверить</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
+  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>Открывает песни по одной без тайминга: правка их текста, вставка текста или тайминг по одной песне.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
+  <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>Тайминг для {0} песен</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
+  <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>Тайминг для 1 песни</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
+  <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby по очереди обрабатывает все ожидающие песни, даже пока вас нет. Проверяйте каждую, когда она готова; до этого ничего не сохраняется.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
+  <data name="LyricsStudio.WillTimeWords" xml:space="preserve"><value>{0} с таймингом строк: тайминг каждого слова</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with line timings</comment></data>
+  <data name="LyricsStudio.WillTimePlain" xml:space="preserve"><value>{0} с простым текстом: получат тайминг</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with plain lyrics</comment></data>
+  <data name="LyricsStudio.WillLookUp" xml:space="preserve"><value>{0} без текста: поиск в сети или вставите сами</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup on</comment></data>
+  <data name="LyricsStudio.WillPaste" xml:space="preserve"><value>{0} без текста: вставите сами</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup off</comment></data>
+  <data name="LyricsStudio.WillSkipDone" xml:space="preserve"><value>{0} уже в этом формате: пропускаются</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format (skip option on)</comment></data>
+  <data name="LyricsStudio.WillRetime" xml:space="preserve"><value>{0} уже в этом формате: тайминг заново</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format</comment></data>
+  <data name="LyricsStudio.WillNothingSaved" xml:space="preserve"><value>ничего не сохраняется до вашей проверки</value><comment>Lyrics Studio step 1: last part of the run summary</comment></data>
+  <data name="LyricsStudio.HowItWillLook" xml:space="preserve"><value>Как это будет выглядеть</value><comment>Lyrics Studio step 2: title over the live preview</comment></data>
+  <data name="LyricsStudio.StartTip" xml:space="preserve"><value>Тайминг ожидающих песен через Lullaby (если их нет: эту песню заново)</value><comment>Lyrics Studio step 2: Start / Re-sync button tooltip</comment></data>
+  <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>Воспроизвести или приостановить песню</value><comment>Lyrics Studio step 2: round play button</comment></data>
+  <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>Пропустить песню</value><comment>Lyrics Studio step 2: footer button</comment></data>
+  <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>Оставить песню как есть и открыть следующую. Для неё ничего не сохраняется.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>Всё верно, дальше</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Сохранить текст и открыть следующую песню · клавиша Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.Back" xml:space="preserve"><value>Назад</value><comment>Lyrics Studio: footer button, the step before</comment></data>
+  <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Все песни списка: откройте любую</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
+  <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Ещё не сохранено</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Хранится как черновик, пока вы не сохраните или не пропустите, даже если уйти</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>Сохранено: {0}</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
+  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>Не сохранено: {0}</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
+  <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>Ещё проверить: {0}</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
+  <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>Пропущено: {0}</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
+  <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>Ошибка: {0}</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
+  <data name="LyricsStudio.OpenSongTip" xml:space="preserve"><value>Открыть песню в проверке тайминга</value><comment>Lyrics Studio step 3: tooltip of a song row</comment></data>
+  <data name="LyricsStudio.PickMore" xml:space="preserve"><value>Выбрать ещё песни</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
+  <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>теги аудиофайла</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
+  <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>У {0}% есть текст с таймингом</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
 </root>

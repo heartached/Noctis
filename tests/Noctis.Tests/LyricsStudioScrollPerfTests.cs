@@ -233,16 +233,20 @@ public class LyricsStudioScrollPerfTests : IDisposable
         finally { win.Close(); }
     }
 
-    /// <summary>The body's narrow layout is a class set from its width now (it was a container query
-    /// on the body, which made every control inside it watch the body's size): same widths as before.</summary>
+    /// <summary>The body's narrow layout is a class set from its width (it was a container query on
+    /// the body, which made every control inside it watch the body's size). Since the step flow
+    /// (owner 12-16) it decides step 1's library side: beside the list when wide, gone when narrow
+    /// (Choose songs opens the pop-up instead). Was: the queue's 320 / 250 px.</summary>
     [AvaloniaTheory]
-    [InlineData(1400, 320)]
-    [InlineData(900, 250)]
-    public void TheQueueNarrows_AtTheSameBodyWidth_AsTheContainerQueryDid(double windowWidth, double queueWidth)
+    [InlineData(1400, true)]
+    [InlineData(900, false)]
+    public void TheQueueNarrows_AtTheSameBodyWidth_AsTheContainerQueryDid(double windowWidth, bool librarySide)
     {
         EnsureAppResources();
         var vm = StudioWithRestoredReviews(1);
-        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        vm.Step = StudioStep.Pick;
+        var library = new Border { Width = double.NaN };
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false, LibraryContent = library };
         var win = new Window { Width = windowWidth, Height = 800, Content = panel, RequestedThemeVariant = ThemeVariant.Dark };
         win.Show();
         try
@@ -251,7 +255,10 @@ public class LyricsStudioScrollPerfTests : IDisposable
             var body = panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "StudioBody");
             var queue = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-queue"));
             Assert.Equal(body.Bounds.Width <= LyricsStudioPanel.NarrowBodyWidth, body.Classes.Contains("studio-narrow"));
-            Assert.Equal(queueWidth, queue.Bounds.Width);
+            Assert.Equal(librarySide, library.IsEffectivelyVisible);
+            Assert.Equal(librarySide, queue.Bounds.Width < body.Bounds.Width * 0.6);
+            var choose = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("choose-songs"));
+            Assert.Equal(!librarySide, choose.IsEffectivelyVisible);
         }
         finally { win.Close(); }
     }

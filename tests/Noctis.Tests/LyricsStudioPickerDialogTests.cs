@@ -489,6 +489,7 @@ public class LyricsStudioPickerDialogTests : IDisposable
     {
         EnsureAppStyles();
         var vm = Studio(new GateEngine(_root), SongWithLrc("Ballin"));
+        vm.Step = StudioStep.Pick; // the format is chosen on step 1 (owner 12-16)
         var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
         var win = new Window { Width = 1200, Height = 800, Content = panel, RequestedThemeVariant = ThemeVariant.Dark };
         win.Show();
@@ -578,16 +579,22 @@ public class LyricsStudioPickerDialogTests : IDisposable
             var choose = panel.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Loc.T("LyricsStudio.ChooseSongs")));
             var preview = panel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("pill-outline") && b.IsEffectivelyVisible).ToList();
             Assert.NotEmpty(preview);
-            foreach (var b in preview.Append(settings).Append(choose))
+            void AssertFilled(Button b)
             {
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(b.Background));
                 Assert.Equal(default, b.BorderThickness);
                 var presenter = b.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(presenter.Background));
             }
+            foreach (var b in preview.Append(settings)) AssertFilled(b);
             var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill"));
             Assert.Equal(PillFill, AccentTestHarness.ColorOf(nudge.Background));
             Assert.Equal(default, nudge.BorderThickness);
+            // Choose songs is on step 1's list (owner 12-16).
+            vm.Step = StudioStep.Pick;
+            Settle(win);
+            Assert.True(choose.IsEffectivelyVisible);
+            AssertFilled(choose);
         }
         finally { win.Close(); }
     }
@@ -603,6 +610,8 @@ public class LyricsStudioPickerDialogTests : IDisposable
         var engine = new GateEngine(_root);
         var vm = Studio(engine, SongWithLrc("Ballin"));
         var win = new LyricsStudioDialog(vm) { Width = 1200, Height = 860, RequestedThemeVariant = ThemeVariant.Dark };
+        // One song lands on step 2 with its own lyrics open (owner 12-16), so Start re-times it and asks first.
+        vm.Confirm = _ => Task.FromResult(true);
         var closed = 0;
         win.Closed += (_, _) => closed++;
         win.Show();
@@ -668,6 +677,8 @@ public class LyricsStudioPickerDialogTests : IDisposable
         var engine = new GateEngine(_root);
         var vm = Studio(engine, SongWithLrc("Ballin"));
         var win = new LyricsStudioDialog(vm) { Width = 1200, Height = 860, RequestedThemeVariant = ThemeVariant.Dark };
+        // One song lands on step 2 with its own lyrics open (owner 12-16), so Start re-times it and asks first.
+        vm.Confirm = _ => Task.FromResult(true);
         var closed = 0;
         win.Closed += (_, _) => closed++;
         win.Show();

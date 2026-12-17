@@ -5073,4 +5073,42 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Wishlist.Songs" xml:space="preserve"><value>Songs</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>Songs not in your library</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>Under an album you have only part of, lists its other songs so you can add them to your Wishlist. Looked up on Deezer when the album opens, never while Deezer is off under Metadata sources.</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
+  <data name="LyricsStudio.StepPick" xml:space="preserve"><value>Pick songs</value><comment>Lyrics Studio step bar: step 1</comment></data>
+  <data name="LyricsStudio.StepCheck" xml:space="preserve"><value>Check the timing</value><comment>Lyrics Studio step bar: step 2; also step 1's main button when nothing waits to be timed</comment></data>
+  <data name="LyricsStudio.StepSave" xml:space="preserve"><value>Save</value><comment>Lyrics Studio step bar: step 3</comment></data>
+  <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>Songs to time</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
+  <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>Nothing queued yet</value><comment>Lyrics Studio step 1: empty list title</comment></data>
+  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>Choose songs or whole albums to time. Songs that lack the chosen format are suggested first.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
+  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>Check first</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
+  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>Open the songs one by one without timing them: edit their own lyrics, paste lyrics, or time one song at a time.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
+  <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>Time {0} songs</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
+  <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>Time 1 song</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
+  <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby times every waiting song, one after another, also while you are away. Check each one as it is ready; nothing is saved until you do.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
+  <data name="LyricsStudio.WillTimeWords" xml:space="preserve"><value>{0} with line timings get every word timed</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with line timings</comment></data>
+  <data name="LyricsStudio.WillTimePlain" xml:space="preserve"><value>{0} with plain lyrics get timed</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with plain lyrics</comment></data>
+  <data name="LyricsStudio.WillLookUp" xml:space="preserve"><value>{0} with no lyrics: looked up online, or you paste them</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup on</comment></data>
+  <data name="LyricsStudio.WillPaste" xml:space="preserve"><value>{0} with no lyrics: you paste them</value><comment>Lyrics Studio step 1: what a run does, {0} = songs with no lyrics, online lookup off</comment></data>
+  <data name="LyricsStudio.WillSkipDone" xml:space="preserve"><value>{0} already in this format: skipped</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format (skip option on)</comment></data>
+  <data name="LyricsStudio.WillRetime" xml:space="preserve"><value>{0} already in this format: timed again</value><comment>Lyrics Studio step 1: what a run does, {0} = songs that already have the format</comment></data>
+  <data name="LyricsStudio.WillNothingSaved" xml:space="preserve"><value>nothing is saved until you check it</value><comment>Lyrics Studio step 1: last part of the run summary</comment></data>
+  <data name="LyricsStudio.HowItWillLook" xml:space="preserve"><value>How it will look</value><comment>Lyrics Studio step 2: title over the live preview</comment></data>
+  <data name="LyricsStudio.StartTip" xml:space="preserve"><value>Time the waiting songs with Lullaby (with none waiting: time this song again)</value><comment>Lyrics Studio step 2: Start / Re-sync button tooltip</comment></data>
+  <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>Play or pause this song</value><comment>Lyrics Studio step 2: round play button</comment></data>
+  <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>Skip song</value><comment>Lyrics Studio step 2: footer button</comment></data>
+  <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>Leave this song as it is and open the next one. Nothing is saved for it.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>Looks right, next</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Save these lyrics and open the next song · shortcut Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.Back" xml:space="preserve"><value>Back</value><comment>Lyrics Studio: footer button, the step before</comment></data>
+  <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Every song in the list: open any of them</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
+  <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Not saved yet</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Kept as a draft until you save or skip it, also when you leave</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
+  <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0} saved</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
+  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} not saved yet</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
+  <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} still to check</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
+  <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>{0} skipped</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
+  <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>{0} failed</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
+  <data name="LyricsStudio.OpenSongTip" xml:space="preserve"><value>Open this song on Check the timing</value><comment>Lyrics Studio step 3: tooltip of a song row</comment></data>
+  <data name="LyricsStudio.PickMore" xml:space="preserve"><value>Pick more songs</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
+  <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>the audio file's tags</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
+  <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}% have timed lyrics</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
 </root>

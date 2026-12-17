@@ -7,41 +7,285 @@
              x:Class="Noctis.Views.LyricsStudioView"
              x:DataType="vm:LyricsStudioPageViewModel">
 
-    <!-- Sidebar section: page header with the per-format counts, then the shared Studio
-         surface (LyricsStudioPanel) over the songs that still lack the chosen format. -->
-    <UserControl.Styles>
-        <!-- Header readout (11-26 redesign): the four library counts in ONE quiet filled pill, so
-             they read as status, not as four buttons. -->
-        <Style Selector="Border.studio-counts">
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="14,6"/>
-            <Setter Property="HorizontalAlignment" Value="Left"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
-        </Style>
+    <!-- Sidebar section (owner 12-16, design D "Step by step"): the shared Studio surface
+         (LyricsStudioPanel) with its three steps; step 1 gets the page's own parts, the library's
+         coverage over the list and Choose songs beside it (it was a pop-up). -->
+    <UserControl.Resources>
+        <!-- The library's coverage: how many songs, how many have timed lyrics, one bar and its key. -->
+        <DataTemplate x:Key="CoverageCard" x:DataType="vm:LyricsStudioPageViewModel">
+            <Border Classes="studio-card" Padding="18,14">
+                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TotalSongsText}" FontSize="17" FontWeight="Bold" FontFeatures="+tnum" VerticalAlignment="Center"
+                                   IsVisible="{Binding HasCounts}" />
+                        <TextBlock Text="{Binding CoverageText}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:T LyricsStudio.Loading}" FontSize="13" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding !HasCounts}" />
+                    </StackPanel>
+                    <!-- Discord 11-29: the lyrics page backdrops live in Settings › Lyrics › Lyrics background. -->
+                    <Button Grid.Column="1" Classes="studio-chip"
+                            ToolTip.Tip="{loc:T LyricsStudio.BackdropsTip}"
+                            AutomationProperties.Name="{loc:T PlaybackBar.LyricsBackgroundSettings}"
+                            Content="{loc:T PlaybackBar.LyricsBackgroundSettings}"
+                            Click="OnLyricsBackgroundSettingsClick" />
+                    <!-- One bar: word timings | line timings | plain only | no lyrics. -->
+                    <Border Grid.Row="1" Grid.ColumnSpan="2" Height="6" CornerRadius="3" ClipToBounds="True"
+                            Background="{DynamicResource PillFieldBackground}" IsVisible="{Binding HasCounts}">
+                        <Grid Classes="coverage-bar" AttachedToVisualTree="OnCoverageBarAttached" DetachedFromVisualTree="OnCoverageBarDetached">
+                            <Border Grid.Column="0" Background="{DynamicResource AccentColorBrush}" />
+                            <Border Grid.Column="1" Background="{DynamicResource AccentColorBrush}" Opacity="0.45" />
+                            <Border Grid.Column="2" Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+                        </Grid>
+                    </Border>
+                    <ItemsControl Grid.Row="2" Grid.ColumnSpan="2" ItemsSource="{Binding Counts}" IsVisible="{Binding HasCounts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LyricsStudioCount">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Count, StringFormat={}{0:N0}}" FontSize="12.5" FontWeight="SemiBold" FontFeatures="+tnum" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.55" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+        </DataTemplate>
 
-        <!-- Choose songs and Lyrics background settings: one quiet chip (09-19). -->
+        <!-- Choose songs, on the page: search songs and albums (or the songs missing the format),
+             tick them, Add. The pop-up's rows and states (LyricsStudioPickerDialog). -->
+        <DataTemplate x:Key="PickerCard" x:DataType="vm:LyricsStudioPickerViewModel">
+            <Border Classes="studio-card" Padding="8,12,0,8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="8,2,16,8">
+                        <TextBlock Classes="studio-column-title" Text="{loc:T LyricsStudio.ChooseSongs}" />
+                        <TextBox x:Name="PickerSearchBox" Classes="pill-field" Text="{Binding SearchText}"
+                                 PlaceholderText="{loc:T LyricsStudioPicker.Search}" Padding="10,8,16,8"
+                                 AutomationProperties.Name="{loc:T LyricsStudioPicker.Search}">
+                            <TextBox.InnerLeftContent>
+                                <PathIcon Data="{StaticResource SearchIcon}" Width="13" Height="13" Opacity="0.5"
+                                          Margin="14,0,0,0" VerticalAlignment="Center" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                    </StackPanel>
+                    <!-- Select all / Clear and the count on the left, Add on the right. -->
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="8,8,16,0">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Button Classes="studio-btn pill-outline" Content="{Binding SelectAllText}" Command="{Binding ToggleSelectAllCommand}"
+                                    IsVisible="{Binding HasSelectableResults}" />
+                            <TextBlock Text="{Binding SelectionText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding HasSelection}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="studio-btn accent-btn" Command="{Binding ConfirmCommand}" IsEnabled="{Binding HasSelection}"
+                                BorderThickness="1" BorderBrush="{DynamicResource AccentButtonBackground}"
+                                Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}"
+                                ToolTip.Tip="{loc:T LyricsStudio.ChooseSongsTip}">
+                            <TextBlock Text="{Binding AddButtonText}" />
+                        </Button>
+                    </Grid>
+                    <Grid RowDefinitions="Auto,*">
+                        <Panel Margin="8,0,16,4">
+                            <TextBlock Classes="lsp-section" Text="{Binding SuggestionsHeader}">
+                                <TextBlock.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsSuggesting" />
+                                        <Binding Path="!ShowLoading" />
+                                    </MultiBinding>
+                                </TextBlock.IsVisible>
+                            </TextBlock>
+                            <TextBlock Text="{loc:T LyricsStudioPicker.Scanning}" FontSize="12" Opacity="0.55" IsVisible="{Binding ShowLoading}" />
+                        </Panel>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+                            <ItemsControl ItemsSource="{Binding Results}">
+                                <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs). -->
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LyricsStudioPickRow">
+                                        <Button Classes="pick-row" AutomationProperties.Name="{Binding Title}"
+                                                Command="{Binding $parent[ItemsControl].((vm:LyricsStudioPickerViewModel)DataContext).ToggleSelectCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="40,*,Auto,Auto">
+                                                <Border Grid.Column="0" Classes="pill-well" Width="40" Height="40" CornerRadius="8" ClipToBounds="True" VerticalAlignment="Center">
+                                                    <controls:CachedImage SourcePath="{Binding ArtworkPath}" DecodeWidth="96" Stretch="UniformToFill" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                                        <Border Classes="explicit-badge compact" IsVisible="{Binding IsExplicit}" ToolTip.Tip="{loc:T AddSongs.ExplicitTip}">
+                                                            <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Opacity="0.6" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                                </StackPanel>
+                                                <!-- Song rows: what the song has now. Album rows: how many songs it adds. -->
+                                                <Border Grid.Column="2" Classes="lsp-state" Margin="0,0,12,0"
+                                                        IsVisible="{Binding StateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                    <TextBlock Text="{Binding StateText}" FontSize="10.5" FontWeight="SemiBold" Opacity="0.75" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <Border Grid.Column="3" Classes="selection-circle" Classes.selected="{Binding IsSelected}"
+                                                        Width="22" Height="22" CornerRadius="11" BorderThickness="1.5" UseLayoutRounding="True" VerticalAlignment="Center">
+                                                    <Path Data="M 0 3.5 L 3 7 L 9 0" Stroke="{DynamicResource AccentForegroundBrush}" StrokeThickness="1.5" StrokeLineCap="Round"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsSelected}" />
+                                                </Border>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <!-- Nothing missing the format (or nothing to suggest): search instead. -->
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Margin="16,0,24,0" IsVisible="{Binding ShowPrompt}">
+                            <TextBlock Text="{loc:T LyricsStudioPicker.PromptTitle}" FontSize="14" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center" />
+                            <TextBlock Text="{loc:T LyricsStudioPicker.PromptBody}" FontSize="12" Opacity="0.5" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="340" />
+                        </StackPanel>
+                        <!-- A search that found nothing local. -->
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Margin="16,0,24,0" IsVisible="{Binding ShowNoResults}">
+                            <TextBlock Text="{loc:T AddSongs.NoMatches}" FontSize="14" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center" />
+                            <TextBlock Text="{loc:T AddSongs.NothingLibraryMatchesSearch}" FontSize="12" Opacity="0.5" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="340" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- The pill pop-ups' field and well classes (the search pill, the format pill). -->
+        <StyleInclude Source="avares://Noctis.UI/Assets/PillDialog.axaml" />
+        <Style Selector="Border.studio-card">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
+        </Style>
+        <Style Selector="TextBlock.studio-column-title">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <!-- Lyrics background settings: one quiet chip (09-19). -->
         <Style Selector="Button.studio-chip">
-            <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="16,7"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.studio-chip /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="CornerRadius" Value="999" />
         </Style>
         <Style Selector="Button.studio-chip:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
         <Style Selector="Button.studio-chip:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1)"/>
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <!-- The picker card's buttons: the Studio's pills. -->
+        <Style Selector="Button.studio-btn">
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.studio-btn:pointerover, Button.studio-btn:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.pill-outline">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.pill-outline:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+        <!-- The picker's rows (the pop-up's recipe): highlight in place, never zoom. -->
+        <Style Selector="TextBlock.lsp-section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="1.1" />
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="Button.pick-row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.pick-row:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.pick-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.lsp-state">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.selection-circle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+        </Style>
+        <Style Selector="Border.selection-circle.selected">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+        </Style>
+        <Style Selector="RadioButton.lsp-seg">
+            <Setter Property="MinHeight" Value="27" />
+            <Setter Property="MinWidth" Value="56" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.lsp-seg:checked">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+        <!-- Narrow page: the empty state's two cards stack. -->
+        <Style Selector="Grid.empty-columns ContentControl.empty-picker">
+            <Setter Property="Grid.Row" Value="2" />
+            <Setter Property="Grid.RowSpan" Value="2" />
+            <Setter Property="Grid.Column" Value="2" />
+        </Style>
+        <Style Selector="Grid.empty-columns.narrow ContentControl.empty-picker">
+            <Setter Property="Grid.Row" Value="3" />
+            <Setter Property="Grid.RowSpan" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="Grid.empty-columns StackPanel.empty-note">
+            <Setter Property="Grid.Row" Value="2" />
+            <Setter Property="Grid.RowSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.empty-columns.narrow StackPanel.empty-note">
+            <Setter Property="Grid.RowSpan" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
         </Style>
         <!-- Loading spinner: the Settings rotating-arc recipe. Animation keyed on
              [IsVisible=True] so the infinite clock stops while the page is not loading. -->
@@ -64,66 +308,46 @@
         </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="24,20,24,0">
-        <!-- Header (11-26 redesign): the library counts as one quiet readout on the left (status, not
-             buttons), the lyrics-page Backdrops disclosure as a quiet secondary button on the right.
-             The page title itself is the top bar's. -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
-            <Border Grid.Column="0" Classes="studio-counts" IsVisible="{Binding HasCounts}">
-                <ItemsControl ItemsSource="{Binding Counts}" VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16"/></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:LyricsStudioCount">
-                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Count}" FontSize="13" FontWeight="SemiBold" FontFeatures="+tnum" VerticalAlignment="Center"/>
-                                <!-- ELRC / LRC carry a short tag; the other two only have a
-                                     label ("Plain only", "No lyrics"), so one or the other shows. -->
-                                <TextBlock Text="{Binding Tag}" FontSize="11" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center"
-                                           IsVisible="{Binding Tag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="SemiBold" Opacity="0.45" VerticalAlignment="Center"
-                                           IsVisible="{Binding Tag, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
-            <!-- Discord 11-29: the lyrics page backdrops (background video, music videos) moved to
-                 Settings › Lyrics › Lyrics background with every other background option; this
-                 opens it there. -->
-            <Button Grid.Column="1" Classes="studio-chip" Margin="0"
-                    ToolTip.Tip="{loc:T LyricsStudio.BackdropsTip}"
-                    AutomationProperties.Name="{loc:T PlaybackBar.LyricsBackgroundSettings}"
-                    Content="{loc:T PlaybackBar.LyricsBackgroundSettings}"
-                    Click="OnLyricsBackgroundSettingsClick"/>
+    <!-- Bottom margin 96 clears the floating island. -->
+    <Panel Margin="0,8,0,96">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding IsLoading}">
+            <TextBlock Text="{Binding StatusText}" FontSize="13" Opacity="0.6" VerticalAlignment="Center"/>
+            <Ellipse Classes="loading-spinner" IsVisible="{Binding IsLoading}"/>
+        </StackPanel>
+
+        <!-- Nothing queued (every local song has the format, or the scan failed): the coverage and
+             Choose songs, so songs can still be picked. -->
+        <Grid x:Name="EmptyColumns" Classes="empty-columns" Margin="24,0,24,16" RowDefinitions="Auto,12,Auto,*" ColumnDefinitions="*,16,*"
+              IsVisible="{Binding ShowEmpty}" SizeChanged="OnEmptyColumnsSizeChanged">
+            <ContentControl Grid.Row="0" Grid.ColumnSpan="3" Content="{Binding}" ContentTemplate="{StaticResource CoverageCard}" />
+            <StackPanel Classes="empty-note" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" MaxWidth="420" Margin="16">
+                <TextBlock Text="{loc:T LyricsStudio.NothingQueuedTitle}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.75"/>
+                <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" TextAlignment="Center"/>
+                <!-- The format the picks are timed in. -->
+                <Border Classes="pill-well" CornerRadius="999" Padding="3" HorizontalAlignment="Center" Margin="0,6,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <RadioButton Classes="lsp-seg" GroupName="EmptyFormat" Content="{loc:T LyricsStudioPicker.WordTimings}" IsChecked="{Binding Picker.WordTimings}" />
+                        <RadioButton Classes="lsp-seg" GroupName="EmptyFormat" Content="{loc:T LyricsStudioPicker.LineTimings}" IsChecked="{Binding Picker.LineTimings}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <ContentControl Classes="empty-picker" Content="{Binding Picker}" ContentTemplate="{StaticResource PickerCard}" />
         </Grid>
 
-
-        <!-- Body -->
-        <Border CornerRadius="20" ClipToBounds="True" Background="{DynamicResource SystemControlBackgroundListLowBrush}" Margin="0,0,0,96">
-            <Panel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding IsLoading}">
-                    <TextBlock Text="{Binding StatusText}" FontSize="13" Opacity="0.6" VerticalAlignment="Center"/>
-                    <Ellipse Classes="loading-spinner" IsVisible="{Binding IsLoading}"/>
-                </StackPanel>
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" MaxWidth="420" IsVisible="{Binding ShowEmpty}">
-                    <TextBlock Text="{loc:T LyricsStudio.Title}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.7"/>
-                    <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" TextAlignment="Center"/>
-                    <!-- With no queue there is no queue header, so Choose songs sits here too. -->
-                    <Button Classes="studio-chip" HorizontalAlignment="Center" Margin="0,8,0,0"
-                            Content="{loc:T LyricsStudio.ChooseSongs}"
-                            ToolTip.Tip="{loc:T LyricsStudio.ChooseSongsTip}"
-                            Click="OnChooseSongsClick"/>
-                </StackPanel>
-                <ContentControl Content="{Binding Studio}" IsVisible="{Binding Studio, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <ContentControl.ContentTemplate>
-                        <DataTemplate x:DataType="vm:LyricsStudioViewModel">
-                            <views:LyricsStudioPanel ShowHeader="False" ShowChooseSongs="True" Margin="0,16,0,0"/>
-                        </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                </ContentControl>
-            </Panel>
-        </Border>
-    </DockPanel>
+        <ContentControl Content="{Binding Studio}" IsVisible="{Binding Studio, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:LyricsStudioViewModel">
+                    <views:LyricsStudioPanel ShowHeader="False">
+                        <views:LyricsStudioPanel.CoverageContent>
+                            <ContentControl Content="{Binding $parent[views:LyricsStudioView].DataContext}" ContentTemplate="{StaticResource CoverageCard}" />
+                        </views:LyricsStudioPanel.CoverageContent>
+                        <views:LyricsStudioPanel.LibraryContent>
+                            <ContentControl Content="{Binding $parent[views:LyricsStudioView].((vm:LyricsStudioPageViewModel)DataContext).Picker}"
+                                            ContentTemplate="{StaticResource PickerCard}" />
+                        </views:LyricsStudioPanel.LibraryContent>
+                    </views:LyricsStudioPanel>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+    </Panel>
 </UserControl>

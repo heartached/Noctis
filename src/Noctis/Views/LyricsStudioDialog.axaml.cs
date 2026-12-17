@@ -22,6 +22,14 @@ public partial class LyricsStudioDialog : Window
         // Confirm is set before DataContext so the panel (which only fills a null Confirm)
         // leaves this owner-bound prompt in place. Tap-mode keys live in the panel.
         vm.Confirm = message => ConfirmationDialog.ShowAsync(this, message);
+        // Owner 12-16 (design D): one song (a song's menu) lands on checking it; several (an album,
+        // a selection) on step 1's list with "Time N songs".
+        if (vm.Queue.Count == 1)
+        {
+            vm.Selected ??= vm.Queue[0];
+            vm.Step = StudioStep.Check;
+        }
+        else vm.Step = vm.Queue.Count == 0 ? StudioStep.Check : StudioStep.Pick;
         DataContext = vm;
         _vm = vm;
         vm.Closed += OnStudioClosed;

@@ -50,13 +50,64 @@ public partial class LyricsStudioPanel : UserControl
             children.Title.MaxWidth = max;
     }
 
-    /// <summary>The body's narrow layout (queue 250 px, preview above the review) at 900 px or less, as the
-    /// container query it replaces did (see the studio-narrow styles).</summary>
+    /// <summary>The body's narrow layout (step 1 without its library side, step 2's look above the song) at
+    /// 900 px or less. A plain class, not a container query (see the studio-narrow styles).</summary>
     internal const double NarrowBodyWidth = 900;
 
     private void OnStudioBodySizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (sender is Grid body) body.Classes.Set("studio-narrow", e.NewSize.Width <= NarrowBodyWidth);
+    }
+
+    /// <summary>The step bar keeps only the current step's name below this width.</summary>
+    internal const double NarrowStepBarWidth = 760;
+
+    private void OnStepBarSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (sender is Grid bar) bar.Classes.Set("stepbar-narrow", e.NewSize.Width <= NarrowStepBarWidth);
+    }
+
+    /// <summary>Step 1's library side (the page's Choose songs, on the page). Null in the per-song pop-up.</summary>
+    public static readonly StyledProperty<object?> LibraryContentProperty =
+        AvaloniaProperty.Register<LyricsStudioPanel, object?>(nameof(LibraryContent));
+
+    public object? LibraryContent
+    {
+        get => GetValue(LibraryContentProperty);
+        set => SetValue(LibraryContentProperty, value);
+    }
+
+    /// <summary>Step 1's coverage of the library, over the list. Null in the per-song pop-up.</summary>
+    public static readonly StyledProperty<object?> CoverageContentProperty =
+        AvaloniaProperty.Register<LyricsStudioPanel, object?>(nameof(CoverageContent));
+
+    public object? CoverageContent
+    {
+        get => GetValue(CoverageContentProperty);
+        set => SetValue(CoverageContentProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == LibraryContentProperty)
+            StudioBody.Classes.Set("has-library", change.NewValue is not null);
+    }
+
+    /// <summary>Step 1: a click on a song opens it on step 2 (the list's selection already picked it).</summary>
+    private void OnQueueRowTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Control { DataContext: LyricsStudioViewModel.StudioItem item } && DataContext is LyricsStudioViewModel vm)
+            vm.OpenSongCommand.Execute(item);
+    }
+
+    /// <summary>Step 2's song menu: a pick opens that song and closes the menu.</summary>
+    private void OnSongMenuSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ListBox { SelectedItem: LyricsStudioViewModel.StudioItem item } || DataContext is not LyricsStudioViewModel vm) return;
+        if (ReferenceEquals(vm.Selected, item)) return;
+        vm.OpenSongCommand.Execute(item);
+        SongMenuButton.Flyout?.Hide();
     }
 
     /// <summary>Title, subtitle and the round X. The sidebar page hides it and draws its own header.</summary>
@@ -69,7 +120,8 @@ public partial class LyricsStudioPanel : UserControl
         set => SetValue(ShowHeaderProperty, value);
     }
 
-    /// <summary>The queue header's Choose songs button; the sidebar page shows it and handles <see cref="ChooseSongsRequestedEvent"/>.</summary>
+    /// <summary>Step 1's Choose songs button (the pop-up picker) at every width; the page shows it only when
+    /// too narrow for its library side, and handles <see cref="ChooseSongsRequestedEvent"/>.</summary>
     public static readonly StyledProperty<bool> ShowChooseSongsProperty =
         AvaloniaProperty.Register<LyricsStudioPanel, bool>(nameof(ShowChooseSongs));
 
@@ -204,7 +256,16 @@ public partial class LyricsStudioPanel : UserControl
     // follows the player while on screen, so the pane knows when the song under review plays.
 
     /// <summary>The lyrics the pane renders; null = the main window's (tests set their own).</summary>
-    internal LyricsViewModel? PreviewLyrics { get; set; }
+    internal LyricsViewModel? PreviewLyrics
+    {
+        get => _previewLyrics;
+        set
+        {
+            _previewLyrics = value;
+            if (this.IsAttachedToVisualTree()) WatchLivePreview();
+        }
+    }
+    private LyricsViewModel? _previewLyrics;
 
     private LyricsStudioViewModel? _liveWatch;
     private PlayerViewModel? _livePlayer;
@@ -254,6 +315,8 @@ public partial class LyricsStudioPanel : UserControl
     {
         if (e.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.IsPlayingMusicVideoAudio))
             _liveWatch?.RefreshLivePreview();
+        else if (e.PropertyName == nameof(PlayerViewModel.State))
+            _liveWatch?.RefreshPlayState();
     }
 
     /// <summary>
@@ -271,6 +334,8 @@ public partial class LyricsStudioPanel : UserControl
             view = new LyricsPanelView { DataContext = lyrics };
             view.SetCloseAction(() => { if (DataContext is LyricsStudioViewModel studio) studio.ShowLivePreview = false; },
                 Noctis.Localization.Loc.T("LyricsStudio.HidePreview"));
+            // Step 2's look is half the Studio wide (it was a 300 px pane): its lines take that width.
+            view.FollowPanelWidth();
             LivePreviewHost.Content = view;
         }
         view.SetShown(open);
@@ -348,10 +413,23 @@ public partial class LyricsStudioPanel : UserControl
             e.Handled = true;
             return;
         }
+        // Step 2: Enter is "Looks right, next" (save, open the next song). A button reached with the
+        // keyboard keeps its own Enter; one only clicked still has focus, but Enter means next.
+        if (m is { IsCheckStep: true, IsTapping: false, CanAcceptAndNext: true } && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None
+            && !OwnsEnter(e.Source))
+        {
+            m.AcceptAndNextCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (!m.IsTapping) return;
         if (e.Key == Key.Space) { m.TapCommand.Execute(null); e.Handled = true; }
         else if (e.Key == Key.Escape) { m.CancelTapCommand.Execute(null); e.Handled = true; }
     }
+
+    /// <summary>A visible list row, drop-down or menu item, or a button reached with the keyboard, keeps its own Enter.</summary>
+    private static bool OwnsEnter(object? source) => source is Control { IsEffectivelyVisible: true } c
+        && (c is ComboBox or ListBoxItem or MenuItem || c is Button && c.Classes.Contains(":focus-visible"));
 
     private void OnHostKeyUp(object? sender, KeyEventArgs e)
     {

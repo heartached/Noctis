@@ -162,12 +162,12 @@ public class LyricsStudioNudgeBarLayoutTests : IDisposable
             var pill = actions.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-speed"));
             Assert.DoesNotContain(Bar(panel).GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("studio-speed"));
             var preview = actions.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.PreviewOnLyricsPageCommand));
-            // Save holds the toolbar's right edge beside the groups (11-26 redesign), not inside them.
-            var save = panel.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.SaveCommand));
-            var p = BoundsIn(preview, actions); var s = BoundsIn(pill, actions); var v = BoundsIn(save, actions);
-            Assert.True(p.Right < s.Left && s.Right < v.Left, $"order: preview {p}, speed {s}, save {v}");
+            // Step 2 (owner 12-16): Save left the toolbar for the bar under the song ("Looks right,
+            // next"); the speed pill follows Preview at its height.
+            var p = BoundsIn(preview, actions); var s = BoundsIn(pill, actions);
+            Assert.True(p.Right < s.Left, $"order: preview {p}, speed {s}");
             Assert.Equal(p.Center.Y, s.Center.Y, 1);
-            Assert.Equal(save.Bounds.Height, s.Height, 1);
+            Assert.Equal(preview.Bounds.Height, s.Height, 1);
 
             var value = pill.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("speed-value"));
             vm.SlowerCommand.Execute(null);

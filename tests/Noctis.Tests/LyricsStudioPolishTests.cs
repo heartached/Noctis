@@ -225,8 +225,11 @@ public class LyricsStudioPolishTests : IDisposable
     }
 
     /// <summary>
-    /// One accent action: Save. Time every word and Preview are plain pills, and Skip and
-    /// Transcribe instead are in the "…" menu with their commands and tooltip, not on the row.
+    /// Step 2 (owner 12-16, design D): one accent action, "Looks right, next" (saves, opens the
+    /// next song) in the bar under the song, Skip song beside it. The song's head has no accent:
+    /// Time every word and Preview are plain pills, and Save (staying on the song) and Transcribe
+    /// instead are in the "…" menu with their commands and tooltip. (Was: Save the head's accent,
+    /// Skip in the menu.)
     /// </summary>
     [AvaloniaFact]
     public void ReviewHeader_SaveIsTheOnlyAccentAction_SkipAndTranscribeAreInTheMoreMenu()
@@ -236,8 +239,11 @@ public class LyricsStudioPolishTests : IDisposable
         {
             var top = ReviewTop(panel);
             var buttons = top.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
-            var accent = Assert.Single(buttons, b => b.Classes.Contains("accent-btn"));
-            Assert.Same(vm.SaveCommand, accent.Command);
+            Assert.DoesNotContain(buttons, b => b.Classes.Contains("accent-btn"));
+            var footer = panel.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("accent-btn")).ToList();
+            var accent = Assert.Single(footer);
+            Assert.Same(vm.AcceptAndNextCommand, accent.Command);
+            Assert.Single(panel.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && ReferenceEquals(b.Command, vm.SkipSongCommand));
             var upgrade = Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.UpgradeToWordTimingsCommand));
             Assert.Contains("pill-outline", upgrade.Classes);
             Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.UpgradeTip"), ToolTip.GetTip(upgrade));
@@ -250,8 +256,9 @@ public class LyricsStudioPolishTests : IDisposable
             menu.ShowAt(more);
             Settle(win);
             var items = menu.Items.OfType<MenuItem>().ToList();
-            var skip = Assert.Single(items, i => ReferenceEquals(i.Command, vm.SkipCommand));
-            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Skip"), skip.Header);
+            var save = Assert.Single(items, i => ReferenceEquals(i.Command, vm.SaveCommand));
+            Assert.Equal(Noctis.Localization.Loc.T("LyricsStudio.Save"), save.Header);
+            Assert.DoesNotContain(items, i => ReferenceEquals(i.Command, vm.SkipCommand));
             var redo = Assert.Single(items, i => ReferenceEquals(i.Command, vm.RedoAsTranscriptionCommand));
             // Owner 12-13: the name without "· Experimental", then a red BETA badge; Publish to LRCLIB too.
             static (string Name, Border Badge) Parts(MenuItem item)
