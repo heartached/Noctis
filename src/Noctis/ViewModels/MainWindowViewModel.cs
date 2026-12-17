@@ -1281,10 +1281,35 @@ public partial class MainWindowViewModel : ViewModelBase
             }
         };
         TopBar.CoverFlowLayoutName = _coverFlowVm.Layout.ToString();
+
+        // 12-17: Cover Flow shows the queue (Up Next) or the library's albums, two-way with the
+        // setting like the layout; the View menu's Show row writes it, the title says it.
+        _coverFlowVm.SetAlbumsProvider(() => !_albumsVm.IsPageFiltered && _albumsVm.CarouselAlbums.Count > 0
+            ? _albumsVm.CarouselAlbums
+            : _library.Albums);
+        _coverFlowVm.SetOpenAlbumAction(album => OpenAlbumDetail(album));
+        _coverFlowVm.Source = Settings.CoverFlowSourceMode;
+        TopBar.CoverFlowSourceName = _coverFlowVm.Source.ToString();
+        TopBar.SetCoverFlowSourceCommand = _coverFlowVm.SetSourceCommand;
+        _coverFlowVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(CoverFlowViewModel.Source)) return;
+            Settings.CoverFlowSourceMode = _coverFlowVm.Source;
+            TopBar.CoverFlowSourceName = _coverFlowVm.Source.ToString();
+            if (_isCoverFlowMode) RefreshBackButton(); // the title names what it shows
+        };
+        _albumsVm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LibraryAlbumsViewModel.CarouselAlbums))
+                _coverFlowVm.OnAlbumsChanged();
+        };
+
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.CoverFlowLayout))
                 _coverFlowVm.Layout = Settings.CoverFlowLayoutMode;
+            else if (e.PropertyName == nameof(SettingsViewModel.CoverFlowSource))
+                _coverFlowVm.Source = Settings.CoverFlowSourceMode;
             else if (e.PropertyName == nameof(SettingsViewModel.LyricsAutoReturnToLine))
                 _lyricsVm.AutoReturnToCurrentLine = Settings.LyricsAutoReturnToLine;
             else if (e.PropertyName is nameof(SettingsViewModel.AlbumPageTintWholeWindow)
@@ -2559,7 +2584,8 @@ public partial class MainWindowViewModel : ViewModelBase
         // exit used to be the "Library" segment in the top bar, which read as a trap).
         if (_isCoverFlowMode && ReferenceEquals(CurrentView, _coverFlowVm))
         {
-            TopBar.ShowBackButton("Back", new RelayCommand(ExitCoverFlowMode));
+            // The title beside it names what Cover Flow shows: Up Next or Albums (12-17).
+            TopBar.ShowBackButton("Back", new RelayCommand(ExitCoverFlowMode), TopBar.CoverFlowTitle);
             return;
         }
 
@@ -3914,6 +3940,8 @@ public partial class MainWindowViewModel : ViewModelBase
     /// </summary>
     private void SetupGlobalViewModeToggle()
     {
+        // The View menu offers this section's own views beside Cover Flow (12-17).
+        TopBar.ViewSection = _currentSectionKey;
         TopBar.ShowViewModeToggle(
             new RelayCommand(ExitCoverFlowMode),
             new RelayCommand(EnterCoverFlowMode),

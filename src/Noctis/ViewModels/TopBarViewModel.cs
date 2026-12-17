@@ -42,11 +42,9 @@ public partial class TopBarViewModel : ViewModelBase
         _ => tabName,
     };
 
-    /// <summary>Header title: reflects the Cover Flow / Collage view when active, otherwise the section name.
-    /// Collage is a Cover Flow sub-mode, so its label only applies while Cover Flow is active.</summary>
-    public string PageTitleDisplay => IsCoverFlowMode
-        ? Loc.T(IsCollageMode ? "TopBar.CoverCollage" : "TopBar.CoverFlow")
-        : CurrentTabTitle;
+    /// <summary>Header title: what Cover Flow shows (Up Next / Albums, 12-17) while it is on,
+    /// otherwise the section name.</summary>
+    public string PageTitleDisplay => IsCoverFlowMode ? CoverFlowTitle : CurrentTabTitle;
     [ObservableProperty] private string _searchWatermark = Loc.T("TopBar.SearchIn", Loc.T("Tab.Library"));
 
     /// <summary>Re-reads the localized header/watermark after a language switch (the watermark
@@ -64,6 +62,9 @@ public partial class TopBarViewModel : ViewModelBase
         OnPropertyChanged(nameof(ArtistLayoutLabel));
         OnPropertyChanged(nameof(GenreLayoutLabel));
         OnPropertyChanged(nameof(CoverFlowLayoutLabel));
+        // 12-17: the View menu's tiles and the Cover Flow title.
+        OnPropertyChanged(nameof(CoverFlowTitle));
+        RebuildViewTiles();
     }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSearchActionAvailable))]
@@ -381,8 +382,6 @@ public partial class TopBarViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ArtistSortVisible))]
     [NotifyPropertyChangedFor(nameof(PageTitleDisplay))]
     [NotifyPropertyChangedFor(nameof(HasBarContent))]
-    [NotifyPropertyChangedFor(nameof(CoverFlowToggleVisible))]
-    [NotifyPropertyChangedFor(nameof(AlbumsViewToggleVisible))]
     private bool _isCoverFlowMode;
     [ObservableProperty] private ICommand? _setLibraryModeCommand;
     [ObservableProperty] private ICommand? _setCoverFlowModeCommand;
@@ -589,8 +588,6 @@ public partial class TopBarViewModel : ViewModelBase
     // LibraryAlbumsViewModel; the top bar just mirrors them for placement.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBarContent))]
-    [NotifyPropertyChangedFor(nameof(CoverFlowToggleVisible))]
-    [NotifyPropertyChangedFor(nameof(AlbumsViewToggleVisible))]
     private bool _hasReleaseTypeChips;
     [ObservableProperty] private ObservableCollection<ReleaseTypeChip>? _releaseTypeChips;
     [ObservableProperty] private ICommand? _releaseTypeChipCommand;
@@ -642,23 +639,9 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private bool _isAlbumWideSpacing;
     [ObservableProperty] private ICommand? _albumWideSpacingCommand;
 
-    // GitHub #164: on the Albums page the top-right view-mode icon switches the page between
-    // its grid and the album carousel (every album, like the artist page's toggle) instead of
-    // opening the queue-driven Cover Flow, which showed the playing album's tracks and nothing
-    // at all with nothing playing. Cover Flow stays one click away on every other page and in
-    // the Albums View menu. HasReleaseTypeChips is set exactly while the Albums grid is current.
-
-    /// <summary>The "Switch to Cover Flow" icon: every toggle page but Albums (Albums too while
-    /// the Album Carousel feature is off: its View menu, the other way to Cover Flow, is hidden then).</summary>
-    public bool CoverFlowToggleVisible => !IsCoverFlowMode && !(HasReleaseTypeChips && AlbumCarouselAvailable);
-
-    /// <summary>The Albums page's grid / carousel icon in the Cover Flow icon's place.</summary>
-    public bool AlbumsViewToggleVisible => !IsCoverFlowMode && HasReleaseTypeChips && AlbumCarouselAvailable;
-
-    /// <summary>Settings › Plugins › Built-in Features › Album Carousel (mirrored by the main window).</summary>
+    /// <summary>Settings › Plugins › Built-in Features › Album Carousel (mirrored by the main
+    /// window): off, the View menu has no Carousel tile.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CoverFlowToggleVisible))]
-    [NotifyPropertyChangedFor(nameof(AlbumsViewToggleVisible))]
     private bool _albumCarouselAvailable = true;
     /// <summary>Settings › Show Star Ratings (mirrored by the main window; Discord 11-24, Halil): hides Sort ▸ Rating.</summary>
     [ObservableProperty] private bool _showStarRatings = true;

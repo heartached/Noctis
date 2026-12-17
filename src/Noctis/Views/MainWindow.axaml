@@ -84,6 +84,102 @@
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
 
+        <!-- The View menu (owner 12-17, design A): a chromeless flyout around the corner menus'
+             card (their fill, rim and radius; it frosts with Liquid Glass like the other option
+             cards), a View row of picture tiles, then the options of the view in use. Tiles and
+             segments wear the corner icons' chip fills and the accent ring of the Settings
+             card pickers, so the menu follows every theme. -->
+        <Style Selector="FlyoutPresenter.view-menu-pop">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MaxWidth" Value="Infinity"/>
+            <Setter Property="(helpers:GlassMenus.Track)" Value="True"/>
+        </Style>
+        <Style Selector="Border.view-menu-card">
+            <Setter Property="Background" Value="{DynamicResource AppSidebarBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuV2BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="14,12,14,14"/>
+            <Setter Property="Width" Value="336"/>
+        </Style>
+        <Style Selector="TextBlock.view-menu-head">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Opacity" Value="0.6"/>
+            <Setter Property="Margin" Value="2,4,0,6"/>
+        </Style>
+        <Style Selector="Button.view-tile">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="70"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.view-tile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.view-tile.selected /template/ ContentPresenter, Button.view-tile.selected:pointerover /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <Style Selector="Button.view-tile PathIcon">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Border.view-seg">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="Margin" Value="4,0,4,4"/>
+        </Style>
+        <Style Selector="Button.view-seg-item">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.view-seg-item:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
+        </Style>
+        <Style Selector="Button.view-seg-item.selected /template/ ContentPresenter, Button.view-seg-item.selected:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
+        </Style>
+        <Style Selector="Button.view-row">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.view-row:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}"/>
+        </Style>
+
         <!-- Queue drawer fill. A style rather than a Background attribute so Liquid Glass can
              clear it: with glass on the QueueGlass frost under the drawer carries the fill
              (QueueDrawerGlass adds the "glass" class). -->
@@ -381,68 +477,6 @@
                             </Button>
                         </Panel>
 
-                        <!-- View (GitHub #149): grid or album carousel, and the carousel's case
-                             style. The View glyph of every menu that switches a layout (Artists, Cover
-                             Flow); the tooltip names the layout on, as theirs do (Discord 12-01). Gone
-                             with the Album Carousel built-in feature: the grid is then the only layout. -->
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}"
-                                IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumCarouselEnabled, FallbackValue=True}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding AlbumLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.AlbumGrid}" Command="{Binding AlbumViewCommand}" CommandParameter="grid">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding !IsAlbumCarouselView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.AlbumCarousel}" Command="{Binding AlbumViewCommand}" CommandParameter="carousel">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumCarouselView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <Separator/>
-                                    <!-- GitHub #213: the grid's Masonry layout (Settings › Appearance has it too). -->
-                                    <MenuItem Header="{loc:T Main.AlbumMasonry}" Command="{Binding AlbumMasonryCommand}"
-                                              IsEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumMasonry}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <!-- Wider spacing between albums (Settings › Appearance has it too). -->
-                                    <MenuItem Header="{loc:T Main.AlbumWideSpacing}" Command="{Binding AlbumWideSpacingCommand}"
-                                              IsEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumWideSpacing}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <Separator/>
-                                    <!-- GitHub #176: the case style only shows in the carousel, so its four
-                                         items are greyed (IsEnabled, not just opacity) while the grid is up;
-                                         the tooltip, shown on the disabled items only, says why. -->
-                                    <MenuItem Header="{loc:T Main.CarouselCover}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cover"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cover}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.CarouselJewelCase}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="JewelCase"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=JewelCase}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.CarouselVinyl}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Vinyl"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Vinyl}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.CarouselCassette}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cassette"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cassette}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <!-- GitHub #164: the top-right icon is the album carousel here, so the
-                                         queue's Cover Flow is reached from this menu on Albums (its only
-                                         entry on this page; kept on 12-01 for that reason). -->
-                                    <Separator/>
-                                    <MenuItem Header="{loc:T Main.NowPlayingCoverFlow}" Command="{Binding SetCoverFlowModeCommand}"/>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
                     </StackPanel>
 
                     <!-- Songs (and any page with page actions): filter · sort · view options ·
@@ -780,25 +814,6 @@
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-                        <!-- View: Grid / List, the same View glyph, menu shape and "Layout: …" tooltip
-                             as Albums. -->
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ArtistLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.AlbumGrid}" Command="{Binding SetArtistViewCommand}" CommandParameter="grid">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding !IsArtistListView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.ViewList}" Command="{Binding SetArtistViewCommand}" CommandParameter="list">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsArtistListView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
                     </StackPanel>
 
                     <!-- Genres page: sort popover (Name / Songs / Albums / Time + direction) and the View
@@ -837,23 +852,6 @@
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding GenreLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.AlbumGrid}" Command="{Binding SetGenreViewCommand}" CommandParameter="grid">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding !IsGenreListView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.ViewList}" Command="{Binding SetGenreViewCommand}" CommandParameter="list">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsGenreListView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
                     </StackPanel>
 
                     <!-- Favorites: Shuffle + Play, accent pills like the Songs page's Shuffle. -->
@@ -930,66 +928,128 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- View mode: one icon showing the mode you would switch to. While Cover
-                         Flow is on, a layout icon (Carousel / Cascade / Collage) sits beside it. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                                IsVisible="{Binding HasViewModeToggle}">
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.Layout}" IsVisible="{Binding IsCoverFlowMode}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding CoverFlowLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <!-- Checks like the Albums / Artists View menus (Discord 12-01). The
-                                         "Carousel" layout reads "Classic" (Main.Carousel), so it is not
-                                         taken for the Albums page's Carousel; the setting keeps its name. -->
-                                    <MenuItem Header="{loc:T Main.Carousel}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Carousel}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.Cascade}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Cascade}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.Collage}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Collage}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
-                        <Button Classes="corner-icon" IsVisible="{Binding IsCoverFlowMode}"
-                                Command="{Binding SetLibraryModeCommand}" ToolTip.Tip="{loc:T Main.SwitchToLibrary}">
-                            <PathIcon Data="{StaticResource GridViewIcon}"/>
-                        </Button>
-                        <Button Classes="corner-icon" IsVisible="{Binding CoverFlowToggleVisible}"
-                                Command="{Binding SetCoverFlowModeCommand}" ToolTip.Tip="{loc:T Main.SwitchToCoverFlow}">
-                            <PathIcon Data="{StaticResource CoverFlowIcon}"/>
-                        </Button>
-                        <!-- Albums (GitHub #164): grid / album carousel, like the artist page's
-                             toggle; the icon shows the layout a click switches to. -->
-                        <Button Classes="corner-icon" Command="{Binding AlbumViewToggleCommand}"
-                                ToolTip.Tip="{loc:T ArtistDetail.ShowCarousel}"
-                                AutomationProperties.Name="{loc:T ArtistDetail.ShowCarousel}">
-                            <Button.IsVisible>
-                                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                    <Binding Path="AlbumsViewToggleVisible"/>
-                                    <Binding Path="!IsAlbumCarouselView"/>
-                                </MultiBinding>
-                            </Button.IsVisible>
-                            <PathIcon Data="{StaticResource AlbumCarouselIcon}"/>
-                        </Button>
-                        <Button Classes="corner-icon" Command="{Binding AlbumViewToggleCommand}"
-                                ToolTip.Tip="{loc:T ArtistDetail.ShowGrid}"
-                                AutomationProperties.Name="{loc:T ArtistDetail.ShowGrid}">
-                            <Button.IsVisible>
-                                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                    <Binding Path="AlbumsViewToggleVisible"/>
-                                    <Binding Path="IsAlbumCarouselView"/>
-                                </MultiBinding>
-                            </Button.IsVisible>
-                            <PathIcon Data="{StaticResource GridViewIcon}"/>
-                        </Button>
-                    </StackPanel>
+                    <!-- View (owner 12-17, design A): ONE button for every page, at the corner's
+                         end. It wears the icon of the view in use and names it in its tooltip; its
+                         menu is a View row of picture tiles (the views this page really has, plus
+                         Cover Flow where it is offered: TopBarViewModel.ViewTiles), then only the
+                         options of the view in use. A tile applies at once and the menu stays open
+                         for those options; Esc or a click outside closes it. No button when the
+                         page has one view. It replaced the Library / Cover Flow toggle, the Albums
+                         grid / carousel toggle and the Albums, Artists, Genres and Cover Flow
+                         layout menus. -->
+                    <Button x:Name="ViewMenuButton" Classes="corner-icon"
+                            AutomationProperties.Name="{loc:T Main.AlbumView}"
+                            IsVisible="{Binding HasViewMenu}">
+                        <ToolTip.Tip>
+                            <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ViewLabel}"/></TextBlock>
+                        </ToolTip.Tip>
+                        <PathIcon Data="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"/>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard"
+                                    FlyoutPresenterClasses="view-menu-pop"
+                                    VerticalOffset="6"
+                                    helpers:DropDownFlyoutMotion.Enable="True">
+                                <Border x:Name="ViewMenuCard" Classes="pill-popover view-menu-card">
+                                    <StackPanel>
+                                        <TextBlock Classes="view-menu-head" Text="{loc:T Main.AlbumView}"/>
+                                        <ItemsControl x:Name="ViewTilesList" ItemsSource="{Binding ViewTiles}" Margin="-4,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ViewTile">
+                                                    <Button Classes="view-tile" Classes.selected="{Binding IsSelected}"
+                                                            AutomationProperties.Name="{Binding Label}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:TopBarViewModel)DataContext).SelectViewCommand, FallbackValue={x:Null}}"
+                                                            CommandParameter="{Binding Key}">
+                                                        <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                            <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"/>
+                                                            <TextBlock Text="{Binding Label}"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!-- Albums grid: Masonry and Wider Spacing, two independent switches
+                                             (GitHub #213; Settings › Appearance has them too). -->
+                                        <StackPanel IsVisible="{Binding ShowGridOptions}" Margin="0,6,0,0">
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.AlbumGrid}"/>
+                                            <Button Classes="view-row" Command="{Binding AlbumMasonryCommand}">
+                                                <DockPanel>
+                                                    <controls:LineIcon DockPanel.Dock="Right" Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumMasonry}"/>
+                                                    <TextBlock Text="{loc:T Main.AlbumMasonry}" FontSize="13" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Button>
+                                            <Button Classes="view-row" Command="{Binding AlbumWideSpacingCommand}">
+                                                <DockPanel>
+                                                    <controls:LineIcon DockPanel.Dock="Right" Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumWideSpacing}"/>
+                                                    <TextBlock Text="{loc:T Main.AlbumWideSpacing}" FontSize="13" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <!-- Albums carousel: its case style (GitHub #149). -->
+                                        <StackPanel IsVisible="{Binding ShowCarouselOptions}" Margin="0,6,0,0">
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.CarouselCase}"/>
+                                            <Border Classes="view-seg">
+                                                <UniformGrid Rows="1">
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cover}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cover" Content="{loc:T Main.CarouselCover}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=JewelCase}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="JewelCase" Content="{loc:T Main.CarouselCd}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Vinyl}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Vinyl" Content="{loc:T Main.CarouselVinyl}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cassette}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cassette" Content="{loc:T Main.CarouselCassette}"/>
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Cover Flow: what it shows, and its layout. -->
+                                        <StackPanel IsVisible="{Binding ShowCoverFlowOptions}" Margin="0,6,0,0">
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.CoverFlowShow}"/>
+                                            <Border Classes="view-seg">
+                                                <UniformGrid Rows="1">
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding !IsCoverFlowAlbums}"
+                                                            Command="{Binding SetCoverFlowSourceCommand}" CommandParameter="UpNext" Content="{loc:T Queue.UpNext}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding IsCoverFlowAlbums}"
+                                                            Command="{Binding SetCoverFlowSourceCommand}" CommandParameter="Albums" Content="{loc:T Nav.Albums}"/>
+                                                </UniformGrid>
+                                            </Border>
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.CoverFlowLayout}" Margin="2,8,0,6"/>
+                                            <UniformGrid Rows="1" Margin="-4,0">
+                                                <Button Classes="view-tile" Classes.selected="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Carousel}"
+                                                        AutomationProperties.Name="{loc:T Main.Carousel}"
+                                                        Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
+                                                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                        <PathIcon Data="{StaticResource CoverFlowClassicIcon}"/>
+                                                        <TextBlock Text="{loc:T Main.Carousel}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="view-tile" Classes.selected="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Cascade}"
+                                                        AutomationProperties.Name="{loc:T Main.Cascade}"
+                                                        Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
+                                                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                        <PathIcon Data="{StaticResource CoverFlowCascadeIcon}"/>
+                                                        <TextBlock Text="{loc:T Main.Cascade}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="view-tile" Classes.selected="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Collage}"
+                                                        AutomationProperties.Name="{loc:T Main.Collage}"
+                                                        Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
+                                                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                        <PathIcon Data="{StaticResource CoverFlowCollageIcon}"/>
+                                                        <TextBlock Text="{loc:T Main.Collage}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
 
                 </StackPanel>
             </Grid>
