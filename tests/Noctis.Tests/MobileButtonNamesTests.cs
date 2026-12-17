@@ -28,7 +28,9 @@ public class MobileButtonNamesTests
                          .Where(e => e.Name.LocalName is "Button" or "ToggleButton" or "CapsuleSlider" or "Slider"))
             {
                 if (button.Attributes().Any(a => a.Name.LocalName == "AutomationProperties.Name") || button.Attribute("Content") != null) continue;
-                if (button.Descendants().Any(d => WithText.Contains(d.Name.LocalName))) continue;
+                // The initials in a picture's place are not a name ("AM" for A$AP Mob): the first text is what is read.
+                var text = button.Descendants().FirstOrDefault(d => WithText.Contains(d.Name.LocalName));
+                if (text != null && text.Attribute("Classes")?.Value != "initials") continue;
                 nameless.Add($"{Path.GetFileName(file)}:{((IXmlLineInfo)button).LineNumber} {button.Attribute("Name")?.Value}");
             }
         }
