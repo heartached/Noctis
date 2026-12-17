@@ -1817,7 +1817,7 @@
                                         </MenuItem.Icon>
                                     </MenuItem>
                                 </MenuItem>
-                                <MenuItem Header="{loc:T PlaybackBar.BackgroundColor}"
+                                <MenuItem Header="{loc:T LyricsBg.Title}"
                                           Command="{Binding OpenLyricsBackgroundColorCommand}"
                                           IsVisible="{Binding IsLyricsPageActive}">
                                     <MenuItem.Icon>

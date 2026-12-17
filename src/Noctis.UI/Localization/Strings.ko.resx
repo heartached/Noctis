@@ -10333,4 +10333,33 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>장르 페이지에서 장르를 마우스 오른쪽 버튼으로 클릭해 만듭니다. Noctis 안에서만 적용되며 파일의 장르 태그는 그대로입니다.</value><comment>Hint under Genre Renames and Merges</comment></data>
   <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>아직 없습니다.</value><comment>Genre Renames and Merges when there is none</comment></data>
   <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>이 이름 변경 삭제</value><comment>Tooltip of the x on a genre rename chip</comment></data>
+  <data name="LyricsBg.Title" xml:space="preserve"><value>가사 배경</value><comment>Lyrics Background pop-up title, the island ⋯ menu row and the Settings › Lyrics row (Discord 12-17)</comment></data>
+  <data name="LyricsBg.Video" xml:space="preserve"><value>동영상</value><comment>Lyrics Background pop-up: the fourth mode of the Artwork | Solid | Gradient | Video switch</comment></data>
+  <data name="LyricsBg.Motion" xml:space="preserve"><value>애니메이션</value><comment>Lyrics Background pop-up, Artwork: label of the motion drop-down (Still, Drift, Kawarp, plugin styles)</comment></data>
+  <data name="LyricsBg.MotionHint" xml:space="preserve"><value>흐릿한 커버를 멈추거나 음악에 맞춰 움직입니다.</value><comment>Lyrics Background pop-up, Artwork: one line under Motion</comment></data>
+  <data name="LyricsBg.Still" xml:space="preserve"><value>정지</value><comment>Lyrics Background pop-up, Artwork › Motion: the first choice, no motion (stored as the flowing background off)</comment></data>
+  <data name="LyricsBg.MotionRests" xml:space="preserve"><value>움직임은 아트워크 전용이라 여기서는 멈춥니다.</value><comment>Lyrics Background pop-up, under the Solid and Gradient swatches: the motion setting only acts on Artwork</comment></data>
+  <data name="LyricsBg.Auto" xml:space="preserve"><value>자동</value><comment>Lyrics Background: name of the Auto swatch in the current choice ("Solid, Auto")</comment></data>
+  <data name="LyricsBg.ModeWithDetail" xml:space="preserve"><value>{0}, {1}</value><comment>Lyrics Background: the current choice, {0} = Artwork / Solid / Gradient, {1} = the motion or the colour</comment></data>
+  <data name="LyricsBg.ShowingNow" xml:space="preserve"><value>지금 표시: {0}</value><comment>Lyrics Background pop-up top line: the playing song shows the user's choice, {0} = e.g. "Artwork, Drift"</comment></data>
+  <data name="LyricsBg.ShowingNowDetail" xml:space="preserve"><value>자체 동영상이 없는 모든 곡에 표시됩니다.</value><comment>Lyrics Background pop-up top line, under Showing now</comment></data>
+  <data name="LyricsBg.NothingPlaying" xml:space="preserve"><value>재생 중인 곡 없음</value><comment>Lyrics Background pop-up top line: no song</comment></data>
+  <data name="LyricsBg.NothingPlayingDetail" xml:space="preserve"><value>자체 동영상이 없는 곡에는 {0}이(가) 표시됩니다.</value><comment>Lyrics Background pop-up top line with no song, {0} = the choice ("Artwork, Drift")</comment></data>
+  <data name="LyricsBg.SongVideo" xml:space="preserve"><value>이 곡에는 자체 동영상이 있습니다</value><comment>Lyrics Background pop-up top line: the playing song has its own lyrics background video</comment></data>
+  <data name="LyricsBg.AlbumVideo" xml:space="preserve"><value>이 곡의 앨범에는 자체 동영상이 있습니다</value><comment>Lyrics Background pop-up top line: the playing song's album has its own video</comment></data>
+  <data name="LyricsBg.MusicVideoBehind" xml:space="preserve"><value>이 곡의 뮤직비디오가 가사 뒤에서 재생됩니다</value><comment>Lyrics Background pop-up top line: the song's music video from disk plays behind the lyrics</comment></data>
+  <data name="LyricsBg.StreamBehind" xml:space="preserve"><value>YouTube 뮤직비디오가 가사 뒤에서 재생됩니다</value><comment>Lyrics Background pop-up top line: a music video streamed from YouTube plays behind the lyrics</comment></data>
+  <data name="LyricsBg.CoversChoice" xml:space="preserve"><value>선택한 배경을 가립니다. 다른 곡에는 {0}이(가) 표시됩니다.</value><comment>Lyrics Background pop-up top line: the song's own video covers the choice, {0} = the choice ("Artwork, Drift")</comment></data>
+  <data name="LyricsBg.InCover" xml:space="preserve"><value>커버 안</value><comment>Lyrics Background pop-up: a song's music video plays in the cover (segment, and the top line's button)</comment></data>
+  <data name="LyricsBg.BehindLyrics" xml:space="preserve"><value>가사 뒤</value><comment>Lyrics Background pop-up: a song's music video plays behind the lyrics (segment)</comment></data>
+  <data name="LyricsBg.PutInCoverTip" xml:space="preserve"><value>뮤직비디오를 대신 커버 안에서 재생</value><comment>Lyrics Background pop-up top line: tooltip of In Cover (the Behind lyrics setting off)</comment></data>
+  <data name="LyricsBg.DefaultVideoHint" xml:space="preserve"><value>자체 동영상이 없는 모든 곡 뒤에서 재생됩니다.</value><comment>Lyrics Background pop-up, Video: under the default video's name</comment></data>
+  <data name="LyricsBg.NoDefaultVideo" xml:space="preserve"><value>아직 선택한 동영상이 없습니다. 선택하면 모든 곡 뒤에서 재생됩니다.</value><comment>Lyrics Background pop-up, Video: no default video yet (the page keeps its current background meanwhile)</comment></data>
+  <data name="LyricsBg.MusicVideos" xml:space="preserve"><value>뮤직비디오</value><comment>Lyrics Background pop-up, Video: row title, where a song's music video plays</comment></data>
+  <data name="LyricsBg.MusicVideosHint" xml:space="preserve"><value>곡의 뮤직비디오가 재생되는 위치입니다.</value><comment>Lyrics Background pop-up, Video: under Music Videos (same setting as Settings › Music videos › Behind lyrics)</comment></data>
+  <data name="LyricsBg.OwnVideos" xml:space="preserve"><value>자체 동영상이 있는 곡과 앨범</value><comment>Lyrics Background pop-up, Video: row that opens the picker of songs and albums with their own video</comment></data>
+  <data name="LyricsBg.OwnVideosCount" xml:space="preserve"><value>곡: {0}, 앨범: {1}</value><comment>Lyrics Background pop-up, Video: how many have their own video, {0} = songs, {1} = albums</comment></data>
+  <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>아직 없습니다. 곡이나 앨범을 오른쪽 클릭해 지정하세요.</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
+  <data name="LyricsBg.Manage" xml:space="preserve"><value>관리</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
+  <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>흐릿한 커버(정지 또는 움직임), 색상, 그라데이션 또는 동영상.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
 </root>

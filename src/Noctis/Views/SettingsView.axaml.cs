@@ -88,6 +88,7 @@ public partial class SettingsView : UserControl
 
         // Integrations (owner 12-17, design C): the tiles' columns, the tiles' clicks, the pop-up.
         InitIntegrations();
+        InitLyricsBackground();
 
         // The EQ preset combo lives inside SettingsScrollViewer; its momentum-scroll
         // behavior would otherwise consume wheel events routed through it, including
@@ -692,6 +693,8 @@ public partial class SettingsView : UserControl
                     hit.Card.BringIntoView();
                     // An Integrations tile: its options live in its pop-up, so Enter opens it there.
                     if (IntegrationKeyOf(hit.Card) is { } key) vm.OpenIntegrationPopupCommand.Execute(key);
+                    // The lyrics background's options live in its pop-up: Enter opens it.
+                    else if (LyricsBackgroundSearchOpensPopup(hit, SettingsSearchBox.Text ?? string.Empty)) _ = OpenLyricsBackgroundPopupAsync();
                 }
                 e.Handled = true;
                 break;
@@ -1099,34 +1102,6 @@ public partial class SettingsView : UserControl
         if (DataContext is SettingsViewModel vm)
         {
             vm.AlbumPageTintStrength = Models.AppSettings.AlbumPageTintStrengthDefault;
-            e.Handled = true;
-        }
-    }
-
-    // Double-tapping a Drift knob (GitHub #111) restores the stock Drift look for that knob.
-    private void OnDriftMovementSliderDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is SettingsViewModel vm)
-        {
-            vm.LyricsDriftMovement = Models.AppSettings.LyricsDriftKnobDefault;
-            e.Handled = true;
-        }
-    }
-
-    private void OnDriftSaturationSliderDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is SettingsViewModel vm)
-        {
-            vm.LyricsDriftSaturation = Models.AppSettings.LyricsDriftKnobDefault;
-            e.Handled = true;
-        }
-    }
-
-    private void OnDriftBlurSliderDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is SettingsViewModel vm)
-        {
-            vm.LyricsDriftBlur = Models.AppSettings.LyricsDriftKnobDefault;
             e.Handled = true;
         }
     }

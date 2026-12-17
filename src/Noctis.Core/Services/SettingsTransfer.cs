@@ -59,7 +59,7 @@ public static class SettingsTransfer
         nameof(AppSettings.MusicFolders), nameof(AppSettings.FolderRules), nameof(AppSettings.ExcludedFilePaths),
         nameof(AppSettings.HiddenLibraryFolders), nameof(AppSettings.OrganizeTargetRoot),
         nameof(AppSettings.YouTubeDownloadFolder), nameof(AppSettings.LyricsFolder), nameof(AppSettings.PlaybackBarTrashFolder),
-        nameof(AppSettings.ProfileAvatarPath), nameof(AppSettings.LyricsBackgroundMediaPath),
+        nameof(AppSettings.ProfileAvatarPath), nameof(AppSettings.LyricsBackgroundMediaPath), nameof(AppSettings.LyricsBackgroundMediaOn),
         nameof(AppSettings.LyricsBackgroundMediaOverrides), nameof(AppSettings.ShareLyricsPageBackgroundPath),
         nameof(AppSettings.PhoneLibrarySource), nameof(AppSettings.PhoneLibraryRows), nameof(AppSettings.PhoneAllMusic),
         nameof(AppSettings.PhoneScanSchedule), nameof(AppSettings.PhoneLastScanUtc),

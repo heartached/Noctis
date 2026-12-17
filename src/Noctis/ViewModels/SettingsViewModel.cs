@@ -1785,8 +1785,24 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLyricsBackgroundMedia))]
     [NotifyPropertyChangedFor(nameof(LyricsBackgroundMediaName))]
+    [NotifyPropertyChangedFor(nameof(IsLyricsBackgroundVideoMode))]
     private string _lyricsBackgroundMediaPath = string.Empty;
     public bool HasLyricsBackgroundMedia => !string.IsNullOrEmpty(LyricsBackgroundMediaPath);
+
+    /// <summary>The Lyrics Background pop-up's Video mode (Discord 12-17): off keeps the default
+    /// clip on disk and in <see cref="LyricsBackgroundMediaPath"/> but hands the player none, so
+    /// the colour mode shows; switching back to Video plays it again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLyricsBackgroundVideoMode))]
+    private bool _lyricsBackgroundMediaOn = true;
+
+    /// <summary>The default clip shows behind every song without its own (Video mode).</summary>
+    public bool IsLyricsBackgroundVideoMode => HasLyricsBackgroundMedia && LyricsBackgroundMediaOn;
+
+    /// <summary>Settings › Lyrics › Lyrics background: the current choice in words ("Artwork,
+    /// Drift"). Kept up to date by the Lyrics Background pop-up's view model, which knows the
+    /// lyrics page's colour mode.</summary>
+    [ObservableProperty] private string _lyricsBackgroundSummary = string.Empty;
     public string LyricsBackgroundMediaName =>
         string.IsNullOrEmpty(LyricsBackgroundMediaPath) ? "None" : Path.GetFileName(LyricsBackgroundMediaPath);
     /// <summary>Per-song / per-album clips ("track:{id}" / "album:{id}" → copied file); see
@@ -3051,6 +3067,8 @@ public partial class SettingsViewModel : ViewModelBase
         if (string.Equals(LyricsBackgroundMediaPath, target, StringComparison.OrdinalIgnoreCase))
             LyricsBackgroundMediaPath = string.Empty;
         LyricsBackgroundMediaPath = target;
+        // A video just chosen is meant to show: Video mode.
+        LyricsBackgroundMediaOn = true;
     }
 
     /// <summary>Removes the lyrics background video/GIF and its copy under the data root.</summary>
@@ -4357,6 +4375,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsBackgroundMediaPath = File.Exists(_settings.LyricsBackgroundMediaPath)
                 ? _settings.LyricsBackgroundMediaPath
                 : string.Empty;
+            LyricsBackgroundMediaOn = _settings.LyricsBackgroundMediaOn;
             _lyricsBackgroundOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (key, path) in _settings.LyricsBackgroundMediaOverrides ?? new Dictionary<string, string>())
                 if (!string.IsNullOrEmpty(path) && File.Exists(path)) _lyricsBackgroundOverrides[key] = path;
@@ -5073,6 +5092,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsVisualizerArtworkColor = LyricsVisualizerArtworkColor;
         _settings.LyricsVisualizerFullSpectrum = LyricsVisualizerFullSpectrum;
         _settings.LyricsBackgroundMediaPath = LyricsBackgroundMediaPath ?? string.Empty;
+        _settings.LyricsBackgroundMediaOn = LyricsBackgroundMediaOn;
         _settings.LyricsBackgroundMediaOverrides = new Dictionary<string, string>(_lyricsBackgroundOverrides);
         _settings.LyricsBackgroundSyncModes = _lyricsBackgroundSyncModes.Count > 0
             ? new Dictionary<string, string>(_lyricsBackgroundSyncModes)
@@ -5651,7 +5671,9 @@ public partial class SettingsViewModel : ViewModelBase
         _player.LyricsVisualizerStyle = LyricsVisualizerStyle;
         _player.LyricsVisualizerArtworkColor = LyricsVisualizerArtworkColor;
         _player.LyricsVisualizerFullSpectrum = LyricsVisualizerFullSpectrum;
-        _player.SetLyricsBackgroundSources(LyricsBackgroundMediaPath ?? string.Empty,
+        // Video mode off: the default clip stays chosen but the colour mode shows (songs and
+        // albums with their own keep theirs).
+        _player.SetLyricsBackgroundSources(LyricsBackgroundMediaOn ? LyricsBackgroundMediaPath ?? string.Empty : string.Empty,
             new Dictionary<string, string>(_lyricsBackgroundOverrides, StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, string>(_lyricsBackgroundSyncModes, StringComparer.OrdinalIgnoreCase));
         _player.SetLocalMusicVideoOffsets(_localMusicVideoOffsets);
@@ -7252,6 +7274,12 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    partial void OnLyricsBackgroundMediaOnChanged(bool value)
+    {
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
     partial void OnLyricsBackgroundPausesWithPlaybackChanged(bool value)
     {
         ApplyPlayerSettings();
@@ -7784,7 +7812,8 @@ public partial class SettingsViewModel : ViewModelBase
         // falls back to Drift on its own, and the choice comes back with the plugin.
         var options = new List<FlowingOption>
         {
-            new(FlowingOff, Loc.T("Settings.FlowingOff")),
+            // "Still": the Lyrics Background pop-up lists this under Artwork › Motion.
+            new(FlowingOff, Loc.T("LyricsBg.Still")),
             new(FlowingStyles.Drift, Loc.T("Settings.FlowingDrift")),
             new(FlowingStyles.DriftCalm, Loc.T("Settings.FlowingDriftCalm")),
             new(FlowingStyles.Kawarp, Loc.T("Settings.FlowingKawarp")),
@@ -10283,6 +10312,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsVisualizerFullSpectrum = defaultSettings.LyricsVisualizerFullSpectrum;
             LanguageChoice = LanguageOptions[0];
             LyricsBackgroundMediaPath = defaultSettings.LyricsBackgroundMediaPath;
+            LyricsBackgroundMediaOn = defaultSettings.LyricsBackgroundMediaOn;
             _lyricsBackgroundOverrides.Clear(); // ApplyPlayerSettings below pushes the empty map
             _lyricsBackgroundSyncModes.Clear();
             _localMusicVideoOffsets.Clear();

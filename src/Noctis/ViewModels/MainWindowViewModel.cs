@@ -234,6 +234,10 @@ public partial class MainWindowViewModel : ViewModelBase
     public SettingsViewModel Settings { get; }
     public LyricsViewModel Lyrics => _lyricsVm;
 
+    /// <summary>The Lyrics Background pop-up's model (Discord 12-17): one for the app, so
+    /// Settings' Lyrics background row reads the current choice without the pop-up open.</summary>
+    public LyricsBackgroundViewModel LyricsBackground { get; }
+
     /// <summary>
     /// A new mini player ViewModel per open (shares the always-alive player/lyrics/settings
     /// VMs and the library for its search layer). MainWindow disposes it when the window
@@ -1113,6 +1117,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _queueVm = new QueueViewModel(Player);
         _lyricsVm = new LyricsViewModel(Player, lrcLib, netEase, metadata, persistence, library);
         _lyricsVm.PluginLyricsSources = () => Plugins.LyricsProviders;
+        LyricsBackground = new LyricsBackgroundViewModel(_lyricsVm, Player, Settings);
         // GitHub #194: plain lyrics → the bulk lookup over the same sources, saving synced finds only.
         if (App.Services?.GetService<Services.Lyrics.ILyricsBulkService>() is { } lyricsBulk)
             _lyricsVm.UpgradePlainLyrics = async (track, ct) =>
