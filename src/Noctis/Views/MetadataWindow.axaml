@@ -638,7 +638,7 @@
             <TabItem Header="{loc:T Metadata.Details}" FontSize="14" FontWeight="SemiBold"
                      Tag="{loc:T Metadata.GroupInfo}"
                      Classes.changed="{Binding DetailsChanged}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                <ScrollViewer Classes="card-scroll" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="16" Margin="24,16,24,24">
                         <!-- Owner 10-08: "remove the Find Online button inside of the Details tab".
@@ -869,7 +869,7 @@
             <!-- ═══════════ ADVANCED DETAILS TAB ═══════════ -->
             <TabItem Header="{loc:T Metadata.AdvancedDetails}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding ShowAdvancedTab}"
                      Classes.changed="{Binding AdvancedChanged}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                <ScrollViewer Classes="card-scroll" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="16" Margin="24,16,24,24">
 
@@ -1870,7 +1870,7 @@
             <TabItem Header="{loc:T Metadata.Options}" FontSize="14" FontWeight="SemiBold"
                      Tag="{loc:T Metadata.GroupPlayback}"
                      Classes.changed="{Binding OptionsChanged}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer Classes="card-scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="24,16,24,24" Spacing="12">
 
                     <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">
@@ -2055,7 +2055,7 @@
             <!-- ═══════════ FILE TAB ═══════════ -->
             <TabItem Header="{loc:T Metadata.File}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding ShowFileTab}"
                      Tag="{loc:T Metadata.GroupFile}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                <ScrollViewer Classes="card-scroll" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="0" Margin="24,16,24,24">
                         <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,0">

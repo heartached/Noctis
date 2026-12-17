@@ -635,9 +635,21 @@
         <Setter Property="Width" Value="14"/>
         <Setter Property="Margin" Value="2,0,0,0"/>
     </Style>
-    <!-- A ComboBox list's bar clears the list's rounded corners (see Border#PopupBorder above). -->
-    <Style Selector="ComboBox /template/ Border#PopupBorder ScrollViewer /template/ ScrollBar:vertical">
+    <!-- A ComboBox list's bar clears the list's rounded corners (see Border#PopupBorder above).
+         Any drop-down template's list, not only Fluent's PopupBorder: Settings' pill drop-down
+         (ComboBox.pill-combo, radius 12, the EQ presets) ran its bar into its top corner (12-16). -->
+    <Style Selector="ComboBox /template/ Popup ScrollViewer /template/ ScrollBar:vertical">
         <Setter Property="Margin" Value="2,10,0,10" />
+    </Style>
+    <!-- A card's own scroll area (card-scroll): a ScrollViewer that runs down to the bottom edge of
+         a rounded card that clips it (a PillDialogHost pop-up, radius 30; the Artist About sheet,
+         radius 22) has its bar at the card's right edge, so scrolled to the end the bar and thumb
+         ran out through the card's lower right corner (owner 12-16, What's New). The bar stops a
+         full card radius above the end, as SettingsScrollViewer does in its card; the content
+         still scrolls to the card's edge. The well's sibling is well-scroll (PillDialog.axaml).
+         Pinned by ScrollBarCorner1216Tests, which checks every pop-up. -->
+    <Style Selector="ScrollViewer.card-scroll /template/ ScrollBar:vertical">
+        <Setter Property="Margin" Value="2,0,0,30" />
     </Style>
 
     <!-- Vertical scrollbar thumb (rounded pill). Apple-Music style: idle = thin + dim,
