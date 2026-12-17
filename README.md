@@ -45,6 +45,9 @@ winget install heartached.Noctis
 # Scoop (add the bucket once, then install)
 scoop bucket add extras
 scoop install extras/noctis
+
+# Chocolatey (in a terminal run as administrator)
+choco install noctis
 ```
 
 The Scoop package keeps its library and settings in Scoop's `persist\noctis\data`
