@@ -975,7 +975,7 @@ public class ArtistApplePictureTests : IDisposable
     {
         static GradientStop Strongest(string page) => ((LinearGradientBrush)ArtistDetailView.HeroNameScrimBrush(new SolidColorBrush(Color.Parse(page)))!)
             .GradientStops.MaxBy(g => g.Color.A)!;
-        Assert.Equal(Color.FromArgb(0x59, 0, 0, 0), Strongest("#252525").Color);
+        Assert.Equal(Color.FromArgb(0x80, 0, 0, 0), Strongest("#252525").Color);
         Assert.Equal(Color.FromArgb(0xE0, 0xF5, 0xF5, 0xF5), Strongest("#F5F5F5").Color);
         Assert.Equal(Color.FromArgb(0xE0, 0xE9, 0xDF, 0xC9), Strongest("#E9DFC9").Color);
     }

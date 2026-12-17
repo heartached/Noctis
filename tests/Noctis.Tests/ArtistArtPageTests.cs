@@ -359,6 +359,39 @@ public class ArtistArtPageTests : IDisposable
         }
     }
 
+    /// <summary>With the round picture's colours behind the page (12-17, design A) the header paints
+    /// nothing of its own, and the mouse wheel did nothing over its empty parts: the scroll viewer
+    /// had no background, so nothing was there to take it.</summary>
+    [AvaloniaFact]
+    public async Task RoundPicturePage_TheWheelScrolls_OverItsEmptyParts()
+    {
+        var settings = await SettingsAsync(s => s.ArtistPageTintEnabled = true);
+        var (page, _) = await OpenAsync(settings, picture: Image("round-wheel", 400, 400, new SKColor(40, 90, 160), new SKColor(200, 60, 40)));
+        var view = new ArtistDetailView { DataContext = page };
+        var win = new Window { Width = 1000, Height = 330, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
+        win.Resources["AppMainBackground"] = new SolidColorBrush(DarkPage);
+        try
+        {
+            win.Show();
+            var behind = view.FindControl<Image>("PageBackdrop")!;
+            for (var i = 0; i < 200 && !behind.IsVisible; i++) { await Task.Delay(20); Dispatcher.UIThread.RunJobs(); }
+            Assert.True(behind.IsVisible);
+            win.UpdateLayout();
+            var sv = view.FindControl<ScrollViewer>("PageScrollViewer")!;
+            Assert.True(sv.Extent.Height > sv.Viewport.Height + 60, $"{sv.Extent} in {sv.Viewport}");
+            win.MouseMove(new Point(60, 150));
+            win.MouseWheel(new Point(60, 150), new Vector(0, -2));
+            await Task.Delay(300);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(sv.Offset.Y > 0, "the page did not scroll");
+        }
+        finally
+        {
+            win.Close();
+            page.Dispose();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
@@ -378,7 +411,7 @@ public class ArtistArtPageTests : IDisposable
             var sv = view.FindControl<Avalonia.Controls.ScrollViewer>("PageScrollViewer")!;
             var fade = view.FindControl<Border>("HeroPageFade")!;
             var after = view.FindControl<Border>("HeroAfterFade")!;
-            Assert.Null(sv.Background);
+            Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(sv.Background).Color.A);
             page.HeroEdgeColor = Color.Parse("#2050C0");
             Dispatcher.UIThread.RunJobs();
 
@@ -408,7 +441,7 @@ public class ArtistArtPageTests : IDisposable
 
             settings.ArtistPageTintEnabled = false;
             Dispatcher.UIThread.RunJobs();
-            Assert.Null(sv.Background);
+            Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(sv.Background).Color.A);
             Assert.Equal(theme, Assert.IsType<LinearGradientBrush>(fade.Background).GradientStops[^1].Color);
         }
         finally

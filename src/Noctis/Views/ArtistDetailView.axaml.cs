@@ -126,7 +126,9 @@ public partial class ArtistDetailView : UserControl
     {
         var page = PageBrush();
         UpdatePageBackdrop();
-        PageScrollViewer.Background = PageBackdrop.IsVisible ? null : PageWash();
+        // Transparent, never null: the mouse wheel does nothing over a place where nothing is painted
+        // (12-17: the page did not scroll over its empty parts).
+        PageScrollViewer.Background = PageBackdrop.IsVisible ? Brushes.Transparent : PageWash() ?? Brushes.Transparent;
         HeroPageFade.Background = _fade.For(page);
         HeroAfterFade.Background = _afterFade.For(page);
         HeroNameScrim.Fill = _nameScrim.For(page);
@@ -306,7 +308,7 @@ public partial class ArtistDetailView : UserControl
             EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
             GradientStops = light
                 ? new GradientStops { new(At(c, 0x00), 0), new(At(c, 0x24), 0.14), new(At(c, 0xB8), 0.44), new(At(c, 0xE0), 0.62), new(At(c, 0xE0), 1) }
-                : new GradientStops { new(At(c, 0x00), 0), new(At(c, 0x59), 0.5), new(At(c, 0x40), 1) },
+                : new GradientStops { new(At(c, 0x00), 0), new(At(c, 0x80), 0.5), new(At(c, 0x60), 1) },
         };
     }
 
