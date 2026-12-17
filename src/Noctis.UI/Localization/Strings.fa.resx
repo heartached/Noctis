@@ -3983,6 +3983,12 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>با پخش آهنگ، نوار پر شود یا یک خط باریک کشیده شود</value><comment>Footnote</comment></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>دانلود فقط با Wi-Fi</value><comment>Setting switch</comment></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>دانلودها منتظر Wi-Fi می‌مانند، اما پخش آنلاین همچنان کار می‌کند</value><comment>Footnote</comment></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>اعلان‌ها</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctis با یک اعلان نشان می‌دهد کدام آهنگ‌ها از رایانه‌تان دانلود می‌شوند و کی تمام می‌شوند. موسیقی بدون آن هم پخش می‌شود و بعدا می‌توانید این را در تنظیمات › کتابخانه › دانلودها تغییر دهید.</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>اجازه به اعلان‌ها</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>الان نه</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>روشن</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>آهنگ‌هایی را که از رایانه‌تان دانلود می‌شوند و زمان پایانشان را نشان می‌دهد</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>حرکت روان</value><comment>Setting switch (screen refresh rate)</comment></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>تا 120 Hz</value><comment>Switch subtitle</comment></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>پیمایش روان‌تر در صفحه‌نمایش‌های 120 Hz، اما باتری بیشتری مصرف می‌کند</value><comment>Footnote</comment></data>

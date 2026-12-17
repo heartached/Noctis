@@ -4027,6 +4027,12 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>Şarkı çalarken çubuğu doldur ya da ince bir çizgi çiz</value></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>Yalnızca Wi-Fi ile İndir</value></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>İndirmeler Wi-Fi bekler ama akış çalışmaya devam eder</value></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>Bildirimler</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>Noctis, bilgisayarından indirilen şarkıları ve ne zaman bittiklerini bir bildirimle gösterir. Müzik bildirim olmadan da çalar ve bunu daha sonra Ayarlar › Kitaplık › İndirilenler bölümünden değiştirebilirsin.</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>Bildirimlere izin ver</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>Şimdi değil</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>Açık</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>Bilgisayarından indirilen şarkıları ve ne zaman bittiklerini gösterir</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>Akıcı Hareket</value></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>120 Hz’e kadar</value></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>120 Hz ekranlarda daha akıcı kaydırma ama daha fazla pil</value></data>

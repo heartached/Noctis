@@ -113,6 +113,15 @@ public sealed partial class ShellViewModel : ObservableObject
     /// typed sign-in.</summary>
     public IQrScanner? QrScanner { get; init; }
 
+    /// <summary>Notifications, asked at run time on Android 13 and later (GitHub #316); null in tests
+    /// unless injected, and below Android 13 nothing is asked.</summary>
+    public INotificationPermission? NotificationPermission { get; set; }
+
+    private NotificationsViewModel? _notifications;
+
+    /// <summary>The start's note on notifications and Settings › Downloads › Notifications.</summary>
+    public NotificationsViewModel Notifications => _notifications ??= new NotificationsViewModel(this);
+
     /// <summary>The album page's description paragraph (Last.fm on Android); null in tests unless
     /// injected, and the paragraph then stays hidden.</summary>
     public IAlbumDescriptionSource? AlbumDescriptions { get; init; }
@@ -440,6 +449,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _songsRoot?.Relabel();
         _albumsRoot?.Relabel();
         _artistsRoot?.Relabel();
+        _notifications?.Relabel();
         foreach (var page in Pages) page.Relabel();
         OnPropertyChanged(nameof(SongRowMarkLabel)); // Settings › Show in Song Rows kept the old language
         OnPropertyChanged(nameof(QueueHistoryToggleText));
@@ -1996,6 +2006,8 @@ public sealed partial class ShellViewModel : ObservableObject
         }
         // Home's Last.fm sections (cached for 12 h: normally no request).
         _ = LastFm.RefreshAsync(force: false);
+        // What notifications are for, once, before Android's own dialog (GitHub #316).
+        Notifications.Start(settings);
     }
 
     /// <returns>Whether the computer answered (a sync already running counts as yes).</returns>
@@ -2060,6 +2072,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Back in front: downloads waiting for the app (or for Wi-Fi) are looked at again.</summary>
     partial void OnIsSuspendedChanged(bool value)
     {
+        if (!value) _notifications?.OnForegrounded();
         if (!value && _downloads is { } downloads) _ = downloads.ResumeWaitingAsync();
     }
 

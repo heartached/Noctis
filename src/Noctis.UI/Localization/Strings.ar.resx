@@ -9065,6 +9065,12 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Mobile.Settings.PlayerBarHint" xml:space="preserve"><value>املأ الشريط أو ارسم خطًا رفيعًا أثناء تشغيل الأغنية</value></data>
   <data name="Mobile.Settings.WifiOnly" xml:space="preserve"><value>التنزيل عبر Wi-Fi فقط</value></data>
   <data name="Mobile.Settings.WifiOnlyHint" xml:space="preserve"><value>التنزيلات تنتظر شبكة Wi-Fi لكن البث يعمل</value></data>
+  <data name="Mobile.Notifications.Row" xml:space="preserve"><value>الإشعارات</value></data>
+  <data name="Mobile.Notifications.Explain" xml:space="preserve"><value>يستخدم Noctis إشعارًا لعرض الأغاني التي يجري تنزيلها من حاسوبك ووقت انتهائها. تعمل الموسيقى من دونه، ويمكنك تغيير ذلك لاحقًا من الإعدادات › المكتبة › التنزيلات.</value></data>
+  <data name="Mobile.Notifications.Allow" xml:space="preserve"><value>السماح بالإشعارات</value></data>
+  <data name="Mobile.Notifications.NotNow" xml:space="preserve"><value>ليس الآن</value></data>
+  <data name="Mobile.Notifications.On" xml:space="preserve"><value>تشغيل</value></data>
+  <data name="Mobile.Notifications.RowHint" xml:space="preserve"><value>يعرض الأغاني التي يجري تنزيلها من حاسوبك ووقت انتهائها</value></data>
   <data name="Mobile.Settings.SmoothMotion" xml:space="preserve"><value>حركة سلسة</value></data>
   <data name="Mobile.Settings.SmoothMotionHint" xml:space="preserve"><value>حتى 120 هرتز</value></data>
   <data name="Mobile.Settings.SmoothMotionFootnote" xml:space="preserve"><value>تمرير أكثر سلاسة على شاشات 120 هرتز لكنه يستهلك بطارية أكثر</value></data>

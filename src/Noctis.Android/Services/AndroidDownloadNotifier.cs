@@ -19,8 +19,8 @@ namespace Noctis.Android.Services;
 /// the card would say "3 of 12" over a download that is not moving, so each progress card times out
 /// on its own after <see cref="StaleAfterMs"/> without an update, and one left by an ended process
 /// is cleared at the next start (the constructor).
-/// POST_NOTIFICATIONS (Android 13+) is the permission MainActivity already asks for the media
-/// notification; refused, NotificationManager drops these silently and the in-app progress remains.
+/// POST_NOTIFICATIONS (Android 13+) is what these need: the app explains it and asks once
+/// (NotificationsViewModel); refused, NotificationManager drops these silently and the in-app progress remains.
 /// </summary>
 internal sealed class AndroidDownloadNotifier : IDownloadNotifier
 {

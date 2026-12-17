@@ -161,6 +161,8 @@ public partial class AndroidApp : Avalonia.Application, IThemeHost
             Links = new AndroidUrlLauncher(context),
             // Account → Scan QR Code: Google's code scanner (no camera permission, see the class).
             QrScanner = new AndroidQrScanner(),
+            // Android 13+: notifications explained once at a start, then Android's dialog (GitHub #316).
+            NotificationPermission = new AndroidNotificationPermission(context),
             // Playlists ⋯ › Import Playlist: .m3u / .m3u8 files from the system document picker.
             PlaylistFiles = new AndroidPlaylistFilePicker(context),
             VersionText = DescribeVersion(context),
