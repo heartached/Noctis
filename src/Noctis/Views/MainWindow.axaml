@@ -801,6 +801,61 @@
                         </Button>
                     </StackPanel>
 
+                    <!-- Genres page: sort popover (Name / Songs / Albums / Time + direction) and the View
+                         menu (Grid = the colour wall / List), the Artists page's icons and menus. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                                IsVisible="{Binding HasGenreSort}">
+                        <Panel VerticalAlignment="Center">
+                            <Button Classes="corner-icon" Classes.active="{Binding IsGenreSortActive}" AutomationProperties.Name="{loc:T Main.Sort}">
+                                <ToolTip.Tip>
+                                    <TextBlock><Run Text="{loc:T Main.Sort}"/><Run Text=" "/><Run Text="{Binding GenreSortLabel}"/></TextBlock>
+                                </ToolTip.Tip>
+                                <PathIcon Data="{StaticResource SortIcon}"/>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <MenuItem Header="{loc:T Main.Name}" Command="{Binding GenreSortCommand}" CommandParameter="name">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.SongCount}" Command="{Binding GenreSortCommand}" CommandParameter="songs">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=songs}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.AlbumCount}" Command="{Binding GenreSortCommand}" CommandParameter="albums">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=albums}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Time}" Command="{Binding GenreSortCommand}" CommandParameter="time">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=time}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator/>
+                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding GenreSortCommand}" CommandParameter="Ascending">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortAscending}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding GenreSortCommand}" CommandParameter="Descending">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortDescending}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Panel>
+                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}">
+                            <ToolTip.Tip>
+                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding GenreLayoutLabel}"/></TextBlock>
+                            </ToolTip.Tip>
+                            <PathIcon Data="{StaticResource ViewIcon}"/>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                    <MenuItem Header="{loc:T Main.AlbumGrid}" Command="{Binding SetGenreViewCommand}" CommandParameter="grid">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding !IsGenreListView}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T Main.ViewList}" Command="{Binding SetGenreViewCommand}" CommandParameter="list">
+                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsGenreListView}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+
                     <!-- Favorites: Shuffle + Play, accent pills like the Songs page's Shuffle. -->
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                                 IsVisible="{Binding FavoritesActionsVisible}">

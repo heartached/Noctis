@@ -2049,6 +2049,9 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _artistSortAscending = true;
     /// <summary>Artists page layout: "grid" (portrait tiles, default) or "list" (Songs-style rows).</summary>
     [ObservableProperty] private string _artistViewMode = "grid";
+    [ObservableProperty] private string _genreSortMode = "name";
+    [ObservableProperty] private bool _genreSortAscending = true;
+    [ObservableProperty] private string _genreViewMode = "grid";
     [ObservableProperty] private string _foldersSortMode = "default";
     /// <summary>GitHub #285: Playlists page, Add to Playlist and sidebar playlist order (PlaylistOrder).</summary>
     [ObservableProperty] private string _playlistsSortMode = "default";
@@ -2128,6 +2131,9 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnArtistSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistSortAscendingChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistViewModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnGenreSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnGenreSortAscendingChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnGenreViewModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnFoldersSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnPlaylistsSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistReleaseSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
@@ -4442,6 +4448,9 @@ public partial class SettingsViewModel : ViewModelBase
             ArtistSortMode = _settings.ArtistSortMode;
             ArtistSortAscending = _settings.ArtistSortAscending;
             ArtistViewMode = _settings.ArtistViewMode;
+            GenreSortMode = _settings.GenreSortMode;
+            GenreSortAscending = _settings.GenreSortAscending;
+            GenreViewMode = _settings.GenreViewMode;
             HideSmallArtists = _settings.HideSmallArtists;
             SmallArtistMinSongs = _settings.SmallArtistMinSongs;
             FoldersSortMode = _settings.FoldersSortMode;
@@ -5144,6 +5153,9 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ArtistSortMode = ArtistSortMode;
         _settings.ArtistSortAscending = ArtistSortAscending;
         _settings.ArtistViewMode = ArtistViewMode;
+        _settings.GenreSortMode = GenreSortMode;
+        _settings.GenreSortAscending = GenreSortAscending;
+        _settings.GenreViewMode = GenreViewMode;
         _settings.HideSmallArtists = HideSmallArtists;
         _settings.SmallArtistMinSongs = SmallArtistMinSongs;
         _settings.FoldersSortMode = FoldersSortMode;
@@ -10357,6 +10369,9 @@ public partial class SettingsViewModel : ViewModelBase
             ArtistSortMode = defaultSettings.ArtistSortMode;
             ArtistSortAscending = defaultSettings.ArtistSortAscending;
             ArtistViewMode = defaultSettings.ArtistViewMode;
+            GenreSortMode = defaultSettings.GenreSortMode;
+            GenreSortAscending = defaultSettings.GenreSortAscending;
+            GenreViewMode = defaultSettings.GenreViewMode;
             HideSmallArtists = defaultSettings.HideSmallArtists;
             SmallArtistMinSongs = defaultSettings.SmallArtistMinSongs;
             FoldersSortMode = defaultSettings.FoldersSortMode;

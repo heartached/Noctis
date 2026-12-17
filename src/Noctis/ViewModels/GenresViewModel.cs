@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,8 +12,10 @@ namespace Noctis.ViewModels;
 /// The Genres page (GitHub #220, MusicBee's genre browser as the example): every genre in the
 /// library with its album and song counts. Multi-genre tags count under each of their genres
 /// (<see cref="Track.SplitGenres"/>: ';' plus the Genre Separators setting, GitHub #260), spellings merge
-/// case-insensitively, and untagged songs gather under "Unknown". Opening a genre shows its
-/// albums and songs on the Albums page (<see cref="LibraryAlbumsViewModel.SetGenreFilter"/>).
+/// case-insensitively, and untagged songs gather under "Unknown". Opening a genre opens its own
+/// page (<see cref="GenreDetailViewModel"/>). Shown as the colour wall (owner's design A, 12-16:
+/// a tile per genre in its cover's colour, <see cref="TileRows"/>) or as the list
+/// (<see cref="Rows"/>), the choice and the sort saved like the Artists page's.
 /// </summary>
 public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
 {
@@ -27,8 +30,116 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
     private DispatcherTimer? _searchDebounce;
     private EventHandler? _libraryUpdatedHandler;
 
-    /// <summary>The rows shown, in name order (Unknown last), narrowed by the search.</summary>
+    /// <summary>The rows shown, in the sort's order (Unknown last), narrowed by the search.</summary>
     public BulkObservableCollection<GenreRow> Rows { get; } = new();
+
+    /// <summary>The colour wall: <see cref="Rows"/> cut into lines of <see cref="GridColumns"/>
+    /// tiles, one list item a line, so the list virtualizes whole lines (as the Artists grid).
+    /// A line whose genres did not change stays the same object through a rebuild.</summary>
+    public BulkObservableCollection<GenreTileRow> TileRows { get; } = new();
+
+    /// <summary>The app's language changed: the counts and "Unknown" on every row and tile.</summary>
+    internal void RefreshLanguage()
+    {
+        foreach (var row in _allRows) row.RefreshLanguage();
+    }
+
+    /// <summary>Tiles a line, from the page's width (<see cref="UpdateGridColumns"/>).</summary>
+    [ObservableProperty] private int _gridColumns = 4;
+
+    /// <summary>The least width of a tile; the line takes as many as fit.</summary>
+    public const double MinTileWidth = 260;
+
+    /// <summary>The gap between two tiles (the tile's margin, both sides).</summary>
+    public const double TileGap = 14;
+
+    /// <summary>Tiles a line for <paramref name="usableWidth"/> (internal for tests).</summary>
+    internal static int ColumnsFor(double usableWidth) =>
+        Math.Clamp((int)Math.Floor(usableWidth / (MinTileWidth + TileGap)), 1, 16);
+
+    /// <summary>The view's width changed: re-cut the lines when the tile count changes.</summary>
+    public void UpdateGridColumns(double usableWidth)
+    {
+        if (usableWidth <= 0) return;
+        var columns = ColumnsFor(usableWidth);
+        if (columns == GridColumns) return;
+        GridColumns = columns;
+        SyncTileRows();
+    }
+
+    // ── Sort (Name / Songs / Albums / Time + direction) and layout (wall / list) ──
+    // Mirrored into the top bar and saved through SettingsViewModel by MainWindowViewModel,
+    // the same route the Artists page's take.
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortLabel))]
+    private string _sortMode = "name";
+
+    [ObservableProperty] private bool _sortAscending = true;
+
+    public string SortLabel => SortMode switch
+    {
+        "songs" => Noctis.Localization.Loc.T("Main.SongCount"),
+        "albums" => Noctis.Localization.Loc.T("Main.AlbumCount"),
+        "time" => Noctis.Localization.Loc.T("Main.Time"),
+        _ => Noctis.Localization.Loc.T("Main.Name"),
+    };
+
+    /// <summary>Top-bar sort menu: "name" / "songs" / "albums" / "time", or "Ascending" / "Descending".</summary>
+    [RelayCommand]
+    private void SetSort(string? parameter)
+    {
+        switch (parameter)
+        {
+            case "Ascending": SortAscending = true; break;
+            case "Descending": SortAscending = false; break;
+            case "name" or "songs" or "albums" or "time":
+                if (SortMode == parameter) return;
+                SortMode = parameter;
+                // Counts and lengths read biggest first, names A→Z (as the Artists sort).
+                SortAscending = parameter == "name";
+                break;
+        }
+    }
+
+    /// <summary>List view column header click: a new column sorts by it, the current one flips.</summary>
+    [RelayCommand]
+    private void SortByColumn(string? column)
+    {
+        if (column == null) return;
+        if (column == SortMode) SortAscending = !SortAscending;
+        else SetSort(column);
+    }
+
+    partial void OnSortModeChanged(string value)
+    {
+        if (value is not ("name" or "songs" or "albums" or "time")) { SortMode = "name"; return; }
+        Resort();
+    }
+
+    partial void OnSortAscendingChanged(bool value) => Resort();
+
+    private void Resort()
+    {
+        if (!IsLoaded) return;
+        Rows.SyncTo(FilterRows(_allRows, _currentFilter, SortMode, SortAscending), r => r.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListView))]
+    private string _viewMode = "grid";
+
+    public bool IsListView => ViewMode == "list";
+
+    /// <summary>Top-bar View menu: wall ↔ list.</summary>
+    [RelayCommand]
+    private void ToggleViewMode() => ViewMode = IsListView ? "grid" : "list";
+
+    partial void OnViewModeChanged(string value)
+    {
+        // Only "grid" and "list" exist; anything else (a hand-edited settings file) is the wall.
+        if (value is not ("grid" or "list")) ViewMode = "grid";
+    }
 
     [ObservableProperty] private string _searchText = string.Empty;
 
@@ -48,7 +159,11 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
     {
         _library = library;
         _player = player;
-        Rows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
+        Rows.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsEmpty));
+            SyncTileRows();
+        };
 
         // Like the other library pages: rebuild at once only while shown; a scan raises
         // LibraryUpdated every ~1.5 s and a hidden page catches up when it is opened.
@@ -101,7 +216,8 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
                 // selection and scroll stay; a Reset rebuilt every row.
                 _allRows = KeepUnchangedRows(_allRows, rows);
                 IsLoaded = true;
-                Rows.SyncTo(FilterRows(_allRows, _currentFilter), r => r.Name, StringComparer.OrdinalIgnoreCase);
+                Rows.SyncTo(FilterRows(_allRows, _currentFilter, SortMode, SortAscending), r => r.Name, StringComparer.OrdinalIgnoreCase);
+                FillTileColors();
             });
         });
     }
@@ -112,7 +228,7 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         _currentFilter = query ?? string.Empty;
         _searchDebounce?.Stop();
         OnPropertyChanged(nameof(HasActiveFilter));
-        Rows.ReplaceAll(FilterRows(_allRows, _currentFilter));
+        Rows.ReplaceAll(FilterRows(_allRows, _currentFilter, SortMode, SortAscending));
     }
 
     partial void OnSearchTextChanged(string value)
@@ -156,6 +272,66 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         if (tracks.Count > 0) _player.WithSource(PlaySource.ForGenre(row.Name)).PlayShuffled(tracks);
     }
 
+    // ── The wall's lines ──
+
+    /// <summary>Re-cuts <see cref="Rows"/> into lines of <see cref="GridColumns"/>: a line that
+    /// holds the same genres in the same order stays the same object, only changed lines are
+    /// handed over (a Replace of that slot), so the shown tiles, focus and scroll stay.</summary>
+    private void SyncTileRows()
+    {
+        var columns = Math.Max(1, GridColumns);
+        var lines = new List<GenreTileRow>((Rows.Count + columns - 1) / columns);
+        for (var start = 0; start < Rows.Count; start += columns)
+        {
+            var index = start / columns;
+            var count = Math.Min(columns, Rows.Count - start);
+            if (index < TileRows.Count && TileRows[index].Holds(Rows, start, count))
+            {
+                lines.Add(TileRows[index]);
+                continue;
+            }
+            var genres = new GenreRow[count];
+            for (var k = 0; k < count; k++) genres[k] = Rows[start + k];
+            lines.Add(new GenreTileRow(index, genres));
+        }
+        TileRows.SyncTo(lines, l => l.Index);
+    }
+
+    // ── The tiles' colours (off the UI thread, cached per cover) ──
+
+    private int _colourGeneration;
+
+    /// <summary>Reads the cover colour of every genre still without one, in the order shown (the
+    /// first screen first), on a worker thread; hands them to the tiles in small batches.</summary>
+    private void FillTileColors()
+    {
+        var pending = Rows.Concat(_allRows).Distinct().Where(r => r.CoverColor == null && r.HasArtwork).ToList();
+        if (pending.Count == 0) return;
+        var generation = Interlocked.Increment(ref _colourGeneration);
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            var batch = new List<(GenreRow Row, Color Color)>();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var row in pending)
+            {
+                if (Volatile.Read(ref _colourGeneration) != generation) return;
+                // An unreadable cover: the name's colour, so the tile is not left grey.
+                var color = GenreTileColors.CoverColor(row.ArtworkPath!) ?? GenreTileColors.NameColor(row.Name, row.IsUnknown);
+                batch.Add((row, color));
+                if (batch.Count >= 24 || sw.ElapsedMilliseconds > 60)
+                {
+                    Post(batch);
+                    batch = new List<(GenreRow, Color)>();
+                    sw.Restart();
+                }
+            }
+            if (batch.Count > 0) Post(batch);
+        });
+
+        static void Post(List<(GenreRow Row, Color Color)> batch) =>
+            Dispatcher.UIThread.Post(() => { foreach (var (row, color) in batch) row.CoverColor = color; }, DispatcherPriority.Background);
+    }
+
     // ── Grouping (internal for tests) ──
 
     /// <summary>The genre keys a song counts under: each of its tags, or Unknown when it has none.</summary>
@@ -178,8 +354,9 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
     /// <summary>One row per genre: songs carrying it, albums with at least one such song.</summary>
     internal static List<GenreRow> BuildRows(IEnumerable<Album> albums)
     {
-        var acc = new Dictionary<string, (string Name, int Albums, int Songs, long Ticks, string? Art)>(StringComparer.OrdinalIgnoreCase);
-        var inAlbum = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var acc = new Dictionary<string, (string Name, int Albums, int Songs, long Ticks, string? Art, long ArtPlays, int ArtSongs)>(StringComparer.OrdinalIgnoreCase);
+        // This album's songs and plays under each of its genres.
+        var inAlbum = new Dictionary<string, (long Plays, int Songs)>(StringComparer.OrdinalIgnoreCase);
         foreach (var album in albums)
         {
             inAlbum.Clear();
@@ -187,14 +364,24 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
             {
                 foreach (var genre in GenreKeys(track))
                 {
-                    var a = acc.TryGetValue(genre, out var found) ? found : (genre, 0, 0, 0L, null);
+                    var a = acc.TryGetValue(genre, out var found) ? found : (genre, 0, 0, 0L, null, -1L, 0);
                     a.Songs++;
                     a.Ticks += track.Duration.Ticks;
-                    if (inAlbum.Add(genre))
-                    {
-                        a.Albums++;
-                        if (string.IsNullOrEmpty(a.Art) && !string.IsNullOrEmpty(album.ArtworkPath)) a.Art = album.ArtworkPath;
-                    }
+                    if (!inAlbum.TryGetValue(genre, out var mine)) a.Albums++;
+                    inAlbum[genre] = (mine.Plays + Math.Max(0, track.PlayCount), mine.Songs + 1);
+                    acc[genre] = a;
+                }
+            }
+            // The tile's cover: the genre's most played album, then the one with most of its songs.
+            if (string.IsNullOrEmpty(album.ArtworkPath)) continue;
+            foreach (var (genre, mine) in inAlbum)
+            {
+                var a = acc[genre];
+                if (mine.Plays > a.ArtPlays || (mine.Plays == a.ArtPlays && mine.Songs > a.ArtSongs))
+                {
+                    a.Art = album.ArtworkPath;
+                    a.ArtPlays = mine.Plays;
+                    a.ArtSongs = mine.Songs;
                     acc[genre] = a;
                 }
             }
@@ -210,6 +397,8 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
                 SongCount = a.Songs,
                 TotalDuration = TimeSpan.FromTicks(a.Ticks),
                 ArtworkPath = a.Art,
+                // A cover read before (another visit, another genre with the same cover): its colour at once.
+                CoverColor = a.Art != null && GenreTileColors.TryGetCached(a.Art, out var cached) ? cached : null,
             })
             .ToList();
     }
@@ -227,11 +416,32 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         return rebuilt;
     }
 
-    internal static List<GenreRow> FilterRows(List<GenreRow> rows, string? query)
+    internal static List<GenreRow> FilterRows(List<GenreRow> rows, string? query, string sortMode = "name", bool ascending = true)
     {
-        if (string.IsNullOrWhiteSpace(query)) return rows.ToList();
-        var q = query.Trim();
-        return rows.Where(r => Helpers.SearchText.Matches(r.DisplayName, q) || Helpers.SearchText.Matches(r.Name, q)).ToList();
+        IEnumerable<GenreRow> shown = rows;
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var q = query.Trim();
+            shown = rows.Where(r => Helpers.SearchText.Matches(r.DisplayName, q) || Helpers.SearchText.Matches(r.Name, q));
+        }
+        return SortRows(shown, sortMode, ascending);
+    }
+
+    /// <summary>The rows in the sort's order; Unknown (untagged songs, not a genre) always last,
+    /// ties by name.</summary>
+    internal static List<GenreRow> SortRows(IEnumerable<GenreRow> rows, string sortMode, bool ascending)
+    {
+        var unknownLast = rows.OrderBy(r => r.IsUnknown ? 1 : 0);
+        IOrderedEnumerable<GenreRow> ordered = sortMode switch
+        {
+            "songs" => ascending ? unknownLast.ThenBy(r => r.SongCount) : unknownLast.ThenByDescending(r => r.SongCount),
+            "albums" => ascending ? unknownLast.ThenBy(r => r.AlbumCount) : unknownLast.ThenByDescending(r => r.AlbumCount),
+            "time" => ascending ? unknownLast.ThenBy(r => r.TotalDuration) : unknownLast.ThenByDescending(r => r.TotalDuration),
+            _ => ascending
+                ? unknownLast.ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+                : unknownLast.ThenByDescending(r => r.Name, StringComparer.CurrentCultureIgnoreCase),
+        };
+        return (sortMode == "name" ? ordered : ordered.ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)).ToList();
     }
 
     /// <summary>A genre's songs for Play/Shuffle: albums by album artist and year, each in

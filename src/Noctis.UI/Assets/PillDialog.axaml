@@ -121,7 +121,8 @@
          lyrics panels). The well's 10px top and bottom padding plus this 10px keeps the bar a
          full corner radius clear of each end, as SettingsScrollViewer does in its card. Pinned
          by LyricsWellScrollbarTests. (Organize Files' preview used this too until its bar moved
-         out to the dialog's right edge, 10-27.) -->
+         out to the dialog's right edge, 10-27.) A scroll area that runs down to the card's own
+         bottom edge uses its sibling card-scroll (Styles.axaml). -->
     <Style Selector="ScrollViewer.well-scroll /template/ ScrollBar:vertical">
         <Setter Property="Margin" Value="2,10,0,10" />
     </Style>

@@ -442,6 +442,7 @@ public class PageScrollBench
 
         var bigArtist = library.Artists.OrderByDescending(a => a.AlbumCount).First();
         var album = library.Albums.First(a => a.Tracks.Count >= 10);
+        var bigGenre = library.Tracks.GroupBy(t => t.Genre, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).First().Key;
         var pages = new List<(string Name, Action Open)>
         {
             ("home", () => Go("home")),
@@ -462,6 +463,10 @@ public class PageScrollBench
             }),
             ("album", () => vm.OpenAlbumDetail(album)),
             ("artist", () => vm.OpenArtistByName(bigArtist.Name)),
+            // 12-16: a genre's own page (design C), the biggest genre, on its Overview.
+            ("genre", () => vm.OpenGenre(bigGenre)),
+            ("genre-songs", () => { vm.OpenGenre(bigGenre); ((GenreDetailViewModel)vm.CurrentView!).SelectTabCommand.Execute("songs"); }),
+            ("genre-albums", () => { vm.OpenGenre(bigGenre); ((GenreDetailViewModel)vm.CurrentView!).SelectTabCommand.Execute("albums"); }),
         };
         try
         {

@@ -123,6 +123,10 @@
         <DataTemplate DataType="{x:Type vm:FormatSongsViewModel}">
             <views:LibrarySongsView />
         </DataTemplate>
+        <!-- A genre's page (owner's design C, 12-16), a view of its own per page. -->
+        <DataTemplate DataType="{x:Type vm:GenreDetailViewModel}">
+            <views:GenreDetailView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:CoverFlowViewModel}">
             <views:CoverFlowView />
         </DataTemplate>

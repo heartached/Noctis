@@ -129,6 +129,7 @@
 
         <!-- The 28px side margin is also the overlay scrollbar's lane. -->
         <ScrollViewer x:Name="BodyScroll"
+                      Classes="card-scroll"
                       Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,20,28,24" Spacing="18">

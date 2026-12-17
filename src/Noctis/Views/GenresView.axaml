@@ -8,10 +8,13 @@
              x:DataType="vm:GenresViewModel"
              Background="{DynamicResource AppMainBackground}">
 
-    <!-- Genres page (GitHub #220): one row per genre, laid out like the Artists page's list
-         view (row-body box, stripe, hover, selection wash). A click opens the genre on the
-         Albums grid; the row's Play / Shuffle buttons play the whole genre. The ListBox
-         virtualizes the rows (RetainingVirtualizingStackPanel) and a row's height is fixed. -->
+    <!-- Genres page (GitHub #220). Two looks, picked in the top bar's View menu and saved like
+         the Artists page's: the colour wall (owner's design A, 12-16, the default): a tile per
+         genre in its cover's colour, name and counts, the cover tilted in the lower right,
+         Play / Shuffle under the pointer or the keyboard focus; and the list: one row per genre,
+         laid out like the Artists page's list view (row-body box, stripe, hover, selection
+         wash). A click opens the genre's page; Play / Shuffle play the whole genre. Both lists
+         virtualize (RetainingVirtualizingStackPanel), the wall by whole lines of tiles. -->
     <UserControl.Styles>
         <Style Selector="ListBox.genre-list ListBoxItem">
             <Setter Property="Padding" Value="0" />
@@ -63,19 +66,234 @@
         <Style Selector="ListBox.genre-list ListBoxItem:selected StackPanel.genre-actions">
             <Setter Property="Opacity" Value="1" />
         </Style>
+
+        <!-- ── The colour wall ── -->
+        <!-- Lines exist only for virtualization: no line-wide hover or selection band. -->
+        <Style Selector="ListBox.genre-wall ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.genre-wall ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.genre-wall ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter, ListBox.genre-wall ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- The tile: its own colour fills the rounded body (the Border clips the tilted cover to
+             the corners); the button itself paints nothing and does not zoom. -->
+        <Style Selector="Button.genre-tile">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.genre-tile:pointerover, Button.genre-tile:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.genre-tile:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.genre-tile:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- Keyboard focus: a ring in the text colour around the tile. -->
+        <Style Selector="Button.genre-tile:focus-visible Border.genre-tile-body">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+        <Style Selector="Border.genre-tile-body">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <!-- The cover leans a little less under the pointer. -->
+        <Style Selector="Border.genre-tile-cover">
+            <Setter Property="RenderTransform" Value="rotate(16deg)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.genre-tile:pointerover Border.genre-tile-cover">
+            <Setter Property="RenderTransform" Value="rotate(9deg) translate(-8px, -8px)" />
+        </Style>
+        <!-- Play / Shuffle: under the pointer, or while the tile or one of them has the keyboard
+             focus. Built the first time they show (LazyCell): a tile never pointed at carries
+             none of their six controls while the wall scrolls. -->
+        <Style Selector="ctrl|LazyCell.genre-tile-actions">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.genre-tile:pointerover ctrl|LazyCell.genre-tile-actions, Button.genre-tile:focus-within ctrl|LazyCell.genre-tile-actions">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.genre-tile-action">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!-- Play: white disc, the tile's dark ink; Shuffle: a dark glass disc, white glyph.
+             Both read on any tile colour (the tile is always dark enough for white text). -->
+        <Style Selector="Button.genre-tile-action.play">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Foreground" Value="#111111" />
+        </Style>
+        <Style Selector="Button.genre-tile-action.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E8E8E8" />
+            <Setter Property="Foreground" Value="#111111" />
+        </Style>
+        <Style Selector="Button.genre-tile-action.shuffle">
+            <Setter Property="Background" Value="#59000000" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.genre-tile-action.shuffle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#80000000" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.genre-tile-action:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="White" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="*">
+        <!-- The colour wall: a list of lines, each line GridColumns tiles (TileRow keeps its tiles
+             when the line is re-used for other genres, as the Artists grid). -->
+        <ListBox x:Name="GenreWall"
+                 Classes="genre-wall"
+                 IsVisible="{Binding !IsListView}"
+                 ItemsSource="{Binding TileRows}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Margin="9,0,2,0"
+                 Padding="0,4,0,115"
+                 SelectionMode="Single"
+                 AutoScrollToSelectedItem="False"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ctrl:RetainingVirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:GenreTileRow">
+                    <ctrl:TileRow Items="{Binding Genres}"
+                                  Columns="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).GridColumns, FallbackValue=4}" Rows="1">
+                        <ctrl:TileRow.ItemTemplate>
+                            <DataTemplate DataType="{x:Type m:GenreRow}">
+                                <Button Classes="genre-tile"
+                                        Height="176"
+                                        Margin="7"
+                                        AutomationProperties.Name="{Binding DisplayName}"
+                                        Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).OpenGenreCommand, FallbackValue={x:Null}}"
+                                        CommandParameter="{Binding}">
+                                    <Border Classes="genre-tile-body" Background="{Binding TileBrush}" CornerRadius="20" ClipToBounds="True">
+                                        <Panel>
+                                            <!-- The cover, tilted, its lower right corner off the tile. A shadow
+                                                 under it; the picture clipped to its own corners. -->
+                                            <Border Classes="genre-tile-cover"
+                                                    Width="138" Height="138"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                    Margin="0,0,-22,-30"
+                                                    CornerRadius="12"
+                                                    BoxShadow="-8 10 30 0 #73000000"
+                                                    IsHitTestVisible="False">
+                                                <Border CornerRadius="12" ClipToBounds="True" Background="#33FFFFFF">
+                                                    <Panel>
+                                                        <!-- The tag glyph, built only for a genre without a cover. -->
+                                                        <ctrl:LazyCell IsVisible="{Binding !HasArtwork}">
+                                                            <ctrl:LazyCell.CellTemplate>
+                                                                <DataTemplate>
+                                                                    <Path Data="{StaticResource TagIcon}" Stretch="Uniform" Height="34"
+                                                                          Fill="White" Opacity="0.55"
+                                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </DataTemplate>
+                                                            </ctrl:LazyCell.CellTemplate>
+                                                        </ctrl:LazyCell>
+                                                        <ctrl:CachedImage SourcePath="{Binding ArtworkPath}"
+                                                                          DecodeWidth="256"
+                                                                          Stretch="UniformToFill"
+                                                                          RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                                          IsVisible="{Binding HasArtwork}" />
+                                                    </Panel>
+                                                </Border>
+                                            </Border>
+                                            <!-- Name, then the counts; the name wraps to two lines and stays
+                                                 clear of the cover's corner. -->
+                                            <StackPanel Margin="18,15,18,0" VerticalAlignment="Top" Spacing="1">
+                                                <ctrl:HighlightTextBlock DisplayText="{Binding DisplayName}"
+                                                                         HighlightText="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).SearchText, FallbackValue=''}"
+                                                                         Foreground="White"
+                                                                         FontSize="21"
+                                                                         FontWeight="Bold"
+                                                                         LineHeight="26"
+                                                                         TextWrapping="Wrap"
+                                                                         MaxLines="2"
+                                                                         TextTrimming="CharacterEllipsis"
+                                                                         Margin="0,0,0,3" />
+                                                <!-- "346 albums" over "1,607 songs": one text of two lines. -->
+                                                <TextBlock Text="{Binding CountsText}" Foreground="White" Opacity="0.82"
+                                                           FontSize="13" FontWeight="SemiBold" LineHeight="19" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <ctrl:LazyCell Classes="genre-tile-actions"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,14">
+                                                <ctrl:LazyCell.CellTemplate>
+                                                    <DataTemplate x:DataType="m:GenreRow">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="genre-tile-action play"
+                                                        ToolTip.Tip="{loc:T Genres.PlayTip}"
+                                                        AutomationProperties.Name="{loc:T Genres.PlayTip}"
+                                                        Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).PlayGenreCommand, FallbackValue={x:Null}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Path Data="{StaticResource PlayIcon}" Stretch="Uniform" Width="13" Height="13" Margin="2,0,0,0"
+                                                          Fill="{Binding $parent[Button].Foreground}" />
+                                                </Button>
+                                                <Button Classes="genre-tile-action shuffle"
+                                                        ToolTip.Tip="{loc:T Genres.ShuffleTip}"
+                                                        AutomationProperties.Name="{loc:T Genres.ShuffleTip}"
+                                                        Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).ShuffleGenreCommand, FallbackValue={x:Null}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Path Data="{StaticResource ShuffleIcon}" Stretch="Uniform" Width="15" Height="15"
+                                                          Fill="{Binding $parent[Button].Foreground}" />
+                                                </Button>
+                                            </StackPanel>
+                                                    </DataTemplate>
+                                                </ctrl:LazyCell.CellTemplate>
+                                            </ctrl:LazyCell>
+                                        </Panel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ctrl:TileRow.ItemTemplate>
+                    </ctrl:TileRow>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
         <!-- Right margin trimmed to 2 so the vertical scrollbar sits at the window edge. -->
-        <DockPanel Grid.Row="0" Margin="16,8,2,16">
+        <DockPanel Grid.Row="0" Margin="16,8,2,16" IsVisible="{Binding IsListView}">
 
             <!-- Header: same font, weight and opacity as the Artists list's column buttons;
                  Margin 1,_,9,_ mirrors the row insets as the Artists list's header does. -->
             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,90,90,90,80" Margin="1,0,9,8">
-                <TextBlock Grid.Column="0" Text="{loc:T Main.Genre}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" />
-                <TextBlock Grid.Column="1" Text="{loc:T LibraryArtists.ColumnAlbums}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" />
-                <TextBlock Grid.Column="2" Text="{loc:T LibraryArtists.ColumnSongs}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" />
-                <TextBlock Grid.Column="3" Text="{loc:T LibraryArtists.ColumnTime}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" />
+                <!-- A header click sorts by its column, again flips the direction (as the Artists list's). -->
+                <Button Grid.Column="0" Content="{loc:T Main.Genre}" Command="{Binding SortByColumnCommand}" CommandParameter="name"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Left" />
+                <Button Grid.Column="1" Content="{loc:T LibraryArtists.ColumnAlbums}" Command="{Binding SortByColumnCommand}" CommandParameter="albums"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Center" />
+                <Button Grid.Column="2" Content="{loc:T LibraryArtists.ColumnSongs}" Command="{Binding SortByColumnCommand}" CommandParameter="songs"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Center" />
+                <Button Grid.Column="3" Content="{loc:T LibraryArtists.ColumnTime}" Command="{Binding SortByColumnCommand}" CommandParameter="time"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Center" />
             </Grid>
 
             <Separator DockPanel.Dock="Top" Margin="0,0,0,4" />
@@ -166,30 +384,31 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <!-- Empty state overlay (same wording pattern as the Artists page). -->
-                <StackPanel IsVisible="{Binding IsEmpty}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="8">
-                    <TextBlock Text="{loc:T Genres.NoGenresFound}"
-                               IsVisible="{Binding !HasActiveFilter}"
-                               FontSize="18" Opacity="0.5"
-                               HorizontalAlignment="Center" TextAlignment="Center" />
-                    <TextBlock Text="{loc:T LibraryArtists.AddMusicFoldersSettings}"
-                               IsVisible="{Binding !HasActiveFilter}"
-                               FontSize="13" Opacity="0.3"
-                               HorizontalAlignment="Center" TextAlignment="Center" />
-                    <TextBlock Text="{loc:T Genres.NoFilterMatches}"
-                               IsVisible="{Binding HasActiveFilter}"
-                               FontSize="18" Opacity="0.5"
-                               HorizontalAlignment="Center" TextAlignment="Center" />
-                    <TextBlock Text="{loc:T Genres.NoFilterMatchesHint}"
-                               IsVisible="{Binding HasActiveFilter}"
-                               FontSize="13" Opacity="0.3"
-                               HorizontalAlignment="Center" TextAlignment="Center" />
-                </StackPanel>
             </Grid>
         </DockPanel>
+
+        <!-- Empty state overlay for both looks (same wording pattern as the Artists page). -->
+        <StackPanel IsVisible="{Binding IsEmpty}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="8">
+            <TextBlock Text="{loc:T Genres.NoGenresFound}"
+                       IsVisible="{Binding !HasActiveFilter}"
+                       FontSize="18" Opacity="0.5"
+                       HorizontalAlignment="Center" TextAlignment="Center" />
+            <TextBlock Text="{loc:T LibraryArtists.AddMusicFoldersSettings}"
+                       IsVisible="{Binding !HasActiveFilter}"
+                       FontSize="13" Opacity="0.3"
+                       HorizontalAlignment="Center" TextAlignment="Center" />
+            <TextBlock Text="{loc:T Genres.NoFilterMatches}"
+                       IsVisible="{Binding HasActiveFilter}"
+                       FontSize="18" Opacity="0.5"
+                       HorizontalAlignment="Center" TextAlignment="Center" />
+            <TextBlock Text="{loc:T Genres.NoFilterMatchesHint}"
+                       IsVisible="{Binding HasActiveFilter}"
+                       FontSize="13" Opacity="0.3"
+                       HorizontalAlignment="Center" TextAlignment="Center" />
+        </StackPanel>
     </Grid>
 
 </UserControl>

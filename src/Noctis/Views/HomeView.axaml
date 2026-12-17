@@ -379,6 +379,13 @@
         <Style Selector="Button.home-hero-link:pointerover /template/ ContentPresenter, Button.home-hero-link:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
+        <!-- Play album beside Resume: the quiet one of the two. -->
+        <Style Selector="Button.home-hero-second">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
+        </Style>
+        <Style Selector="Button.home-hero-second:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
+        </Style>
         <Style Selector="Button.home-hero-link:pointerover > TextBlock">
             <Setter Property="TextDecorations" Value="Underline"/>
         </Style>
@@ -652,60 +659,64 @@
                       VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,20,28,115" Spacing="32">
 
-                <!-- ── Continue listening (09-13 Home design 1). The track you left off on,
-                     first: artwork, title, "Artist · Album · Year", and Resume/Pause +
-                     Play album, on the plain card fill (the artwork wash was removed at
-                     the user's request). ── -->
+                <!-- ── Continue listening (owner 12-16, Home design D): a banner with the track you
+                     left off on. Its cover fills the right side and fades into the plain card
+                     (no colour wash: that was removed at the owner's request, 09-13); the title,
+                     "Artist · Album · Year" and Resume/Pause + Play album stand at the lower
+                     left. UpdateContinueBanner sizes it. ── -->
                 <Border x:Name="ContinueHero"
-                        CornerRadius="16"
+                        Height="300"
+                        CornerRadius="20"
                         ClipToBounds="True"
                         Background="{DynamicResource HomeCardBackground}"
                         IsVisible="{Binding ContinueTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Panel>
-                        <Grid ColumnDefinitions="150,22,*,22,Auto" Margin="22">
                             <!-- Artwork and title open the album, scrolled to this song. -->
-                            <Button Grid.Column="0"
-                                    x:Name="ContinueArtButton"
+                            <Button x:Name="ContinueArtButton"
                                     Classes="home-hero-link"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Right"
+                                    VerticalContentAlignment="Stretch"
                                     AutomationProperties.Name="{Binding ContinueTrack.Album, FallbackValue=''}"
                                     ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
-                                    Command="{Binding OpenContinueAlbumCommand}">
-                            <Border Width="150" Height="150"
-                                    CornerRadius="10"
-                                    ClipToBounds="True"
-                                    Background="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                                    BoxShadow="0 14 34 0 #70000000">
-                                <Panel>
-                                    <TextBlock Text="{loc:T Home.Text}"
-                                               FontSize="40"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Opacity="0.2"
-                                               IsVisible="{Binding ContinueTrack.AlbumArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue=True}" />
-                                    <controls:CachedImage SourcePath="{Binding ContinueTrack.AlbumArtworkPath}"
-                                                          DecodeWidth="384"
+                                    Command="{Binding OpenContinueAlbumCommand}"
+                                    IsVisible="{Binding ContinueTrack.AlbumArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                                <Panel ClipToBounds="True">
+                                    <Panel.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                            <GradientStop Offset="0" Color="#00000000"/>
+                                            <GradientStop Offset="0.3" Color="#55000000"/>
+                                            <GradientStop Offset="0.7" Color="#FF000000"/>
+                                        </LinearGradientBrush>
+                                    </Panel.OpacityMask>
+                                    <!-- A square as wide as the picture's side, its upper part in view. -->
+                                    <controls:CachedImage x:Name="ContinueArt"
+                                                          SourcePath="{Binding ContinueTrack.AlbumArtworkPath}"
+                                                          DecodeWidth="1024"
                                                           Stretch="UniformToFill"
-                                                          RenderOptions.BitmapInterpolationMode="HighQuality"
-                                                          IsVisible="{Binding ContinueTrack.AlbumArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                                                          HorizontalAlignment="Right"
+                                                          VerticalAlignment="Top"
+                                                          RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                 </Panel>
-                            </Border>
                             </Button>
 
-                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                            <StackPanel x:Name="ContinueText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="32,0,0,30" Spacing="4">
                                 <TextBlock Text="{loc:T Home.ContinueListening}"
-                                           FontSize="12"
+                                           FontSize="13"
                                            FontWeight="SemiBold"
-                                           Opacity="0.65"
-                                           Margin="0,0,0,4" />
+                                           Opacity="0.7"
+                                           Margin="0,0,0,2" />
                                 <Button x:Name="ContinueTitleButton"
                                         Classes="home-hero-link"
                                         AutomationProperties.Name="{Binding ContinueTrack.Title, FallbackValue=''}"
                                         ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
                                         Command="{Binding OpenContinueAlbumCommand}">
-                                <TextBlock FontSize="28"
+                                <TextBlock FontSize="40"
                                            FontWeight="Bold"
+                                           TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis"
-                                           MaxLines="1">
+                                           MaxLines="2">
                                     <Run Text="{Binding ContinueTrack.Title, FallbackValue=''}" />
                                     <InlineUIContainer BaselineAlignment="Center">
                                         <Border Classes="explicit-badge compact"
@@ -740,17 +751,16 @@
                                                TextTrimming="CharacterEllipsis"
                                                MaxLines="1" />
                                 </DockPanel>
-                            </StackPanel>
 
-                            <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="8" MinWidth="128">
+                            <WrapPanel Margin="0,16,0,0" ItemSpacing="10" LineSpacing="8">
                                 <Button Classes="accent-btn continue-resume"
                                         Classes.playing="{Binding IsContinuePlaying}"
                                         Background="{DynamicResource AccentButtonBackground}"
                                         BorderThickness="0"
-                                        Padding="16,8"
+                                        Padding="18,9"
                                         CornerRadius="999"
                                         Cursor="Hand"
-                                        HorizontalAlignment="Stretch"
+                                        MinWidth="116"
                                         HorizontalContentAlignment="Center"
                                         Command="{Binding ResumeContinueCommand}">
                                     <!-- Same glyphs as the player bar's play/pause, and the same
@@ -779,22 +789,20 @@
                                                    IsVisible="{Binding IsContinuePlaying}" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="accent-btn"
-                                        Background="{DynamicResource AccentButtonBackground}"
+                                <Button Classes="home-hero-second"
                                         BorderThickness="0"
-                                        Padding="16,8"
+                                        Padding="18,9"
                                         CornerRadius="999"
                                         Cursor="Hand"
-                                        HorizontalAlignment="Stretch"
+                                        MinWidth="116"
                                         HorizontalContentAlignment="Center"
                                         IsVisible="{Binding ContinueAlbum, Converter={x:Static ObjectConverters.IsNotNull}}"
                                         Command="{Binding PlayContinueAlbumCommand}">
                                     <TextBlock Text="{loc:T Home.PlayAlbum}"
-                                               FontSize="13" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentForegroundBrush}" />
+                                               FontSize="13" FontWeight="SemiBold" />
                                 </Button>
+                            </WrapPanel>
                             </StackPanel>
-                        </Grid>
                     </Panel>
                 </Border>
 

@@ -62,6 +62,7 @@ public partial class TopBarViewModel : ViewModelBase
         // 12-01: the "Layout: …" tooltips of the Albums, Artists and Cover Flow layout buttons.
         OnPropertyChanged(nameof(AlbumLayoutLabel));
         OnPropertyChanged(nameof(ArtistLayoutLabel));
+        OnPropertyChanged(nameof(GenreLayoutLabel));
         OnPropertyChanged(nameof(CoverFlowLayoutLabel));
     }
     [ObservableProperty]
@@ -109,6 +110,7 @@ public partial class TopBarViewModel : ViewModelBase
         || HasFavoritesActions
         || HasFoldersActions
         || HasArtistSort
+        || HasGenreSort
         || SongsFiltersVisible;
 
     public void ShowBackButton(string text, ICommand command, string? contextTitle = null)
@@ -278,6 +280,55 @@ public partial class TopBarViewModel : ViewModelBase
         HasArtistSort = false;
         ArtistSortCommand = null;
         ToggleArtistViewCommand = null;
+    }
+
+    // Genres page sort (Name / Songs / Albums / Time + direction) and View (Wall / List), the
+    // same corner icons and menus as the Artists page's.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBarContent))]
+    private bool _hasGenreSort;
+    [ObservableProperty] private ICommand? _genreSortCommand;
+    [ObservableProperty] private ICommand? _toggleGenreViewCommand;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GenreLayoutLabel))]
+    private bool _isGenreListView;
+    /// <summary>The Genres View button's tooltip, "Layout: Grid" / "Layout: List".</summary>
+    public string GenreLayoutLabel => Loc.T(IsGenreListView ? "Main.ViewList" : "Main.AlbumGrid");
+    [ObservableProperty] private string _genreSortLabel = "Name";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GenreSortDescending))]
+    private bool _genreSortAscending = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGenreSortActive))]
+    private string _genreSortMode = "name";
+    public bool GenreSortDescending => !GenreSortAscending;
+    public bool IsGenreSortActive => GenreSortMode != "name";
+
+    public void ShowGenreSort(ICommand sortCommand, string label, string mode, bool ascending, ICommand toggleViewCommand, bool isListView)
+    {
+        GenreSortCommand = sortCommand;
+        GenreSortLabel = label;
+        GenreSortMode = mode;
+        GenreSortAscending = ascending;
+        ToggleGenreViewCommand = toggleViewCommand;
+        IsGenreListView = isListView;
+        HasGenreSort = true;
+    }
+
+    public void HideGenreSort()
+    {
+        HasGenreSort = false;
+        GenreSortCommand = null;
+        ToggleGenreViewCommand = null;
+    }
+
+    /// <summary>Genres View menu (Grid / List): toggles only when the pick differs.</summary>
+    [RelayCommand]
+    private void SetGenreView(string? mode)
+    {
+        var wantList = string.Equals(mode, "list", StringComparison.OrdinalIgnoreCase);
+        if (wantList != IsGenreListView)
+            ToggleGenreViewCommand?.Execute(null);
     }
 
     /// <summary>Artists View menu (Grid / List): picks a layout, toggling only when it differs,
