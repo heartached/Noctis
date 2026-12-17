@@ -57,7 +57,8 @@ public partial class SettingsViewModel
         OpenIntegration = key;
     }
 
-    /// <summary>The X, Esc, the dim around the card, Done, and leaving the tab or Settings.
+    /// <summary>The round X, Esc, the dim around the card, and leaving the tab or Settings (owner
+    /// 12-17 evening: the pop-ups have no Done; a page of options applies each change at once).
     /// A form left half done keeps what was typed (as the page did), except a server password;
     /// an error tied to the last Connect goes with the pop-up.</summary>
     [RelayCommand]
@@ -73,9 +74,9 @@ public partial class SettingsViewModel
         OpenIntegration = null;
     }
 
-    /// <summary>The footer's Cancel beside Connect: while Noctis waits for the browser (Last.fm,
-    /// TIDAL) it stops that sign-in and the pop-up stays; a server form opened by Add server goes
-    /// back to the list; every other form closes the pop-up.</summary>
+    /// <summary>The footer's Cancel beside Connect, shown only when it does what the X does not:
+    /// while Noctis waits for the browser (Last.fm, TIDAL) it stops that sign-in and the pop-up
+    /// stays; a server form opened by Add server goes back to the list. Otherwise it closes.</summary>
     [RelayCommand]
     private void CancelIntegrationForm()
     {

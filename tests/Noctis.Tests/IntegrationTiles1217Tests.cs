@@ -22,7 +22,7 @@ namespace Noctis.Tests;
 /// Owner 12-17, Settings › Integrations design C ("Tiles"): six equal tiles in the owner's order
 /// (Discord, Last.fm, ListenBrainz; TIDAL, Scrobble settings, Music servers), one button each,
 /// no field on the page; every button opens its service's pop-up over the sheet, which shows the
-/// busy, error and connected states and closes on the X, Cancel or Esc with the focus back on the
+/// busy, error and connected states and closes on the X or Esc with the focus back on the
 /// tile; TIDAL's tile leaves without a hole; the Settings search finds the pop-ups' options.
 /// </summary>
 public class IntegrationTiles1217Tests : IDisposable
@@ -531,9 +531,10 @@ public class IntegrationTiles1217Tests : IDisposable
             Assert.True(top.X >= 0 && top.X + card.Bounds.Width <= layer.Bounds.Width + 0.5);
             var scroller = Named<Grid>(view, "DiscordPopup").GetVisualDescendants().OfType<ScrollViewer>().First();
             Assert.True(scroller.Extent.Height > scroller.Viewport.Height, "the options scroll inside the card");
-            // The Done button is on screen.
-            var done = Named<Grid>(view, "DiscordPopup").GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("accent-btn"));
-            Assert.True(TopLeft(done, layer).Y + done.Bounds.Height <= layer.Bounds.Height);
+            // No footer (owner 12-17 evening: the X is its one close button): the card ends a short gap under the scroller.
+            Assert.DoesNotContain(Named<Grid>(view, "DiscordPopup").GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("accent-btn"));
+            var gap = card.Bounds.Height - (TopLeft(scroller, card).Y + scroller.Bounds.Height);
+            Assert.InRange(gap, 9, 13);
         }
         finally { window.Close(); }
     }

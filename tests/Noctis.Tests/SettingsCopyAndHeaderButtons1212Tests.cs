@@ -86,7 +86,7 @@ public class SettingsCopyAndHeaderButtons1212Tests
     public void SyncWithAnotherComputer_ConnectIsAtTheBottomRight_NotUnderTheForm()
     {
         // Account & Devices design A (owner 12-17): the form is in the Other computer pop-up, and
-        // Connect is its one red button at the bottom right, beside Cancel (it was top right).
+        // Connect is its one red button at the bottom right (it was top right); the X cancels.
         var doc = Settings();
         var connect = Named(doc, "ComputerLinkConnectButton");
         var footer = connect.Parent!;

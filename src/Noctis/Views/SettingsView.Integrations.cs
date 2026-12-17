@@ -110,6 +110,14 @@ public partial class SettingsView
             e.Handled = true;
             vm.CloseIntegrationPopupCommand.Execute(null);
         };
+        // A form's action or field that had the focus folds away once it has run (Create, Connect):
+        // the focus went nowhere, so the card takes it and Tab and Esc keep working in the pop-up.
+        IntegrationPopupCard.LostFocus += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (_trackedViewModel is not { IsIntegrationPopupOpen: true }) return;
+            if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
+                IntegrationPopupCard.Focus(NavigationMethod.Unspecified);
+        }, DispatcherPriority.Loaded);
     }
 
     private static void LayoutIntegrationTiles(Avalonia.Controls.Primitives.UniformGrid grid, double width)

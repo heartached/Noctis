@@ -1984,6 +1984,11 @@
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="Spacing" Value="8"/>
         </Style>
+        <!-- A page (or state) with nothing to confirm has no footer: the round X is its only close
+             button (owner 12-17 evening), and the card ends a short gap under the last row. -->
+        <Style Selector="Grid.int-popup-page.no-foot > ScrollViewer.int-popup-body">
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
         <Style Selector="Border#IntegrationPopupCard TextBlock.popup-lead">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Opacity" Value="0.7"/>
@@ -10011,17 +10016,18 @@
          over the Settings sheet's content column (the rail stays as it is). One card; the page of
          the service asked for (SettingsViewModel.OpenIntegration) is shown in it. The dim and
          the card move with the pill pop-ups' own motion (PillDialogHost.PrepareInnerCard /
-         AnimateInnerCard, as the "Discard changes?" card does). The X, Esc, Cancel, Done and a
-         click on the dim close it; focus goes to the first field on open and back to the tile's
+         AnimateInnerCard, as the "Discard changes?" card does). The round X, Esc and a click on
+         the dim close it (owner 12-17 evening: no Done or Cancel that only does the same); focus goes to the first field on open and back to the tile's
          button on close (SettingsView.axaml.cs). Each page: icon, name, one line, the fields or
-         options in a scroller (it fits the smallest window), and the buttons at the bottom right. -->
+         options in a scroller (it fits the smallest window), and at the bottom right only the one
+         action a form needs (Connect, Create, Sign in); a page of options has no footer. -->
     <Panel x:Name="IntegrationPopupLayer" Grid.Row="0" Grid.RowSpan="2" IsVisible="False">
         <Border x:Name="IntegrationPopupDim" Background="{StaticResource IntegrationPopupScrimBrush}"/>
         <Border x:Name="IntegrationPopupCard" KeyboardNavigation.TabNavigation="Cycle" Focusable="True" FocusAdorner="{x:Null}">
             <Panel>
 
             <!-- ── Discord ── -->
-            <Grid x:Name="DiscordPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="DiscordPopup" Classes="int-popup-page no-foot" RowDefinitions="Auto,*" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon small" Background="#5865F2">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -10133,9 +10139,6 @@
                     </controls:CollapsibleContent>
                     </StackPanel>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                </StackPanel>
             </Grid>
 
             <!-- ── Last.fm ── -->
@@ -10253,9 +10256,10 @@
                     <Button Classes="pill-action" Content="{loc:T Settings.Disconnect}"
                             IsVisible="{Binding IsLastFmConnected}" Command="{Binding LogoutLastFmCommand}"/>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                        <!-- While Noctis waits for the browser, Cancel stops the sign-in (CancelIntegrationForm). -->
+                        <!-- Only while Noctis waits for the browser: Cancel stops the sign-in and the pop-up
+                             stays (CancelIntegrationForm); any other time the X closes it. -->
                         <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
-                                IsVisible="{Binding !IsLastFmConnected}" Command="{Binding CancelIntegrationFormCommand}"/>
+                                IsVisible="{Binding IsLastFmTileBusy}" Command="{Binding CancelIntegrationFormCommand}"/>
                         <Button x:Name="LastFmConnectButton" Classes="accent-btn"
                                 AutomationProperties.Name="{loc:T Settings.Connect}"
                                 IsVisible="{Binding !IsLastFmConnected}" IsEnabled="{Binding !IsLastFmAuthWaiting}"
@@ -10265,8 +10269,6 @@
                                 <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsLastFmAuthWaiting}"/>
                             </Panel>
                         </Button>
-                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
-                                IsVisible="{Binding IsLastFmConnected}" Command="{Binding CloseIntegrationPopupCommand}"/>
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -10406,9 +10408,6 @@
                     <Button Classes="pill-action" Content="{loc:T Settings.Disconnect}"
                             IsVisible="{Binding IsListenBrainzConnected}" Command="{Binding LogoutListenBrainzCommand}"/>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
-                                IsVisible="{Binding !IsListenBrainzConnected}" IsEnabled="{Binding !IsListenBrainzChecking}"
-                                Command="{Binding CancelIntegrationFormCommand}"/>
                         <Button x:Name="ListenBrainzConnectButton" Classes="accent-btn"
                                 AutomationProperties.Name="{loc:T Settings.Connect}"
                                 IsVisible="{Binding !IsListenBrainzConnected}" IsEnabled="{Binding !IsListenBrainzChecking}"
@@ -10418,8 +10417,6 @@
                                 <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsListenBrainzChecking}"/>
                             </Panel>
                         </Button>
-                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
-                                IsVisible="{Binding IsListenBrainzConnected}" Command="{Binding CloseIntegrationPopupCommand}"/>
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -10457,9 +10454,10 @@
                     <Button Classes="pill-action" Content="{loc:T Settings.Disconnect}"
                             IsVisible="{Binding IsTidalConnected}" Command="{Binding DisconnectTidalCommand}"/>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                        <!-- While Noctis waits for the browser, Cancel stops the sign-in (CancelIntegrationForm). -->
+                        <!-- Only while Noctis waits for the browser: Cancel stops the sign-in and the pop-up
+                             stays (CancelIntegrationForm); any other time the X closes it. -->
                         <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
-                                IsVisible="{Binding !IsTidalConnected}" Command="{Binding CancelIntegrationFormCommand}"/>
+                                IsVisible="{Binding IsTidalTileBusy}" Command="{Binding CancelIntegrationFormCommand}"/>
                         <Button x:Name="TidalConnectButton" Classes="accent-btn"
                                 AutomationProperties.Name="{loc:T Settings.Connect}"
                                 IsVisible="{Binding !IsTidalConnected}" IsEnabled="{Binding !IsTidalBusy}"
@@ -10469,14 +10467,12 @@
                                 <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsTidalBusy}"/>
                             </Panel>
                         </Button>
-                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
-                                IsVisible="{Binding IsTidalConnected}" Command="{Binding CloseIntegrationPopupCommand}"/>
                     </StackPanel>
                 </Grid>
             </Grid>
 
             <!-- ── Scrobble settings (GitHub #291): what both services share ── -->
-            <Grid x:Name="ScrobblePopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="ScrobblePopup" Classes="int-popup-page no-foot" RowDefinitions="Auto,*" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon small neutral">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -10564,13 +10560,10 @@
                     </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                </StackPanel>
             </Grid>
 
             <!-- ── Music servers (GitHub #268: several side by side) ── -->
-            <Grid x:Name="ServersPopup" Classes="int-popup-page" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="ServersPopup" Classes="int-popup-page" Classes.no-foot="{Binding !IsMediaServerFormOpen}" RowDefinitions="Auto,*,Auto" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon small neutral">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -10701,11 +10694,19 @@
                                IsVisible="{Binding HasMediaServerError}" Margin="2,0,0,8"/>
                     </StackPanel>
                 </ScrollViewer>
-                <Grid Grid.Row="2" Classes="int-popup-foot" ColumnDefinitions="*,Auto">
+                <Grid Grid.Row="2" Classes="int-popup-foot" ColumnDefinitions="*,Auto" IsVisible="{Binding IsMediaServerFormOpen}">
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}"
-                                IsVisible="{Binding IsMediaServerFormOpen}" IsEnabled="{Binding !IsMediaServerBusy}"
-                                Command="{Binding CancelIntegrationFormCommand}"/>
+                        <!-- Add server under the list: Cancel goes back to the list (the X closes the pop-up). -->
+                        <Button x:Name="MediaServerBackToListButton" Classes="pill-action" Content="{loc:T Settings.Cancel}"
+                                IsEnabled="{Binding !IsMediaServerBusy}"
+                                Command="{Binding CancelIntegrationFormCommand}">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="IsMediaServerConnected"/>
+                                    <Binding Path="IsAddingMediaServer"/>
+                                </MultiBinding>
+                            </Button.IsVisible>
+                        </Button>
                         <Button x:Name="MediaServerConnectButton" Classes="accent-btn"
                                 AutomationProperties.Name="{loc:T Settings.Connect}"
                                 IsVisible="{Binding IsMediaServerFormOpen}" IsEnabled="{Binding !IsMediaServerBusy}"
@@ -10715,8 +10716,6 @@
                                 <TextBlock Text="{loc:T Settings.Connecting}" IsVisible="{Binding IsMediaServerBusy}"/>
                             </Panel>
                         </Button>
-                        <Button Classes="accent-btn" Content="{loc:T Common.Done}"
-                                IsVisible="{Binding !IsMediaServerFormOpen}" Command="{Binding CloseIntegrationPopupCommand}"/>
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -10763,7 +10762,6 @@
                     </StackPanel>
                 </ScrollViewer>
                 <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="pill-action" Content="{loc:T Settings.Cancel}" Command="{Binding CancelIntegrationFormCommand}"/>
                     <Button x:Name="CreateAccountButton" Classes="accent-btn"
                             AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding CreatePrimaryAccountCommand}">
                         <TextBlock Text="{loc:T AccountSync.Create}"/>
@@ -10771,7 +10769,7 @@
                 </StackPanel>
             </Grid>
             <!-- ── Settings.Section.PhoneApp (Account & Devices) ── -->
-            <Grid x:Name="PhonePopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="PhonePopup" Classes="int-popup-page account-scope no-foot" RowDefinitions="Auto,*" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon neutral small">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -11001,12 +10999,9 @@
                     </controls:CollapsibleContent>
                     </StackPanel>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                </StackPanel>
             </Grid>
             <!-- ── Guests.Title (Account & Devices) ── -->
-            <Grid x:Name="GuestsPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="GuestsPopup" Classes="int-popup-page account-scope" Classes.no-foot="{Binding !IsAddGuestVisible}" RowDefinitions="Auto,*,Auto" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon neutral small">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -11091,24 +11086,20 @@
                     </StackPanel>
                     </Border>
                 </ScrollViewer>
-                <Panel Grid.Row="2" Classes="int-popup-foot">
-                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsAddGuestVisible}">
-                        <Button x:Name="CancelGuestButton" Classes="pill-action" Command="{Binding ToggleAddGuestCommand}"
-                                AutomationProperties.Name="{loc:T Settings.Cancel}">
-                            <TextBlock Text="{loc:T Settings.Cancel}"/>
-                        </Button>
-                        <Button x:Name="CreateGuestButton" Classes="accent-btn"
-                                AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}">
-                            <TextBlock Text="{loc:T AccountSync.Create}"/>
-                        </Button>
-                    </StackPanel>
-                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding !IsAddGuestVisible}">
-                        <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                    </StackPanel>
-                </Panel>
+                <!-- Cancel folds the add form and the pop-up stays (the X closes it). -->
+                <StackPanel Grid.Row="2" Classes="int-popup-foot" IsVisible="{Binding IsAddGuestVisible}">
+                    <Button x:Name="CancelGuestButton" Classes="pill-action" Command="{Binding ToggleAddGuestCommand}"
+                            AutomationProperties.Name="{loc:T Settings.Cancel}">
+                        <TextBlock Text="{loc:T Settings.Cancel}"/>
+                    </Button>
+                    <Button x:Name="CreateGuestButton" Classes="accent-btn"
+                            AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}">
+                        <TextBlock Text="{loc:T AccountSync.Create}"/>
+                    </Button>
+                </StackPanel>
             </Grid>
             <!-- ── PcSync.Title (Account & Devices) ── -->
-            <Grid x:Name="ComputerPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="ComputerPopup" Classes="int-popup-page account-scope" Classes.no-foot="{Binding IsComputerLinked}" RowDefinitions="Auto,*,Auto" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon neutral small">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -11188,10 +11179,8 @@
                     </StackPanel>
                     </Border>
                 </ScrollViewer>
-                <Panel Grid.Row="2" Classes="int-popup-foot">
+                <Panel Grid.Row="2" Classes="int-popup-foot" IsVisible="{Binding !IsComputerLinked}">
                     <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsComputerLinkFormVisible}">
-                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}" Command="{Binding CancelIntegrationFormCommand}"
-                                IsEnabled="{Binding !IsComputerLinkBusy}"/>
                         <Button x:Name="ComputerLinkConnectButton" Classes="accent-btn"
                                 AutomationProperties.Name="{loc:T PcSync.Connect}" Command="{Binding ConnectComputerLinkCommand}"
                                 IsVisible="{Binding IsComputerLinkFormVisible}"
@@ -11199,8 +11188,9 @@
                             <TextBlock Text="{loc:T PcSync.Connect}"/>
                         </Button>
                     </StackPanel>
+                    <!-- Cancel drops the code being compared (the X leaves it waiting on the tile). -->
                     <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsComputerLinkConfirming}">
-                        <Button Classes="pill-action" AutomationProperties.Name="{loc:T Settings.Cancel}"
+                        <Button x:Name="ComputerLinkCancelButton" Classes="pill-action" AutomationProperties.Name="{loc:T Settings.Cancel}"
                                 Command="{Binding CancelComputerLinkCommand}">
                             <TextBlock Text="{loc:T Settings.Cancel}"/>
                         </Button>
@@ -11210,13 +11200,10 @@
                             <TextBlock Text="{loc:T PcSync.SignIn}"/>
                         </Button>
                     </StackPanel>
-                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsComputerLinked}">
-                        <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                    </StackPanel>
                 </Panel>
             </Grid>
             <!-- ── Settings.WebRemote (Account & Devices) ── -->
-            <Grid x:Name="WebRemotePopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="WebRemotePopup" Classes="int-popup-page account-scope no-foot" RowDefinitions="Auto,*" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon neutral small">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -11320,12 +11307,9 @@
                     </StackPanel>
                     </Border>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                </StackPanel>
             </Grid>
             <!-- ── Settings.LocalApi (Account & Devices) ── -->
-            <Grid x:Name="LocalApiPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="LocalApiPopup" Classes="int-popup-page account-scope no-foot" RowDefinitions="Auto,*" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon neutral small">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -11427,12 +11411,9 @@
                     </StackPanel>
                     </Border>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                </StackPanel>
             </Grid>
             <!-- ── Account.Tile.ThisPc (Account & Devices) ── -->
-            <Grid x:Name="ThisPcPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+            <Grid x:Name="ThisPcPopup" Classes="int-popup-page account-scope no-foot" RowDefinitions="Auto,*" IsVisible="False">
                 <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
                     <Border Classes="int-icon neutral small">
                         <Viewbox><Canvas Width="24" Height="24">
@@ -11534,9 +11515,6 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
-                <StackPanel Grid.Row="2" Classes="int-popup-foot">
-                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
-                </StackPanel>
             </Grid>
 
             <!-- One round X for every page, top right. -->
