@@ -858,15 +858,6 @@
             <Setter Property="Height" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-remove">
-            <Setter Property="Width" Value="36"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-remove /template/ ContentPresenter">
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        </Style>
         <Style Selector="Button.account-icon-btn">
             <Setter Property="Width" Value="30"/>
             <Setter Property="Height" Value="30"/>
@@ -1653,15 +1644,26 @@
             <Setter Property="IsHitTestVisible" Value="False"/>
         </Style>
 
-        <!-- Profile: name and account in one rounded box (owner 12-09). The box draws the field
-             fill and, while the name is edited, the accent ring; the TextBox inside stays clear
-             in every state so there is never a box in the box. -->
+        <!-- Profile: the name reads as a heading; pointed at, its box and a pen say it can be
+             edited, and while it is edited the box carries the accent ring (owner 12-16). The
+             TextBox inside stays clear in every state so there is never a box in the box. -->
         <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box">
-            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="BorderThickness" Value="1.5"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="UseLayoutRounding" Value="True"/>
+        </Style>
+        <Style Selector="StackPanel#AccountSyncTabPanel controls|LineIcon.profile-pen">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:pointerover controls|LineIcon.profile-pen">
+            <Setter Property="Opacity" Value="0.6"/>
         </Style>
         <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:pointerover">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
@@ -1684,11 +1686,12 @@
         <!-- Profile: name in a rounded box (Claude-style field), avatar badges. -->
         <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name">
             <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="14,8"/>
-            <Setter Property="TextAlignment" Value="Center"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="9,3,6,3"/>
+            <Setter Property="FontSize" Value="17"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="MaxWidth" Value="300"/>
         </Style>
         <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999"/>
@@ -8764,52 +8767,61 @@
                             <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="16" Height="16" Margin="-4" StrokeThickness="2.62" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                     </Panel>
-                    <!-- Name and account in one box (owner 12-09): the editable name on top, the
-                         email and "Since …" under it, like a profile card's identity block. The
-                         box carries the field fill and the focus ring; the TextBox inside is clear. -->
-                    <!-- No "Username" label over it (owner 12-09): avatar, box and buttons share one
-                         line. The box fills the room between the picture and the buttons. -->
+                    <!-- One line (owner 12-16, design A): the name, edited where it stands, the email
+                         and the join date under it, and one Manage button for the rest, so Delete
+                         is never beside Change password. A line each: side by side, the date was
+                         cut off beside a longer email. -->
                     <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center">
-                        <Border x:Name="ProfileBox" Classes="profile-box" HorizontalAlignment="Stretch">
-                        <StackPanel>
-                        <TextBox Classes="profile-name"
-                                 AutomationProperties.Name="{loc:T Settings.Name}"
-                                 Text="{Binding ProfileName, Mode=TwoWay}"
-                                 Watermark="{loc:T Settings.Name}"
-                                 ToolTip.Tip="{loc:T Settings.ClickEditNameTip}"
-                                 KeyDown="OnProfileNameKeyDown"/>
-                        <!-- The account this profile signs devices in with: under the name, beside
-                             the one profile picture (no second avatar). -->
+                        <Border x:Name="ProfileBox" Classes="profile-box" HorizontalAlignment="Left" Margin="-13,0,0,0">
+                            <Grid ColumnDefinitions="Auto,Auto">
+                                <TextBox Classes="profile-name"
+                                         AutomationProperties.Name="{loc:T Settings.Name}"
+                                         Text="{Binding ProfileName, Mode=TwoWay}"
+                                         Watermark="{loc:T Settings.Name}"
+                                         ToolTip.Tip="{loc:T Settings.ClickEditNameTip}"
+                                         KeyDown="OnProfileNameKeyDown"/>
+                                <controls:LineIcon Grid.Column="1" Classes="profile-pen" Data="{StaticResource MenuLineEdit}"
+                                                   Width="16" Height="16" Margin="0,0,9,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                        <!-- The account this profile signs devices in with. -->
                         <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
-                        <!-- One line each, centred (owner 12-16): side by side, the date was cut off
-                             ("Since November 2…") beside a longer email. -->
-                        <StackPanel x:Name="AccountIdentityLine" Margin="14,0,14,10" Spacing="2">
-                            <TextBlock Text="{Binding PrimaryAccountName}" FontSize="12" FontWeight="SemiBold" Opacity="0.6"
-                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PrimaryAccountName}"/>
-                            <TextBlock Text="{Binding PrimaryAccountSince}" FontSize="12" Opacity="0.6"
-                                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                        <StackPanel x:Name="AccountIdentityLine" Margin="0,1,0,0" Spacing="2">
+                            <TextBlock Text="{Binding PrimaryAccountName}" FontSize="12.5" Opacity="0.7"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PrimaryAccountName}"/>
+                            <TextBlock Text="{Binding PrimaryAccountSince}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
                         </controls:CollapsibleContent>
-                        </StackPanel>
-                        </Border>
                     </StackPanel>
-                    <!-- Account exists: Change password and Delete on the right of the same row
-                         (owner 12-09: they sat under a line, apart from the account). Pairing,
-                         devices and the API key for other apps live in the Phone app card below. -->
+                    <!-- Pairing, devices and the API key for other apps live in the Phone app card below. -->
                     <controls:CollapsibleContent Grid.Column="2" VerticalAlignment="Center"
                                                  IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide"
                                                  IsEnabled="{Binding AccountFeaturesEnabled}">
-                        <StackPanel x:Name="AccountActions" Orientation="Horizontal" Spacing="8">
-                            <Button Classes="pill-action account-action" Command="{Binding ToggleChangePasswordCommand}" AutomationProperties.Name="{loc:T AccountSync.ChangePassword}">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <PathIcon Data="{StaticResource AccountLockIcon}"/>
-                                    <TextBlock Text="{loc:T AccountSync.ChangePassword}"/>
+                        <StackPanel x:Name="AccountActions" Orientation="Horizontal">
+                            <Button x:Name="ManageAccountButton" Classes="pill-action account-action" AutomationProperties.Name="{loc:T Settings.ManageAccount}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <TextBlock Text="{loc:T Settings.ManageAccount}" VerticalAlignment="Center"/>
+                                    <controls:LineIcon Data="{StaticResource MenuLineChevronDown}" Width="16" Height="16" Margin="0,0,-3,0" VerticalAlignment="Center"/>
                                 </StackPanel>
-                            </Button>
-                            <Button x:Name="AccountRemoveButton" Classes="pill-action account-action account-remove" Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}"
-                                    AutomationProperties.Name="{loc:T AccountSync.DeleteAccountTip}"
-                                    ToolTip.Tip="{loc:T AccountSync.DeleteAccountTip}">
-                                <PathIcon Data="{StaticResource TrashIcon}" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <MenuItem Header="{loc:T Settings.ChangePictureTip}" Click="OnPickAvatarClick">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineCamera}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Settings.RemovePictureTip}" Command="{Binding ClearProfileAvatarCommand}"
+                                                  IsVisible="{Binding ProfileAvatarPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineClose}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T AccountSync.ChangePassword}" Command="{Binding ToggleChangePasswordCommand}">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLock}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator/>
+                                        <MenuItem x:Name="AccountRemoveButton" Classes="danger" Header="{loc:T AccountSync.DeleteAccountTip}"
+                                                  Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
                             </Button>
                         </StackPanel>
                     </controls:CollapsibleContent>

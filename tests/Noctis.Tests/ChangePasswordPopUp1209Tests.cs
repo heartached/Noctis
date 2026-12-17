@@ -173,13 +173,13 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win2); // owner 12-1
         }
     }
 
-    /// <summary>Owner 12-16: "Since November 2…" was cut off beside the email. Name, email and date
-    /// stand under each other, centred in the box, the date whole at every width.</summary>
+    /// <summary>Owner 12-16: "Since November 2…" was cut off beside the email. Name, email and "Member
+    /// since …" stand under each other on one left edge (design A), the date whole at every width.</summary>
     [AvaloniaTheory]
     [InlineData(1400, "en")]
     [InlineData(820, "en")]
     [InlineData(820, "de")]
-    public async Task AccountCard_DateIsWhole_AndTheLinesAreCentred(double width, string culture)
+    public async Task AccountCard_DateIsWhole_AndTheLinesShareTheNamesEdge(double width, string culture)
     {
         Assert.SkipUnless(AccountFeatures.Enabled, "account features are parked (AccountFeatures off)");
         EnsureAppStyles();
@@ -198,14 +198,18 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win2); // owner 12-1
             var lines = view.FindControl<StackPanel>("AccountIdentityLine")!.Children.Cast<TextBlock>().ToList();
             Assert.Equal(new[] { vm.PrimaryAccountName, vm.PrimaryAccountSince }, lines.Select(l => l.Text));
             var date = lines[1];
-            Assert.StartsWith(culture == "de" ? "Seit " : "Since ", date.Text);
+            Assert.StartsWith(culture == "de" ? "Mitglied seit " : "Member since ", date.Text);
             Assert.False(date.TextLayout.TextLines.Any(l => l.HasCollapsed));
+            var name = box.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>().Single();
+            var edge = name.TranslatePoint(default, view)!.Value.X;
             foreach (var line in lines)
-            {
-                var mid = line.TranslatePoint(new Point(line.Bounds.Width / 2, 0), box)!.Value.X;
-                Assert.InRange(mid, box.Bounds.Width / 2 - 1.5, box.Bounds.Width / 2 + 1.5);
-            }
-            Assert.Equal(TextAlignment.Center, box.GetVisualDescendants().OfType<TextBox>().Single().TextAlignment);
+                Assert.InRange(line.TranslatePoint(default, view)!.Value.X, edge - 1.5, edge + 1.5);
+            // One Manage button, clear of the name; its menu holds the rest, Delete last and red.
+            var manage = view.FindControl<Button>("ManageAccountButton")!;
+            Assert.True(manage.TranslatePoint(default, view)!.Value.X >= box.TranslatePoint(new Point(box.Bounds.Width, 0), view)!.Value.X);
+            var items = ((MenuFlyout)manage.Flyout!).Items.OfType<MenuItem>().ToList();
+            Assert.Equal(4, items.Count);
+            Assert.Contains("danger", items[^1].Classes);
             if (Environment.GetEnvironmentVariable("NOCTIS_SHOTS") is { Length: > 0 } dir)
                 win.CaptureRenderedFrame()?.Save(Path.Combine(dir, $"account {width} {culture}.png"));
         }
@@ -213,26 +217,10 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win2); // owner 12-1
     }
 
     [Fact]
-    public void AccountCard_ActionsBesideTheName_EmailInTheNameBox_NoInlineForm()
+    public void AccountCard_HasNoInlinePasswordForm()
     {
-        var path = Path.Combine(RepoRoot(), "src", "Noctis", "Views", "SettingsView.axaml");
-        var doc = XDocument.Load(path);
-        var x = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
-        XElement Named(string name) => doc.Descendants().Single(e => (string?)e.Attribute(x + "Name") == name);
-
-        // The email line lives inside the name's box.
-        var box = Named("ProfileBox");
-        Assert.Contains(box.Descendants(), e => (string?)e.Attribute(x + "Name") == "AccountIdentityLine");
-        Assert.Contains(box.Descendants(), e => e.Name.LocalName == "TextBox" && ((string?)e.Attribute("Classes"))?.Contains("profile-name") == true);
-
-        // Change password and Delete share the name's row (the box's Grid), on its right.
-        var actions = Named("AccountActions");
-        var row = box.Ancestors().First(a => a.Name.LocalName == "Grid");
-        Assert.Contains(row.Descendants(), e => e == actions);
-        Assert.Equal("2", (string?)actions.Ancestors().First(a => a.Attribute("Grid.Column") != null).Attribute("Grid.Column"));
-
-        // No inline change-password form left in the card: one ChangePrimaryPassword binding
-        // would mean a second box for the password.
+        var doc = XDocument.Load(Path.Combine(RepoRoot(), "src", "Noctis", "Views", "SettingsView.axaml"));
+        // One ChangePrimaryPassword binding would mean a second box for the password.
         Assert.DoesNotContain(doc.Descendants(), e => (string?)e.Attribute("Command") == "{Binding ChangePrimaryPasswordCommand}");
     }
 

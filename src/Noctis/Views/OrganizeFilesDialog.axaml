@@ -174,7 +174,7 @@
 
             <Panel Grid.Row="1" MinHeight="120">
                 <Border x:Name="PreviewWell" Classes="pill-well" Margin="0,0,28,0" />
-                <ScrollViewer Classes="of-preview-scroll"
+                <ScrollViewer Classes="of-preview-scroll card-scroll"
                               HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                               Padding="8,0">
                     <ItemsControl ItemsSource="{Binding Rows}">

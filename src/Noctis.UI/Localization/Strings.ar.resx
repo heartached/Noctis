@@ -7236,7 +7236,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>إنشاء</value>
     <comment>Create form button</comment>
   </data>
-  <data name="AccountSync.Since" xml:space="preserve"><value>منذ {0}</value><comment>Under the profile name: when the account was made; {0} = month and year</comment></data>
+  <data name="AccountSync.Since" xml:space="preserve"><value>عضو منذ {0}</value><comment>Under the profile name: when the account was made; {0} = month and year</comment></data>
   <data name="AccountSync.PairDevice" xml:space="preserve">
     <value>توصيل هاتف</value>
     <comment>Account card button</comment>
@@ -7249,6 +7249,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>تغيير كلمة المرور</value>
     <comment>Account card button</comment>
   </data>
+  <data name="Settings.ManageAccount" xml:space="preserve"><value>إدارة</value><comment>Account card button: opens the menu with Change picture, Change password, Delete account</comment></data>
   <data name="AccountSync.NewPassword" xml:space="preserve">
     <value>كلمة المرور الجديدة (8 أحرف أو أكثر)</value>
     <comment>Change password watermark</comment>
