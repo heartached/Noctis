@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Transformation;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Noctis.Helpers;
 using Noctis.ViewModels;
@@ -12,11 +13,14 @@ using Noctis.ViewModels;
 namespace Noctis.Views;
 
 /// <summary>
-/// The lyrics page's Background Color pop-up (Artwork / Solid / Gradient and their swatches),
-/// in the shared rounded pill shell. It works on the page's own LyricsViewModel: every pick
-/// runs the same command the old strip under the player bar ran, so the page behind repaints
-/// at once and the choice is saved as before. Nothing is pending, so the X, Escape and a click
-/// outside the card all just close.
+/// The lyrics page's Lyrics Background pop-up (Discord 12-17, owner's design A; it grew out of
+/// the Background Color pop-up and keeps its shell): what the playing song shows and why, then
+/// one exclusive Artwork | Solid | Gradient | Video switch with that mode's options, in the
+/// shared rounded pill shell, on a <see cref="LyricsBackgroundViewModel"/>. Every pick runs the
+/// lyrics page's or Settings' own command, so the page behind repaints at once and the choice
+/// is saved as before. Nothing is pending, so the X, Escape and a click outside all just close.
+/// Opened by the island's ⋯ › Lyrics Background and Settings › Lyrics › Lyrics background
+/// (<see cref="ShowAsync"/>).
 /// </summary>
 public partial class LyricsBackgroundColorDialog : Window
 {
@@ -40,21 +44,90 @@ public partial class LyricsBackgroundColorDialog : Window
             {
                 if (e.Property == ToggleButton.IsCheckedProperty && e.NewValue is true) PlaceIndicator(animate: IsLoaded);
             };
-        foreach (var panel in new Control[] { ArtworkPanel, SolidPanel, GradientPanel })
+        foreach (var panel in new Control[] { ArtworkPanel, SolidPanel, GradientPanel, VideoPanel })
             panel.PropertyChanged += (_, e) =>
             {
                 if (e.Property == IsVisibleProperty && e.NewValue is true && IsLoaded) FadeIn(panel);
             };
 
         // A pick repaints the page behind; once the picks stop, the blur is re-taken.
-        DataContextChanged += (_, _) => WatchPicks(DataContext as LyricsViewModel);
+        DataContextChanged += (_, _) => WatchPicks(DataContext as LyricsBackgroundViewModel);
         Closed += (_, _) => WatchPicks(null);
+    }
+
+    /// <summary>Opens the pop-up over <paramref name="owner"/> on the app's model (made here
+    /// for a page without the app around it, as in tests, and freed on close).</summary>
+    public static async Task ShowAsync(Window owner, LyricsViewModel lyrics)
+    {
+        var main = owner.DataContext as MainWindowViewModel ?? App.Services?.GetService(typeof(MainWindowViewModel)) as MainWindowViewModel;
+        var shared = main?.LyricsBackground is { } m && ReferenceEquals(m.Lyrics, lyrics) ? m : null;
+        var model = shared ?? new LyricsBackgroundViewModel(lyrics, lyrics.Player, LyricsBackgroundOverrides.Settings);
+        var dialog = new LyricsBackgroundColorDialog { DataContext = model };
+        try
+        {
+            DialogHelper.SizeToOwner(dialog, owner);
+            model.Refresh();
+            await dialog.ShowDialog(owner);
+        }
+        finally
+        {
+            if (shared is null) model.Dispose();
+        }
+    }
+
+    // ── Room: the card never runs off a short window; its body scrolls instead ──
+
+    /// <summary>Kept free above and below the card (the host's gutter).</summary>
+    private const double CardInset = 48;
+    /// <summary>The header and a little of the body always show.</summary>
+    internal const double MinCardHeight = 260;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ClientSizeProperty || change.Property == UiScale.AppliedProperty) FitCard();
+    }
+
+    private void FitCard()
+    {
+        // ClientSize already changes inside InitializeComponent, before the field is set.
+        if (PickerCard is not { } card) return;
+        var room = UiScale.ContentSize(this).Height - CardInset;
+        card.MaxHeight = room > 0 ? Math.Max(room, MinCardHeight) : double.PositiveInfinity;
+    }
+
+    // ── Files ──
+
+    private async Task<string?> PickVideoAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Localization.Loc.T("Picker.ChooseLyricsBackground"),
+            AllowMultiple = false,
+            FileTypeFilter = LyricsBackgroundOverrides.MediaFilter,
+        });
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
+    }
+
+    /// <summary>Songs and albums with their own: the existing picker, over this pop-up.</summary>
+    private async void OnOwnVideosClick(object? sender, RoutedEventArgs e)
+    {
+        // async void: an escaped exception would crash the app.
+        try
+        {
+            await LyricsBackgroundOverrides.OpenPickerAsync(this);
+            _watched?.Refresh();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[LyricsBackground] picker failed: {ex.Message}");
+        }
     }
 
     /// <summary>How long after the last pick the blur is re-taken: the page repaints at once
     /// (the background is a plain binding), and a quick run of picks costs one capture.</summary>
     private static readonly TimeSpan BackdropRetakeDelay = TimeSpan.FromMilliseconds(150);
-    private LyricsViewModel? _watched;
+    private LyricsBackgroundViewModel? _watched;
     private int _pickGeneration;
 
     /// <summary>The wait between the last pick and the re-take (Task.Delay). Tests swap in a
@@ -63,17 +136,26 @@ public partial class LyricsBackgroundColorDialog : Window
     /// the 150 ms and the re-take landed inside the check).</summary>
     internal Func<TimeSpan, Task> RetakeDelay { get; set; } = Task.Delay;
 
-    private void WatchPicks(LyricsViewModel? vm)
+    private void WatchPicks(LyricsBackgroundViewModel? vm)
     {
-        if (_watched != null) _watched.PropertyChanged -= OnPickChanged;
+        if (_watched != null)
+        {
+            _watched.PropertyChanged -= OnPickChanged;
+            if (_watched.PickFile == PickVideoAsync) _watched.PickFile = null;
+        }
         _watched = vm;
-        if (vm != null) vm.PropertyChanged += OnPickChanged;
+        if (vm != null)
+        {
+            vm.PropertyChanged += OnPickChanged;
+            vm.PickFile = PickVideoAsync;
+        }
     }
 
     private async void OnPickChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(LyricsViewModel.FullBackgroundBrush) or nameof(LyricsViewModel.IsColorModeArtwork)
-            or nameof(LyricsViewModel.IsColorModeSolid) or nameof(LyricsViewModel.IsColorModeGradient))) return;
+        // What the page shows changed: the colour (its brush), the mode, the motion, a video.
+        if (e.PropertyName is not (nameof(LyricsBackgroundViewModel.StatusBrush) or nameof(LyricsBackgroundViewModel.ChoiceText)
+            or nameof(LyricsBackgroundViewModel.ActiveMode) or nameof(LyricsBackgroundViewModel.Shown))) return;
         // Only the last of a quick run of picks re-takes it (and none once closed).
         var generation = ++_pickGeneration;
         await RetakeDelay(BackdropRetakeDelay);
@@ -81,9 +163,9 @@ public partial class LyricsBackgroundColorDialog : Window
         await Host.RefreshBackdropAsync();
     }
 
-    private RadioButton[] Segments => new[] { ArtworkSegment, SolidSegment, GradientSegment };
+    private RadioButton[] Segments => new[] { ArtworkSegment, SolidSegment, GradientSegment, VideoSegment };
 
-    /// <summary>Puts the shared pill on the checked label's laid-out box (thirds round to
+    /// <summary>Puts the shared pill on the checked label's laid-out box (quarters round to
     /// whole pixels): in place at first, sliding after.</summary>
     private void PlaceIndicator(bool animate)
     {

@@ -75,7 +75,7 @@ public class VideoPreloadShotsTests
             vm.SelectedSettingsTab = SettingsViewModel.TabLyrics;
             vm.LyricsBackgroundPreloadsVideo = true;
             Pump(1200);
-            var button = view.GetVisualDescendants().OfType<Button>().First(b => b.Name == "LyricsBackgroundVideoButton");
+            var button = view.GetVisualDescendants().OfType<Button>().First(b => b.Name == "LyricsBackgroundButton");
             var row = button.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("setting-row"));
             var sv = view.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.Name == "SettingsScrollViewer");
             var y = row.TranslatePoint(new Point(0, 0), window)!.Value.Y;

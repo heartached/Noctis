@@ -4,8 +4,8 @@
         xmlns:vm="using:Noctis.ViewModels"
         xmlns:controls="using:Noctis.Controls"
         x:Class="Noctis.Views.LyricsBackgroundColorDialog"
-        x:DataType="vm:LyricsViewModel"
-        Title="{loc:T PlaybackBar.BackgroundColor}"
+        x:DataType="vm:LyricsBackgroundViewModel"
+        Title="{loc:T LyricsBg.Title}"
         CanResize="False"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent"
@@ -21,9 +21,21 @@
             <Setter Property="Margin" Value="4,0,0,8" />
         </Style>
 
-        <!-- Segmented pill: View Options' Ascending / Descending recipe (vo-seg), three
-             equal parts. The chosen one is at full strength over one shared filled pill
-             (SegIndicator) that slides to it; the labels fade between strengths. -->
+        <!-- A row's title and its one-line explanation. -->
+        <Style Selector="TextBlock.lc-row-title">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.lc-row-hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- Segmented pill: View Options' Ascending / Descending recipe (vo-seg), equal parts.
+             The chosen one is at full strength over one shared filled pill (SegIndicator) that
+             slides to it; the labels fade between strengths. -->
         <Style Selector="RadioButton.lc-seg">
             <Setter Property="MinHeight" Value="34" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -39,7 +51,7 @@
             </Setter>
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" CornerRadius="999">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="8,0">
                         <ContentPresenter x:Name="PART_ContentPresenter"
                                           Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -54,6 +66,14 @@
         </Style>
         <Style Selector="RadioButton.lc-seg:checked">
             <Setter Property="Opacity" Value="1" />
+        </Style>
+        <!-- The small In Cover | Behind Lyrics switch fills its own chosen part (no slide). -->
+        <Style Selector="RadioButton.lc-seg.small">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style Selector="RadioButton.lc-seg.small:checked">
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
 
         <!-- Swatch: a 32px dot in a 44px cell. The ring around it shows the current choice
@@ -109,10 +129,12 @@
     <!-- The shared rounded pop-up (PillDialogHost): card in the middle, open/close
          animation, Esc / the X / a click outside close it. The app behind is blurred like
          under every other pop-up; a pick repaints the lyrics page and the blur is re-taken
-         right after it (code-behind), so the new colour shows through. -->
+         right after it (code-behind), so the new background shows through. -->
     <controls:PillDialogHost x:Name="Host">
 
-        <Grid x:Name="PickerCard" Width="560" RowDefinitions="Auto,Auto">
+        <!-- Rows: the header, then the body, which scrolls when the window is short
+             (FitCard caps the card at the room there is). -->
+        <Grid x:Name="PickerCard" Width="560" RowDefinitions="Auto,*">
 
             <!-- Header: the menu's palette glyph, title, one-line purpose, and the round X top
                  right as in Edit Info (owner 12-13: it replaced the footer's Done). -->
@@ -128,7 +150,7 @@
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T PlaybackBar.BackgroundColor}" FontSize="18" FontWeight="Bold"
+                        <TextBlock Text="{loc:T LyricsBg.Title}" FontSize="18" FontWeight="Bold"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{loc:T LyricsColor.Subtitle}"
                                    FontSize="13" Opacity="0.7" TextTrimming="CharacterEllipsis" />
@@ -146,56 +168,185 @@
                 </Grid>
             </Border>
 
-            <StackPanel Grid.Row="1" Margin="28,20,28,24" Spacing="20">
+            <ScrollViewer x:Name="BodyScroller" Grid.Row="1"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,20,28,24" Spacing="18">
 
-                <!-- 1. The mode. Each one runs the command the old pill buttons ran. -->
+                <!-- 1. What the playing song shows now, and why. Marked when something of the
+                     song's own covers the choice below, with the way out (Remove / In Cover). -->
+                <Panel x:Name="StatusCard">
+                    <Border Classes="pill-well" CornerRadius="18" />
+                    <Border x:Name="StatusTint" CornerRadius="18" Opacity="0.16"
+                            Background="{DynamicResource WarningTextBrush}"
+                            IsVisible="{Binding StatusCoversChoice}" />
+                    <Grid ColumnDefinitions="44,12,*,Auto" Margin="12">
+                        <Border Grid.Column="0" Width="44" Height="44" CornerRadius="10" ClipToBounds="True"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource PillFieldBackgroundPointerOver}">
+                            <Panel>
+                                <Image x:Name="StatusPicture" Source="{Binding StatusArt}" Stretch="UniformToFill"
+                                       IsVisible="{Binding StatusArt, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <Border x:Name="StatusSwatch" Background="{Binding StatusBrush}"
+                                        IsVisible="{Binding StatusBrush, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <controls:LineIcon Data="{DynamicResource MenuLineVideo}" Width="20" Height="20"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.7"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <controls:LineIcon.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="StatusShowsGlyph" />
+                                            <Binding Path="StatusGlyphIsVideo" />
+                                        </MultiBinding>
+                                    </controls:LineIcon.IsVisible>
+                                </controls:LineIcon>
+                                <controls:LineIcon Data="{DynamicResource MenuLinePalette}" Width="20" Height="20"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.7"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <controls:LineIcon.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="StatusShowsGlyph" />
+                                            <Binding Path="!StatusGlyphIsVideo" />
+                                        </MultiBinding>
+                                    </controls:LineIcon.IsVisible>
+                                </controls:LineIcon>
+                            </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="StatusTitleText" Text="{Binding StatusTitle}"
+                                       FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock x:Name="StatusDetailText" Text="{Binding StatusDetail}"
+                                       FontSize="12.5" Opacity="0.7" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button x:Name="RemoveOverrideButton" Classes="pill-secondary"
+                                    Content="{loc:T LyricsBackground.Remove}"
+                                    AutomationProperties.Name="{loc:T LyricsBackground.Remove}"
+                                    IsVisible="{Binding CanRemoveOverride}"
+                                    Command="{Binding RemoveOverrideCommand}" />
+                            <Button x:Name="PutInCoverButton" Classes="pill-secondary"
+                                    Content="{loc:T LyricsBg.InCover}"
+                                    ToolTip.Tip="{loc:T LyricsBg.PutInCoverTip}"
+                                    AutomationProperties.Name="{loc:T LyricsBg.PutInCoverTip}"
+                                    IsVisible="{Binding CanPutMusicVideoInCover}"
+                                    Command="{Binding PutMusicVideoInCoverCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Panel>
+
+                <!-- 2. The mode: one of four, exclusive. -->
                 <Border Classes="pill-well" CornerRadius="999" Padding="5">
                     <Panel>
                     <Border x:Name="SegIndicator" CornerRadius="999" HorizontalAlignment="Left" IsHitTestVisible="False"
                             Background="{DynamicResource PillFieldBackgroundPointerOver}" />
-                    <UniformGrid x:Name="SegmentGrid" Columns="3">
-                        <RadioButton x:Name="ArtworkSegment" Classes="lc-seg" GroupName="LyricsColorMode"
+                    <UniformGrid x:Name="SegmentGrid" Columns="4">
+                        <RadioButton x:Name="ArtworkSegment" Classes="lc-seg" GroupName="LyricsBackgroundMode"
                                      Content="{loc:T Lyrics.Artwork}"
                                      ToolTip.Tip="{loc:T Lyrics.ShowBlurredAlbumArtworkTip}"
-                                     IsChecked="{Binding IsColorModeArtwork, Mode=OneWay}"
-                                     Command="{Binding SelectColorModeArtworkCommand}" />
-                        <RadioButton x:Name="SolidSegment" Classes="lc-seg" GroupName="LyricsColorMode"
+                                     IsChecked="{Binding IsShownArtwork, Mode=OneWay}"
+                                     Command="{Binding SelectModeCommand}" CommandParameter="Artwork" />
+                        <RadioButton x:Name="SolidSegment" Classes="lc-seg" GroupName="LyricsBackgroundMode"
                                      Content="{loc:T Lyrics.Solid}"
-                                     IsChecked="{Binding IsColorModeSolid, Mode=OneWay}"
-                                     Command="{Binding SelectColorModeSolidCommand}" />
-                        <RadioButton x:Name="GradientSegment" Classes="lc-seg" GroupName="LyricsColorMode"
+                                     IsChecked="{Binding IsShownSolid, Mode=OneWay}"
+                                     Command="{Binding SelectModeCommand}" CommandParameter="Solid" />
+                        <RadioButton x:Name="GradientSegment" Classes="lc-seg" GroupName="LyricsBackgroundMode"
                                      Content="{loc:T Lyrics.Gradient}"
-                                     IsChecked="{Binding IsColorModeGradient, Mode=OneWay}"
-                                     Command="{Binding SelectColorModeGradientCommand}" />
+                                     IsChecked="{Binding IsShownGradient, Mode=OneWay}"
+                                     Command="{Binding SelectModeCommand}" CommandParameter="Gradient" />
+                        <RadioButton x:Name="VideoSegment" Classes="lc-seg" GroupName="LyricsBackgroundMode"
+                                     Content="{loc:T LyricsBg.Video}"
+                                     IsEnabled="{Binding HasSettings}"
+                                     IsChecked="{Binding IsShownVideo, Mode=OneWay}"
+                                     Command="{Binding SelectModeCommand}" CommandParameter="Video" />
                     </UniformGrid>
                     </Panel>
                 </Border>
 
-                <!-- 2. Only the chosen mode's choices. One height for all three, so the card
-                     doesn't jump while switching. -->
-                <Panel MinHeight="156">
+                <!-- 3. Only the chosen mode's options. Artwork, Solid and Gradient share one
+                     height, so the card doesn't jump while switching between them. -->
+                <Panel MinHeight="190">
 
-                    <!-- Artwork: nothing to pick here; what it does and where its motion is set. -->
-                    <Border x:Name="ArtworkPanel" Classes="pill-well" Padding="16" VerticalAlignment="Top"
-                            IsVisible="{Binding IsColorModeArtwork}">
-                        <Grid ColumnDefinitions="72,16,*">
-                            <Border Grid.Column="0" Width="72" Height="72" CornerRadius="14" ClipToBounds="True"
-                                    Background="{DynamicResource PillFieldBackgroundPointerOver}">
-                                <Image Source="{Binding Player.AlbumArt}" Stretch="UniformToFill" />
-                            </Border>
-                            <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T LyricsColor.ArtworkTitle}" FontSize="14" FontWeight="SemiBold"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:T LyricsColor.ArtworkHint}" FontSize="12.5" Opacity="0.65"
-                                           TextWrapping="Wrap" />
+                    <!-- Artwork: the blurred cover, still or moving, and the motion's knobs
+                         (moved here from Settings › Lyrics: they only ever acted on Artwork). -->
+                    <StackPanel x:Name="ArtworkPanel" IsVisible="{Binding IsShownArtwork}">
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasSettings}">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Classes="lc-row-title" Text="{loc:T LyricsBg.Motion}" />
+                                <TextBlock Classes="lc-row-hint" Text="{loc:T LyricsBg.MotionHint}" />
                             </StackPanel>
+                            <ComboBox x:Name="MotionCombo" Grid.Column="1" Classes="pill-field"
+                                      MinWidth="190" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{loc:T LyricsBg.Motion}"
+                                      ItemsSource="{Binding Settings.FlowingOptions}"
+                                      SelectedItem="{Binding Settings.SelectedFlowingOption, Mode=TwoWay}" />
                         </Grid>
-                    </Border>
+                        <!-- Drift knobs (GitHub #111): only while a Drift style is chosen. 100%
+                             everywhere is the stock look; the pill (or a double-click on the knob)
+                             snaps back to it. -->
+                        <controls:CollapsibleContent x:Name="DriftKnobs" IsOpen="{Binding Settings.IsDriftStyle, FallbackValue=False}" Lift="10" Motion="Glide">
+                        <StackPanel Spacing="8" Margin="0,14,0,0">
+                            <Grid ColumnDefinitions="110,*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftMovement}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="300"
+                                        AutomationProperties.Name="{loc:T Settings.DriftMovement}"
+                                        SteppedValue="{Binding Settings.LyricsDriftMovement, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Settings.LyricsDriftMovement, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                                <controls:SettingResetButton Grid.Column="3" Value="{Binding Settings.LyricsDriftMovement, Mode=TwoWay}" DefaultValue="100"
+                                        AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="110,*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftSaturation}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
+                                        AutomationProperties.Name="{loc:T Settings.DriftSaturation}"
+                                        SteppedValue="{Binding Settings.LyricsDriftSaturation, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Settings.LyricsDriftSaturation, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                                <controls:SettingResetButton Grid.Column="3" Value="{Binding Settings.LyricsDriftSaturation, Mode=TwoWay}" DefaultValue="100"
+                                        AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="110,*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="{loc:T Settings.DriftBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="200"
+                                        AutomationProperties.Name="{loc:T Settings.DriftBlur}"
+                                        SteppedValue="{Binding Settings.LyricsDriftBlur, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Settings.LyricsDriftBlur, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                                <controls:SettingResetButton Grid.Column="3" Value="{Binding Settings.LyricsDriftBlur, Mode=TwoWay}" DefaultValue="100"
+                                        AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                            </Grid>
+                        </StackPanel>
+                        </controls:CollapsibleContent>
+                        <!-- Kawarp knobs (GitHub #58): only while a Kawarp style is chosen. -->
+                        <controls:CollapsibleContent x:Name="KawarpKnobs" IsOpen="{Binding Settings.IsKawarpStyle, FallbackValue=False}" Lift="10" Motion="Glide">
+                        <StackPanel Spacing="8" Margin="0,14,0,0">
+                            <Grid ColumnDefinitions="110,*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpWarp}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="0.1" Minimum="0" Maximum="3"
+                                        AutomationProperties.Name="{loc:T Settings.KawarpWarp}"
+                                        SteppedValue="{Binding Settings.LyricsKawarpWarp, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Settings.LyricsKawarpWarp, StringFormat='{}{0:0.0}'}" FontSize="12" Opacity="0.7"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                                <controls:SettingResetButton Grid.Column="3" Value="{Binding Settings.LyricsKawarpWarp, Mode=TwoWay}" DefaultValue="1"
+                                        AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="110,*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="{loc:T Settings.KawarpBlur}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <controls:SmoothSlider Grid.Column="1" Classes="accent-slider" Step="1" Minimum="1" Maximum="16"
+                                        AutomationProperties.Name="{loc:T Settings.KawarpBlur}"
+                                        SteppedValue="{Binding Settings.LyricsKawarpBlur, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Settings.LyricsKawarpBlur}" FontSize="12" Opacity="0.7"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                                <controls:SettingResetButton Grid.Column="3" Value="{Binding Settings.LyricsKawarpBlur, Mode=TwoWay}" DefaultValue="6"
+                                        AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                            </Grid>
+                        </StackPanel>
+                        </controls:CollapsibleContent>
+                    </StackPanel>
 
                     <!-- Solid: Auto (the cover's own colour) first, then the named colours. -->
-                    <StackPanel x:Name="SolidPanel" IsVisible="{Binding IsColorModeSolid}">
+                    <StackPanel x:Name="SolidPanel" IsVisible="{Binding IsShownSolid}">
                         <TextBlock Classes="lc-label" Text="{loc:T LyricsColor.Colors}" />
-                        <ItemsControl x:Name="SolidGrid" ItemsSource="{Binding SolidSwatches}">
+                        <ItemsControl x:Name="SolidGrid" ItemsSource="{Binding Lyrics.SolidSwatches}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="11" />
@@ -206,7 +357,7 @@
                                     <Button Classes="lc-swatch"
                                             Classes.auto="{Binding IsAuto}"
                                             Classes.selected="{Binding IsSelected}"
-                                            Command="{Binding $parent[Window].((vm:LyricsViewModel)DataContext).SetBackgroundColorCommand}"
+                                            Command="{Binding $parent[Window].((vm:LyricsBackgroundViewModel)DataContext).Lyrics.SetBackgroundColorCommand}"
                                             CommandParameter="{Binding Key}">
                                         <Panel>
                                             <Ellipse Classes="lc-dot" Fill="{Binding Preview}" />
@@ -222,12 +373,13 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Classes="lc-row-hint" Text="{loc:T LyricsBg.MotionRests}" Margin="4,10,0,0" />
                     </StackPanel>
 
                     <!-- Gradient: Auto (the cover's own gradient) first, then the named ones. -->
-                    <StackPanel x:Name="GradientPanel" IsVisible="{Binding IsColorModeGradient}">
+                    <StackPanel x:Name="GradientPanel" IsVisible="{Binding IsShownGradient}">
                         <TextBlock Classes="lc-label" Text="{loc:T LyricsColor.Gradients}" />
-                        <ItemsControl x:Name="GradientGrid" ItemsSource="{Binding GradientSwatches}">
+                        <ItemsControl x:Name="GradientGrid" ItemsSource="{Binding Lyrics.GradientSwatches}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="11" />
@@ -238,7 +390,7 @@
                                     <Button Classes="lc-swatch"
                                             Classes.auto="{Binding IsAuto}"
                                             Classes.selected="{Binding IsSelected}"
-                                            Command="{Binding $parent[Window].((vm:LyricsViewModel)DataContext).SetBackgroundColorCommand}"
+                                            Command="{Binding $parent[Window].((vm:LyricsBackgroundViewModel)DataContext).Lyrics.SetBackgroundColorCommand}"
                                             CommandParameter="{Binding Key}">
                                         <Panel>
                                             <Ellipse Classes="lc-dot" Fill="{Binding Preview}" />
@@ -254,16 +406,101 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Classes="lc-row-hint" Text="{loc:T LyricsBg.MotionRests}" Margin="4,10,0,0" />
+                    </StackPanel>
+
+                    <!-- Video: the default clip behind every song without its own, how videos
+                         play, where a song's music video plays, and the songs and albums with
+                         their own (the existing picker). -->
+                    <StackPanel x:Name="VideoPanel" Spacing="16" IsVisible="{Binding IsShownVideo}">
+                        <Border Classes="pill-well" CornerRadius="16" Padding="12">
+                            <Grid ColumnDefinitions="56,12,*,Auto">
+                                <Border Grid.Column="0" Width="56" Height="56" CornerRadius="12" VerticalAlignment="Center"
+                                        Background="{DynamicResource PillFieldBackgroundPointerOver}">
+                                    <controls:LineIcon Data="{DynamicResource MenuLineVideo}" Width="22" Height="22"
+                                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.7"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Classes="lc-row-title" Text="{loc:T LyricsBackground.DefaultVideo}" />
+                                    <TextBlock x:Name="DefaultVideoInfoText" Classes="lc-row-hint" Text="{Binding DefaultVideoInfo}"
+                                               IsVisible="{Binding HasDefaultVideo}" />
+                                    <TextBlock Classes="lc-row-hint" Text="{loc:T LyricsBg.DefaultVideoHint}"
+                                               IsVisible="{Binding HasDefaultVideo}" />
+                                    <TextBlock x:Name="NoDefaultVideoText" Classes="lc-row-hint" Text="{loc:T LyricsBg.NoDefaultVideo}"
+                                               IsVisible="{Binding !HasDefaultVideo}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <Button x:Name="ChooseDefaultVideoButton" Classes="pill-primary"
+                                            Content="{loc:T LyricsBackground.ChooseVideo}"
+                                            AutomationProperties.Name="{loc:T LyricsBackground.ChooseVideo}"
+                                            IsVisible="{Binding !HasDefaultVideo}"
+                                            Command="{Binding ChooseDefaultVideoCommand}" />
+                                    <Button x:Name="ChangeDefaultVideoButton" Classes="pill-secondary"
+                                            Content="{loc:T LyricsVideo.Change}"
+                                            AutomationProperties.Name="{loc:T LyricsVideo.Change}"
+                                            IsVisible="{Binding HasDefaultVideo}"
+                                            Command="{Binding ChooseDefaultVideoCommand}" />
+                                    <Button x:Name="RemoveDefaultVideoButton" Classes="pill-secondary"
+                                            Content="{loc:T LyricsBackground.Remove}"
+                                            AutomationProperties.Name="{loc:T LyricsBackground.Remove}"
+                                            IsVisible="{Binding HasDefaultVideo}"
+                                            Command="{Binding RemoveDefaultVideoCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                <TextBlock Classes="lc-row-title" Text="{loc:T Settings.PauseVideoWithPlayback}" />
+                                <TextBlock Classes="lc-row-hint" Text="{loc:T Settings.PauseVideoWithPlaybackDesc}" />
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1" x:Name="PauseWithPlaybackToggle"
+                                                  AutomationProperties.Name="{loc:T Settings.PauseVideoWithPlayback}"
+                                                  IsChecked="{Binding Settings.LyricsBackgroundPausesWithPlayback}"
+                                                  VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                <TextBlock Classes="lc-row-title" Text="{loc:T Settings.PreloadVideoIntoMemory}" />
+                                <TextBlock Classes="lc-row-hint" Text="{loc:T Settings.PreloadVideoIntoMemoryDesc}" />
+                            </StackPanel>
+                            <controls:LottieToggle Grid.Column="1" x:Name="PreloadToggle"
+                                                  AutomationProperties.Name="{loc:T Settings.PreloadVideoIntoMemory}"
+                                                  IsChecked="{Binding Settings.LyricsBackgroundPreloadsVideo}"
+                                                  VerticalAlignment="Center" />
+                        </Grid>
+                        <!-- The same switch as Settings › Music videos › Behind lyrics. -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Classes="lc-row-title" Text="{loc:T LyricsBg.MusicVideos}" />
+                                <TextBlock Classes="lc-row-hint" Text="{loc:T LyricsBg.MusicVideosHint}" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Classes="pill-well" CornerRadius="999" Padding="4" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="InCoverSegment" Classes="lc-seg small" GroupName="LyricsMusicVideoPlace"
+                                                 Content="{loc:T LyricsBg.InCover}"
+                                                 IsChecked="{Binding MusicVideoInCover}" />
+                                    <RadioButton x:Name="BehindLyricsSegment" Classes="lc-seg small" GroupName="LyricsMusicVideoPlace"
+                                                 Content="{loc:T LyricsBg.BehindLyrics}"
+                                                 IsChecked="{Binding MusicVideoBehindLyrics}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Classes="lc-row-title" Text="{loc:T LyricsBg.OwnVideos}" />
+                                <TextBlock x:Name="OwnVideosLine" Classes="lc-row-hint" Text="{Binding OwnVideosText}" />
+                            </StackPanel>
+                            <Button x:Name="OwnVideosButton" Grid.Column="1" Classes="pill-secondary" VerticalAlignment="Center"
+                                    Content="{loc:T LyricsBg.Manage}"
+                                    AutomationProperties.Name="{loc:T LyricsBg.OwnVideos}"
+                                    Click="OnOwnVideosClick" />
+                        </Grid>
                     </StackPanel>
                 </Panel>
-
-                <!-- A background video plays over every mode: say so, or a pick looks like it
-                     did nothing. -->
-                <TextBlock x:Name="VideoNote"
-                           Text="{loc:T LyricsColor.VideoNote}"
-                           FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" Margin="4,0,0,0"
-                           IsVisible="{Binding Player.HasVideoBehindLyrics}" />
             </StackPanel>
+            </ScrollViewer>
         </Grid>
     </controls:PillDialogHost>
 </Window>

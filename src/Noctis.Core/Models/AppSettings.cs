@@ -1703,6 +1703,13 @@ public class AppSettings : IJsonOnDeserializing
     /// artwork background shows as usual.</summary>
     public string LyricsBackgroundMediaPath { get; set; } = "";
 
+    /// <summary>Discord 12-17 (Halil): the Lyrics Background pop-up's Video mode. Off keeps
+    /// <see cref="LyricsBackgroundMediaPath"/> (so switching back to Video restores it) while the
+    /// page shows the Artwork / Solid / Gradient choice instead. True in older files: a chosen
+    /// video kept showing, as it did before the mode existed. Per-song and per-album clips are
+    /// not affected. Kept on this computer with the file it describes.</summary>
+    public bool LyricsBackgroundMediaOn { get; set; } = true;
+
     /// <summary>Per-song / per-album lyrics background clips: "track:{id}" or "album:{id}"
     /// → a copy under the data root (see Helpers.LyricsBackgroundOverrides). A song's own
     /// clip beats its album's, which beats <see cref="LyricsBackgroundMediaPath"/>.</summary>

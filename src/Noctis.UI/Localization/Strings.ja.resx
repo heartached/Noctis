@@ -10300,4 +10300,33 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>OK</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
   <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>前の曲</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
   <data name="LyricsStudio.NextSong" xml:space="preserve"><value>次の曲</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
+  <data name="LyricsBg.Title" xml:space="preserve"><value>歌詞の背景</value><comment>Lyrics Background pop-up title, the island ⋯ menu row and the Settings › Lyrics row (Discord 12-17)</comment></data>
+  <data name="LyricsBg.Video" xml:space="preserve"><value>動画</value><comment>Lyrics Background pop-up: the fourth mode of the Artwork | Solid | Gradient | Video switch</comment></data>
+  <data name="LyricsBg.Motion" xml:space="preserve"><value>アニメーション</value><comment>Lyrics Background pop-up, Artwork: label of the motion drop-down (Still, Drift, Kawarp, plugin styles)</comment></data>
+  <data name="LyricsBg.MotionHint" xml:space="preserve"><value>ぼかしたジャケット。静止か、音楽に合わせて動くか。</value><comment>Lyrics Background pop-up, Artwork: one line under Motion</comment></data>
+  <data name="LyricsBg.Still" xml:space="preserve"><value>静止</value><comment>Lyrics Background pop-up, Artwork › Motion: the first choice, no motion (stored as the flowing background off)</comment></data>
+  <data name="LyricsBg.MotionRests" xml:space="preserve"><value>動きはアートワーク専用のため、ここでは止まります。</value><comment>Lyrics Background pop-up, under the Solid and Gradient swatches: the motion setting only acts on Artwork</comment></data>
+  <data name="LyricsBg.Auto" xml:space="preserve"><value>自動</value><comment>Lyrics Background: name of the Auto swatch in the current choice ("Solid, Auto")</comment></data>
+  <data name="LyricsBg.ModeWithDetail" xml:space="preserve"><value>{0}・{1}</value><comment>Lyrics Background: the current choice, {0} = Artwork / Solid / Gradient, {1} = the motion or the colour</comment></data>
+  <data name="LyricsBg.ShowingNow" xml:space="preserve"><value>表示中: {0}</value><comment>Lyrics Background pop-up top line: the playing song shows the user's choice, {0} = e.g. "Artwork, Drift"</comment></data>
+  <data name="LyricsBg.ShowingNowDetail" xml:space="preserve"><value>専用の動画がない曲すべてに表示されます。</value><comment>Lyrics Background pop-up top line, under Showing now</comment></data>
+  <data name="LyricsBg.NothingPlaying" xml:space="preserve"><value>再生していません</value><comment>Lyrics Background pop-up top line: no song</comment></data>
+  <data name="LyricsBg.NothingPlayingDetail" xml:space="preserve"><value>専用の動画がない曲には {0} が表示されます。</value><comment>Lyrics Background pop-up top line with no song, {0} = the choice ("Artwork, Drift")</comment></data>
+  <data name="LyricsBg.SongVideo" xml:space="preserve"><value>この曲には専用の動画があります</value><comment>Lyrics Background pop-up top line: the playing song has its own lyrics background video</comment></data>
+  <data name="LyricsBg.AlbumVideo" xml:space="preserve"><value>この曲のアルバムには専用の動画があります</value><comment>Lyrics Background pop-up top line: the playing song's album has its own video</comment></data>
+  <data name="LyricsBg.MusicVideoBehind" xml:space="preserve"><value>この曲のミュージックビデオが歌詞の背後で再生中</value><comment>Lyrics Background pop-up top line: the song's music video from disk plays behind the lyrics</comment></data>
+  <data name="LyricsBg.StreamBehind" xml:space="preserve"><value>YouTube のミュージックビデオが歌詞の背後で再生中</value><comment>Lyrics Background pop-up top line: a music video streamed from YouTube plays behind the lyrics</comment></data>
+  <data name="LyricsBg.CoversChoice" xml:space="preserve"><value>あなたの背景を覆っています。ほかの曲には {0} が表示されます。</value><comment>Lyrics Background pop-up top line: the song's own video covers the choice, {0} = the choice ("Artwork, Drift")</comment></data>
+  <data name="LyricsBg.InCover" xml:space="preserve"><value>ジャケット内</value><comment>Lyrics Background pop-up: a song's music video plays in the cover (segment, and the top line's button)</comment></data>
+  <data name="LyricsBg.BehindLyrics" xml:space="preserve"><value>歌詞の背後</value><comment>Lyrics Background pop-up: a song's music video plays behind the lyrics (segment)</comment></data>
+  <data name="LyricsBg.PutInCoverTip" xml:space="preserve"><value>ミュージックビデオをジャケット内で再生する</value><comment>Lyrics Background pop-up top line: tooltip of In Cover (the Behind lyrics setting off)</comment></data>
+  <data name="LyricsBg.DefaultVideoHint" xml:space="preserve"><value>専用の動画がない曲すべての背後で再生されます。</value><comment>Lyrics Background pop-up, Video: under the default video's name</comment></data>
+  <data name="LyricsBg.NoDefaultVideo" xml:space="preserve"><value>まだ動画が選ばれていません。選ぶとすべての曲の背後で再生されます。</value><comment>Lyrics Background pop-up, Video: no default video yet (the page keeps its current background meanwhile)</comment></data>
+  <data name="LyricsBg.MusicVideos" xml:space="preserve"><value>ミュージックビデオ</value><comment>Lyrics Background pop-up, Video: row title, where a song's music video plays</comment></data>
+  <data name="LyricsBg.MusicVideosHint" xml:space="preserve"><value>曲のミュージックビデオを再生する場所。</value><comment>Lyrics Background pop-up, Video: under Music Videos (same setting as Settings › Music videos › Behind lyrics)</comment></data>
+  <data name="LyricsBg.OwnVideos" xml:space="preserve"><value>専用の動画がある曲とアルバム</value><comment>Lyrics Background pop-up, Video: row that opens the picker of songs and albums with their own video</comment></data>
+  <data name="LyricsBg.OwnVideosCount" xml:space="preserve"><value>曲: {0}、アルバム: {1}</value><comment>Lyrics Background pop-up, Video: how many have their own video, {0} = songs, {1} = albums</comment></data>
+  <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>まだありません。曲やアルバムを右クリックして設定できます。</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
+  <data name="LyricsBg.Manage" xml:space="preserve"><value>管理</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
+  <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>ぼかしたジャケット（静止か動き）、色、グラデーション、または動画。</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
 </root>

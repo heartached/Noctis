@@ -104,7 +104,7 @@ public static class LyricsBackgroundOverrides
         new FilePickerFileType(Noctis.Localization.Loc.T("Picker.AllFiles")) { Patterns = new[] { "*" } },
     };
 
-    private static SettingsViewModel? Settings => SettingsForTests ?? App.Services?.GetService<MainWindowViewModel>()?.Settings;
+    internal static SettingsViewModel? Settings => SettingsForTests ?? App.Services?.GetService<MainWindowViewModel>()?.Settings;
 
     /// <summary>Tests: the settings the menus read (no app services there).</summary>
     internal static SettingsViewModel? SettingsForTests { get; set; }

@@ -42,7 +42,7 @@ public partial class LyricsView : UserControl
     private LyricsViewModel? _countedVm;
     private Func<bool>? _coveredCheck;
     /// <summary>The Background Color pop-up while it is up (one at a time).</summary>
-    private LyricsBackgroundColorDialog? _colorDialog;
+    private bool _colorDialogOpen;
     private bool _isNarrowMode;
     private DispatcherTimer? _resizeRecenterTimer;
     private Window? _hostWindow;
@@ -1000,7 +1000,7 @@ public partial class LyricsView : UserControl
     }
 
     /// <summary>
-    /// The player bar's ⋯ ▸ Background Color: the centred pill pop-up over this page's window,
+    /// The player bar's ⋯ ▸ Lyrics Background: the centred pill pop-up over this page's window,
     /// on this page's view model, so each pick repaints the page behind it. Posted so the menu
     /// that asked has closed first.
     /// </summary>
@@ -1011,19 +1011,17 @@ public partial class LyricsView : UserControl
 
     private async Task ShowBackgroundColorDialogAsync()
     {
-        if (_colorDialog != null || DataContext is not LyricsViewModel vm
+        if (_colorDialogOpen || DataContext is not LyricsViewModel vm
             || TopLevel.GetTopLevel(this) is not Window owner || !owner.IsVisible)
             return;
-        var dialog = new LyricsBackgroundColorDialog { DataContext = vm };
-        _colorDialog = dialog;
+        _colorDialogOpen = true;
         try
         {
-            DialogHelper.SizeToOwner(dialog, owner);
-            await dialog.ShowDialog(owner);
+            await LyricsBackgroundColorDialog.ShowAsync(owner, vm);
         }
         finally
         {
-            _colorDialog = null;
+            _colorDialogOpen = false;
         }
     }
 
