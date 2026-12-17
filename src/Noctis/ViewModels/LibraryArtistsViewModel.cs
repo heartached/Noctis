@@ -685,7 +685,7 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     /// <summary>GitHub #121: every song of the artist → Send to Folder (copy or move).</summary>
     [RelayCommand]
     private Task SendArtistToFolder(Artist artist)
-        => artist == null ? Task.CompletedTask : MetadataHelper.OpenSendToFolderDialog(TracksOf(artist));
+        => artist == null ? Task.CompletedTask : MetadataHelper.OpenSendToFolderDialog(TracksOfArtists(SelectionOr(artist)));
 
     // ── Add to Playlist and the multi-selection (GitHub #318) ──
     // The selection is kept by Artist, not by tile or row (both layouts virtualize), and moves
@@ -824,8 +824,14 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     private Task SnoozeArtistForMonth(Artist? artist)
     {
         if (artist == null) return Task.CompletedTask;
-        var (releases, _, songs) = ArtistDetailViewModel.Classify(_library.Albums, artist.Name);
-        return _library.SetTracksSnoozedAsync(ArtistDetailViewModel.PlayableTracks(releases, songs),
+        // The whole selection when the artist is part of it, as the menu's Add to Playlist.
+        var tracks = new List<Track>();
+        foreach (var a in SelectionOr(artist))
+        {
+            var (releases, _, songs) = ArtistDetailViewModel.Classify(_library.Albums, a.Name);
+            tracks.AddRange(ArtistDetailViewModel.PlayableTracks(releases, songs));
+        }
+        return _library.SetTracksSnoozedAsync(tracks.DistinctBy(t => t.Id).ToList(),
             DateTime.UtcNow.AddDays(PlayerViewModel.SnoozeDurationDays));
     }
 
