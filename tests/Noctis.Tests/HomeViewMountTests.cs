@@ -103,6 +103,22 @@ public class HomeViewMountTests
         Assert.Equal(0, rows.Sum(r => r.GetVisualDescendants().OfType<Button>().Count(x => x.Classes.Contains("chart-dots"))));
     }
 
+    /// <summary>Owner 12-16, Home design D: the cover fills the banner's right side, capped so a wide
+    /// window keeps a good part of it in view, and the text stays clear of it.</summary>
+    [Theory]
+    [InlineData(520)]
+    [InlineData(900)]
+    [InlineData(1500)]
+    [InlineData(2400)]
+    [InlineData(3700)]
+    public void ContinueBanner_ShowsAGoodPartOfTheCover_AtEveryWidth(double width)
+    {
+        var (height, picture) = HomeView.ContinueBannerSize(width);
+        Assert.InRange(height, 260, 380);
+        Assert.True(picture <= width * 0.58 + 1);
+        Assert.True(height / picture >= 0.45, $"{height} of {picture} in view");
+    }
+
     // -- The playing chart row is filled in the accent colour with contrasting text, as on
     //    the artist page (user ask 09-14). It used to be accent TEXT on the card fill; the
     //    heart keeps its own red unless told otherwise, which on a red accent would be
