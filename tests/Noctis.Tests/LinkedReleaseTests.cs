@@ -418,6 +418,38 @@ public class LinkedReleaseTests : IDisposable
         Assert.Equal(lib.AlbumHitPath, player.CurrentTrack?.FilePath);
     }
 
+    [AvaloniaFact]
+    public async Task TheAlbumsPagesMenu_PlaysFavouritesAndSnoozesTheListedSong_AndItsFileActionsDoNothing()
+    {
+        var lib = await LibraryAsync();
+        await LinkSingleAsync(lib);
+        var album = Kept(lib.Library)!;
+        var kept = lib.Library.Tracks.Single(t => t.FilePath == lib.AlbumHitPath);
+        var persistence = new TestPersistenceService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib.Library, lib.Persistence, new FakeAnimatedCoverService());
+        var settings = new SettingsViewModel(persistence, lib.Library, new FakeHistoryLog());
+        var vm = new LibraryAlbumsViewModel(lib.Library, player, new SidebarViewModel(lib.Persistence, lib.Library), settings);
+
+        vm.PlayAlbumCommand.Execute(album);
+        Assert.Same(kept, player.CurrentTrack);
+
+        await vm.ToggleAlbumFavoritesCommand.ExecuteAsync(album);
+        Assert.True(kept.IsFavorite);
+        Assert.True(album.IsAllTracksFavorite);
+
+        await vm.SnoozeAlbumForMonthCommand.ExecuteAsync(album);
+        Assert.True(kept.IsSnoozed);
+
+        // Nothing of its own to edit, convert, scan, send or show: no dialog, no exception.
+        await vm.OpenMetadataCommand.ExecuteAsync(album);
+        await vm.ConvertAlbumCommand.ExecuteAsync(album);
+        await vm.ScanAlbumReplayGainCommand.ExecuteAsync(album);
+        await vm.SendAlbumToFolderCommand.ExecuteAsync(album);
+        await vm.DiscogsGenresAlbumCommand.ExecuteAsync(album);
+        vm.ShowInExplorerCommand.Execute(album);
+        Assert.True(File.Exists(lib.AlbumHitPath));
+    }
+
     [Fact]
     public void TheAlbum_TakesItsFactsFromTheKeptRelease_AndItsQualityAndFavouriteFromTheListedSongs()
     {
