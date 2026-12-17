@@ -961,7 +961,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="AlbumDetail.PlayDisc" xml:space="preserve"><value>Disk {0} çal</value><comment>Disc header menu: play only this disc (GitHub #264)</comment></data>
   <data name="AlbumDetail.ShuffleDisc" xml:space="preserve"><value>Disk {0} karıştır</value><comment>Disc header menu and button: shuffle only this disc (GitHub #264)</comment></data>
   <data name="AlbumDetail.PlayNext" xml:space="preserve"><value>Sonraki Çal</value><comment>Header in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve"><value>Favoriler</value><comment>Header in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.Favorites" xml:space="preserve"><value>Favorilere ekle</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Text" xml:space="preserve"><value>♪</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OpenArtistPageTip" xml:space="preserve"><value>Sanatçı sayfasını aç</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
@@ -976,7 +976,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="ArtistDetail.PlayNext" xml:space="preserve"><value>Sonraki Çal</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.AddQueue" xml:space="preserve"><value>Kuyruğa Ekle</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve"><value>Çalma Listesine Ekle</value><comment>Header in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve"><value>Favoriler</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.Favorites" xml:space="preserve"><value>Favorilere ekle</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.Metadata" xml:space="preserve"><value>Meta Veri</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShowFolder" xml:space="preserve"><value>Klasörü Göster</value><comment>Header in ArtistDetailView.axaml</comment></data>
@@ -1301,7 +1301,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="LibraryAlbums.PlayNext" xml:space="preserve"><value>Sonraki Çal</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddQueue" xml:space="preserve"><value>Kuyruğa Ekle</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddPlaylist" xml:space="preserve"><value>Çalma Listesine Ekle</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>Favoriler</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
+  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>Favorilere ekle</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.Metadata" xml:space="preserve"><value>Meta Veri</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.ConvertAlbum" xml:space="preserve"><value>Albümü Dönüştür</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
@@ -1314,7 +1314,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="LibraryAlbums.NoFilterMatchesHint" xml:space="preserve"><value>Başka bir Tür veya Kalite filtresi dene ya da aramayı temizle</value><comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment></data>
 
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve"><value>Favori Olarak Ayarla</value><comment>Header in LibraryArtistsView.axaml</comment></data>
+  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve"><value>Favorilere ekle</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.ChooseFromFile" xml:space="preserve"><value>Dosyadan Seç</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.FindPictureOnline" xml:space="preserve"><value>Çevrimiçi Resim Bul</value><comment>Header in LibraryArtistsView.axaml</comment></data>
@@ -1482,6 +1482,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Lyrics.UndoNoLyrics" xml:space="preserve"><value>Geri al</value><comment>LyricsView.axaml: button taking the no-lyrics mark off</comment></data>
   <data name="Lyrics.SearchingLyrics" xml:space="preserve"><value>Sözler Aranıyor</value><comment>Text in LyricsView.axaml</comment></data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>Söz Ara</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>Bu şarkının sözlerini Söz Stüdyosu’nda zamanla veya düzelt</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>Otomatik, Ayarlar'da açık olan kaynaklarda arar ve önce kelime senkronlu, sonra senkronize, sonra düz sözleri tercih eder.</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>Sözleri çevrimiçi bul ve kullanılacak sürümü seç.</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>Otomatik (en iyi eşleşme)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -2057,7 +2058,7 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="MoreByArtist.PlayNext" xml:space="preserve"><value>Sonraki Çal</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddQueue" xml:space="preserve"><value>Kuyruğa Ekle</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddPlaylist" xml:space="preserve"><value>Çalma Listesine Ekle</value><comment>Header in MoreByArtistView.axaml</comment></data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>Favoriler</value><comment>Header in MoreByArtistView.axaml</comment></data>
+  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>Favorilere ekle</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.Metadata" xml:space="preserve"><value>Meta Veri</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.ShowFolder" xml:space="preserve"><value>Klasörü Göster</value><comment>Header in MoreByArtistView.axaml</comment></data>
@@ -2130,7 +2131,7 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="PlaybackBar.PlayNext" xml:space="preserve"><value>Sonraki Çal</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddQueue" xml:space="preserve"><value>Kuyruğa Ekle</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddPlaylist" xml:space="preserve"><value>Çalma Listesine Ekle</value><comment>Header in PlaybackBarView.axaml</comment></data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>Favoriler</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>Favorilere ekle</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve"><value>Favorilerden Kaldır</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Meta Veri</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Söz Ara</value><comment>Header in PlaybackBarView.axaml</comment></data>
@@ -3449,6 +3450,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Menu.NewBadge" xml:space="preserve"><value>Yeni rozet</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>Rozeti kaldır</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>5 üzerinden {0} puan ver</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>Puanla</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>Puanı temizle</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="AccountSync.PairPhoneHint" xml:space="preserve"><value>Telefonundaki Noctis uygulamasında Ayarlar'ı, ardından Hesap'ı aç. Bu adresi gir ve e-posta adresin ya da kullanıcı adın ve parolanla oturum aç.</value><comment>Pairing block help above the address and fingerprint</comment></data>
   <data name="AccountSync.PairQrCountdown" xml:space="preserve"><value>{0} içinde yeni kod</value><comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment></data>

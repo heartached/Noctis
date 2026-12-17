@@ -2087,7 +2087,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
             : _library.SetTracksSnoozedAsync(batch, DateTime.UtcNow.AddDays(SnoozeDurationDays));
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleCurrentTrackFavorite()
     {
         if (CurrentTrack == null) return;

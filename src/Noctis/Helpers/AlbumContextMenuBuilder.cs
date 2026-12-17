@@ -221,6 +221,7 @@ public sealed class AlbumContextMenuBuilder
         Unfavorite = MenuV2.Row(host, Loc.T("LibraryAlbums.RemoveFromFavorites"), "MenuLineHeart");
         MenuV2.IconPath(Unfavorite.Icon)?.Classes.Add("mv2-fav");
         items.Add(Unfavorite);
+        MenuV2.KeepOpen(Favorite, Unfavorite, () => Favorite.CommandParameter is Album { IsAllTracksFavorite: true });
         // Same row and icon as the track menu's Snooze (TrackContextMenuBuilder.BuildV2).
         SnoozeForMonth = MenuV2.Row(host, Loc.T("Menu.Snooze"), "MenuLineSnooze", visible: false);
         items.Add(SnoozeForMonth);

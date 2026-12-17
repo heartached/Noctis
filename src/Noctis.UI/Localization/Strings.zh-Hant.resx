@@ -2495,7 +2495,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>收藏</value>
+    <value>加入收藏</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2539,7 +2539,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>收藏</value>
+    <value>加入收藏</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -3350,7 +3350,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
   <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>收藏</value>
+    <value>加入收藏</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
@@ -3389,7 +3389,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="LibraryAlbums.NoFilterMatchesHint" xml:space="preserve"><value>試試其他類型或音質篩選，或清除搜尋</value><comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment></data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
   <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>設為收藏</value>
+    <value>加入收藏</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
   </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
@@ -3816,6 +3816,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Text in LyricsView.axaml</comment>
   </data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>搜尋歌詞</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>在歌詞工作室中為這首歌的歌詞對時或修正</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>「自動」會搜尋設定中已開啟的來源，優先選用逐字同步歌詞，其次是逐行同步，最後是純文字。</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>在線上尋找歌詞並選擇要使用的版本。</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>自動（最佳相符）</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -5238,7 +5239,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
   <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>收藏</value>
+    <value>加入收藏</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
@@ -5438,7 +5439,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>收藏</value>
+    <value>加入收藏</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
@@ -8158,6 +8159,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Menu.NewBadge" xml:space="preserve"><value>新增徽章</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>移除徽章</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>評為 {0} 星（滿分 5 星）</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>評分</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>清除評分</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="AccountSync.PairPhoneHint" xml:space="preserve">
     <value>在手機上的 Noctis 應用程式中，開啟「設定」，再進入「帳號」。輸入這個位址，然後用你的電子郵件或使用者名稱和密碼登入。</value>

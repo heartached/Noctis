@@ -1499,6 +1499,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Lyrics.UndoNoLyrics" xml:space="preserve"><value>Отменить</value><comment>LyricsView.axaml: button taking the no-lyrics mark off</comment></data>
   <data name="Lyrics.SearchingLyrics" xml:space="preserve"><value>Поиск текста</value><comment>Text in LyricsView.axaml</comment></data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>Поиск текста</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>Синхронизировать или исправить текст этой песни в Студии текстов</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>«Авто» ищет в источниках, включённых в настройках, и предпочитает синхронизацию по словам, затем по строкам, затем обычный текст.</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>Найдите текст в интернете и выберите нужную версию.</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>Авто (лучшее совпадение)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -3431,6 +3432,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Menu.NewBadge" xml:space="preserve"><value>Новый значок</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>Убрать значок</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>Оценка {0} из 5</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>Оценить</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>Сбросить оценку</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="Settings.Section.PhoneApp" xml:space="preserve"><value>Приложение для телефона</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="Settings.Section.RemoteControl" xml:space="preserve"><value>Удалённое управление</value><comment>Settings section label, Account &amp; Devices tab</comment></data>

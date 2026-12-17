@@ -990,7 +990,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         await _sidebar.AddTracksToPlaylist(playlist.Id, new[] { track });
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleTrackFavorite(Track track)
     {
         track.IsFavorite = !track.IsFavorite;
@@ -1312,16 +1312,17 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         CtrlSelectedAlbums.Clear();
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleAlbumFavorites(Album album)
     {
         var albums = SelectionOr(album);
         if (albums.Count == 0) return;
+        // One direction for the whole selection, from the clicked label, as on the Albums page.
+        var newState = !album.IsAllTracksFavorite;
         var changed = new List<Track>();
         foreach (var a in albums)
         {
             if (a.Tracks == null || a.Tracks.Count == 0) continue;
-            var newState = !a.IsAllTracksFavorite;
             foreach (var track in a.Tracks)
             {
                 track.IsFavorite = newState;
@@ -1330,7 +1331,6 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         }
         await _library.SaveTrackUserStateAsync(changed);
         _library.NotifyFavoritesChanged(changed);
-        CtrlSelectedAlbums.Clear();
     }
 
     [RelayCommand]

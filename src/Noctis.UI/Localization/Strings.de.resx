@@ -967,7 +967,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="AlbumDetail.PlayDisc" xml:space="preserve"><value>Disc {0} abspielen</value><comment>Disc header menu: play only this disc (GitHub #264)</comment></data>
   <data name="AlbumDetail.ShuffleDisc" xml:space="preserve"><value>Disc {0} zufällig abspielen</value><comment>Disc header menu and button: shuffle only this disc (GitHub #264)</comment></data>
   <data name="AlbumDetail.PlayNext" xml:space="preserve"><value>Als Nächstes abspielen</value><comment>Header in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve"><value>Favoriten</value><comment>Header in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.Favorites" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Text" xml:space="preserve"><value>&#x266A;</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OpenArtistPageTip" xml:space="preserve"><value>Künstlerseite öffnen</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
@@ -984,7 +984,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="ArtistDetail.PlayNext" xml:space="preserve"><value>Als Nächstes abspielen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.AddQueue" xml:space="preserve"><value>Zur Warteschlange hinzufügen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve"><value>Zu Playlist hinzufügen</value><comment>Header in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve"><value>Favoriten</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.Favorites" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.Metadata" xml:space="preserve"><value>Metadaten</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShowFolder" xml:space="preserve"><value>Ordner anzeigen</value><comment>Header in ArtistDetailView.axaml</comment></data>
@@ -1308,7 +1308,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="LibraryAlbums.PlayNext" xml:space="preserve"><value>Als Nächstes abspielen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddQueue" xml:space="preserve"><value>Zur Warteschlange hinzufügen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddPlaylist" xml:space="preserve"><value>Zu Playlist hinzufügen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>Favoriten</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
+  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.Metadata" xml:space="preserve"><value>Metadaten</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.ConvertAlbum" xml:space="preserve"><value>Album konvertieren</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
@@ -1321,7 +1321,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="LibraryAlbums.NoFilterMatchesHint" xml:space="preserve"><value>Versuch einen anderen Typ-/Qualitätsfilter oder lösche die Suche</value><comment>Albums page empty state hint while a search or a Type / Quality filter is active</comment></data>
 
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve"><value>Als Favorit setzen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
+  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.ChooseFromFile" xml:space="preserve"><value>Aus Datei wählen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
   <data name="LibraryArtists.FindPictureOnline" xml:space="preserve"><value>Bild online suchen</value><comment>Header in LibraryArtistsView.axaml</comment></data>
@@ -1496,6 +1496,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Lyrics.UndoNoLyrics" xml:space="preserve"><value>Rückgängig</value><comment>LyricsView.axaml: button taking the no-lyrics mark off</comment></data>
   <data name="Lyrics.SearchingLyrics" xml:space="preserve"><value>Suche Songtext</value><comment>Text in LyricsView.axaml</comment></data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>Songtext suchen</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>Songtext dieses Titels im Songtext-Studio timen oder korrigieren</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>Sucht automatisch in den Quellen, die in den Einstellungen an sind, und nimmt Wortsync vor Sync vor Reintext.</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>Songtext online finden und die Version zum Übernehmen wählen.</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>Auto (beste Übereinstimmung)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -2061,7 +2062,7 @@ Speichern ersetzt sie durch den Songtext auf dem Bildschirm. Eine Songtextdatei,
   <data name="MoreByArtist.PlayNext" xml:space="preserve"><value>Als Nächstes abspielen</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddQueue" xml:space="preserve"><value>Zur Warteschlange hinzufügen</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddPlaylist" xml:space="preserve"><value>Zu Playlist hinzufügen</value><comment>Header in MoreByArtistView.axaml</comment></data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>Favoriten</value><comment>Header in MoreByArtistView.axaml</comment></data>
+  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.Metadata" xml:space="preserve"><value>Metadaten</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.ShowFolder" xml:space="preserve"><value>Ordner anzeigen</value><comment>Header in MoreByArtistView.axaml</comment></data>
@@ -2133,7 +2134,7 @@ Speichern ersetzt sie durch den Songtext auf dem Bildschirm. Eine Songtextdatei,
   <data name="PlaybackBar.PlayNext" xml:space="preserve"><value>Als Nächstes abspielen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddQueue" xml:space="preserve"><value>Zur Warteschlange hinzufügen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddPlaylist" xml:space="preserve"><value>Zu Playlist hinzufügen</value><comment>Header in PlaybackBarView.axaml</comment></data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>Favoriten</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve"><value>Aus Favoriten entfernen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Metadaten</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Songtext suchen</value><comment>Header in PlaybackBarView.axaml</comment></data>
@@ -3423,6 +3424,7 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="Menu.NewBadge" xml:space="preserve"><value>Neues Abzeichen</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>Abzeichen entfernen</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>{0} von 5 bewerten</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>Bewerten</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>Bewertung löschen</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="Settings.Section.PhoneApp" xml:space="preserve"><value>Smartphone-App</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="Settings.Section.RemoteControl" xml:space="preserve"><value>Fernbedienung</value><comment>Settings section label, Account &amp; Devices tab</comment></data>

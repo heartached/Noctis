@@ -1317,7 +1317,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="LibraryAlbums.PlayNext" xml:space="preserve"><value>Hierna afspelen</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddQueue" xml:space="preserve"><value>Toevoegen aan wachtrij</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddPlaylist" xml:space="preserve"><value>Toevoegen aan afspeellijst</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>Favorieten</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
+  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>Toevoegen aan favorieten</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve"><value>Verwijderen uit favorieten</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.Metadata" xml:space="preserve"><value>Metadata</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.ConvertAlbum" xml:space="preserve"><value>Album converteren</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
@@ -1505,6 +1505,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Lyrics.UndoNoLyrics" xml:space="preserve"><value>Ongedaan maken</value><comment>LyricsView.axaml: button taking the no-lyrics mark off</comment></data>
   <data name="Lyrics.SearchingLyrics" xml:space="preserve"><value>Zoeken naar songtekst</value><comment>Text in LyricsView.axaml</comment></data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>Songtekst zoeken</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>Time of verbeter de songtekst van dit nummer in Songtekststudio</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>Auto zoekt in de bronnen die in Instellingen aanstaan en kiest eerst een songtekst die per woord gesynchroniseerd is, dan een gesynchroniseerde, dan een gewone.</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>Zoek online naar songteksten en kies de versie die je wilt gebruiken.</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>Auto (beste resultaat)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -2071,7 +2072,7 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
   <data name="MoreByArtist.PlayNext" xml:space="preserve"><value>Hierna afspelen</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddQueue" xml:space="preserve"><value>Toevoegen aan wachtrij</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddPlaylist" xml:space="preserve"><value>Toevoegen aan afspeellijst</value><comment>Header in MoreByArtistView.axaml</comment></data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>Favorieten</value><comment>Header in MoreByArtistView.axaml</comment></data>
+  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>Toevoegen aan favorieten</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve"><value>Verwijderen uit favorieten</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.Metadata" xml:space="preserve"><value>Metadata</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.ShowFolder" xml:space="preserve"><value>Map tonen</value><comment>Header in MoreByArtistView.axaml</comment></data>
@@ -2144,7 +2145,7 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
   <data name="PlaybackBar.PlayNext" xml:space="preserve"><value>Hierna afspelen</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddQueue" xml:space="preserve"><value>Toevoegen aan wachtrij</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddPlaylist" xml:space="preserve"><value>Toevoegen aan afspeellijst</value><comment>Header in PlaybackBarView.axaml</comment></data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>Favorieten</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>Toevoegen aan favorieten</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve"><value>Verwijderen uit favorieten</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>Metadata</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>Songtekst zoeken</value><comment>Header in PlaybackBarView.axaml</comment></data>
@@ -3449,6 +3450,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Menu.NewBadge" xml:space="preserve"><value>Nieuwe badge</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>Badge verwijderen</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>{0} van 5 geven</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>Beoordelen</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>Beoordeling wissen</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="Settings.Section.PhoneApp" xml:space="preserve"><value>Telefoonapp</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="Settings.Section.RemoteControl" xml:space="preserve"><value>Afstandsbediening</value><comment>Settings section label, Account &amp; Devices tab</comment></data>

@@ -386,7 +386,8 @@ public sealed class TrackContextMenuBuilder
         Unfavorite = MenuV2.Row(host, Loc.T("LibraryAlbums.RemoveFromFavorites"), "MenuLineHeart");
         MenuV2.IconPath(Unfavorite.Icon)?.Classes.Add("mv2-fav");
         items.Add(Unfavorite);
-        Rating = new MenuV2Rating(host, Menu);
+        MenuV2.KeepOpen(Favorite, Unfavorite, () => Favorite.CommandParameter is Track { IsFavorite: true });
+        Rating = new MenuV2Rating(host);
         Rate = Rating.Item;
         Rate.IsVisible = false;
         items.Add(Rate);

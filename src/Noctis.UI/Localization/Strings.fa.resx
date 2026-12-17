@@ -969,7 +969,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="AlbumDetail.PlayDisc" xml:space="preserve"><value>پخش دیسک {0}</value><comment>Disc header menu: play only this disc (GitHub #264)</comment></data>
   <data name="AlbumDetail.ShuffleDisc" xml:space="preserve"><value>پخش تصادفی دیسک {0}</value><comment>Disc header menu and button: shuffle only this disc (GitHub #264)</comment></data>
   <data name="AlbumDetail.PlayNext" xml:space="preserve"><value>پخش به‌عنوان بعدی</value><comment>Header in AlbumDetailView.axaml</comment></data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve"><value>علاقه‌مندی‌ها</value><comment>Header in AlbumDetailView.axaml</comment></data>
+  <data name="AlbumDetail.Favorites" xml:space="preserve"><value>افزودن به علاقه‌مندی‌ها</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve"><value>برداشتن از علاقه‌مندی‌ها</value><comment>Header in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.Text" xml:space="preserve"><value>♪</value><comment>Text in AlbumDetailView.axaml</comment></data>
   <data name="AlbumDetail.OpenArtistPageTip" xml:space="preserve"><value>باز کردن صفحهٔ هنرمند</value><comment>ToolTip.Tip in AlbumDetailView.axaml</comment></data>
@@ -986,7 +986,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="ArtistDetail.PlayNext" xml:space="preserve"><value>پخش به‌عنوان بعدی</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.AddQueue" xml:space="preserve"><value>افزودن به صف پخش</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve"><value>افزودن به لیست پخش</value><comment>Header in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve"><value>علاقه‌مندی‌ها</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.Favorites" xml:space="preserve"><value>افزودن به علاقه‌مندی‌ها</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve"><value>برداشتن از علاقه‌مندی‌ها</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.Metadata" xml:space="preserve"><value>متادیتا</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShowFolder" xml:space="preserve"><value>نمایش پوشه</value><comment>Header in ArtistDetailView.axaml</comment></data>
@@ -1311,7 +1311,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="LibraryAlbums.PlayNext" xml:space="preserve"><value>پخش به‌عنوان بعدی</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddQueue" xml:space="preserve"><value>افزودن به صف پخش</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.AddPlaylist" xml:space="preserve"><value>افزودن به لیست پخش</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>علاقه‌مندی‌ها</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
+  <data name="LibraryAlbums.Favorites" xml:space="preserve"><value>افزودن به علاقه‌مندی‌ها</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve"><value>برداشتن از علاقه‌مندی‌ها</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.Metadata" xml:space="preserve"><value>متادیتا</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
   <data name="LibraryAlbums.ConvertAlbum" xml:space="preserve"><value>تبدیل آلبوم</value><comment>Header in LibraryAlbumsView.axaml</comment></data>
@@ -1499,6 +1499,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Lyrics.UndoNoLyrics" xml:space="preserve"><value>واگرد</value><comment>LyricsView.axaml: button taking the no-lyrics mark off</comment></data>
   <data name="Lyrics.SearchingLyrics" xml:space="preserve"><value>در حال جستجوی متن آهنگ</value><comment>Text in LyricsView.axaml</comment></data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>جستجوی متن آهنگ</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>زمان‌بندی یا اصلاح متن این آهنگ در استودیوی متن آهنگ</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>حالت خودکار منابعی را که در تنظیمات روشن هستند جستجو می‌کند و به‌ترتیب متن همگام کلمه‌به‌کلمه، سپس متن همگام و بعد متن ساده را ترجیح می‌دهد.</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>متن آهنگ را به‌صورت آنلاین پیدا کنید و نسخهٔ موردنظر را انتخاب کنید.</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>خودکار (بهترین تطابق)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -2065,7 +2066,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="MoreByArtist.PlayNext" xml:space="preserve"><value>پخش به‌عنوان بعدی</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddQueue" xml:space="preserve"><value>افزودن به صف پخش</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.AddPlaylist" xml:space="preserve"><value>افزودن به لیست پخش</value><comment>Header in MoreByArtistView.axaml</comment></data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>علاقه‌مندی‌ها</value><comment>Header in MoreByArtistView.axaml</comment></data>
+  <data name="MoreByArtist.Favorites" xml:space="preserve"><value>افزودن به علاقه‌مندی‌ها</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve"><value>برداشتن از علاقه‌مندی‌ها</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.Metadata" xml:space="preserve"><value>متادیتا</value><comment>Header in MoreByArtistView.axaml</comment></data>
   <data name="MoreByArtist.ShowFolder" xml:space="preserve"><value>نمایش پوشه</value><comment>Header in MoreByArtistView.axaml</comment></data>
@@ -2138,7 +2139,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="PlaybackBar.PlayNext" xml:space="preserve"><value>پخش به‌عنوان بعدی</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddQueue" xml:space="preserve"><value>افزودن به صف پخش</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.AddPlaylist" xml:space="preserve"><value>افزودن به لیست پخش</value><comment>Header in PlaybackBarView.axaml</comment></data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>علاقه‌مندی‌ها</value><comment>Header in PlaybackBarView.axaml</comment></data>
+  <data name="PlaybackBar.Favorites" xml:space="preserve"><value>افزودن به علاقه‌مندی‌ها</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve"><value>برداشتن از علاقه‌مندی‌ها</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.Metadata" xml:space="preserve"><value>متادیتا</value><comment>Header in PlaybackBarView.axaml</comment></data>
   <data name="PlaybackBar.SearchLyrics" xml:space="preserve"><value>جستجوی متن آهنگ</value><comment>Header in PlaybackBarView.axaml</comment></data>
@@ -3431,6 +3432,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Menu.NewBadge" xml:space="preserve"><value>برچسب جدید</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>برداشتن برچسب</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>امتیاز {0} از 5</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>امتیاز دادن</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>پاک کردن امتیاز</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="Settings.Section.PhoneApp" xml:space="preserve"><value>برنامهٔ گوشی</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="Settings.Section.RemoteControl" xml:space="preserve"><value>کنترل از راه دور</value><comment>Settings section label, Account &amp; Devices tab</comment></data>

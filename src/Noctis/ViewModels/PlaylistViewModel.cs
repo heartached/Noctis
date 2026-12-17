@@ -970,7 +970,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     private List<Track> SelectionOr(Track track) =>
         CtrlSelectedTracks.Count > 0 && CtrlSelectedTracks.Contains(track) ? CtrlSelectedTracks.ToList() : new List<Track> { track };
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task RateTrack(RateRequest request) => _library.SetTracksRatingAsync(SelectionOr(request.Track), request.Stars);
 
     /// <summary>GitHub #74: Badge ▸ menu. Null badge = "Remove badge"; a request whose name
@@ -1445,15 +1445,17 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         await MetadataHelper.OpenReplayGainScannerDialog(tracks);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleFavorite(Track track)
     {
+        // All set the way the clicked row's entry reads: flipping each song took the ones already
+        // in Favorites out of a mixed selection. The selection stays: the menu is still open on it.
         var tracks = SelectionOr(track);
+        var newState = !track.IsFavorite;
         foreach (var t in tracks)
-            t.IsFavorite = !t.IsFavorite;
+            t.IsFavorite = newState;
         await _library.SaveTrackUserStateAsync(tracks);
         _library.NotifyFavoritesChanged(tracks);
-        CtrlSelectedTracks.Clear();
     }
 
     /// <summary>Toggles favorite for a single track only (used by the inline row heart),

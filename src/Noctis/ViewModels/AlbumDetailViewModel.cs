@@ -1264,7 +1264,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
     /// the row is in it, like the Songs and playlist pages (it used to rate the one row).</summary>
     public Task RateAsync(Track track, int stars) => _library.SetTracksRatingAsync(SelectionOr(track), stars);
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task RateTrack(RateRequest request) => RateAsync(request.Track, request.Stars);
 
     [RelayCommand]
@@ -1390,12 +1390,12 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         await MetadataHelper.OpenBatchMetadataWindow(Album.Tracks.ToList());
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleFavorite(Track track)
     {
         // The whole Ctrl-selection when the row is in it, all set the way the clicked
-        // row's entry reads ("Favorites" / "Remove from Favorites").
-        var tracks = TakeSelectionOr(track);
+        // row's entry reads. The selection stays: the menu is still open on it.
+        var tracks = SelectionOr(track);
         var newState = !track.IsFavorite;
         foreach (var t in tracks)
             t.IsFavorite = newState;
@@ -1423,7 +1423,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         _library.NotifyFavoritesChanged(new[] { track });
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleAlbumFavorites()
     {
         if (Tracks.Count == 0) return;
@@ -1616,7 +1616,7 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         await _sidebar.AddTracksToPlaylist(playlist.Id, InAlbumOrder(album, album.EditionTracks));
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleRelatedAlbumFavorites(Album? album)
     {
         if (album == null || album.Tracks.Count == 0) return;

@@ -502,7 +502,7 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
         CtrlSelectedItems.Clear();
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RemoveItemFavorite(FavoriteItem item)
     {
         var items = SelectionOr(item);
@@ -527,7 +527,6 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
         await _library.SaveTrackUserStateAsync(changed);
         _library.NotifyFavoritesChanged(changed);
         Refresh();
-        CtrlSelectedItems.Clear();
     }
 
     [RelayCommand]

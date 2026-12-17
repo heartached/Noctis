@@ -475,7 +475,7 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         await MetadataHelper.OpenReplayGainScannerDialog(new List<Track> { track });
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleFavorite(Track track)
     {
         if (track == null) return;

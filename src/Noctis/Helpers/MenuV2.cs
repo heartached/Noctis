@@ -8,6 +8,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -87,6 +88,29 @@ public static class MenuV2
         var item = new MenuItem { Header = header, IsVisible = visible };
         if (iconKey != null) item.Icon = LineIcon(host, iconKey);
         return item;
+    }
+
+    /// <summary>
+    /// The Add to Favorites / Remove from Favorites pair leaves the menu open (Discord, Luwi
+    /// 12-17: favorite a song, then rate it, without opening the menu again): after a click the
+    /// other row takes its place, under the pointer. <paramref name="isFavorite"/> reads the state
+    /// after the command ran.
+    /// </summary>
+    public static void KeepOpen(MenuItem favorite, MenuItem unfavorite, Func<bool> isFavorite)
+    {
+        foreach (var row in new[] { favorite, unfavorite })
+        {
+            row.StaysOpenOnClick = true;
+            // The item's own click handling ran the command and marked the event handled.
+            row.AddHandler(MenuItem.ClickEvent, (_, _) =>
+            {
+                var on = isFavorite();
+                var hadFocus = row.IsKeyboardFocusWithin;
+                favorite.IsVisible = !on;
+                unfavorite.IsVisible = on;
+                if (hadFocus) (on ? unfavorite : favorite).Focus();
+            }, RoutingStrategies.Bubble, handledEventsToo: true);
+        }
     }
 
     /// <summary>Size of the round artist picture in a View Artist ▸ row.</summary>
@@ -248,7 +272,9 @@ public static class MenuV2
 /// <summary>
 /// Inline rating row (Finder-tags style): five clickable stars and a clear button, all on
 /// one row instead of a Rate ▸ submenu. Each star sends a <see cref="RateRequest"/> with its
-/// count; clear sends 0. Hovering a star previews the rating.
+/// count; clear sends 0. Hovering a star previews the rating. A click leaves the menu open
+/// (Discord, Luwi 12-17); the clear button stands before the stars, so they stay where they
+/// are under the pointer when it comes or goes.
 /// </summary>
 public sealed class MenuV2Rating
 {
@@ -257,12 +283,12 @@ public sealed class MenuV2Rating
     public Button[] Buttons { get; } = new Button[6];
     private int _current;
 
-    public MenuV2Rating(Control host, ContextMenu menu)
+    public MenuV2Rating(Control host)
     {
         var stars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
         for (var i = 1; i <= 5; i++)
         {
-            var star = MakeButton(menu, MenuV2.LineIcon(host, "MenuLineStar", 15), Loc.T("Menu.RateTip", i));
+            var star = MakeButton(i, MenuV2.LineIcon(host, "MenuLineStar", 15), Loc.T("Menu.RateTip", i));
             var n = i;
             star.PointerEntered += (_, _) => Light(n);
             Buttons[i] = star;
@@ -270,17 +296,17 @@ public sealed class MenuV2Rating
         }
         stars.PointerExited += (_, _) => Light(_current);
 
-        var clear = MakeButton(menu, MenuV2.LineIcon(host, "MenuLineClose", 13), Loc.T("Menu.ClearRating"));
-        clear.Margin = new Thickness(2, 0, 0, 0);
+        var clear = MakeButton(0, MenuV2.LineIcon(host, "MenuLineClose", 13), Loc.T("Menu.ClearRating"));
+        clear.Margin = new Thickness(0, 0, 2, 0);
         Buttons[0] = clear;
-        stars.Children.Add(clear);
+        stars.Children.Insert(0, clear);
 
         var icon = MenuV2.LineIcon(host, "MenuLineStar");
         icon.Margin = new Thickness(0, 0, 11, 0);
         icon.VerticalAlignment = VerticalAlignment.Center;
         var label = new TextBlock
         {
-            Text = Loc.T("LibrarySongs.Rating"), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center,
+            Text = Loc.T("Menu.Rate"), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1,
         };
 
@@ -296,30 +322,35 @@ public sealed class MenuV2Rating
         Grid.SetColumn(stars, 2);
         grid.Children.Add(stars);
         Item = MenuV2.Panel(grid);
-        // The app-wide TextBlock style is semibold; take the row font so "Rating" matches its neighbours.
+        // The app-wide TextBlock style is semibold; take the row font so "Rate" matches its neighbours.
         label[!TextBlock.FontFamilyProperty] = Item[!TemplatedControl.FontFamilyProperty];
     }
 
-    private static Button MakeButton(ContextMenu menu, Control icon, string tip)
+    private Button MakeButton(int rating, Control icon, string tip)
     {
         var b = new Button { Content = icon };
         b.Classes.Add("mv2-star");
         ToolTip.SetTip(b, tip);
         AutomationProperties.SetName(b, tip);
-        b.Click += (_, _) => menu.Close();
+        b.Click += (_, _) => Show(rating);
         return b;
     }
 
     public void Bind(ICommand? command, Track track)
     {
-        _current = Math.Clamp(track.Rating, 0, 5);
         for (var i = 0; i <= 5; i++)
         {
             Buttons[i].Command = command;
             Buttons[i].CommandParameter = new RateRequest(track, i);
         }
-        Buttons[0].IsVisible = _current > 0;
-        Light(_current);
+        Show(Math.Clamp(track.Rating, 0, 5));
+    }
+
+    private void Show(int rating)
+    {
+        _current = rating;
+        Buttons[0].IsVisible = rating > 0;
+        Light(rating);
     }
 
     private void Light(int upTo)

@@ -485,15 +485,17 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         await MetadataHelper.OpenReplayGainScannerDialog(tracks);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleFavorite(Track track)
     {
+        // All set the way the clicked row's entry reads: flipping each song took the ones already
+        // in Favorites out of a mixed selection. The selection stays: the menu is still open on it.
         var tracks = SelectionOr(track);
+        var newState = !track.IsFavorite;
         foreach (var t in tracks)
-            t.IsFavorite = !t.IsFavorite;
+            t.IsFavorite = newState;
         await _library.SaveTrackUserStateAsync(tracks);
         _library.NotifyFavoritesChanged(tracks);
-        CtrlSelectedTracks.Clear();
     }
 
     [RelayCommand]
@@ -516,7 +518,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>Star click on a row, or Rate ▸ in the context menu. Rates the whole selection when the row is in it.</summary>
     public Task RateAsync(Track track, int stars) => _library.SetTracksRatingAsync(SelectionOr(track), stars);
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task RateTrack(RateRequest request) => RateAsync(request.Track, request.Stars);
 
     [RelayCommand]

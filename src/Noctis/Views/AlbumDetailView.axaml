@@ -919,6 +919,7 @@
                         <!-- Owner 12-09: the header heart went; its toggle lives here, worded as the
                              album tiles' menus (AlbumContextMenuBuilder). -->
                         <MenuItem x:Name="AlbumFavoriteItem"
+                                  StaysOpenOnClick="True"
                                   Header="{loc:T LibraryAlbums.Favorites}"
                                   Command="{Binding ToggleAlbumFavoritesCommand}"
                                   IsVisible="{Binding !IsAlbumFavorited}">
@@ -927,6 +928,7 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem x:Name="AlbumUnfavoriteItem"
+                                  StaysOpenOnClick="True"
                                   Header="{loc:T LibraryAlbums.RemoveFromFavorites}"
                                   Command="{Binding ToggleAlbumFavoritesCommand}"
                                   IsVisible="{Binding IsAlbumFavorited}">

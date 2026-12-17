@@ -1373,7 +1373,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
         await _sidebar.CreatePlaylistWithTrackAsync(track);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleTrackFavorite(Track track)
     {
         track.IsFavorite = !track.IsFavorite;
@@ -1438,7 +1438,7 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
         ConsumeCtrlSelection();
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleAlbumFavorites(Album album)
     {
         var albums = SelectionOr(album);
@@ -1458,7 +1458,6 @@ public partial class LibraryAlbumsViewModel : ViewModelBase, ISearchable, IDispo
         }
         await _library.SaveTrackUserStateAsync(changed);
         _library.NotifyFavoritesChanged(changed);
-        ConsumeCtrlSelection();
     }
 
     [RelayCommand]

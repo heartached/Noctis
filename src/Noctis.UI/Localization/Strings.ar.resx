@@ -2495,7 +2495,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>المفضلة</value>
+    <value>إضافة إلى المفضلة</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2539,7 +2539,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>المفضلة</value>
+    <value>إضافة إلى المفضلة</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -3350,7 +3350,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
   <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>المفضلة</value>
+    <value>إضافة إلى المفضلة</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
@@ -3389,7 +3389,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="LibraryAlbums.NoFilterMatchesHint" xml:space="preserve"><value>جرّب عامل تصفية آخر للنوع أو الجودة، أو امسح البحث</value><comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment></data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
   <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>تعيين كمفضل</value>
+    <value>إضافة إلى المفضلة</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
   </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
@@ -3816,6 +3816,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Text in LyricsView.axaml</comment>
   </data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>البحث عن الكلمات</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>وقّت كلمات هذه الأغنية أو صحّحها في استوديو الكلمات</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>يبحث «تلقائي» في المصادر المفعّلة في الإعدادات ويفضّل الكلمات المتزامنة كلمةً بكلمة، ثم المتزامنة، ثم العادية.</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>ابحث عن الكلمات عبر الإنترنت واختر النسخة التي تريد استخدامها.</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>تلقائي (أفضل تطابق)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -5238,7 +5239,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
   <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>المفضلة</value>
+    <value>إضافة إلى المفضلة</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
@@ -5438,7 +5439,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>المفضلة</value>
+    <value>إضافة إلى المفضلة</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
@@ -8158,6 +8159,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Menu.NewBadge" xml:space="preserve"><value>شارة جديدة</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>إزالة الشارة</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>التقييم {0} من 5</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>تقييم</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>مسح التقييم</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="AccountSync.PairPhoneHint" xml:space="preserve">
     <value>في تطبيق Noctis على هاتفك، افتح الإعدادات ثم الحساب. أدخل هذا العنوان وسجّل الدخول ببريدك الإلكتروني أو اسم المستخدم وكلمة المرور.</value>

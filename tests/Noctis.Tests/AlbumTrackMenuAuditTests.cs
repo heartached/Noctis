@@ -106,7 +106,9 @@ public class AlbumTrackMenuAuditTests : IDisposable
         Assert.True(t1.IsFavorite);
         Assert.True(t2.IsFavorite);
         Assert.False(t3.IsFavorite);
-        Assert.Empty(vm.CtrlSelectedTracks);
+        // The menu stays open (Discord 12-17): rating next still reaches both songs.
+        await vm.RateTrackCommand.ExecuteAsync(new RateRequest(t1, 4));
+        Assert.Equal(new[] { 4, 4, 0 }, new[] { t1.Rating, t2.Rating, t3.Rating });
     }
 
     [AvaloniaFact]

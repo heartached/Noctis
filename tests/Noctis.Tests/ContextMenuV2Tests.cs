@@ -371,6 +371,68 @@ public class ContextMenuV2Tests
         Assert.All(sent, r => Assert.Same(track, r.Track));
     }
 
+    /// <summary>Discord (Luwi, 12-17): favorite a song, then rate it, in one open menu.</summary>
+    [AvaloniaFact]
+    public async Task FavoriteAndRating_LeaveTheMenuOpen_AndShowTheNewState()
+    {
+        var b = Build(v2: true);
+        var track = T(rating: 0, fav: false);
+        var c = new TrackCommands(Required.Concat(Optional).ToArray());
+        BindAll(b, track, c, optional: true);
+        b.Favorite.Command = b.Unfavorite.Command = new CommunityToolkit.Mvvm.Input.RelayCommand<Track>(t => t!.IsFavorite = !t.IsFavorite);
+        var owner = new Border { Width = 100, Height = 100 };
+        var win = new Window { Width = 600, Height = 900, Content = owner };
+        win.Show();
+        owner.ContextMenu = b.Menu;
+        b.Menu.Open(owner);
+        await Settle();
+
+        Click(b.Favorite);
+        await Settle();
+        Assert.True(track.IsFavorite);
+        Assert.True(b.Menu.IsOpen);
+        Assert.False(b.Favorite.IsVisible);
+        Assert.True(b.Unfavorite.IsVisible);
+
+        var stars = b.Rating!.Buttons;
+        var before = stars[4].TranslatePoint(default, b.Menu)!.Value.X;
+        Click(stars[4]);
+        await Settle();
+        Assert.True(b.Menu.IsOpen);
+        Assert.Equal(new RateRequest(track, 4), c.Ran.Last(r => r.Role == "rate").Parameter);
+        Assert.True(stars[0].IsVisible);
+        Assert.Equal(4, stars.Skip(1).Count(s => s.Classes.Contains("lit")));
+        // The stars did not move (a pixel of slack: a pressed star is drawn a touch larger).
+        Assert.InRange(stars[4].TranslatePoint(default, b.Menu)!.Value.X, before - 1, before + 1);
+
+        Click(stars[0]);
+        await Settle();
+        Assert.True(b.Menu.IsOpen);
+        Assert.False(stars[0].IsVisible);
+        Assert.DoesNotContain(stars.Skip(1), s => s.Classes.Contains("lit"));
+
+        Click(b.Unfavorite);
+        await Settle();
+        Assert.False(track.IsFavorite);
+        Assert.True(b.Menu.IsOpen);
+        Assert.True(b.Favorite.IsVisible);
+        win.Close();
+
+        static async Task Settle()
+        {
+            for (var i = 0; i < 12; i++) { Dispatcher.UIThread.RunJobs(); await Task.Delay(20); }
+        }
+
+        static void Click(Control target)
+        {
+            var top = TopLevel.GetTopLevel(target)!;
+            var p = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), top)!.Value;
+            top.MouseMove(p);
+            top.MouseDown(p, Avalonia.Input.MouseButton.Left);
+            top.MouseUp(p, Avalonia.Input.MouseButton.Left);
+        }
+    }
+
     [AvaloniaFact]
     public void ClassicBuild_KeepsTheOriginalLayout()
     {

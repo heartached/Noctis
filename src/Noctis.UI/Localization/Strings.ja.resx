@@ -2495,7 +2495,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>お気に入り</value>
+    <value>お気に入りに追加</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2539,7 +2539,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>お気に入り</value>
+    <value>お気に入りに追加</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -3350,7 +3350,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
   <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>お気に入り</value>
+    <value>お気に入りに追加</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
@@ -3389,7 +3389,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="LibraryAlbums.NoFilterMatchesHint" xml:space="preserve"><value>別の種類や音質のフィルターを試すか、検索をクリアしてください</value><comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment></data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
   <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>お気に入りに設定</value>
+    <value>お気に入りに追加</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
   </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
@@ -3816,6 +3816,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in LyricsView.axaml</comment>
   </data>
   <data name="LyricsSearch.Title" xml:space="preserve"><value>歌詞を検索</value><comment>LyricsSearchDialog.axaml title</comment></data>
+  <data name="LyricsSearch.StudioTip" xml:space="preserve"><value>この曲の歌詞を歌詞スタジオで同期・修正します</value><comment>Search Lyrics dialog: tip of the Lyrics Studio button (GitHub #317)</comment></data>
   <data name="LyricsSearch.Hint" xml:space="preserve"><value>「自動」は設定でオンにしたソースを検索し、単語同期、行同期、テキストのみの順に優先します。</value><comment>Tooltip on the info icon and the source picker in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Subtitle" xml:space="preserve"><value>オンラインで歌詞を探し、使用するバージョンを選びます。</value><comment>One-line subtitle under the title in LyricsSearchDialog.axaml</comment></data>
   <data name="LyricsSearch.Auto" xml:space="preserve"><value>自動 (最適な一致)</value><comment>First source-picker entry (LyricsSearchViewModel)</comment></data>
@@ -5238,7 +5239,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
   <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>お気に入り</value>
+    <value>お気に入りに追加</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
@@ -5438,7 +5439,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>お気に入り</value>
+    <value>お気に入りに追加</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
@@ -8158,6 +8159,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Menu.NewBadge" xml:space="preserve"><value>新しいバッジ</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RemoveBadge" xml:space="preserve"><value>バッジを削除</value><comment>v2 right-click menu, Badge submenu</comment></data>
   <data name="Menu.RateTip" xml:space="preserve"><value>5段階中{0}で評価</value><comment>v2 right-click menu rating star tooltip; {0} = number of stars</comment></data>
+  <data name="Menu.Rate" xml:space="preserve"><value>評価</value><comment>Song menu row: the star rating</comment></data>
   <data name="Menu.ClearRating" xml:space="preserve"><value>評価を消去</value><comment>v2 right-click menu rating row clear button tooltip</comment></data>
   <data name="AccountSync.PairPhoneHint" xml:space="preserve">
     <value>スマートフォンのNoctisアプリで「設定」から「アカウント」を開きます。このアドレスを入力し、メールアドレスまたはユーザー名とパスワードでサインインしてください。</value>
