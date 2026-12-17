@@ -82,7 +82,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="CornerRadius" Value="20" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -104,7 +104,7 @@
         </Style>
         <!-- The cover leans a little less under the pointer. -->
         <Style Selector="Border.genre-tile-cover">
-            <Setter Property="RenderTransform" Value="rotate(20deg)" />
+            <Setter Property="RenderTransform" Value="rotate(16deg)" />
             <Setter Property="Transitions">
                 <Transitions>
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut" />
@@ -112,7 +112,7 @@
             </Setter>
         </Style>
         <Style Selector="Button.genre-tile:pointerover Border.genre-tile-cover">
-            <Setter Property="RenderTransform" Value="rotate(14deg) translateY(-4px)" />
+            <Setter Property="RenderTransform" Value="rotate(9deg) translate(-8px, -8px)" />
         </Style>
         <!-- Play / Shuffle: under the pointer, or while the tile or one of them has the keyboard
              focus. Built the first time they show (LazyCell): a tile never pointed at carries
@@ -196,18 +196,18 @@
                                         AutomationProperties.Name="{Binding DisplayName}"
                                         Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).OpenGenreCommand, FallbackValue={x:Null}}"
                                         CommandParameter="{Binding}">
-                                    <Border Classes="genre-tile-body" Background="{Binding TileBrush}" CornerRadius="14" ClipToBounds="True">
+                                    <Border Classes="genre-tile-body" Background="{Binding TileBrush}" CornerRadius="20" ClipToBounds="True">
                                         <Panel>
                                             <!-- The cover, tilted, its lower right corner off the tile. A shadow
                                                  under it; the picture clipped to its own corners. -->
                                             <Border Classes="genre-tile-cover"
-                                                    Width="120" Height="120"
+                                                    Width="138" Height="138"
                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                    Margin="0,0,-6,-26"
-                                                    CornerRadius="8"
-                                                    
+                                                    Margin="0,0,-22,-30"
+                                                    CornerRadius="12"
+                                                    BoxShadow="-8 10 30 0 #73000000"
                                                     IsHitTestVisible="False">
-                                                <Border CornerRadius="8" ClipToBounds="True" Background="#33FFFFFF">
+                                                <Border CornerRadius="12" ClipToBounds="True" Background="#33FFFFFF">
                                                     <Panel>
                                                         <!-- The tag glyph, built only for a genre without a cover. -->
                                                         <ctrl:LazyCell IsVisible="{Binding !HasArtwork}">
@@ -229,20 +229,20 @@
                                             </Border>
                                             <!-- Name, then the counts; the name wraps to two lines and stays
                                                  clear of the cover's corner. -->
-                                            <StackPanel Margin="18,14,18,0" VerticalAlignment="Top" Spacing="1">
+                                            <StackPanel Margin="18,15,18,0" VerticalAlignment="Top" Spacing="1">
                                                 <ctrl:HighlightTextBlock DisplayText="{Binding DisplayName}"
                                                                          HighlightText="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).SearchText, FallbackValue=''}"
                                                                          Foreground="White"
-                                                                         FontSize="22"
+                                                                         FontSize="21"
                                                                          FontWeight="Bold"
-                                                                         LineHeight="27"
+                                                                         LineHeight="26"
                                                                          TextWrapping="Wrap"
                                                                          MaxLines="2"
                                                                          TextTrimming="CharacterEllipsis"
                                                                          Margin="0,0,0,3" />
                                                 <!-- "346 albums" over "1,607 songs": one text of two lines. -->
-                                                <TextBlock Text="{Binding CountsText}" Foreground="White" Opacity="0.85"
-                                                           FontSize="12" FontWeight="SemiBold" LineHeight="17" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding CountsText}" Foreground="White" Opacity="0.82"
+                                                           FontSize="13" FontWeight="SemiBold" LineHeight="19" MaxLines="2" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                             <ctrl:LazyCell Classes="genre-tile-actions"
                                                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,14">
@@ -285,10 +285,15 @@
             <!-- Header: same font, weight and opacity as the Artists list's column buttons;
                  Margin 1,_,9,_ mirrors the row insets as the Artists list's header does. -->
             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,90,90,90,80" Margin="1,0,9,8">
-                <TextBlock Grid.Column="0" Text="{loc:T Main.Genre}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" />
-                <TextBlock Grid.Column="1" Text="{loc:T LibraryArtists.ColumnAlbums}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" />
-                <TextBlock Grid.Column="2" Text="{loc:T LibraryArtists.ColumnSongs}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" />
-                <TextBlock Grid.Column="3" Text="{loc:T LibraryArtists.ColumnTime}" FontSize="12" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" />
+                <!-- A header click sorts by its column, again flips the direction (as the Artists list's). -->
+                <Button Grid.Column="0" Content="{loc:T Main.Genre}" Command="{Binding SortByColumnCommand}" CommandParameter="name"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Left" />
+                <Button Grid.Column="1" Content="{loc:T LibraryArtists.ColumnAlbums}" Command="{Binding SortByColumnCommand}" CommandParameter="albums"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Center" />
+                <Button Grid.Column="2" Content="{loc:T LibraryArtists.ColumnSongs}" Command="{Binding SortByColumnCommand}" CommandParameter="songs"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Center" />
+                <Button Grid.Column="3" Content="{loc:T LibraryArtists.ColumnTime}" Command="{Binding SortByColumnCommand}" CommandParameter="time"
+                        Background="Transparent" BorderThickness="0" Padding="0" MinWidth="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Cursor="Hand" HorizontalAlignment="Center" />
             </Grid>
 
             <Separator DockPanel.Dock="Top" Margin="0,0,0,4" />

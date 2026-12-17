@@ -185,6 +185,12 @@ public class GenreWallAndPageTests : IDisposable
         Assert.Equal(0, resets); // moved in place, never rebuilt
         vm.SortMode = "bogus";
         Assert.Equal("name", vm.SortMode);
+
+        // The list's column headers: a new column sorts by it, the same one flips it.
+        vm.SortByColumnCommand.Execute("albums");
+        Assert.Equal(("albums", false), (vm.SortMode, vm.SortAscending));
+        vm.SortByColumnCommand.Execute("albums");
+        Assert.Equal(("albums", true), (vm.SortMode, vm.SortAscending));
     }
 
     [AvaloniaFact]
@@ -444,8 +450,8 @@ public class GenreWallAndPageTests : IDisposable
             var name = tile.GetVisualDescendants().OfType<HighlightTextBlock>().Single();
             var box = In(name, tile);
             Assert.True(box.X >= -0.5 && box.Right <= tile.Bounds.Width + 0.5, $"name runs out of its tile ({box} in {tile.Bounds.Width:0})");
-            // Two lines at most: the body's 2 px border, the 14 px top margin, two 27 px lines.
-            Assert.True(box.Bottom <= 2 + 14 + 2 * 27 + 1, $"the name keeps to two lines ({box})");
+            // Two lines at most: the body's 2 px border, the 15 px top margin, two 26 px lines.
+            Assert.True(box.Bottom <= 2 + 15 + 2 * 26 + 1, $"the name keeps to two lines ({box})");
             foreach (var line in tile.GetVisualDescendants().OfType<TextBlock>().Where(t => t is not HighlightTextBlock && t.IsEffectivelyVisible).ToList())
             {
                 var r = In(line, tile);

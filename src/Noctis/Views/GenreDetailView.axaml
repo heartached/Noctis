@@ -16,7 +16,10 @@
          fades into the page, the name, the counts, Play / Shuffle / "…"; the tab strip; then
          Overview (Top Songs beside Top Artists, then albums), Albums, Artists and Songs. The
          page scrolls as one; the Albums, Artists and Songs tabs virtualize their lines inside
-         it (VirtualizingStackPanel reads the page's viewport, as the artist page's Songs tab). -->
+         it (the panel reads the page's viewport, as the artist page's Songs tab), and a line
+         scrolled away stays in the tree for the next one (RetainingVirtualizingStackPanel: with
+         Avalonia's panel every line scrolled in was built afresh, 22 controls a 40 px step on a
+         big genre's Songs tab, PageScrollBench 12-16). -->
     <UserControl.Styles>
         <StyleInclude Source="avares://Noctis/Views/ArtistPageStyles.axaml" />
         <Style Selector="ScrollViewer#PageScrollViewer /template/ ScrollContentPresenter#PART_ContentPresenter">
@@ -250,7 +253,7 @@
                      edges never show. A Canvas, so the band does not squeeze it: its size and
                      place follow the band (code-behind, LayoutWall). -->
                 <Canvas x:Name="HeroWall" IsHitTestVisible="False" IsVisible="{Binding HasHeaderCovers}">
-                    <ItemsControl x:Name="HeroWallItems" ItemsSource="{Binding HeaderWall}" RenderTransform="rotate(-8deg)">
+                    <ItemsControl x:Name="HeroWallItems" ItemsSource="{Binding HeaderWall}" RenderTransform="rotate(-5deg)">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <UniformGrid Rows="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).HeaderWallRows, FallbackValue=3}" />
@@ -258,7 +261,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
-                                <Border Width="200" Height="200" Margin="9" CornerRadius="10" ClipToBounds="True"
+                                <Border Width="200" Height="200" Margin="5" CornerRadius="12" ClipToBounds="True"
                                         Background="{DynamicResource ChipBackground}">
                                     <ctrl:CachedImage SourcePath="{Binding}" DecodeWidth="400" Stretch="UniformToFill"
                                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
@@ -269,7 +272,9 @@
                 </Canvas>
                 <!-- A genre without covers: a soft wash of its tile colour instead of the wall. -->
                 <Border IsVisible="{Binding !HasHeaderCovers}" Background="{Binding HeaderWashBrush}" Opacity="0.55" />
-                <Rectangle Fill="#38000000" IsVisible="{Binding HasHeaderCovers}" />
+                <!-- Over the covers: the mockup's darkening on a dark page (code-behind, WallShadeBrush);
+                     on a light page the side scrim alone, so the theme's dark text reads. -->
+                <Rectangle x:Name="HeroWallShade" IsVisible="{Binding HasHeaderCovers}" />
                 <!-- Behind the name: black on a dark page, the page colour on a light one (the
                      artist page's scrim, ArtistDetailView.HeroSideScrimBrush). -->
                 <Rectangle x:Name="HeroSideScrim" />
@@ -280,13 +285,13 @@
                     <!-- LineHeight over Inter's natural box, so descenders (g, y, p) never clip. -->
                     <TextBlock x:Name="HeroName"
                                Text="{Binding DisplayName}"
-                               FontSize="48"
+                               FontSize="54"
                                FontWeight="Bold"
-                               LineHeight="58"
+                               LineHeight="64"
                                TextTrimming="CharacterEllipsis"
                                MaxLines="2"
                                TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding StatsLine}" FontSize="14" FontWeight="SemiBold" Opacity="0.75" Margin="1,0,0,0" />
+                    <TextBlock Text="{Binding StatsLine}" FontSize="14.5" FontWeight="SemiBold" Opacity="0.82" Margin="1,0,0,0" />
                     <StackPanel x:Name="HeroActions" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0" HorizontalAlignment="Left">
                         <Button x:Name="HeroPlayButton"
                                 Command="{Binding PlayAllCommand}"
@@ -430,7 +435,7 @@
                 <ItemsControl x:Name="AlbumLinesList" ItemsSource="{Binding AlbumLines}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
+                            <ctrl:RetainingVirtualizingStackPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -451,7 +456,7 @@
                 <ItemsControl x:Name="ArtistLinesList" ItemsSource="{Binding ArtistLines}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
+                            <ctrl:RetainingVirtualizingStackPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -478,7 +483,7 @@
                 <ItemsControl x:Name="SongsList" ItemsSource="{Binding AllSongs}" ItemTemplate="{StaticResource GenreSongRow}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
+                            <ctrl:RetainingVirtualizingStackPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>

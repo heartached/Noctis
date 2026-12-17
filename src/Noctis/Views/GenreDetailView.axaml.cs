@@ -26,6 +26,7 @@ public partial class GenreDetailView : UserControl
     private readonly ArtistDetailView.PageColourBrushCache _fade = new(ArtistDetailView.HeroFadeBrush);
     private readonly ArtistDetailView.PageColourBrushCache _afterFade = new(ArtistDetailView.HeroAfterFadeBrush);
     private readonly ArtistDetailView.PageColourBrushCache _sideScrim = new(ArtistDetailView.HeroSideScrimBrush);
+    private readonly ArtistDetailView.PageColourBrushCache _wallShade = new(WallShadeBrush);
     private EventHandler? _pendingScrollRestore;
     private AlbumContextMenuBuilder? _albumMenuBuilder;
     private TrackContextMenuBuilder? _trackMenuBuilder;
@@ -35,8 +36,8 @@ public partial class GenreDetailView : UserControl
     /// <summary>Below this section width Top Artists goes under Top Songs.</summary>
     internal const double OverviewStackBelow = 980;
 
-    /// <summary>A header cover and its margin (GenreDetailView.axaml: 200 + 2 × 9).</summary>
-    internal const double WallTile = 218;
+    /// <summary>A header cover and its margin (GenreDetailView.axaml: 200 + 2 × 5).</summary>
+    internal const double WallTile = 210;
 
     public GenreDetailView()
     {
@@ -53,6 +54,26 @@ public partial class GenreDetailView : UserControl
         HeroPageFade.Background = _fade.For(_page);
         HeroAfterFade.Background = _afterFade.For(_page);
         HeroSideScrim.Fill = _sideScrim.For(_page);
+        HeroWallShade.Fill = _wallShade.For(_page);
+    }
+
+    /// <summary>The covers darkened as the mockup has them (a black veil, 28 % at the top to 55 %
+    /// by the middle) on a dark page; nothing on a light page, where the side scrim in the page
+    /// colour keeps the dark text readable.</summary>
+    internal static IBrush? WallShadeBrush(IBrush? page)
+    {
+        if (page is ISolidColorBrush solid && !Noctis.Services.ThemeDerivation.IsDarkSurface(solid.Color)) return null;
+        return new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0x47, 0, 0, 0), 0),
+                new GradientStop(Color.FromArgb(0x8C, 0, 0, 0), 0.45),
+                new GradientStop(Color.FromArgb(0x8C, 0, 0, 0), 1),
+            },
+        };
     }
 
     // ── Width: tiles a line, Top Artists beside or under Top Songs, the header wall's slots ──
@@ -82,10 +103,10 @@ public partial class GenreDetailView : UserControl
                 Math.Min(savedY, Math.Max(0, PageScrollViewer.Extent.Height - PageScrollViewer.Viewport.Height))), DispatcherPriority.Background);
     }
 
-    /// <summary>The wall's turn (GenreDetailView.axaml, rotate(-8deg)).</summary>
-    private const double WallTurn = 8 * Math.PI / 180;
+    /// <summary>The wall's turn (GenreDetailView.axaml, rotate(-5deg)).</summary>
+    private const double WallTurn = 5 * Math.PI / 180;
 
-    /// <summary>Covers a line and lines of the header wall: a grid that, turned 8°, still covers
+    /// <summary>Covers a line and lines of the header wall: a grid that, turned 5°, still covers
     /// the whole band (its bounding box: w·cos + h·sin across, w·sin + h·cos down), one cover spare.</summary>
     internal static (int Columns, int Rows) WallSizeFor(double bandWidth, double bandHeight)
     {

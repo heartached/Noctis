@@ -16,7 +16,7 @@ namespace Noctis.Helpers;
 public static class GenreTileColors
 {
     /// <summary>The counts line's opacity on the tile (GenresView); the contrast rule holds for it.</summary>
-    public const double CountsOpacity = 0.85;
+    public const double CountsOpacity = 0.82;
 
     /// <summary>WCAG AA body text: the counts (12 px) on the tile.</summary>
     public const double MinTextContrast = 4.5;
