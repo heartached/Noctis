@@ -504,9 +504,11 @@ public class LyricsStudioStepsTests : IDisposable
         LyricsStudioPageShotsHelpers.EnsureAppStyles();
 
         foreach (var light in new[] { false, true })
-        foreach (var width in new[] { 1500, 900 })
-        foreach (var scene in new[] { "pick", "check", "check-words", "working", "compose", "model", "save", "empty", "dialog" })
+        foreach (var width in new[] { 1500, 900, 640 })
+        foreach (var scene in new[] { "pick", "check", "check-words", "working", "compose", "model", "save", "empty", "rtl", "scale150", "dialog" })
         {
+            if (scene is "rtl" or "scale150" && (light || width != 1500)) continue;
+            if (width == 640 && (light || scene is not ("pick" or "check" or "save"))) continue;
             var theme = light ? ThemeVariant.Light : ThemeVariant.Dark;
             var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
             var lyrics = new LyricsViewModel(player, new StubLrcLib(), new StubNetEase(), new StubMetadata(), new TestPersistenceService(), new FakeLibraryService());
@@ -534,11 +536,13 @@ public class LyricsStudioStepsTests : IDisposable
                 Control content = scene == "dialog"
                     ? new LyricsStudioPanel { DataContext = vm, ShowHeader = true, PreviewLyrics = lyrics }
                     : new LyricsStudioView { DataContext = page };
+                if (scene == "scale150") { UiScale.Install(); UiScale.SetFactor(1.5); }
                 var win = new Window
                 {
                     Width = scene == "dialog" ? 1000 : width, Height = scene == "dialog" ? 720 : 1000, Content = content,
                     RequestedThemeVariant = theme,
                     Background = new SolidColorBrush(Color.Parse(light ? "#F4F4F6" : "#141414")),
+                    FlowDirection = scene == "rtl" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
                 };
                 win.Show();
                 try
@@ -548,7 +552,7 @@ public class LyricsStudioStepsTests : IDisposable
                         foreach (var p in content.GetVisualDescendants().OfType<LyricsStudioPanel>()) p.PreviewLyrics = lyrics;
                     switch (scene)
                     {
-                        case "check" or "check-words" or "dialog":
+                        case "check" or "check-words" or "dialog" or "scale150":
                             vm.Step = StudioStep.Check;
                             vm.Selected = vm.Queue[scene == "check-words" ? 1 : 2];
                             player.CurrentTrack = vm.Selected!.Track;
@@ -584,6 +588,7 @@ public class LyricsStudioStepsTests : IDisposable
                 {
                     if (engine.Gate is { Task.IsCompleted: false } g) { vm.StopCommand.Execute(null); g.TrySetResult(); }
                     win.Close();
+                    UiScale.SetFactor(1.0);
                 }
             });
             if (scene == "dialog") break;
