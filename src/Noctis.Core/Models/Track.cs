@@ -113,6 +113,32 @@ public partial class Track : ObservableObject
     /// <summary>Genre as shown in "Genre · Year" lines: "Rock · Pop" (see <see cref="DotGenres"/>).</summary>
     [JsonIgnore] public string GenreDisplay => DotGenres(_genre);
 
+    private ShownGenreKey? _shownGenreKey;
+
+    private sealed record ShownGenreKey(string Genre, int Separators, int Rules, string Text, string Key);
+
+    /// <summary>
+    /// <see cref="GenreDisplay"/> and its search key while genre renames or merges apply
+    /// (<see cref="GenreRules"/>), so search finds "Hip-Hop" in a song tagged "Hip Hop" that shows
+    /// under it. Cached like <see cref="SearchGenreKey"/>, again only when the genre, the
+    /// separators or the rules changed.
+    /// </summary>
+    internal (string Text, string Key) SearchShownGenre
+    {
+        get
+        {
+            var cached = _shownGenreKey;
+            var separators = GenreSeparators.Version;
+            var rules = GenreRules.Version;
+            if (cached == null || !ReferenceEquals(cached.Genre, _genre) || cached.Separators != separators || cached.Rules != rules)
+            {
+                var text = DotGenres(_genre);
+                _shownGenreKey = cached = new ShownGenreKey(_genre, separators, rules, text, Helpers.SearchText.Normalize(text));
+            }
+            return (cached.Text, cached.Key);
+        }
+    }
+
     /// <summary>Track number within the disc (TRCK tag).</summary>
     public int TrackNumber { get; set; }
 
@@ -866,10 +892,19 @@ public partial class Track : ObservableObject
 
     /// <summary>The single genres in <paramref name="value"/>, as the library groups and shows
     /// them: split on ';' and every <see cref="GenreSeparators"/> separator ("Rock, Pop" → Rock,
-    /// Pop; GitHub #260), trimmed, blanks dropped, de-duplicated case-insensitively (first
-    /// spelling wins). Read-time only: tag writes use <see cref="SplitStoredGenres"/>.</summary>
+    /// Pop; GitHub #260), each shown through <see cref="GenreRules"/> (renames, merges, one
+    /// spelling), trimmed, blanks dropped, de-duplicated case-insensitively (first spelling wins).
+    /// Read-time only: tag writes use <see cref="SplitStoredGenres"/>.</summary>
     public static string[] SplitGenres(string? value)
         => string.IsNullOrWhiteSpace(value) ? Array.Empty<string>() : GenreSeparators.Split(value);
+
+    /// <summary>As <see cref="SplitGenres"/>, but the names the file holds: no rename, merge or
+    /// spelling rule (<see cref="GenreRules"/>). What tag dialogs show and offer.</summary>
+    public static string[] SplitTaggedGenres(string? value)
+        => string.IsNullOrWhiteSpace(value) ? Array.Empty<string>() : GenreSeparators.Split(value, applyRules: false);
+
+    /// <summary>As <see cref="DotGenres"/>, in the file's own names (<see cref="SplitTaggedGenres"/>).</summary>
+    public static string DotTaggedGenres(string? value) => string.Join(" · ", SplitTaggedGenres(value));
 
     /// <summary>The separate genre values a stored <see cref="Genre"/> stands for: split on ';'
     /// only, as the reader joined the file's values. What the tag writer and the editor compare
@@ -901,9 +936,9 @@ public partial class Track : ObservableObject
     /// radio call it for every library track.</summary>
     public static bool SharesGenre(string[] genres, string? value)
         => genres.Length > 0 && !string.IsNullOrEmpty(value)
-           && GenreSeparators.Contains(value, genres, default, out _);
+           && GenreSeparators.Contains(value, GenreRules.ShownTargets(genres), default, out _);
 
-    /// <summary>Raises <see cref="GenreDisplay"/> after the genre separators changed.</summary>
+    /// <summary>Raises <see cref="GenreDisplay"/> after the genre separators or rules changed.</summary>
     public void NotifyGenreDisplayChanged() => OnPropertyChanged(nameof(GenreDisplay));
 
     /// <summary>

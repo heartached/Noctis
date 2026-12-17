@@ -5215,4 +5215,30 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>C'est bon</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
   <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>Chanson précédente</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
   <data name="LyricsStudio.NextSong" xml:space="preserve"><value>Chanson suivante</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
+  <data name="Genres.Rename" xml:space="preserve"><value>Renommer…</value><comment>Genre menu (Discord 12-17): rename the genre (a rule in Noctis, no tag write)</comment></data>
+  <data name="Genres.MergeInto" xml:space="preserve"><value>Fusionner avec…</value><comment>Genre menu (Discord 12-17): merge the genre into another</comment></data>
+  <data name="Genres.UndoRule" xml:space="preserve"><value>Annuler {0}</value><comment>Genre menu (Discord 12-17): undo the newest rename or merge into this genre; {0} = "Hip Hop → Hip-Hop"</comment></data>
+  <data name="Genres.RenameTitle" xml:space="preserve"><value>Renommer « {0} »</value><comment>Rename genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.MergeTitle" xml:space="preserve"><value>Fusionner « {0} » avec</value><comment>Merge genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.RuleSubtitle" xml:space="preserve"><value>Uniquement dans Noctis : vos fichiers gardent leurs tags de genre.</value><comment>Rename / merge genre pop-up subtitle: a rule inside Noctis, files untouched</comment></data>
+  <data name="Genres.NewName" xml:space="preserve"><value>Nouveau nom</value><comment>Rename genre pop-up: the name field</comment></data>
+  <data name="Genres.SearchGenres" xml:space="preserve"><value>Rechercher des genres</value><comment>Merge genre pop-up: search field</comment></data>
+  <data name="Genres.NoOtherGenres" xml:space="preserve"><value>Aucun autre genre avec lequel fusionner.</value><comment>Merge genre pop-up: nothing to pick</comment></data>
+  <data name="Genres.RenameButton" xml:space="preserve"><value>Renommer</value><comment>Rename genre pop-up: confirm button</comment></data>
+  <data name="Genres.MergeButton" xml:space="preserve"><value>Fusionner</value><comment>Rename / merge genre pop-up: confirm button when it merges</comment></data>
+  <data name="Genres.RenameExplain" xml:space="preserve"><value>Les morceaux de « {0} » apparaîtront sous « {1} ».</value><comment>Rename genre pop-up footer; {0} = genre, {1} = new name</comment></data>
+  <data name="Genres.RenameIsMerge" xml:space="preserve"><value>« {1} » existe déjà : « {0} » y sera fusionné.</value><comment>Rename genre pop-up footer when the new name is an existing genre; {0} = genre, {1} = existing genre</comment></data>
+  <data name="Genres.MergeExplain" xml:space="preserve"><value>« {0} » sera fusionné avec « {1} ».</value><comment>Merge genre pop-up footer; {0} = genre, {1} = genre it merges into</comment></data>
+  <data name="Genres.MergePick" xml:space="preserve"><value>Choisissez le genre avec lequel fusionner.</value><comment>Merge genre pop-up footer before a genre is picked</comment></data>
+  <data name="Genres.RenamedToast" xml:space="preserve"><value>Genre renommé</value><comment>Pill above the player after a genre rename</comment></data>
+  <data name="Genres.MergedToast" xml:space="preserve"><value>Genres fusionnés</value><comment>Pill above the player after a genre merge</comment></data>
+  <data name="Genres.UndoneToast" xml:space="preserve"><value>Modification du genre annulée</value><comment>Pill above the player after a genre rename or merge is undone</comment></data>
+  <data name="Settings.AddSlashGenreSeparator" xml:space="preserve"><value>Ajouter « / »</value><comment>Settings &gt; Library &gt; Genre Tag Separators: one-click add of "/" (Discord 12-17)</comment></data>
+  <data name="Settings.AddSlashGenreSeparatorTip" xml:space="preserve"><value>Divise « Hip-Hop/Rap » en Hip-Hop et Rap. « Singer/Songwriter » reste un seul genre.</value><comment>Tooltip of the one-click "/" genre separator</comment></data>
+  <data name="Settings.MergeGenreSpellings" xml:space="preserve"><value>Ignorer les tirets et les espaces dans les genres</value><comment>Settings &gt; Library switch (Discord 12-17): genres that differ only in hyphens, spaces and case are one</comment></data>
+  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop, Hip Hop et hip hop apparaissent comme un seul genre, écrit comme dans la plupart de vos morceaux. Vos fichiers ne sont pas modifiés.</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
+  <data name="Settings.GenreAliases" xml:space="preserve"><value>Genres renommés et fusionnés</value><comment>Settings &gt; Library (Discord 12-17): the list of genre renames and merges</comment></data>
+  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>Créés sur la page Genres : clic droit sur un genre. Uniquement dans Noctis : vos fichiers gardent leurs tags de genre.</value><comment>Hint under Genre Renames and Merges</comment></data>
+  <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>Aucun pour l'instant.</value><comment>Genre Renames and Merges when there is none</comment></data>
+  <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>Supprimer ce renommage</value><comment>Tooltip of the x on a genre rename chip</comment></data>
 </root>

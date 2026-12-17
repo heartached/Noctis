@@ -7835,6 +7835,77 @@
                         <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
                                 Command="{Binding AddGenreSeparatorCommand}"/>
                     </Grid>
+                    <!-- Discord 12-17: "/" in one click ("Hip-Hop/Rap" → Hip-Hop, Rap); "Singer/Songwriter"
+                         stays whole (GenreSeparators' built-in whole names). -->
+                    <Button Classes="pill" HorizontalAlignment="Left"
+                            Content="{loc:T Settings.AddSlashGenreSeparator}"
+                            ToolTip.Tip="{loc:T Settings.AddSlashGenreSeparatorTip}"
+                            AutomationProperties.Name="{loc:T Settings.AddSlashGenreSeparator}"
+                            IsVisible="{Binding CanAddSlashGenreSeparator}"
+                            Command="{Binding AddSlashGenreSeparatorCommand}"/>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-row">
+                <!-- Discord 12-17: Hip-Hop, Hip Hop and hip hop as one genre (GenreRules.MergeSpellings). -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MergeGenreSpellings}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MergeGenreSpellingsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.MergeGenreSpellings}"
+                                          IsChecked="{Binding MergeGenreSpellings}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <!-- Discord 12-17: the genre renames and merges made on the Genres page, built like the
+                     separator chips above; each removable, Reset takes them all back. -->
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.GenreAliases}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.GenreAliasesHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Reset}"
+                                VerticalAlignment="Top" Margin="12,0,0,0"
+                                IsEnabled="{Binding HasGenreAliases}"
+                                Command="{Binding ResetGenreAliasesCommand}"/>
+                    </Grid>
+
+                    <TextBlock Text="{loc:T Settings.GenreAliasesEmpty}" FontSize="13" Opacity="0.5"
+                               IsVisible="{Binding !HasGenreAliases}"/>
+                    <ItemsControl ItemsSource="{Binding GenreAliasRows}" IsVisible="{Binding HasGenreAliases}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GenreAliasRow">
+                                <Border Padding="12,4,6,4" Margin="0,0,6,6" CornerRadius="14"
+                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="{Binding Text}" FontSize="13" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Content="{loc:T Settings.Text}"
+                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveGenreAliasCommand}"
+                                                CommandParameter="{Binding}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                FontSize="11"
+                                                Opacity="0.5"
+                                                Cursor="Hand"
+                                                Padding="4,2"
+                                                ToolTip.Tip="{loc:T Settings.RemoveGenreAliasTip}"
+                                                AutomationProperties.Name="{loc:T Settings.RemoveGenreAliasTip}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">

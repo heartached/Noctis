@@ -5215,4 +5215,30 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>Klopt</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
   <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>Vorig nummer</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
   <data name="LyricsStudio.NextSong" xml:space="preserve"><value>Volgend nummer</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
+  <data name="Genres.Rename" xml:space="preserve"><value>Naam wijzigen…</value><comment>Genre menu (Discord 12-17): rename the genre (a rule in Noctis, no tag write)</comment></data>
+  <data name="Genres.MergeInto" xml:space="preserve"><value>Samenvoegen met…</value><comment>Genre menu (Discord 12-17): merge the genre into another</comment></data>
+  <data name="Genres.UndoRule" xml:space="preserve"><value>{0} ongedaan maken</value><comment>Genre menu (Discord 12-17): undo the newest rename or merge into this genre; {0} = "Hip Hop → Hip-Hop"</comment></data>
+  <data name="Genres.RenameTitle" xml:space="preserve"><value>“{0}” hernoemen</value><comment>Rename genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.MergeTitle" xml:space="preserve"><value>“{0}” samenvoegen met</value><comment>Merge genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.RuleSubtitle" xml:space="preserve"><value>Alleen in Noctis: je bestanden houden hun genretags.</value><comment>Rename / merge genre pop-up subtitle: a rule inside Noctis, files untouched</comment></data>
+  <data name="Genres.NewName" xml:space="preserve"><value>Nieuwe naam</value><comment>Rename genre pop-up: the name field</comment></data>
+  <data name="Genres.SearchGenres" xml:space="preserve"><value>Genres zoeken</value><comment>Merge genre pop-up: search field</comment></data>
+  <data name="Genres.NoOtherGenres" xml:space="preserve"><value>Geen andere genres om mee samen te voegen.</value><comment>Merge genre pop-up: nothing to pick</comment></data>
+  <data name="Genres.RenameButton" xml:space="preserve"><value>Hernoemen</value><comment>Rename genre pop-up: confirm button</comment></data>
+  <data name="Genres.MergeButton" xml:space="preserve"><value>Samenvoegen</value><comment>Rename / merge genre pop-up: confirm button when it merges</comment></data>
+  <data name="Genres.RenameExplain" xml:space="preserve"><value>Nummers in “{0}” verschijnen onder “{1}”.</value><comment>Rename genre pop-up footer; {0} = genre, {1} = new name</comment></data>
+  <data name="Genres.RenameIsMerge" xml:space="preserve"><value>“{1}” bestaat al, dus “{0}” wordt ermee samengevoegd.</value><comment>Rename genre pop-up footer when the new name is an existing genre; {0} = genre, {1} = existing genre</comment></data>
+  <data name="Genres.MergeExplain" xml:space="preserve"><value>“{0}” wordt samengevoegd met “{1}”.</value><comment>Merge genre pop-up footer; {0} = genre, {1} = genre it merges into</comment></data>
+  <data name="Genres.MergePick" xml:space="preserve"><value>Kies het genre om mee samen te voegen.</value><comment>Merge genre pop-up footer before a genre is picked</comment></data>
+  <data name="Genres.RenamedToast" xml:space="preserve"><value>Genre hernoemd</value><comment>Pill above the player after a genre rename</comment></data>
+  <data name="Genres.MergedToast" xml:space="preserve"><value>Genres samengevoegd</value><comment>Pill above the player after a genre merge</comment></data>
+  <data name="Genres.UndoneToast" xml:space="preserve"><value>Genrewijziging ongedaan gemaakt</value><comment>Pill above the player after a genre rename or merge is undone</comment></data>
+  <data name="Settings.AddSlashGenreSeparator" xml:space="preserve"><value>“/” toevoegen</value><comment>Settings &gt; Library &gt; Genre Tag Separators: one-click add of "/" (Discord 12-17)</comment></data>
+  <data name="Settings.AddSlashGenreSeparatorTip" xml:space="preserve"><value>Splitst “Hip-Hop/Rap” in Hip-Hop en Rap. “Singer/Songwriter” blijft één genre.</value><comment>Tooltip of the one-click "/" genre separator</comment></data>
+  <data name="Settings.MergeGenreSpellings" xml:space="preserve"><value>Streepjes en spaties in genres negeren</value><comment>Settings &gt; Library switch (Discord 12-17): genres that differ only in hyphens, spaces and case are one</comment></data>
+  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop, Hip Hop en hip hop verschijnen als één genre, gespeld zoals de meeste van je nummers het spellen. Je bestanden worden niet gewijzigd.</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
+  <data name="Settings.GenreAliases" xml:space="preserve"><value>Hernoemde en samengevoegde genres</value><comment>Settings &gt; Library (Discord 12-17): the list of genre renames and merges</comment></data>
+  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>Gemaakt op de pagina Genres: klik met rechts op een genre. Alleen in Noctis: je bestanden houden hun genretags.</value><comment>Hint under Genre Renames and Merges</comment></data>
+  <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>Nog geen.</value><comment>Genre Renames and Merges when there is none</comment></data>
+  <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>Deze naamswijziging verwijderen</value><comment>Tooltip of the x on a genre rename chip</comment></data>
 </root>

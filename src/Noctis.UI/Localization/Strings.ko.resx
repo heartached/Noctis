@@ -10307,4 +10307,30 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>좋아요</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
   <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>이전 곡</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
   <data name="LyricsStudio.NextSong" xml:space="preserve"><value>다음 곡</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
+  <data name="Genres.Rename" xml:space="preserve"><value>이름 변경…</value><comment>Genre menu (Discord 12-17): rename the genre (a rule in Noctis, no tag write)</comment></data>
+  <data name="Genres.MergeInto" xml:space="preserve"><value>병합 대상…</value><comment>Genre menu (Discord 12-17): merge the genre into another</comment></data>
+  <data name="Genres.UndoRule" xml:space="preserve"><value>{0} 실행 취소</value><comment>Genre menu (Discord 12-17): undo the newest rename or merge into this genre; {0} = "Hip Hop → Hip-Hop"</comment></data>
+  <data name="Genres.RenameTitle" xml:space="preserve"><value>“{0}” 이름 변경</value><comment>Rename genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.MergeTitle" xml:space="preserve"><value>“{0}” 병합 대상</value><comment>Merge genre pop-up title; {0} = genre</comment></data>
+  <data name="Genres.RuleSubtitle" xml:space="preserve"><value>Noctis 안에서만 적용됩니다. 파일의 장르 태그는 그대로입니다.</value><comment>Rename / merge genre pop-up subtitle: a rule inside Noctis, files untouched</comment></data>
+  <data name="Genres.NewName" xml:space="preserve"><value>새 이름</value><comment>Rename genre pop-up: the name field</comment></data>
+  <data name="Genres.SearchGenres" xml:space="preserve"><value>장르 검색</value><comment>Merge genre pop-up: search field</comment></data>
+  <data name="Genres.NoOtherGenres" xml:space="preserve"><value>병합할 다른 장르가 없습니다.</value><comment>Merge genre pop-up: nothing to pick</comment></data>
+  <data name="Genres.RenameButton" xml:space="preserve"><value>이름 변경</value><comment>Rename genre pop-up: confirm button</comment></data>
+  <data name="Genres.MergeButton" xml:space="preserve"><value>병합</value><comment>Rename / merge genre pop-up: confirm button when it merges</comment></data>
+  <data name="Genres.RenameExplain" xml:space="preserve"><value>“{0}”의 곡이 “{1}” 아래에 표시됩니다.</value><comment>Rename genre pop-up footer; {0} = genre, {1} = new name</comment></data>
+  <data name="Genres.RenameIsMerge" xml:space="preserve"><value>“{1}”이(가) 이미 있으므로 “{0}”이(가) 여기에 병합됩니다.</value><comment>Rename genre pop-up footer when the new name is an existing genre; {0} = genre, {1} = existing genre</comment></data>
+  <data name="Genres.MergeExplain" xml:space="preserve"><value>“{0}”이(가) “{1}”에 병합됩니다.</value><comment>Merge genre pop-up footer; {0} = genre, {1} = genre it merges into</comment></data>
+  <data name="Genres.MergePick" xml:space="preserve"><value>병합할 장르를 선택하세요.</value><comment>Merge genre pop-up footer before a genre is picked</comment></data>
+  <data name="Genres.RenamedToast" xml:space="preserve"><value>장르 이름 변경됨</value><comment>Pill above the player after a genre rename</comment></data>
+  <data name="Genres.MergedToast" xml:space="preserve"><value>장르 병합됨</value><comment>Pill above the player after a genre merge</comment></data>
+  <data name="Genres.UndoneToast" xml:space="preserve"><value>장르 변경 취소됨</value><comment>Pill above the player after a genre rename or merge is undone</comment></data>
+  <data name="Settings.AddSlashGenreSeparator" xml:space="preserve"><value>“/” 추가</value><comment>Settings &gt; Library &gt; Genre Tag Separators: one-click add of "/" (Discord 12-17)</comment></data>
+  <data name="Settings.AddSlashGenreSeparatorTip" xml:space="preserve"><value>“Hip-Hop/Rap”을 Hip-Hop과 Rap으로 나눕니다. “Singer/Songwriter”는 하나의 장르로 유지됩니다.</value><comment>Tooltip of the one-click "/" genre separator</comment></data>
+  <data name="Settings.MergeGenreSpellings" xml:space="preserve"><value>장르의 하이픈과 공백 무시</value><comment>Settings &gt; Library switch (Discord 12-17): genres that differ only in hyphens, spaces and case are one</comment></data>
+  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop, Hip Hop, hip hop을 하나의 장르로, 가장 많은 곡이 쓰는 표기로 표시합니다. 파일은 바뀌지 않습니다.</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
+  <data name="Settings.GenreAliases" xml:space="preserve"><value>장르 이름 변경 및 병합</value><comment>Settings &gt; Library (Discord 12-17): the list of genre renames and merges</comment></data>
+  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>장르 페이지에서 장르를 마우스 오른쪽 버튼으로 클릭해 만듭니다. Noctis 안에서만 적용되며 파일의 장르 태그는 그대로입니다.</value><comment>Hint under Genre Renames and Merges</comment></data>
+  <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>아직 없습니다.</value><comment>Genre Renames and Merges when there is none</comment></data>
+  <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>이 이름 변경 삭제</value><comment>Tooltip of the x on a genre rename chip</comment></data>
 </root>

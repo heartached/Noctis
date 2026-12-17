@@ -27,8 +27,14 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     private int _buildGeneration;
     private bool _disposed;
 
-    /// <summary>The genre as tagged (the Genres page's key), or <see cref="GenreRow.UnknownKey"/>.</summary>
-    public string Genre { get; }
+    /// <summary>The genre as shown (the Genres page's key), or <see cref="GenreRow.UnknownKey"/>.
+    /// Follows a rename or merge (<see cref="GenreRules"/>): the page opened as "Hip Hop" shows
+    /// "Hip-Hop" once Hip Hop is renamed, and an old name (a play source, a smart playlist, a
+    /// link) opens the genre it shows as now.</summary>
+    public string Genre { get; private set; }
+
+    /// <summary>The name the page was asked for (or moved to by its own Rename / Undo).</summary>
+    private string _requested;
 
     public bool IsUnknown => GenreRow.IsUnknownKey(Genre);
 
@@ -55,7 +61,8 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
         Func<IReadOnlyList<Artist>, Action<Artist, string>?, CancellationToken, Task>? fetchPictures = null)
     {
         _fetchPictures = fetchPictures;
-        Genre = genre.Trim();
+        _requested = genre.Trim();
+        Genre = ShownName(_requested);
         _library = library;
         _player = player;
         _settings = settings;
@@ -222,9 +229,80 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     internal sealed record Snapshot(List<Album> Albums, List<Artist> Artists, List<TopSongRow> Ranked,
         List<string> Covers, int SongCount, TimeSpan Duration);
 
+    private static string ShownName(string name) => GenreRow.IsUnknownKey(name) ? name : GenreRules.Shown(name);
+
+    /// <summary>The rules changed (or the page moved): the title and what it gathers follow.</summary>
+    private void FollowShownName()
+    {
+        var shown = ShownName(_requested);
+        if (!string.Equals(shown, Genre, StringComparison.Ordinal))
+        {
+            Genre = shown;
+            _headerWashBrush = null;
+            OnPropertyChanged(nameof(Genre));
+            OnPropertyChanged(nameof(IsUnknown));
+            OnPropertyChanged(nameof(DisplayName));
+            OnPropertyChanged(nameof(HeaderWashBrush));
+        }
+        OnPropertyChanged(nameof(CanEditGenre));
+        OnPropertyChanged(nameof(CanUndoGenreRule));
+        OnPropertyChanged(nameof(UndoGenreRuleText));
+    }
+
+    // ── Rename… / Merge Into… / Undo in the header's "…" (Discord, Halil 12-17) ──
+
+    /// <summary>Set by MainWindowViewModel; null leaves the three rows out.</summary>
+    public GenreRuleActions? RuleActions
+    {
+        get => _ruleActions;
+        set
+        {
+            _ruleActions = value;
+            OnPropertyChanged(nameof(CanEditGenre));
+            OnPropertyChanged(nameof(CanUndoGenreRule));
+        }
+    }
+    private GenreRuleActions? _ruleActions;
+
+    public bool CanEditGenre => _ruleActions != null && GenreRuleActions.CanEdit(Genre);
+    public bool CanUndoGenreRule => _ruleActions != null && GenreRuleActions.CanUndo(Genre);
+    public string UndoGenreRuleText => GenreRuleActions.UndoText(Genre);
+
+    [RelayCommand]
+    private async Task RenameGenre()
+    {
+        if (_ruleActions == null) return;
+        if (await _ruleActions.RenameAsync(Genre) is { } shown) MoveTo(shown);
+    }
+
+    [RelayCommand]
+    private async Task MergeGenre()
+    {
+        if (_ruleActions == null) return;
+        if (await _ruleActions.MergeAsync(Genre) is { } shown) MoveTo(shown);
+    }
+
+    [RelayCommand]
+    private void UndoGenreRule()
+    {
+        if (_ruleActions?.Undo(Genre) is not { } removed) return;
+        // A merge taken back leaves this genre (it still has its own songs); a rename taken
+        // back leaves nothing here, so the page goes back to the old name.
+        var genre = Genre;
+        if (!_library.Tracks.Any(t => GenresViewModel.TrackHasGenre(t, genre))) MoveTo(removed.From);
+        else FollowShownName();
+    }
+
+    private void MoveTo(string name)
+    {
+        _requested = name.Trim();
+        Rebuild();
+    }
+
     private void Rebuild()
     {
         if (_disposed) return;
+        FollowShownName();
         var generation = Interlocked.Increment(ref _buildGeneration);
         var genre = Genre;
         ThreadPool.QueueUserWorkItem(_ =>
