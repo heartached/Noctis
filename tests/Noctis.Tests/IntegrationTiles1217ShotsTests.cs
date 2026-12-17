@@ -74,6 +74,8 @@ public class IntegrationTiles1217ShotsTests : IDisposable
         scenes.Add(("ru-dark-none", false, false, null, "ru", 1000, 720));
         scenes.Add(("ru-narrow-dark-none", false, false, null, "ru", 820, 720));
         scenes.Add(("fr-dark-some-lastfm", true, false, SettingsViewModel.IntegrationLastFm, "fr", 1000, 720));
+        // The pure black theme (Dark): the pop-up's rim against the dimmed page.
+        scenes.Add(("black-some-servers", true, false, SettingsViewModel.IntegrationServers, "en", 1000, 720));
 
         foreach (var s in scenes)
         {
@@ -93,8 +95,11 @@ public class IntegrationTiles1217ShotsTests : IDisposable
                 var window = new Window
                 {
                     Width = s.W, Height = s.H, Content = view, RequestedThemeVariant = variant,
-                    Background = new SolidColorBrush(Color.Parse(s.Light ? "#FFFFFF" : "#252525")),
+                    Background = new SolidColorBrush(Color.Parse(s.Light ? "#FFFFFF" : s.Name.StartsWith("black") ? "#000000" : "#252525")),
                 };
+                if (s.Name.StartsWith("black", StringComparison.Ordinal))
+                    window.Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://Noctis/"))
+                        { Source = new Uri("avares://Noctis.UI/Assets/Themes/Dark.axaml") });
                 try
                 {
                     window.Show();

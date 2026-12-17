@@ -110,6 +110,7 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(NotScrobbledToggleLabel));
         OnScrobbleExclusionsChanged(raise: false);
         RaiseIntegrationTiles();
+        RaiseAccountTiles();
     }
 
     // ── Not scrobbled ──

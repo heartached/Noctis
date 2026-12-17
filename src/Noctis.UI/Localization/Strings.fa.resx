@@ -2836,6 +2836,20 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>Noctis را در صفحهٔ Last.fm در مرورگر تأیید کنید. این بخش خودش به‌روز می‌شود.</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
   <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>Noctis سایت TIDAL را در مرورگر شما باز می‌کند. آنجا وارد شوید. Noctis فقط لیست‌های پخش شما را می‌خواند.</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
   <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>استفاده از سرور خودتان</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
+  <data name="Account.Tile.WaitingForPhone" xml:space="preserve"><value>در انتظار گوشی</value><comment>Settings › Account &amp; Devices tile: Phone app while Connect a phone shows its code, and Web Remote before a phone opened it</comment></data>
+  <data name="Account.Tile.Phones" xml:space="preserve"><value>{0:N0} گوشی|{0:N0} گوشی</value><comment>Settings › Account &amp; Devices tile: Phone app, phones signed in; plural forms (see Loc.Plural), {0} = how many</comment></data>
+  <data name="Account.Tile.NoPhone" xml:space="preserve"><value>هنوز گوشی‌ای نیست</value><comment>Settings › Account &amp; Devices tile: Phone app, no phone signed in</comment></data>
+  <data name="Account.Tile.Open" xml:space="preserve"><value>باز کردن</value><comment>Settings › Account &amp; Devices tile button: opens a pop-up where something is going on (a code shown, a sign-in)</comment></data>
+  <data name="Account.Tile.Guests" xml:space="preserve"><value>{0:N0} مهمان|{0:N0} مهمان</value><comment>Settings › Account &amp; Devices tile: Guests, how many; plural forms (see Loc.Plural)</comment></data>
+  <data name="Account.Tile.NoGuests" xml:space="preserve"><value>بدون مهمان</value><comment>Settings › Account &amp; Devices tile: Guests, none yet</comment></data>
+  <data name="Account.Tile.Add" xml:space="preserve"><value>افزودن</value><comment>Settings › Account &amp; Devices tile button: Guests, add the first guest</comment></data>
+  <data name="Account.Tile.CheckCode" xml:space="preserve"><value>کد را بررسی کنید</value><comment>Settings › Account &amp; Devices tile: Other computer, the security code waits to be compared</comment></data>
+  <data name="Account.Tile.OtherComputer" xml:space="preserve"><value>رایانهٔ دیگر</value><comment>Settings › Account &amp; Devices tile title: sync with another computer</comment></data>
+  <data name="Account.Tile.ThisPc" xml:space="preserve"><value>این رایانه</value><comment>Settings › Account &amp; Devices tile title: this PC's name, public address and other music apps</comment></data>
+  <data name="Account.Tile.NoName" xml:space="preserve"><value>بدون نام</value><comment>Settings › Account &amp; Devices tile: This PC has no name</comment></data>
+  <data name="Account.Tile.CreateAccount" xml:space="preserve"><value>ساخت حساب</value><comment>Settings › Account &amp; Devices tile: the account tile's button while there is no account</comment></data>
+  <data name="Account.Tile.HaveAccount" xml:space="preserve"><value>روی رایانهٔ دیگری حساب دارید؟</value><comment>Settings › Account &amp; Devices tile: the account tile without an account, before the link Sign in with it</comment></data>
+  <data name="Account.Tile.SignInWithIt" xml:space="preserve"><value>با آن وارد شوید</value><comment>Settings › Account &amp; Devices tile: link that opens Sync with another computer</comment></data>
 
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve"><value>سرور Noctis</value></data>
@@ -3761,11 +3775,11 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Mobile.Account.SignInSubtitle" xml:space="preserve"><value>موسیقی رایانهٔ خود را همین‌جا آنلاین پخش یا دانلود کنید.</value><comment>Account page, under the sign-in title</comment></data>
   <data name="Mobile.Account.ScanQrHeader" xml:space="preserve"><value>اسکن کد QR</value><comment>Account page section header</comment></data>
   <data name="Mobile.Account.QrStep1" xml:space="preserve"><value>در رایانهٔ خود، Noctis › تنظیمات › حساب و دستگاه‌ها را باز کنید</value><comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment></data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>«Noctis روی گوشی شما» را روشن کنید و روی «اتصال گوشی» کلیک کنید</value><comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment></data>
+  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>روی «برنامهٔ گوشی» کلیک کنید، «Noctis روی گوشی شما» را روشن کنید و روی «اتصال گوشی» کلیک کنید</value><comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment></data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve"><value>روی «اسکن کد QR» بزنید و دوربین را به سمت کد بگیرید</value><comment>Sign-in step 3 (QR)</comment></data>
   <data name="Mobile.Account.ScanQrButton" xml:space="preserve"><value>اسکن کد QR</value><comment>Account page button</comment></data>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve"><value>وارد کردن دستی</value><comment>Account page section header</comment></data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>در رایانهٔ خود، روی «اتصال گوشی» و سپس «وارد کردن دستی» کلیک کنید</value><comment>Manual sign-in step 1</comment></data>
+  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>در رایانهٔ خود، روی «برنامهٔ گوشی»، سپس «اتصال گوشی» و سپس «وارد کردن دستی» کلیک کنید</value><comment>Manual sign-in step 1</comment></data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve"><value>نشانی نمایش‌داده‌شده، ایمیل و گذرواژهٔ خود را بنویسید</value><comment>Manual sign-in step 2</comment></data>
   <data name="Mobile.Account.ManualStep3" xml:space="preserve"><value>بررسی کنید که کد امنیتی یکسان باشد</value><comment>Manual sign-in step 3</comment></data>
   <data name="Mobile.Account.ServerAddress" xml:space="preserve"><value>نشانی سرور</value><comment>Field label</comment></data>

@@ -112,6 +112,7 @@ public class AccountPairingShotsTests
                 window.Content = view;
                 window.Show();
                 Pump(500);
+                vm.OpenIntegrationPopupCommand.Execute(SettingsViewModel.AccountPhone);
 
                 void Shot(string name)
                 {
@@ -136,8 +137,8 @@ public class AccountPairingShotsTests
                 vm.SyncEnabled = false;
                 Shot("4-sync-off");
                 vm.SyncEnabled = true;
-                vm.TogglePhoneAdvancedCommand.Execute(null);
-                Shot("5-advanced-open");
+                // Advanced is the This PC tile's pop-up now (Account & Devices design A, owner 12-17):
+                // AccountTiles1217ShotsTests takes its pictures.
             });
             window.Close();
         }

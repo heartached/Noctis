@@ -121,13 +121,14 @@ public class PhoneCardResponsivenessTests : IDisposable
     }
 
     /// <summary>
-    /// "On Advanced, when I click the arrow it doesn't do anything." Settings' Button:pressed
-    /// shrinks every button to 0.97 about its centre; on a full-width row that pulls the right
-    /// edge in by ~10 px, so the release over the chevron landed outside the button and no
-    /// Click was raised. A real press and release on the chevron's right half must fold it.
+    /// "On Advanced, when I click the arrow it doesn't do anything": Settings' Button:pressed
+    /// shrinks every button to 0.97 about its centre, so a release near a button's edge could land
+    /// outside it. The Advanced row is now the This PC tile (Account &amp; Devices design A, owner
+    /// 12-17): a real press and release near its button's right edge, a click on the tile itself
+    /// and Enter on the button each open This PC's pop-up.
     /// </summary>
     [AvaloniaFact]
-    public async Task AdvancedRow_ClickOnTheChevron_TogglesIt()
+    public async Task ThisPcTile_ARealClickNearItsButtonsEdge_AndEnter_OpenItsPopup()
     {
         var port = FreePort();
         var persistence = new PersistenceService(_root);
@@ -136,20 +137,15 @@ public class PhoneCardResponsivenessTests : IDisposable
         await vm.LoadAsync();
         vm.SelectedSettingsTab = SettingsViewModel.TabAccountDevices;
         var view = new SettingsView { DataContext = vm };
-        var window = new Avalonia.Controls.Window { Width = 1100, Height = 3000, Content = view };
+        var window = new Avalonia.Controls.Window { Width = 1100, Height = 1000, Content = view };
         window.Show();
         try
         {
-            await Flip(vm, true, () => vm.IsPhoneCardOpen); // already on: waits for the card
             for (var i = 0; i < 60; i++) { Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
-
-            var header = Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Button>(view, "PhoneAdvancedHeader")!;
-            var chevron = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(header).OfType<Avalonia.Controls.Shapes.Path>().Single();
-            Assert.NotNull(header.Cursor); // the hand (pair-disclosure style)
-
-            foreach (var expectOpen in new[] { true, false })
+            var button = Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Button>(view, "ThisPcTileButton")!;
+            var tile = Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Border>(view, "ThisPcTile")!;
+            async Task Click(Avalonia.Point at)
             {
-                var at = chevron.TranslatePoint(new Avalonia.Point(chevron.Bounds.Width - 2, chevron.Bounds.Height / 2), window)!.Value;
                 window.MouseDown(at, Avalonia.Input.MouseButton.Left);
                 // Hold long enough for the press transition (180 ms) to finish, as a real click does.
                 for (var i = 0; i < 30; i++)
@@ -160,15 +156,21 @@ public class PhoneCardResponsivenessTests : IDisposable
                 }
                 window.MouseUp(at, Avalonia.Input.MouseButton.Left);
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                Assert.Equal(expectOpen, vm.IsPhoneAdvancedOpen);
-                for (var i = 0; i < 60; i++) { Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
             }
 
-            // Keyboard: focus and Enter / Space.
-            header.Focus(Avalonia.Input.NavigationMethod.Tab);
+            await Click(button.TranslatePoint(new Avalonia.Point(button.Bounds.Width - 4, button.Bounds.Height / 2), window)!.Value);
+            Assert.Equal(SettingsViewModel.AccountThisPc, vm.OpenIntegration);
+            vm.CloseIntegrationPopupCommand.Execute(null);
+
+            await Click(tile.TranslatePoint(new Avalonia.Point(tile.Bounds.Width / 2, 10), window)!.Value);
+            Assert.Equal(SettingsViewModel.AccountThisPc, vm.OpenIntegration);
+            vm.CloseIntegrationPopupCommand.Execute(null);
+
+            // Keyboard: focus and Enter.
+            button.Focus(Avalonia.Input.NavigationMethod.Tab);
             window.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, null);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.True(vm.IsPhoneAdvancedOpen);
+            Assert.Equal(SettingsViewModel.AccountThisPc, vm.OpenIntegration);
         }
         finally
         {

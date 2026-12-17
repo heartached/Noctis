@@ -6878,6 +6878,20 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>請在瀏覽器的 Last.fm 頁面上授權 Noctis。這裡會自動更新。</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
   <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>Noctis 會在瀏覽器中開啟 TIDAL。在那裡登入。Noctis 只讀取你的播放清單。</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
   <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>使用你自己的伺服器</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
+  <data name="Account.Tile.WaitingForPhone" xml:space="preserve"><value>正在等待手機</value><comment>Settings › Account &amp; Devices tile: Phone app while Connect a phone shows its code, and Web Remote before a phone opened it</comment></data>
+  <data name="Account.Tile.Phones" xml:space="preserve"><value>{0:N0} 支手機</value><comment>Settings › Account &amp; Devices tile: Phone app, phones signed in; plural forms (see Loc.Plural), {0} = how many</comment></data>
+  <data name="Account.Tile.NoPhone" xml:space="preserve"><value>尚無手機</value><comment>Settings › Account &amp; Devices tile: Phone app, no phone signed in</comment></data>
+  <data name="Account.Tile.Open" xml:space="preserve"><value>開啟</value><comment>Settings › Account &amp; Devices tile button: opens a pop-up where something is going on (a code shown, a sign-in)</comment></data>
+  <data name="Account.Tile.Guests" xml:space="preserve"><value>{0:N0} 位訪客</value><comment>Settings › Account &amp; Devices tile: Guests, how many; plural forms (see Loc.Plural)</comment></data>
+  <data name="Account.Tile.NoGuests" xml:space="preserve"><value>沒有訪客</value><comment>Settings › Account &amp; Devices tile: Guests, none yet</comment></data>
+  <data name="Account.Tile.Add" xml:space="preserve"><value>加入</value><comment>Settings › Account &amp; Devices tile button: Guests, add the first guest</comment></data>
+  <data name="Account.Tile.CheckCode" xml:space="preserve"><value>核對代碼</value><comment>Settings › Account &amp; Devices tile: Other computer, the security code waits to be compared</comment></data>
+  <data name="Account.Tile.OtherComputer" xml:space="preserve"><value>其他電腦</value><comment>Settings › Account &amp; Devices tile title: sync with another computer</comment></data>
+  <data name="Account.Tile.ThisPc" xml:space="preserve"><value>此電腦</value><comment>Settings › Account &amp; Devices tile title: this PC's name, public address and other music apps</comment></data>
+  <data name="Account.Tile.NoName" xml:space="preserve"><value>未命名</value><comment>Settings › Account &amp; Devices tile: This PC has no name</comment></data>
+  <data name="Account.Tile.CreateAccount" xml:space="preserve"><value>建立帳戶</value><comment>Settings › Account &amp; Devices tile: the account tile's button while there is no account</comment></data>
+  <data name="Account.Tile.HaveAccount" xml:space="preserve"><value>在其他電腦上有帳戶？</value><comment>Settings › Account &amp; Devices tile: the account tile without an account, before the link Sign in with it</comment></data>
+  <data name="Account.Tile.SignInWithIt" xml:space="preserve"><value>用它登入</value><comment>Settings › Account &amp; Devices tile: link that opens Sync with another computer</comment></data>
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve">
     <value>Noctis 伺服器</value>
@@ -8843,11 +8857,11 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Mobile.Account.SignInSubtitle" xml:space="preserve"><value>直接在這裡串流和下載電腦上的音樂。</value></data>
   <data name="Mobile.Account.ScanQrHeader" xml:space="preserve"><value>掃描 QR 碼</value></data>
   <data name="Mobile.Account.QrStep1" xml:space="preserve"><value>在電腦上開啟 Noctis ›「設定」›「帳號與裝置」</value></data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>開啟「在手機上使用 Noctis」，然後按一下「連接手機」</value></data>
+  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>按一下「手機應用程式」，開啟「在手機上使用 Noctis」，然後按一下「連接手機」</value></data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve"><value>點一下「掃描 QR 碼」，將相機對準 QR 碼</value></data>
   <data name="Mobile.Account.ScanQrButton" xml:space="preserve"><value>掃描 QR 碼</value></data>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve"><value>手動輸入</value></data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>在電腦上按一下「連接手機」，然後按一下「手動輸入」</value></data>
+  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>在電腦上依序按一下「手機應用程式」、「連接手機」和「手動輸入」</value></data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve"><value>輸入電腦上顯示的位址、你的電子郵件和密碼</value></data>
   <data name="Mobile.Account.ManualStep3" xml:space="preserve"><value>確認安全碼是否相符</value></data>
   <data name="Mobile.Account.ServerAddress" xml:space="preserve"><value>伺服器位址</value></data>

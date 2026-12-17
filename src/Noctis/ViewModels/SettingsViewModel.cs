@@ -2240,8 +2240,6 @@ public partial class SettingsViewModel : ViewModelBase
     {
         // Cleared straight (the account removed, the tab left): the panel closes with it.
         IsIssuedApiKeyOpen = value.Length > 0;
-        // The key shows in the phone card's Advanced row: open it, or the key would be folded away.
-        if (value.Length > 0) IsPhoneAdvancedOpen = true;
         IsIssuedApiKeyRevealed = false;
         IssuedApiKeyCopied = false;
         OnPropertyChanged(nameof(HasIssuedApiKey));
@@ -3939,6 +3937,7 @@ public partial class SettingsViewModel : ViewModelBase
         ShortcutService = shortcuts ?? new ShortcutService();
         ShortcutService.Changed += (_, _) => { if (_settingsLoaded) QueueSettingsSave(); };
         HookIntegrationTiles();
+        HookAccountTiles();
         Shortcuts = new ShortcutsSettingsViewModel(ShortcutService);
         RefreshFlowingStyleOptions();
 

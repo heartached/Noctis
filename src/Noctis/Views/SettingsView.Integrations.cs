@@ -40,9 +40,25 @@ public partial class SettingsView
         yield return (SettingsViewModel.IntegrationServers, ServersTile, ServersPopup, ServersTileButton);
     }
 
-    /// <summary>The service a tile stands for (a search hit), or null for any other card.</summary>
+    /// <summary>Account &amp; Devices design A (owner 12-17): the same tiles and pop-up for the account
+    /// (its wide tile opens Create your account) and the six device tiles.</summary>
+    internal IEnumerable<(string Key, Border Tile, Grid Page, Button Button)> AccountParts()
+    {
+        yield return (SettingsViewModel.AccountCreate, AccountTile, AccountCreatePopup, CreateAccountTileButton);
+        yield return (SettingsViewModel.AccountPhone, PhoneTile, PhonePopup, PhoneTileButton);
+        yield return (SettingsViewModel.AccountGuests, GuestsTile, GuestsPopup, GuestsTileButton);
+        yield return (SettingsViewModel.AccountComputer, ComputerTile, ComputerPopup, ComputerTileButton);
+        yield return (SettingsViewModel.AccountWebRemote, WebRemoteTile, WebRemotePopup, WebRemoteTileButton);
+        yield return (SettingsViewModel.AccountLocalApi, LocalApiTile, LocalApiPopup, LocalApiTileButton);
+        yield return (SettingsViewModel.AccountThisPc, ThisPcTile, ThisPcPopup, ThisPcTileButton);
+    }
+
+    /// <summary>Every page of the shared pop-up, with its tile and the tile's button.</summary>
+    internal IEnumerable<(string Key, Border Tile, Grid Page, Button Button)> PopupParts() => IntegrationParts().Concat(AccountParts());
+
+    /// <summary>The pop-up a tile stands for (a search hit), or null for any other card.</summary>
     internal string? IntegrationKeyOf(Border card)
-        => IntegrationParts().Where(p => ReferenceEquals(p.Tile, card)).Select(p => p.Key).FirstOrDefault();
+        => PopupParts().Where(p => ReferenceEquals(p.Tile, card)).Select(p => p.Key).FirstOrDefault();
 
     // The page in the card: it stays while the close plays, so the card never fades out empty.
     private string? _shownIntegration;
@@ -56,14 +72,18 @@ public partial class SettingsView
 
     private void InitIntegrations()
     {
-        IntegrationTiles.SizeChanged += (_, e) => LayoutIntegrationTiles(e.NewSize.Width);
-        foreach (var (key, tile, page, _) in IntegrationParts())
+        IntegrationTiles.SizeChanged += (_, e) => LayoutIntegrationTiles(IntegrationTiles, e.NewSize.Width);
+        AccountTiles.SizeChanged += (_, e) => LayoutIntegrationTiles(AccountTiles, e.NewSize.Width);
+        foreach (var (key, tile, page, _) in PopupParts())
         {
             // A search for an option in a pop-up finds its tile.
             SettingsSearchIndex.SetSearchBody(tile, page);
+            // The account's wide tile holds its own controls (picture, name): only its button opens.
+            if (ReferenceEquals(tile, AccountTile)) continue;
             // Anywhere on the tile opens it, as its button does (the button handles its own click).
             tile.Tapped += (_, e) =>
             {
+                if (!tile.IsEffectivelyEnabled) return;
                 if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not null) return;
                 _trackedViewModel?.OpenIntegrationPopupCommand.Execute(key);
             };
@@ -92,11 +112,11 @@ public partial class SettingsView
         };
     }
 
-    private void LayoutIntegrationTiles(double width)
+    private static void LayoutIntegrationTiles(Avalonia.Controls.Primitives.UniformGrid grid, double width)
     {
         if (width <= 0) return;
         var columns = IntegrationColumnsFor(width);
-        if (IntegrationTiles.Columns != columns) IntegrationTiles.Columns = columns;
+        if (grid.Columns != columns) grid.Columns = columns;
     }
 
     private void OnOpenIntegrationChanged(string? key)
@@ -105,7 +125,7 @@ public partial class SettingsView
         {
             _integrationOpener = key;
             _shownIntegration = key;
-            foreach (var (k, _, page, _) in IntegrationParts()) page.IsVisible = k == key;
+            foreach (var (k, _, page, _) in PopupParts()) page.IsVisible = k == key;
             ShowIntegrationCard(true);
             Dispatcher.UIThread.Post(() =>
             {
@@ -118,7 +138,7 @@ public partial class SettingsView
         var opener = _integrationOpener;
         _integrationOpener = null;
         if (opener is null) return;
-        var button = IntegrationParts().FirstOrDefault(p => p.Key == opener).Button;
+        var button = PopupParts().FirstOrDefault(p => p.Key == opener).Button;
         Dispatcher.UIThread.Post(() =>
         {
             if (_trackedViewModel?.OpenIntegration is null && button is { IsEffectivelyVisible: true })
@@ -175,7 +195,7 @@ public partial class SettingsView
     {
         if (_trackedViewModel?.OpenIntegration is not null) return;
         IntegrationPopupLayer.IsVisible = false;
-        foreach (var (_, _, page, _) in IntegrationParts()) page.IsVisible = false;
+        foreach (var (_, _, page, _) in PopupParts()) page.IsVisible = false;
         _shownIntegration = null;
     }
 
@@ -184,7 +204,7 @@ public partial class SettingsView
     /// a switch or a picker that nobody chose (a picker's ring reads as an error).</summary>
     private void FocusFirstInIntegrationPopup(string key)
     {
-        var page = IntegrationParts().FirstOrDefault(p => p.Key == key).Page;
+        var page = PopupParts().FirstOrDefault(p => p.Key == key).Page;
         if (page is null) return;
         bool Usable(InputElement c) => c.Focusable && c.IsEffectivelyVisible && c.IsEffectivelyEnabled;
         var fields = page.GetVisualDescendants().OfType<InputElement>()

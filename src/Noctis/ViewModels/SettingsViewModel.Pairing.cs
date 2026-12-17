@@ -30,17 +30,11 @@ public partial class SettingsViewModel
     /// <summary>QR mode, but no code can be shown (no account yet, no LAN address): say so.</summary>
     public bool ShowsQrUnavailable => !IsManualPairing && !HasPairingQr;
 
-    /// <summary>The phone card's quieter corner: this PC's name, the API key for other apps.</summary>
-    [ObservableProperty] private bool _isPhoneAdvancedOpen;
-
     [RelayCommand]
     private void ShowQrPairing() => IsManualPairing = false;
 
     [RelayCommand]
     private void ShowManualPairing() => IsManualPairing = true;
-
-    [RelayCommand]
-    private void TogglePhoneAdvanced() => IsPhoneAdvancedOpen = !IsPhoneAdvancedOpen;
 
     /// <summary>New code: the shown one stops working and a fresh one takes its place.</summary>
     [RelayCommand]

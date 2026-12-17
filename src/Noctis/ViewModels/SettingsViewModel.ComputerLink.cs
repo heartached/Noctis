@@ -83,10 +83,12 @@ public partial class SettingsViewModel
     }
 
     /// <summary>Where to start on the other computer, naming its switches and buttons exactly as
-    /// this language shows them (filled from their own strings).</summary>
+    /// this language shows them (filled from their own strings). Since Account &amp; Devices design A
+    /// (owner 12-17) Connect a phone is in the Phone app tile's pop-up, so the path names the tile
+    /// first: "Phone app › Connect a phone › Enter manually".</summary>
     public string ComputerLinkHelp => Localization.Loc.T("PcSync.Help",
         Localization.Loc.T("Phone.Title"), Localization.Loc.T("Sync.Title"),
-        Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual"));
+        Localization.Loc.T("Settings.Section.PhoneApp") + " › " + Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual"));
     partial void OnIsComputerLinkedChanged(bool value)
     {
         OnPropertyChanged(nameof(IsComputerLinkFormVisible));
@@ -112,9 +114,11 @@ public partial class SettingsViewModel
             ComputerLinkStatus = string.Empty;
             ComputerLinkAccountTitle = string.Empty;
             ComputerLinkAccountHelp = string.Empty;
+            ComputerLinkServerName = string.Empty;
             return;
         }
         var name = string.IsNullOrWhiteSpace(account.ServerName) ? account.ServerUrl : account.ServerName;
+        ComputerLinkServerName = name;
         ComputerLinkAccountTitle = Localization.Loc.T("PcSync.AccountTitle", account.UserName);
         ComputerLinkAccountHelp = Localization.Loc.T("PcSync.AccountHelp", name);
         var when = link.IsSyncing ? Localization.Loc.T("PcSync.Syncing")
@@ -242,7 +246,7 @@ public partial class SettingsViewModel
         // address is wrong ("didn't answer" sent people to check a computer that was fine), and the
         // client's own English text ("the desktop's Settings") fell through to ErrorOther.
         NoctisServerException { Kind: NoctisErrorKind.UnknownHost or NoctisErrorKind.NotNoctis or NoctisErrorKind.InvalidAddress }
-            => Localization.Loc.T("PcSync.ErrorAddress", Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual")),
+            => Localization.Loc.T("PcSync.ErrorAddress", Localization.Loc.T("Settings.Section.PhoneApp") + " › " + Localization.Loc.T("AccountSync.PairDevice"), Localization.Loc.T("Pair.ModeManual")),
         NoctisServerException { Kind: NoctisErrorKind.CertificateChanged } => Localization.Loc.T("PcSync.ErrorCertificate"),
         NoctisServerException { Kind: NoctisErrorKind.SyncDisabled } => Localization.Loc.T("PcSync.ErrorSyncOff", Localization.Loc.T("Sync.Title")),
         NoctisServerException { Kind: NoctisErrorKind.BadCredentials } => Localization.Loc.T("PcSync.ErrorSignIn"),

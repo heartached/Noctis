@@ -408,6 +408,14 @@
         <StreamGeometry x:Key="IntegrationSlidersGlyph">M4,7 H12.8 M17.2,7 H20 M12.8,7 A2.2,2.2 0 1 0 17.2,7 A2.2,2.2 0 1 0 12.8,7 M4,12 H6.8 M11.2,12 H20 M6.8,12 A2.2,2.2 0 1 0 11.2,12 A2.2,2.2 0 1 0 6.8,12 M4,17 H11.8 M16.2,17 H20 M11.8,17 A2.2,2.2 0 1 0 16.2,17 A2.2,2.2 0 1 0 11.8,17</StreamGeometry>
         <!-- Music servers: two stacked units (their lights are two dots drawn beside the path). -->
         <StreamGeometry x:Key="IntegrationServerGlyph">M6,4 H18 A2,2 0 0 1 20,6 V9 A2,2 0 0 1 18,11 H6 A2,2 0 0 1 4,9 V6 A2,2 0 0 1 6,4 Z M6,13 H18 A2,2 0 0 1 20,15 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 V15 A2,2 0 0 1 6,13 Z</StreamGeometry>
+        <!-- Account & Devices (owner 12-17, design A): the tiles' line glyphs, same 24-grid rule. -->
+        <StreamGeometry x:Key="AccountPhoneGlyph">M9.5,3 H14.5 A2.5,2.5 0 0 1 17,5.5 V18.5 A2.5,2.5 0 0 1 14.5,21 H9.5 A2.5,2.5 0 0 1 7,18.5 V5.5 A2.5,2.5 0 0 1 9.5,3 Z M11,17.5 H13</StreamGeometry>
+        <StreamGeometry x:Key="AccountGuestsGlyph">M6,8.5 A3,3 0 1 0 12,8.5 A3,3 0 1 0 6,8.5 M3.5,19 C3.5,15.96 5.96,13.5 9,13.5 S14.5,15.96 14.5,19 M15.5,5.6 A2.75,2.75 0 0 1 15.5,10.9 M17,13.8 C19.03,14.42 20.5,16.3 20.5,19</StreamGeometry>
+        <StreamGeometry x:Key="AccountComputerGlyph">M6.6,5.5 H17.4 A1.6,1.6 0 0 1 19,7.1 V13.9 A1.6,1.6 0 0 1 17.4,15.5 H6.6 A1.6,1.6 0 0 1 5,13.9 V7.1 A1.6,1.6 0 0 1 6.6,5.5 Z M3,18.5 H21</StreamGeometry>
+        <StreamGeometry x:Key="AccountGlobeGlyph">M3.5,12 A8.5,8.5 0 1 0 20.5,12 A8.5,8.5 0 1 0 3.5,12 M3.5,12 H20.5 M12,3.5 C14.3,5.9 15.5,8.7 15.5,12 S14.3,18.1 12,20.5 C9.7,18.1 8.5,15.3 8.5,12 S9.7,5.9 12,3.5 Z</StreamGeometry>
+        <StreamGeometry x:Key="AccountCodeGlyph">M8.5,7.5 L4,12 L8.5,16.5 M15.5,7.5 L20,12 L15.5,16.5 M13.5,6 L10.5,18</StreamGeometry>
+        <StreamGeometry x:Key="AccountMonitorGlyph">M5.5,4 H18.5 A2,2 0 0 1 20.5,6 V14 A2,2 0 0 1 18.5,16 H5.5 A2,2 0 0 1 3.5,14 V6 A2,2 0 0 1 5.5,4 Z M12,16 V20 M8.5,20 H15.5</StreamGeometry>
+        <StreamGeometry x:Key="AccountPersonGlyph">M8.5,8.5 A3.5,3.5 0 1 0 15.5,8.5 A3.5,3.5 0 1 0 8.5,8.5 M5,19 C5,15.4 8.1,13 12,13 S19,15.4 19,19</StreamGeometry>
         <SolidColorBrush x:Key="IntegrationPopupScrimBrush" Color="#73000000"/>
     </UserControl.Resources>
 
@@ -665,7 +673,7 @@
         </Style>
         <!-- The QR thumbnail must not grow on hover: a moving code reads as decoration,
              and phones scan it in place. The press dip stays for click feedback. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.qr-thumb:pointerover">
+        <Style Selector=":is(Control).account-scope Button.qr-thumb:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
         <Style Selector="StackPanel#AppearanceTabPanel Button.accent-swatch:pointerover /template/ ContentPresenter">
@@ -709,16 +717,16 @@
         </Style>
 
         <!-- Profile avatar button: round, no rectangular hover overlay -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn /template/ ContentPresenter">
+        <Style Selector=":is(Control).account-scope Button.profile-avatar-btn /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn:pointerover /template/ ContentPresenter">
+        <Style Selector=":is(Control).account-scope Button.profile-avatar-btn:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn:pressed /template/ ContentPresenter">
+        <Style Selector=":is(Control).account-scope Button.profile-avatar-btn:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
@@ -748,7 +756,7 @@
 
         <!-- Pill-shaped action buttons -->
         <!-- Create-account fields: full-width rounded boxes of one height. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel TextBox.account-field">
+        <Style Selector=":is(Control).account-scope TextBox.account-field">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="16,0,6,0"/>
             <Setter Property="Height" Value="40"/>
@@ -757,10 +765,10 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <!-- Account card: icon pills of one height, and round icon buttons (eye, copy). -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action">
+        <Style Selector=":is(Control).account-scope Button.account-action">
             <Setter Property="Height" Value="34"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.account-action PathIcon">
+        <Style Selector=":is(Control).account-scope Button.account-action PathIcon">
             <Setter Property="Width" Value="14"/>
             <Setter Property="Height" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -1292,7 +1300,7 @@
         <Style Selector="Button.rail-item:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.profile-avatar-btn:pointerover">
+        <Style Selector=":is(Control).account-scope Button.profile-avatar-btn:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
         <!-- About-tab version chip: plain text that copies on click; the app-wide hover
@@ -1568,14 +1576,14 @@
         <!-- Profile: the name reads as a heading; pointed at, its box and a pen say it can be
              edited, and while it is edited the box carries the accent ring (owner 12-16). The
              TextBox inside stays clear in every state so there is never a box in the box. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box">
+        <Style Selector=":is(Control).account-scope Border.profile-box">
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="BorderThickness" Value="1.5"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="UseLayoutRounding" Value="True"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel controls|LineIcon.profile-pen">
+        <Style Selector=":is(Control).account-scope controls|LineIcon.profile-pen">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
                 <Transitions>
@@ -1583,29 +1591,29 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:pointerover controls|LineIcon.profile-pen">
+        <Style Selector=":is(Control).account-scope Border.profile-box:pointerover controls|LineIcon.profile-pen">
             <Setter Property="Opacity" Value="0.6"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:pointerover">
+        <Style Selector=":is(Control).account-scope Border.profile-box:pointerover">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box:focus-within">
+        <Style Selector=":is(Control).account-scope Border.profile-box:focus-within">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.profile-box TextBox.profile-name /template/ Border#PART_BorderElement, StackPanel#AccountSyncTabPanel Border.profile-box TextBox.profile-name:pointerover /template/ Border#PART_BorderElement, StackPanel#AccountSyncTabPanel Border.profile-box TextBox.profile-name:focus /template/ Border#PART_BorderElement">
+        <Style Selector=":is(Control).account-scope Border.profile-box TextBox.profile-name /template/ Border#PART_BorderElement, :is(Control).account-scope Border.profile-box TextBox.profile-name:pointerover /template/ Border#PART_BorderElement, :is(Control).account-scope Border.profile-box TextBox.profile-name:focus /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <!-- The account message: under the form or the linked account, or the row's only line. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel TextBlock.server-error">
+        <Style Selector=":is(Control).account-scope TextBlock.server-error">
             <Setter Property="Margin" Value="0,10,0,0"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel TextBlock.server-error.alone">
+        <Style Selector=":is(Control).account-scope TextBlock.server-error.alone">
             <Setter Property="Margin" Value="0"/>
         </Style>
         <!-- Profile: name in a rounded box (Claude-style field), avatar badges. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name">
+        <Style Selector=":is(Control).account-scope TextBox.profile-name">
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="9,3,6,3"/>
             <Setter Property="FontSize" Value="17"/>
@@ -1614,10 +1622,10 @@
             <Setter Property="MinWidth" Value="60"/>
             <Setter Property="MaxWidth" Value="300"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel TextBox.profile-name /template/ Border#PART_BorderElement">
+        <Style Selector=":is(Control).account-scope TextBox.profile-name /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.avatar-badge">
+        <Style Selector=":is(Control).account-scope Border.avatar-badge">
             <Setter Property="Width" Value="22"/>
             <Setter Property="Height" Value="22"/>
             <Setter Property="CornerRadius" Value="11"/>
@@ -1625,7 +1633,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundListLowBrush}"/>
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.avatar-x">
+        <Style Selector=":is(Control).account-scope Button.avatar-x">
             <Setter Property="Width" Value="20"/>
             <Setter Property="Height" Value="20"/>
             <Setter Property="CornerRadius" Value="10"/>
@@ -1635,14 +1643,14 @@
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.avatar-x /template/ ContentPresenter">
+        <Style Selector=":is(Control).account-scope Button.avatar-x /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="10"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.avatar-x:pointerover">
+        <Style Selector=":is(Control).account-scope Button.avatar-x:pointerover">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
         <!-- The camera badge and the X only appear while the pointer is over the avatar. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Panel.avatar-wrap Border.avatar-badge, StackPanel#AccountSyncTabPanel Panel.avatar-wrap Button.avatar-x">
+        <Style Selector=":is(Control).account-scope Panel.avatar-wrap Border.avatar-badge, :is(Control).account-scope Panel.avatar-wrap Button.avatar-x">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
                 <Transitions>
@@ -1650,7 +1658,7 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Panel.avatar-wrap:pointerover Border.avatar-badge, StackPanel#AccountSyncTabPanel Panel.avatar-wrap:pointerover Button.avatar-x">
+        <Style Selector=":is(Control).account-scope Panel.avatar-wrap:pointerover Border.avatar-badge, :is(Control).account-scope Panel.avatar-wrap:pointerover Button.avatar-x">
             <Setter Property="Opacity" Value="1"/>
         </Style>
 
@@ -1771,7 +1779,7 @@
              setting-card and setting-row rules on purpose: the tiles are setting-cards. ── -->
         <!-- A tile: icon, name, one status line, one grey button in the same spot on every tile.
              All tiles one height (UniformGrid); long names wrap to two lines, the status trims. -->
-        <Style Selector="Border.setting-card.integration-tile">
+        <Style Selector="Border.setting-card.service-tile">
             <Setter Property="Padding" Value="16,24,16,20"/>
             <Setter Property="Margin" Value="0"/>
             <Setter Property="MinHeight" Value="212"/>
@@ -1782,21 +1790,26 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.setting-card.integration-tile:pointerover">
+        <Style Selector="Border.setting-card.service-tile:pointerover">
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
         </Style>
-        <Style Selector="Border.setting-card.integration-tile.unavailable">
+        <Style Selector="Border.setting-card.service-tile.unavailable">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="Border.integration-tile:pointerover Button.tile-button /template/ ContentPresenter">
+        <!-- Account & Devices (design A): the account's wide tile above the six. -->
+        <Style Selector="Border.setting-card.account-tile">
+            <Setter Property="Padding" Value="24,20"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style Selector="Border.service-tile:pointerover Button.tile-button /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
         </Style>
-        <Style Selector="Border.integration-tile Button.tile-button">
+        <Style Selector="Border.service-tile Button.tile-button">
             <Setter Property="MinWidth" Value="112"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="0,14,0,0"/>
         </Style>
-        <Style Selector="Border.integration-tile TextBlock.tile-name">
+        <Style Selector="Border.service-tile TextBlock.tile-name">
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="0,14,0,0"/>
@@ -1806,28 +1819,28 @@
             <Setter Property="MaxLines" Value="2"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>
-        <Style Selector="Border.integration-tile Grid.tile-status-row">
+        <Style Selector="Border.service-tile Grid.tile-status-row">
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="0,6,0,0"/>
         </Style>
-        <Style Selector="Border.integration-tile TextBlock.tile-status">
+        <Style Selector="Border.service-tile TextBlock.tile-status">
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Opacity" Value="0.55"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Border.integration-tile TextBlock.tile-status.on">
+        <Style Selector="Border.service-tile TextBlock.tile-status.on">
             <Setter Property="Opacity" Value="0.9"/>
         </Style>
         <!-- On or connected: the one fixed green of the page. -->
-        <Style Selector="Border.integration-tile Ellipse.tile-dot">
+        <Style Selector="Border.service-tile Ellipse.tile-dot">
             <Setter Property="Width" Value="8"/>
             <Setter Property="Height" Value="8"/>
             <Setter Property="Fill" Value="#4CC38A"/>
             <Setter Property="Margin" Value="0,0,7,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="Border.integration-tile Ellipse.loading-spinner.tile-spin">
+        <Style Selector="Border.service-tile Ellipse.loading-spinner.tile-spin">
             <Setter Property="Width" Value="12"/>
             <Setter Property="Height" Value="12"/>
             <Setter Property="StrokeDashArray" Value="9,4"/>
@@ -1921,9 +1934,11 @@
 
         <!-- The pop-up's card: the pill pop-ups' card colour, a soft shadow, at most 540 wide and
              never taller than the column (the middle scrolls). -->
+        <!-- The rim is the pill pop-ups' own (PillDialogRimBrush): on the pure black theme the card
+             is the page's black, and the rim is its only edge against the dimmed page. -->
         <Style Selector="Border#IntegrationPopupCard">
             <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource SheetOutlineBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PillDialogRimBrush}"/>
             <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}"/>
             <Setter Property="CornerRadius" Value="28"/>
             <Setter Property="ClipToBounds" Value="True"/>
@@ -2310,17 +2325,17 @@
 
         <!-- Phone app card (Connect a phone): the pairing panel, its QR / manual switch,
              numbered steps, the values to copy or compare, and the folded Advanced row. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-panel">
+        <Style Selector=":is(Control).account-scope Border.pair-panel">
             <Setter Property="Background" Value="#14808080"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="18,16"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-switch">
+        <Style Selector=":is(Control).account-scope Border.pair-switch">
             <Setter Property="Background" Value="#1F808080"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Padding" Value="3"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-mode">
+        <Style Selector=":is(Control).account-scope Button.pair-mode">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="999"/>
@@ -2328,10 +2343,10 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-mode /template/ ContentPresenter">
+        <Style Selector=":is(Control).account-scope Button.pair-mode /template/ ContentPresenter">
             <Setter Property="CornerRadius" Value="999"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-mode TextBlock">
+        <Style Selector=":is(Control).account-scope Button.pair-mode TextBlock">
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.7"/>
@@ -2346,40 +2361,40 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
             <Setter Property="Opacity" Value="1"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Grid.pair-step">
+        <Style Selector=":is(Control).account-scope Grid.pair-step">
             <Setter Property="ColumnSpacing" Value="12"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Grid.pair-step > TextBlock, StackPanel#AccountSyncTabPanel Grid.pair-step > StackPanel > TextBlock">
+        <Style Selector=":is(Control).account-scope Grid.pair-step > TextBlock, :is(Control).account-scope Grid.pair-step > StackPanel > TextBlock">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-step-number">
+        <Style Selector=":is(Control).account-scope Border.pair-step-number">
             <Setter Property="Width" Value="22"/>
             <Setter Property="Height" Value="22"/>
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
             <Setter Property="VerticalAlignment" Value="Top"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-step-number > TextBlock">
+        <Style Selector=":is(Control).account-scope Border.pair-step-number > TextBlock">
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Border.pair-value">
+        <Style Selector=":is(Control).account-scope Border.pair-value">
             <Setter Property="Background" Value="#22808080"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="12,7"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel TextBlock.pair-caption">
+        <Style Selector=":is(Control).account-scope TextBlock.pair-caption">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.5"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-link">
+        <Style Selector=":is(Control).account-scope Button.pair-link">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="6,2"/>
@@ -2387,44 +2402,10 @@
             <Setter Property="CornerRadius" Value="999"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-link TextBlock">
+        <Style Selector=":is(Control).account-scope Button.pair-link TextBlock">
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}"/>
-        </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure:pointerover /template/ ContentPresenter, StackPanel#AccountSyncTabPanel Button.pair-disclosure:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <!-- No press dip on a full-width row: Button:pressed's scale(0.97) pulled the right edge
-             in ~10 px, so a click on the chevron was released outside the button and did nothing
-             (owner 11-04). The chevron's turn is the feedback. -->
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure:pressed">
-            <Setter Property="RenderTransform" Value="scale(1)"/>
-            <Setter Property="Opacity" Value="1"/>
-        </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Button.pair-disclosure:focus-visible /template/ ContentPresenter">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1.5"/>
-        </Style>
-        <Style Selector="StackPanel#AccountSyncTabPanel Path.pair-chevron">
-            <Setter Property="RenderTransform" Value="rotate(0deg)"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2">
-                        <TransformOperationsTransition.Easing><CubicEaseOut/></TransformOperationsTransition.Easing>
-                    </TransformOperationsTransition>
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Path.pair-chevron.open">
-            <Setter Property="RenderTransform" Value="rotate(180deg)"/>
         </Style>
     </UserControl.Styles>
 
@@ -8843,17 +8824,16 @@
             </Border>
             </StackPanel>
 
-            <StackPanel x:Name="AccountSyncTabPanel" Classes="tab-page" IsVisible="{Binding IsAccountDevicesTabVisible}" Spacing="4">
-            <!-- Four groups, one job each: the account, the phone app (server, pairing, devices,
-                 sync), the browser remote, and the API for apps on this PC. -->
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,8">
-                <TextBlock Classes="section-title" Text="{loc:T Settings.Section.YourAccount}" Margin="0" VerticalAlignment="Center"/>
-            </StackPanel>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
+            <StackPanel x:Name="AccountSyncTabPanel" Classes="tab-page account-scope" IsVisible="{Binding IsAccountDevicesTabVisible}" Spacing="4">
+            <!-- Owner 12-17, design A ("Tiles"), the sister of Integrations design C: the account is
+                 one wide tile (picture, name edited in place, email and date, Manage; or Create
+                 account; or the other computer's account this one is signed in to). Under it six
+                 equal tiles (Phone app, Guests, Other computer; Web Remote, Local API, This PC), the
+                 same tiles as Integrations' (service-tile), each opening its page in the same pop-up
+                 over the sheet (IntegrationPopupLayer). Each tile is a setting-card whose pop-up
+                 page the Settings search reads as its own (SettingsSearchIndex.SearchBody). -->
+            <Border x:Name="AccountTile" Classes="setting-card account-tile" Classes.parked="{Binding !AccountFeaturesEnabled}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <!-- Avatar: click to change; on hover a camera badge says so and an X removes the picture. -->
                     <Panel Grid.Column="0" Classes="avatar-wrap" Width="60" Height="60" Background="Transparent">
                         <Button Classes="profile-avatar-btn"
                                 Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -8885,10 +8865,6 @@
                             <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="16" Height="16" Margin="-4" StrokeThickness="2.62" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Button>
                     </Panel>
-                    <!-- One line (owner 12-16, design A): the name, edited where it stands, the email
-                         and the join date under it, and one Manage button for the rest, so Delete
-                         is never beside Change password. A line each: side by side, the date was
-                         cut off beside a longer email. -->
                     <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center">
                         <Border x:Name="ProfileBox" Classes="profile-box" HorizontalAlignment="Left" Margin="-13,0,0,0">
                             <Grid ColumnDefinitions="Auto,Auto">
@@ -8910,857 +8886,227 @@
                             <TextBlock Text="{Binding PrimaryAccountSince}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
                         </controls:CollapsibleContent>
+                        <!-- Signed in to another computer and no account here: that account. -->
+                        <controls:CollapsibleContent IsOpen="{Binding IsLinkedAccountVisible}" Lift="10" Motion="Glide">
+                        <StackPanel x:Name="LinkedAccountInfo" Margin="0,1,0,0" Spacing="2">
+                            <TextBlock x:Name="LinkedAccountTitle" Text="{Binding ComputerLinkAccountTitle}" FontSize="12.5" Opacity="0.8" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding ComputerLinkStatus}" FontSize="12" Opacity="0.6" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ComputerLinkAccountHelp}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        </controls:CollapsibleContent>
+                        <!-- No account yet: what it is for, and the way to sign in with another computer's. -->
+                        <controls:CollapsibleContent IsOpen="{Binding IsCreateAccountVisible}" Lift="10" Motion="Glide">
+                        <StackPanel Margin="0,1,0,0" Spacing="2">
+                            <TextBlock Text="{loc:T AccountSync.CreateHelp}" FontSize="12.5" Opacity="0.7" TextWrapping="Wrap"/>
+                            <WrapPanel ItemSpacing="4">
+                                <TextBlock Text="{loc:T Account.Tile.HaveAccount}" FontSize="12" Opacity="0.5" VerticalAlignment="Center"/>
+                                <Button x:Name="SignInWithOtherComputerLink" Classes="int-link" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{loc:T Account.Tile.SignInWithIt}"
+                                        Command="{Binding OpenIntegrationPopupCommand}"
+                                        CommandParameter="{x:Static vm:SettingsViewModel.AccountComputer}">
+                                    <TextBlock Text="{loc:T Account.Tile.SignInWithIt}"/>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                        </controls:CollapsibleContent>
+                        <!-- The message glides in and out (a plain show/hide reflowed the tile in one jump). -->
+                        <controls:CollapsibleContent IsOpen="{Binding ServerUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                            <TextBlock Text="{Binding ServerUserError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
+                                       Classes="server-error" Classes.alone="{Binding HasPrimaryAccount}"/>
+                        </controls:CollapsibleContent>
                     </StackPanel>
-                    <!-- Pairing, devices and the API key for other apps live in the Phone app card below. -->
-                    <controls:CollapsibleContent Grid.Column="2" VerticalAlignment="Center"
-                                                 IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide"
-                                                 IsEnabled="{Binding AccountFeaturesEnabled}">
-                        <StackPanel x:Name="AccountActions" Orientation="Horizontal">
-                            <Button x:Name="ManageAccountButton" Classes="pill-action account-action" AutomationProperties.Name="{loc:T Settings.ManageAccount}">
+                    <Panel Grid.Column="2" VerticalAlignment="Center" IsEnabled="{Binding AccountFeaturesEnabled}">
+                        <controls:CollapsibleContent VerticalAlignment="Center"
+                                                     IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide"
+                                                     IsEnabled="{Binding AccountFeaturesEnabled}">
+                            <StackPanel x:Name="AccountActions" Orientation="Horizontal">
+                                <Button x:Name="ManageAccountButton" Classes="pill-action account-action" AutomationProperties.Name="{loc:T Settings.ManageAccount}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <TextBlock Text="{loc:T Settings.ManageAccount}" VerticalAlignment="Center"/>
+                                        <controls:LineIcon Data="{StaticResource MenuLineChevronDown}" Width="16" Height="16" Margin="0,0,-3,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                            <MenuItem Header="{loc:T Settings.ChangePictureTip}" Click="OnPickAvatarClick">
+                                                <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineCamera}"/></MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="{loc:T Settings.RemovePictureTip}" Command="{Binding ClearProfileAvatarCommand}"
+                                                      IsVisible="{Binding ProfileAvatarPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineClose}"/></MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="{loc:T AccountSync.ChangePassword}" Command="{Binding ToggleChangePasswordCommand}">
+                                                <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLock}"/></MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator/>
+                                            <MenuItem x:Name="AccountRemoveButton" Classes="danger" Header="{loc:T AccountSync.DeleteAccountTip}"
+                                                      Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}">
+                                                <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/></MenuItem.Icon>
+                                            </MenuItem>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </controls:CollapsibleContent>
+                        <!-- The other computer's account: Sync now and Sign out in the same Manage menu. -->
+                        <controls:CollapsibleContent IsOpen="{Binding IsLinkedAccountVisible}" Lift="10" Motion="Glide">
+                            <Button x:Name="LinkedAccountManageButton" Classes="pill-action account-action" AutomationProperties.Name="{loc:T Settings.ManageAccount}">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                     <TextBlock Text="{loc:T Settings.ManageAccount}" VerticalAlignment="Center"/>
                                     <controls:LineIcon Data="{StaticResource MenuLineChevronDown}" Width="16" Height="16" Margin="0,0,-3,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                        <MenuItem Header="{loc:T Settings.ChangePictureTip}" Click="OnPickAvatarClick">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineCamera}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Settings.RemovePictureTip}" Command="{Binding ClearProfileAvatarCommand}"
-                                                  IsVisible="{Binding ProfileAvatarPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineClose}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T AccountSync.ChangePassword}" Command="{Binding ToggleChangePasswordCommand}">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLock}"/></MenuItem.Icon>
-                                        </MenuItem>
+                                        <MenuItem Header="{loc:T PcSync.SyncNow}" Command="{Binding SyncComputerLinkNowCommand}" IsEnabled="{Binding !IsComputerLinkBusy}"/>
                                         <Separator/>
-                                        <MenuItem x:Name="AccountRemoveButton" Classes="danger" Header="{loc:T AccountSync.DeleteAccountTip}"
-                                                  Command="{Binding DeleteServerUserCommand}" CommandParameter="{Binding PrimaryAccount}">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/></MenuItem.Icon>
-                                        </MenuItem>
+                                        <MenuItem Classes="danger" Header="{loc:T PcSync.SignOut}" Command="{Binding SignOutComputerLinkCommand}" IsEnabled="{Binding !IsComputerLinkBusy}"/>
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
-                        </StackPanel>
-                    </controls:CollapsibleContent>
+                        </controls:CollapsibleContent>
+                        <controls:CollapsibleContent IsOpen="{Binding IsCreateAccountVisible}" Lift="10" Motion="Glide">
+                            <Button x:Name="CreateAccountTileButton" Classes="pill-action"
+                                    Content="{loc:T Account.Tile.CreateAccount}"
+                                    AutomationProperties.Name="{loc:T Account.Tile.CreateAccount}"
+                                    Command="{Binding OpenIntegrationPopupCommand}"
+                                    CommandParameter="{x:Static vm:SettingsViewModel.AccountCreate}"/>
+                        </controls:CollapsibleContent>
+                    </Panel>
                 </Grid>
             </Border>
 
-            <!-- Coming soon while AccountFeatures is off: the card stays visible so the feature is
-                 discoverable, but every control is disabled. -->
-            <!-- With an account this row holds only a message (its actions moved up beside the
-                 name, owner 12-09), so it, and the line over it, shows only while there is one. -->
-            <Border x:Name="AccountSecondRow" Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
-                <Border.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                        <Binding Path="!HasPrimaryAccount"/>
-                        <Binding Path="ServerUserError" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
-                    </MultiBinding>
-                </Border.IsVisible>
-                <!-- No spacing: a folded section keeps the panel's spacing, which left an empty band
-                     under the buttons; the error slot carries its own margin. -->
-                <StackPanel>
-                    <!-- Signed in to another computer (Other computers below) and no account here: that
-                         account, with whom and when, and the link's Sync now / Sign out, instead of
-                         the form to create one (Discord 12-02). -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsLinkedAccountVisible}" Lift="10" Motion="Glide">
-                    <Grid x:Name="LinkedAccountInfo" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="14">
-                        <Border Width="36" Height="36" CornerRadius="999" ClipToBounds="True" VerticalAlignment="Top">
-                            <Panel>
-                                <Border Background="{DynamicResource AccentColorBrush}" Opacity="0.18"/>
-                                <Path Data="{StaticResource SyncStatusGlyph}" Width="16" Height="16" Stretch="Uniform"
-                                      Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.6"
-                                      StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Panel>
+            <UniformGrid x:Name="AccountTiles" Columns="3" ColumnSpacing="14" RowSpacing="14" Margin="0,10,0,10">
+                <Border x:Name="PhoneTile" Classes="setting-card service-tile" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource AccountPhoneGlyph}"/>
+                            </Canvas></Viewbox>
                         </Border>
-                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock x:Name="LinkedAccountTitle" Text="{Binding ComputerLinkAccountTitle}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding ComputerLinkStatus}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding ComputerLinkAccountHelp}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <WrapPanel Grid.Row="1" Grid.Column="1" ItemSpacing="8" LineSpacing="8">
-                            <Button Classes="pill-action account-action" AutomationProperties.Name="{loc:T PcSync.SyncNow}"
-                                    Command="{Binding SyncComputerLinkNowCommand}" IsEnabled="{Binding !IsComputerLinkBusy}">
-                                <TextBlock Text="{loc:T PcSync.SyncNow}"/>
-                            </Button>
-                            <Button Classes="pill-action account-action" AutomationProperties.Name="{loc:T PcSync.SignOut}"
-                                    Command="{Binding SignOutComputerLinkCommand}" IsEnabled="{Binding !IsComputerLinkBusy}">
-                                <TextBlock Text="{loc:T PcSync.SignOut}" Foreground="{DynamicResource ErrorTextBrush}"/>
-                            </Button>
-                        </WrapPanel>
-                    </Grid>
-                    </controls:CollapsibleContent>
-
-                    <!-- No account yet: a short form, one field per line, one Create button. Enter in
-                         the password box creates too. -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsCreateAccountVisible}" Lift="10" Motion="Glide">
-                    <StackPanel x:Name="CreateAccountForm" Spacing="14" MaxWidth="440" HorizontalAlignment="Left">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                            <Border Width="36" Height="36" CornerRadius="999" ClipToBounds="True" VerticalAlignment="Top">
-                                <Panel>
-                                    <Border Background="{DynamicResource AccentColorBrush}" Opacity="0.18"/>
-                                    <PathIcon Data="{StaticResource AccountLockIcon}" Width="16" Height="16"
-                                              Foreground="{DynamicResource AccentColorBrush}"/>
-                                </Panel>
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{loc:T AccountSync.CreateTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <TextBlock Text="{loc:T AccountSync.CreateHelp}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel Spacing="10">
-                            <TextBox x:Name="CreateEmailBox" Classes="account-field" Text="{Binding NewServerUserName}"
-                                     AutomationProperties.Name="{loc:T AccountSync.EmailWatermark}"
-                                     Watermark="{loc:T AccountSync.EmailWatermark}"/>
-                            <TextBox x:Name="CreatePasswordBox" Classes="account-field" Text="{Binding NewServerUserPassword}" PasswordChar="•"
-                                     AutomationProperties.Name="{loc:T AccountSync.NewPassword}"
-                                     RevealPassword="{Binding IsPasswordRevealed}" Watermark="{loc:T AccountSync.NewPassword}">
-                                <TextBox.KeyBindings>
-                                    <KeyBinding Gesture="Enter" Command="{Binding CreatePrimaryAccountCommand}"/>
-                                </TextBox.KeyBindings>
-                                <TextBox.InnerRightContent>
-                                    <Button Classes="account-icon-btn" Command="{Binding TogglePasswordRevealCommand}" ToolTip.Tip="{loc:T AccountSync.ShowPasswordTip}">
-                                        <Panel>
-                                            <PathIcon Data="{StaticResource AccountEyeIcon}" IsVisible="{Binding !IsPasswordRevealed}"/>
-                                            <PathIcon Data="{StaticResource AccountEyeOffIcon}" IsVisible="{Binding IsPasswordRevealed}"/>
-                                        </Panel>
-                                    </Button>
-                                </TextBox.InnerRightContent>
-                            </TextBox>
-                        </StackPanel>
-                        <Button x:Name="CreateAccountButton" Classes="accent-btn account-action" HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding CreatePrimaryAccountCommand}" Foreground="{DynamicResource AccentForegroundBrush}">
-                            <TextBlock Text="{loc:T AccountSync.Create}"/>
-                        </Button>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-
-                    <!-- The message glides in and out: a plain show/hide reflowed the card in one
-                         jump (it read as the page shaking), and a fixed empty slot left a band
-                         under the buttons. -->
-                    <controls:CollapsibleContent IsOpen="{Binding ServerUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{Binding ServerUserError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
-                                   Classes="server-error" Classes.alone="{Binding HasPrimaryAccount}"/>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- Phone app: the switch is Noctis Server itself (phones and Subsonic apps connect
-                 through it), so turning it off really stops the server. While it runs the card
-                 is four plain rows: Connect a phone (QR or by hand, as numbered steps), Your
-                 phones, Sync, and a folded Advanced corner (this PC's name, other music apps). -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.PhoneApp}" Margin="0,16,0,8"/>
-            <Border x:Name="PhoneCard" Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
-                <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:T Phone.Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <TextBlock Text="{loc:T Phone.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle AutomationProperties.Name="{loc:T Phone.Title}" x:Name="PhoneServerToggle" Grid.Column="1" IsChecked="{Binding NoctisServerEnabled}" VerticalAlignment="Center"/>
-                    </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding !HasPrimaryAccount}" Lift="10" Motion="Glide">
-                    <TextBlock Text="{loc:T Phone.NeedsAccount}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                    </controls:CollapsibleContent>
-                    <controls:CollapsibleContent IsOpen="{Binding NoctisServerStartFailed}" Lift="10" Motion="Glide">
-                    <TextBlock Text="{Binding NoctisServerError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-
-            <controls:CollapsibleContent x:Name="PhoneBody" IsOpen="{Binding IsPhoneCardOpen}" Lift="10" Motion="Glide">
-            <StackPanel>
-                <!-- (a) Connect a phone. The button opens two ways to sign the phone in: the QR
-                     (default; a one-time code, never a password or key) and by hand. -->
-                <Border x:Name="ConnectPhoneRow" Classes="setting-row divided">
-                    <StackPanel>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T AccountSync.PairDevice}" FontSize="13.5" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:T Pair.Subtitle}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" x:Name="ConnectPhoneButton" Classes="accent-btn account-action" Command="{Binding TogglePairingCommand}"
-                                    AutomationProperties.Name="{loc:T AccountSync.PairDevice}" VerticalAlignment="Center" Foreground="{DynamicResource AccentForegroundBrush}">
-                                <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <PathIcon Data="{StaticResource AccountPhoneIcon}" Foreground="{DynamicResource AccentForegroundBrush}"
-                                              IsVisible="{Binding !IsPairingVisible}"/>
-                                    <TextBlock Text="{loc:T AccountSync.PairDevice}" IsVisible="{Binding !IsPairingVisible}"/>
-                                    <TextBlock Text="{loc:T Server.Done}" IsVisible="{Binding IsPairingVisible}"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-
-                        <controls:CollapsibleContent IsOpen="{Binding IsPairingVisible}" Lift="10" Motion="Glide">
-                        <Border x:Name="PairingPanel" Classes="pair-panel" Margin="0,14,0,0">
-                            <StackPanel Spacing="16">
-                                <!-- Which way: two segments, the QR first. -->
-                                <Border Classes="pair-switch" HorizontalAlignment="Left">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button x:Name="PairModeQrButton" Classes="pair-mode" Classes.selected="{Binding IsQrPairing}"
-                                                Command="{Binding ShowQrPairingCommand}" AutomationProperties.Name="{loc:T Pair.ModeQr}">
-                                            <TextBlock Text="{loc:T Pair.ModeQr}"/>
-                                        </Button>
-                                        <Button x:Name="PairModeManualButton" Classes="pair-mode" Classes.selected="{Binding IsManualPairing}"
-                                                Command="{Binding ShowManualPairingCommand}" AutomationProperties.Name="{loc:T Pair.ModeManual}">
-                                            <TextBlock Text="{loc:T Pair.ModeManual}"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- Scan QR code: the code (on white, so it scans on a dark theme too) and three steps. -->
-                                <Grid x:Name="PairingQrBlock" ColumnDefinitions="Auto,*" ColumnSpacing="24" IsVisible="{Binding IsQrPairing}">
-                                    <StackPanel Grid.Column="0" Spacing="8" IsVisible="{Binding HasPairingQr}">
-                                        <Border Background="White" CornerRadius="12" Padding="6" HorizontalAlignment="Left">
-                                            <Image Source="{Binding PairingQr}" Width="188" Height="188"
-                                                   RenderOptions.BitmapInterpolationMode="None"
-                                                   AutomationProperties.Name="{loc:T AccountSync.PairQrName}"/>
-                                        </Border>
-                                        <Grid ColumnDefinitions="*,Auto" Width="200" HorizontalAlignment="Left">
-                                            <TextBlock Text="{Binding PairingQrCountdown}" FontSize="11.5" Opacity="0.6" FontFeatures="+tnum"
-                                                       VerticalAlignment="Center"/>
-                                            <Button Grid.Column="1" x:Name="RenewPairingQrButton" Classes="pair-link" Command="{Binding RenewPairingQrCommand}"
-                                                    AutomationProperties.Name="{loc:T Pair.NewCode}">
-                                                <TextBlock Text="{loc:T Pair.NewCode}"/>
-                                            </Button>
-                                        </Grid>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Center">
-                                        <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                            <Border Classes="pair-step-number"><TextBlock Text="1"/></Border>
-                                            <TextBlock Grid.Column="1" Text="{loc:T Pair.QrStep1}"/>
-                                        </Grid>
-                                        <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                            <Border Classes="pair-step-number"><TextBlock Text="2"/></Border>
-                                            <TextBlock Grid.Column="1" Text="{loc:T Pair.QrStep2}"/>
-                                        </Grid>
-                                        <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                            <Border Classes="pair-step-number"><TextBlock Text="3"/></Border>
-                                            <TextBlock Grid.Column="1" Text="{loc:T Pair.QrStep3}"/>
-                                        </Grid>
-                                        <TextBlock Text="{loc:T AccountSync.PairQrWarning}" FontSize="11.5" Opacity="0.5" TextWrapping="Wrap"
-                                                   Margin="34,2,0,0" IsVisible="{Binding HasPairingQr}"/>
-                                        <TextBlock Text="{loc:T Pair.QrUnavailable}" FontSize="12" Opacity="0.65" TextWrapping="Wrap"
-                                                   Margin="34,2,0,0" IsVisible="{Binding ShowsQrUnavailable}"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <!-- Enter manually: the address to type and the code to compare, in the steps that use them. -->
-                                <StackPanel x:Name="PairingManualBlock" Spacing="12" IsVisible="{Binding IsManualPairing}">
-                                    <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                        <Border Classes="pair-step-number"><TextBlock Text="1"/></Border>
-                                        <TextBlock Grid.Column="1" Text="{loc:T Pair.ManualStep1}"/>
-                                    </Grid>
-                                    <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                        <Border Classes="pair-step-number"><TextBlock Text="2"/></Border>
-                                        <StackPanel Grid.Column="1" Spacing="8">
-                                            <TextBlock Text="{loc:T Pair.ManualStep2}"/>
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Border Classes="pair-value">
-                                                    <SelectableTextBlock x:Name="PairAddressText" Text="{Binding NoctisServerUrl}" FontSize="14" FontWeight="SemiBold"/>
-                                                </Border>
-                                                <Button x:Name="PairAddressCopyButton" Classes="pill-action account-action copy-swap" Classes.copied="{Binding NoctisServerUrlCopied}"
-                                                        Command="{Binding CopyNoctisServerUrlCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <Panel>
-                                                            <PathIcon Classes="copy-label" Data="{StaticResource CopyIcon}"/>
-                                                            <PathIcon Classes="copied-label" Data="{StaticResource CheckmarkIcon}"/>
-                                                        </Panel>
-                                                        <Grid>
-                                                            <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" HorizontalAlignment="Left"/>
-                                                            <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" HorizontalAlignment="Left"/>
-                                                        </Grid>
-                                                    </StackPanel>
-                                                </Button>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                        <Border Classes="pair-step-number"><TextBlock Text="3"/></Border>
-                                        <TextBlock Grid.Column="1" Text="{loc:T Pair.ManualStep3}"/>
-                                    </Grid>
-                                    <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
-                                        <Border Classes="pair-step-number"><TextBlock Text="4"/></Border>
-                                        <StackPanel Grid.Column="1" Spacing="8">
-                                            <TextBlock Text="{loc:T Pair.ManualStep4}"/>
-                                            <!-- Grouped as the phone groups it, line for line. -->
-                                            <Border Classes="pair-value" HorizontalAlignment="Left">
-                                                <SelectableTextBlock x:Name="PairSecurityCodeText" Text="{Binding NoctisServerFingerprintDisplay}" FontSize="14"
-                                                                     FontWeight="SemiBold" FontFamily="Consolas,Menlo,monospace" LineHeight="22"/>
-                                            </Border>
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        </controls:CollapsibleContent>
-                    </StackPanel>
-                </Border>
-
-                <!-- (b) Your phones: one list, signed in or not, and when each last synced
-                     (the server's device keys joined with the sync ledger's devices). -->
-                <Border Classes="setting-row divided">
-                    <StackPanel x:Name="PhoneDevicesList" Spacing="8">
-                        <TextBlock Text="{loc:T AccountSync.SignedInDevices}" Classes="pair-caption"/>
-                        <TextBlock Text="{loc:T AccountSync.NoSignedInDevices}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"
-                                   IsVisible="{Binding !HasPhoneDevices}"/>
-                        <ItemsControl ItemsSource="{Binding PhoneDevices}" IsVisible="{Binding HasPhoneDevices}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Spacing="4"/></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:SettingsViewModel+PhoneDeviceRow">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" MinHeight="30">
-                                        <Panel Grid.Column="0" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="#4DC26B" IsVisible="{Binding IsSignedIn}"/>
-                                            <Ellipse Width="7" Height="7" Fill="#808080" IsVisible="{Binding !IsSignedIn}"/>
-                                        </Panel>
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Opacity="0.55" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="3" Classes="pill-action" IsVisible="{Binding IsSignedIn}"
-                                                AutomationProperties.Name="{loc:T AccountSync.Remove}"
-                                                ToolTip.Tip="{loc:T Phone.SignOutTip}"
-                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
-                                                CommandParameter="{Binding}">
-                                            <TextBlock Text="{loc:T AccountSync.Remove}" Foreground="{DynamicResource ErrorTextBrush}"/>
-                                        </Button>
-                                        <!-- Signed out already: only takes it off the list (the ledger keeps what it synced). -->
-                                        <Button Grid.Column="3" Classes="pill-action" IsVisible="{Binding !IsSignedIn}"
-                                                AutomationProperties.Name="{loc:T Server.Remove}"
-                                                ToolTip.Tip="{loc:T Phone.ForgetTip}"
-                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
-                                                CommandParameter="{Binding}">
-                                            <TextBlock Text="{loc:T Server.Remove}"/>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-
-                <!-- (c) Sync: whether a phone that connects also shares favourites, ratings, play
-                     counts and playlists. "Last synced" glides in and out with the switch. -->
-                <Border Classes="setting-row divided">
-                    <StackPanel>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Text="{loc:T Sync.Title}" FontSize="13.5" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:T Sync.Description}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <controls:LottieToggle AutomationProperties.Name="{loc:T Sync.Title}" x:Name="PhoneSyncToggle" Grid.Column="1" IsChecked="{Binding SyncEnabled}" VerticalAlignment="Center"/>
-                        </Grid>
-                        <controls:CollapsibleContent x:Name="LastSyncedReveal" Lift="10" Motion="Glide"
-                                                     IsOpen="{Binding SyncStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                            <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,10,0,0">
-                                <!-- Drawn at its own 14px size (a stroked path, not a scaled 24-grid fill), so it stays crisp. -->
-                                <Path x:Name="LastSyncedIcon" Data="{StaticResource SyncStatusGlyph}" Width="14" Height="14"
-                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="1.4"
-                                      StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.6" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="LastSyncedLabel" Text="{Binding SyncStatusText}" FontSize="12" Opacity="0.7"
-                                           VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </controls:CollapsibleContent>
-                    </StackPanel>
-                </Border>
-
-                <!-- (d) Advanced, folded: this PC's name and other music apps (Symfonium and the
-                     like sign in with the email and the account's API key). -->
-                <Border Classes="setting-row divided">
-                    <StackPanel>
-                        <Button x:Name="PhoneAdvancedHeader" Classes="pair-disclosure" Command="{Binding TogglePhoneAdvancedCommand}"
-                                AutomationProperties.Name="{loc:T Settings.Tab.Advanced}" HorizontalAlignment="Stretch">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="{loc:T Settings.Tab.Advanced}" FontSize="13.5" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:T Phone.AdvancedDesc}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <Path Grid.Column="1" Data="M1,1 L6,6 L11,1" Width="12" Height="7" Stretch="None"
-                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="1.6"
-                                      StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.55" VerticalAlignment="Center"
-                                      RenderTransformOrigin="50%,50%" Classes="pair-chevron" Classes.open="{Binding IsPhoneAdvancedOpen}"/>
-                            </Grid>
-                        </Button>
-                        <controls:CollapsibleContent IsOpen="{Binding IsPhoneAdvancedOpen}" Lift="10" Motion="Glide">
-                        <StackPanel x:Name="PhoneAdvancedBody" Spacing="16" Margin="0,14,0,0">
-                            <StackPanel>
-                            <StackPanel>
-                            <Grid Classes="sub-setting" ColumnDefinitions="140,*">
-                                <TextBlock Grid.Column="0" Text="{loc:T Sync.DeviceName}" VerticalAlignment="Center" FontSize="13"/>
-                                <TextBox Grid.Column="1" Text="{Binding SyncDeviceName}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220"
-                                         AutomationProperties.Name="{loc:T Sync.DeviceName}"
-                                         CornerRadius="999" Padding="14,8" BorderThickness="1.5" MinHeight="0"/>
-                            </Grid>
-
-                            <!-- Public address (12-12, Halil's 5G post): for an owner who runs an https
-                                 reverse proxy in front of this PC. The QR code then names it, and a
-                                 phone away from home signs in and plays through it. -->
-                            <Grid x:Name="PublicAddressRow" Classes="sub-setting" ColumnDefinitions="140,*" Margin="0,16,0,0">
-                                <TextBlock Grid.Column="0" Text="{loc:T Phone.PublicAddress}" VerticalAlignment="Center" FontSize="13"/>
-                                <TextBox Grid.Column="1" x:Name="PublicAddressBox" Text="{Binding NoctisServerPublicAddress}"
-                                         MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" MaxLength="270"
-                                         AutomationProperties.Name="{loc:T Phone.PublicAddress}"
-                                         Watermark="music.example.com"
-                                         CornerRadius="999" Padding="14,8" BorderThickness="1.5" MinHeight="0"/>
-                            </Grid>
-                            <TextBlock Text="{loc:T Phone.PublicAddressDesc}" FontSize="12" Opacity="0.55" TextWrapping="Wrap" Margin="140,6,0,0"/>
-                            <controls:CollapsibleContent IsOpen="{Binding NoctisServerPublicAddressError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                                <TextBlock x:Name="PublicAddressErrorText" Text="{Binding NoctisServerPublicAddressError}" FontSize="12"
-                                           Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="140,6,0,0"/>
-                            </controls:CollapsibleContent>
-
-                            <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
-                            <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Text="{loc:T Phone.OtherAppsTitle}" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:T Phone.OtherAppsDesc}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <Button Grid.Column="1" Classes="pill-action account-action" VerticalAlignment="Center"
-                                        AutomationProperties.Name="{loc:T AccountSync.NewApiKey}"
-                                        Command="{Binding RegenerateServerApiKeyCommand}" CommandParameter="{Binding PrimaryAccount}"
-                                        ToolTip.Tip="{loc:T Phone.NewApiKeyTip}">
-                                    <StackPanel Orientation="Horizontal" Spacing="7">
-                                        <PathIcon Data="{StaticResource AccountKeyIcon}"/>
-                                        <TextBlock Text="{loc:T AccountSync.NewApiKey}"/>
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                            <!-- Freshly issued key: shown once, never stored in clear. Hidden behind dots until
-                                 the eye is pressed; Copy works either way. -->
-                            <controls:CollapsibleContent IsOpen="{Binding IsIssuedApiKeyOpen}" Lift="10" Motion="Glide">
-                            <Border Margin="0,16,0,0" x:Name="ApiKeyPanel" Background="#18000000" CornerRadius="14" Padding="14,12">
-                                <StackPanel Spacing="10">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <PathIcon Data="{StaticResource AccountKeyIcon}" Width="14" Height="14" Opacity="0.75" VerticalAlignment="Center"/>
-                                        <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
-                                            <Run Text="{loc:T Server.ApiKeyFor}"/> <Run Text="{Binding IssuedApiKeyUser}"/>
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <Border Background="#22808080" CornerRadius="999" Padding="16,4,6,4" HorizontalAlignment="Left" MaxWidth="560">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
-                                            <SelectableTextBlock x:Name="ApiKeyText" Text="{Binding DisplayedApiKey}" FontSize="13" FontFamily="Consolas,Menlo,monospace"
-                                                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MinWidth="220"/>
-                                            <Button Grid.Column="1" x:Name="ApiKeyRevealButton" Classes="account-icon-btn" Command="{Binding ToggleIssuedApiKeyRevealCommand}"
-                                                    ToolTip.Tip="{loc:T AccountSync.ShowKeyTip}">
-                                                <Panel>
-                                                    <PathIcon Data="{StaticResource AccountEyeIcon}" IsVisible="{Binding !IsIssuedApiKeyRevealed}"/>
-                                                    <PathIcon Data="{StaticResource AccountEyeOffIcon}" IsVisible="{Binding IsIssuedApiKeyRevealed}"/>
-                                                </Panel>
-                                            </Button>
-                                            <Button Grid.Column="2" x:Name="ApiKeyCopyButton" Classes="account-icon-btn copy-swap" Classes.copied="{Binding IssuedApiKeyCopied}"
-                                                    Command="{Binding CopyIssuedApiKeyCommand}"
-                                                    ToolTip.Tip="{loc:T Settings.Copy}">
-                                                <Panel>
-                                                    <PathIcon Classes="copy-label" Data="{StaticResource CopyIcon}"/>
-                                                    <PathIcon Classes="copied-label" Data="{StaticResource CheckmarkIcon}"/>
-                                                </Panel>
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                        <TextBlock Text="{loc:T Server.ApiKeyOnce}" FontSize="11.5" Opacity="0.6" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Classes="pill-action account-action" Command="{Binding HideIssuedApiKeyCommand}" AutomationProperties.Name="{loc:T Server.Done}">
-                                            <TextBlock Text="{loc:T Server.Done}"/>
-                                        </Button>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                        </StackPanel>
-                        </controls:CollapsibleContent>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-            </controls:CollapsibleContent>
-            </StackPanel>
-            </Border>
-
-            <!-- Guests (Discord 12-10, Halil: Host/Client): accounts for friends that can browse
-                 and play this library and change nothing in it (NoctisServer.Guests.cs). One row
-                 a guest: the name, whether they may download, Remove (signs them out at once). -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Guests}" Margin="0,16,0,8"/>
-            <Border x:Name="GuestsCard" Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
-                <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Guests.Title}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Guests.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Panel Grid.Column="1" VerticalAlignment="Center">
-                            <Button x:Name="AddGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
-                                    IsVisible="{Binding !IsAddGuestVisible}" AutomationProperties.Name="{loc:T Guests.Add}">
-                                <TextBlock Text="{loc:T Guests.Add}"/>
-                            </Button>
-                            <!-- Owner 12-12: Create sits here beside Cancel, not under the form. -->
-                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAddGuestVisible}">
-                                <Button x:Name="CreateGuestButton" Classes="accent-btn account-action"
-                                        AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                    <TextBlock Text="{loc:T AccountSync.Create}"/>
-                                </Button>
-                                <Button x:Name="CancelGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
-                                        AutomationProperties.Name="{loc:T Settings.Cancel}">
-                                    <TextBlock Text="{loc:T Settings.Cancel}"/>
-                                </Button>
-                            </StackPanel>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Settings.Section.PhoneApp}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                        <Panel>
+                            <Ellipse Classes="tile-dot" IsVisible="{Binding IsPhoneTileOn}"/>
+                            <Ellipse Classes="loading-spinner tile-spin" IsVisible="{Binding IsPairingVisible}"/>
                         </Panel>
-                    </Grid>
-
-                    <controls:CollapsibleContent IsOpen="{Binding ShowsGuestsNeedServer}" Lift="10" Motion="Glide">
-                        <TextBlock x:Name="GuestsNeedServerText" Text="{Binding GuestsNeedServerText}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                    </controls:CollapsibleContent>
-
-                    <controls:CollapsibleContent IsOpen="{Binding IsAddGuestVisible}" Lift="10" Motion="Glide">
-                    <!-- As wide as the form below it (440 at most): with no wrapping text of its
-                         own the panel shrank to its watermarks. -->
-                    <Grid Margin="0,14,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1000*" MaxWidth="440"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel x:Name="AddGuestForm" Spacing="10">
-                        <TextBox x:Name="GuestNameBox" Classes="account-field" Text="{Binding NewGuestName}"
-                                 AutomationProperties.Name="{loc:T Guests.Name}" Watermark="{loc:T Guests.Name}"/>
-                        <TextBox x:Name="GuestPasswordBox" Classes="account-field" Text="{Binding NewGuestPassword}" PasswordChar="•"
-                                 AutomationProperties.Name="{loc:T Guests.Password}" Watermark="{loc:T Guests.Password}">
-                            <TextBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding AddGuestCommand}"/>
-                            </TextBox.KeyBindings>
-                        </TextBox>
-                    </StackPanel>
-                    </Grid>
-                    </controls:CollapsibleContent>
-
-                    <controls:CollapsibleContent IsOpen="{Binding GuestError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock x:Name="GuestErrorText" Text="{Binding GuestError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-
-            <Border Classes="setting-row divided" IsVisible="{Binding HasGuestAccounts}">
-                <ItemsControl x:Name="GuestAccountsList" ItemsSource="{Binding GuestAccounts}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SettingsViewModel+GuestAccountRow">
-                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" MinHeight="34">
-                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Grid.Column="1" Text="{loc:T Guests.AllowDownloads}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"/>
-                                <controls:LottieToggle Grid.Column="2" IsChecked="{Binding CanDownload}" VerticalAlignment="Center"
-                                                       AutomationProperties.Name="{loc:T Guests.AllowDownloads}"
-                                                       ToolTip.Tip="{loc:T Guests.AllowDownloadsTip}"/>
-                                <Button Grid.Column="3" Classes="pill-action" Margin="6,0,0,0"
-                                        AutomationProperties.Name="{loc:T Server.Remove}"
-                                        ToolTip.Tip="{loc:T Guests.RemoveTip}"
-                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveGuestCommand}"
-                                        CommandParameter="{Binding}">
-                                    <TextBlock Text="{loc:T Server.Remove}" Foreground="{DynamicResource ErrorTextBrush}"/>
-                                </Button>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- Other computers: this computer signs in to another computer's Noctis (its phone
-                 address and account, the security code compared by eye), then both keep the same
-                 favorites, ratings, plays and playlists (ComputerLinkService). Signed out:
-                 the steps and three boxes; Connect shows the code; signed in: one line and
-                 Sync now / Sign out. -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.OtherComputers}" Margin="0,16,0,8"/>
-            <Border x:Name="ComputerLinkCard" Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
-                <StackPanel>
-                    <!-- Owner 12-12: Connect sits top right, level with the title (as Add a guest
-                         does), while the form it sends is open. -->
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T PcSync.Title}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T PcSync.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" x:Name="ComputerLinkConnectButton" Classes="accent-btn account-action" VerticalAlignment="Center"
-                                AutomationProperties.Name="{loc:T PcSync.Connect}" Command="{Binding ConnectComputerLinkCommand}"
-                                IsVisible="{Binding IsComputerLinkFormVisible}"
-                                IsEnabled="{Binding !IsComputerLinkBusy}" Foreground="{DynamicResource AccentForegroundBrush}">
-                            <TextBlock Text="{loc:T PcSync.Connect}"/>
-                        </Button>
-                    </Grid>
-
-                    <controls:CollapsibleContent IsOpen="{Binding IsComputerLinkFormVisible}" Lift="10" Motion="Glide">
-                    <StackPanel x:Name="ComputerLinkForm" Spacing="10" MaxWidth="440" HorizontalAlignment="Left" Margin="0,14,0,0">
-                        <TextBlock Text="{Binding ComputerLinkHelp}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-                        <TextBox x:Name="ComputerLinkAddressBox" Classes="account-field" Text="{Binding ComputerLinkAddress}"
-                                 AutomationProperties.Name="{loc:T PcSync.Address}" Watermark="{loc:T PcSync.Address}"/>
-                        <TextBox x:Name="ComputerLinkUserBox" Classes="account-field" Text="{Binding ComputerLinkUser}"
-                                 AutomationProperties.Name="{loc:T PcSync.User}" Watermark="{loc:T PcSync.User}"/>
-                        <TextBox x:Name="ComputerLinkPasswordBox" Classes="account-field" Text="{Binding ComputerLinkPassword}" PasswordChar="•"
-                                 AutomationProperties.Name="{loc:T PcSync.Password}" Watermark="{loc:T PcSync.Password}">
-                            <TextBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding ConnectComputerLinkCommand}"/>
-                            </TextBox.KeyBindings>
-                        </TextBox>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-
-                    <!-- Connect answered: the other computer's code to compare, then Sign in. -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsComputerLinkConfirming}" Lift="10" Motion="Glide">
-                    <StackPanel x:Name="ComputerLinkConfirm" Spacing="10" Margin="0,14,0,0">
-                        <TextBlock Text="{loc:T PcSync.CompareCode}" FontSize="12.5" TextWrapping="Wrap"/>
-                        <Border Classes="pair-value" HorizontalAlignment="Left">
-                            <SelectableTextBlock x:Name="ComputerLinkCodeText" Text="{Binding ComputerLinkCode}" FontSize="14"
-                                                 FontWeight="SemiBold" FontFamily="Consolas,Menlo,monospace" LineHeight="22"/>
-                        </Border>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="ComputerLinkSignInButton" Classes="accent-btn account-action"
-                                    AutomationProperties.Name="{loc:T PcSync.SignIn}" Command="{Binding ConfirmComputerLinkCommand}"
-                                    IsEnabled="{Binding !IsComputerLinkBusy}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                <TextBlock Text="{loc:T PcSync.SignIn}"/>
-                            </Button>
-                            <Button Classes="pill-action account-action" AutomationProperties.Name="{loc:T Settings.Cancel}"
-                                    Command="{Binding CancelComputerLinkCommand}">
-                                <TextBlock Text="{loc:T Settings.Cancel}"/>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-
-                    <!-- Signed in: with whom and when, Sync now, Sign out. -->
-                    <controls:CollapsibleContent IsOpen="{Binding IsComputerLinked}" Lift="10" Motion="Glide">
-                    <Grid x:Name="ComputerLinkSignedIn" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,14,0,0">
-                        <!-- A grid, not a horizontal stack: a stack gives the text endless width, so a long
-                             status never wrapped and ran under the buttons. -->
-                        <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="7" VerticalAlignment="Center">
-                            <Path Data="{StaticResource SyncStatusGlyph}" Width="14" Height="14"
-                                  Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="1.4"
-                                  StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.6" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="ComputerLinkStatusText" Grid.Column="1" Text="{Binding ComputerLinkStatus}" FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsPhoneTileOn}" Text="{Binding PhoneTileStatus}"/>
                         </Grid>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="ComputerLinkSyncNowButton" Classes="pill-action account-action"
-                                    AutomationProperties.Name="{loc:T PcSync.SyncNow}" Command="{Binding SyncComputerLinkNowCommand}"
-                                    IsEnabled="{Binding !IsComputerLinkBusy}">
-                                <TextBlock Text="{loc:T PcSync.SyncNow}"/>
-                            </Button>
-                            <Button x:Name="ComputerLinkSignOutButton" Classes="pill-action account-action"
-                                    AutomationProperties.Name="{loc:T PcSync.SignOut}" Command="{Binding SignOutComputerLinkCommand}"
-                                    IsEnabled="{Binding !IsComputerLinkBusy}">
-                                <TextBlock Text="{loc:T PcSync.SignOut}" Foreground="{DynamicResource ErrorTextBrush}"/>
-                            </Button>
-                        </StackPanel>
+                        <Button Grid.Row="4" x:Name="PhoneTileButton" Classes="pill-action tile-button"
+                                Content="{Binding PhoneTileAction}"
+                                AutomationProperties.Name="{Binding PhoneTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.AccountPhone}"/>
                     </Grid>
-                    </controls:CollapsibleContent>
+                </Border>
 
-                    <controls:CollapsibleContent IsOpen="{Binding ComputerLinkError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock x:Name="ComputerLinkErrorText" Text="{Binding ComputerLinkError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.RemoteControl}" Margin="0,16,0,8"/>
-            <Border x:Name="WebRemoteCard" Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="10">
-                    <!-- Header + QR card share a spacing-free panel so the 10px gap folds with the body
-                         (see the Crossfade block). -->
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.WebRemote}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.ControlPlaybackFromPhone}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.WebRemote}"
-                                              IsChecked="{Binding WebRemoteEnabled}"
-                                              VerticalAlignment="Center"/>
+                <Border x:Name="GuestsTile" Classes="setting-card service-tile" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource AccountGuestsGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Settings.Section.Guests}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                        <Panel>
+                            <Ellipse Classes="tile-dot" IsVisible="{Binding IsGuestsTileOn}"/>
+                        </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsGuestsTileOn}" Text="{Binding GuestsTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="GuestsTileButton" Classes="pill-action tile-button"
+                                Content="{Binding GuestsTileAction}"
+                                AutomationProperties.Name="{Binding GuestsTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.AccountGuests}"/>
                     </Grid>
-                    <controls:CollapsibleContent x:Name="WebRemoteBody" IsOpen="{Binding IsWebRemoteCardOpen}" Lift="10" Motion="Glide">
-                    <Border Background="#18000000" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
-                        <StackPanel Spacing="8">
-                            <!-- Running: QR thumbnail + connection details. The card shows the
-                                 token-free URL; the full auth link lives in the QR, the copy
-                                 button and the enlarge flyout (screenshots leaked a live key). -->
-                            <StackPanel>
-                            <Grid ColumnDefinitions="Auto,*"
-                                  IsVisible="{Binding WebRemoteQr, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                <Button Grid.Column="0" Classes="qr-thumb" Padding="0" Background="Transparent" BorderThickness="0"
-                                        VerticalAlignment="Center" ToolTip.Tip="{loc:T Settings.TapEnlargeTip}">
-                                    <Border CornerRadius="6" ClipToBounds="True">
-                                        <Image Source="{Binding WebRemoteQr}" Width="84" Height="84"/>
-                                    </Border>
-                                    <Button.Flyout>
-                                        <Flyout Placement="RightEdgeAlignedTop">
-                                            <StackPanel Spacing="10">
-                                                <!-- Natural bitmap size: 1 module = 8 device px, no resampling —
-                                                     the crispest render a camera can get off this screen. -->
-                                                <Border CornerRadius="8" ClipToBounds="True" HorizontalAlignment="Center">
-                                                    <Image Source="{Binding WebRemoteQr}" Stretch="None"/>
-                                                </Border>
-                                                <SelectableTextBlock Text="{Binding WebRemoteUrl}" FontSize="12" Opacity="0.7"
-                                                                     TextWrapping="Wrap" TextAlignment="Center" MaxWidth="300"/>
-                                                <TextBlock Text="{loc:T Settings.IfPhoneBlocksLink}"
-                                                           FontSize="11" Opacity="0.45" TextWrapping="Wrap"
-                                                           TextAlignment="Center" MaxWidth="300"/>
-                                            </StackPanel>
-                                        </Flyout>
-                                    </Button.Flyout>
-                                </Button>
-                                <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="4" VerticalAlignment="Center">
-                                    <TextBlock Text="{loc:T Settings.OPENPHONE}" FontSize="10" Opacity="0.5"/>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <SelectableTextBlock Text="{Binding WebRemoteDisplayUrl}" FontSize="14" FontWeight="SemiBold"
-                                                             VerticalAlignment="Center"/>
-                                        <Button x:Name="WebRemoteCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding WebRemoteUrlCopied}"
-                                                Command="{Binding CopyWebRemoteUrlCommand}"
-                                                AutomationProperties.Name="{loc:T Settings.Copy}"
-                                                ToolTip.Tip="{loc:T Settings.CopyFullLinkIncludingTip}">
-                                            <Grid>
-                                                <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}"/>
-                                                <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}"/>
-                                            </Grid>
-                                        </Button>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="6"
-                                                IsVisible="{Binding !WebRemotePhoneSeen}">
-                                        <Ellipse Width="6" Height="6" Fill="#E5A34D" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{loc:T Settings.WaitingPhoneScanCode}"
-                                                   FontSize="11" Opacity="0.55" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="6"
-                                                IsVisible="{Binding WebRemotePhoneSeen}">
-                                        <Ellipse Width="6" Height="6" Fill="#52B788" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{loc:T Settings.PhoneConnected}"
-                                                   FontSize="11" Opacity="0.55" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
-                            <!-- Enabled but the server threw on start. No top gap: it replaces the QR row
-                                 above (never shown with it), so there is nothing to space it from. -->
-                            <controls:CollapsibleContent IsOpen="{Binding WebRemoteStartFailed}" Lift="10" Motion="Glide">
-                            <TextBlock Text="{Binding WebRemoteUrl}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-                            </controls:CollapsibleContent>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    </controls:CollapsibleContent>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- Local API: loopback automation for Stream Deck / OBS / scripts (docs/LOCAL-API.md).
-                 The token is masked until revealed, like the remote's key. -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.PcApps}" Margin="0,16,0,8"/>
-            <Border x:Name="LocalApiCard" Classes="setting-card group-card" Margin="0,0,0,10">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="10">
-                    <StackPanel>
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.LocalApi}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.LocalApiDesc}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.LocalApi}"
-                                              IsChecked="{Binding LocalApiEnabled}"
-                                              VerticalAlignment="Center"/>
+                <Border x:Name="ComputerTile" Classes="setting-card service-tile" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource AccountComputerGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Account.Tile.OtherComputer}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                        <Panel>
+                            <Ellipse Classes="tile-dot" IsVisible="{Binding IsComputerLinked}"/>
+                            <Ellipse Classes="loading-spinner tile-spin" IsVisible="{Binding IsComputerTileBusy}"/>
+                        </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsComputerLinked}" Text="{Binding ComputerTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="ComputerTileButton" Classes="pill-action tile-button"
+                                Content="{Binding ComputerTileAction}"
+                                AutomationProperties.Name="{Binding ComputerTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.AccountComputer}"/>
                     </Grid>
-                    <controls:CollapsibleContent x:Name="LocalApiBody" IsOpen="{Binding LocalApiRunning}" Lift="10" Motion="Glide">
-                    <Border Background="#18000000" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
-                        <StackPanel Spacing="8">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:T Settings.LocalApiAddress}" FontSize="10" Opacity="0.5"/>
-                                <SelectableTextBlock Text="{Binding LocalApiBaseUrl}" FontSize="14" FontWeight="SemiBold"/>
-                            </StackPanel>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:T Settings.LocalApiToken}" FontSize="10" Opacity="0.5"/>
-                                <StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding LocalApiTokenDisplay}" FontSize="12"
-                                               FontFamily="Consolas,Menlo,monospace"
-                                               VerticalAlignment="Center"/>
-                                    <Button Classes="pill-action" Command="{Binding ToggleLocalApiTokenRevealCommand}"
-                                            Classes.revealed="{Binding LocalApiTokenRevealed}">
-                                        <Button.Styles>
-                                            <Style Selector="Button.pill-action">
-                                                <Setter Property="AutomationProperties.Name" Value="{loc:T Settings.LocalApiShowToken}"/>
-                                            </Style>
-                                            <Style Selector="Button.pill-action.revealed">
-                                                <Setter Property="AutomationProperties.Name" Value="{loc:T Settings.LocalApiHideToken}"/>
-                                            </Style>
-                                        </Button.Styles>
-                                        <Panel>
-                                            <TextBlock Text="{loc:T Settings.LocalApiShowToken}" FontSize="11"
-                                                       IsVisible="{Binding !LocalApiTokenRevealed}"/>
-                                            <TextBlock Text="{loc:T Settings.LocalApiHideToken}" FontSize="11"
-                                                       IsVisible="{Binding LocalApiTokenRevealed}"/>
-                                        </Panel>
-                                    </Button>
-                                    <Button x:Name="LocalApiCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding LocalApiTokenCopied}"
-                                            Command="{Binding CopyLocalApiTokenCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
-                                        <Grid>
-                                            <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}"/>
-                                            <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}"/>
-                                        </Grid>
-                                    </Button>
-                                    <Button Classes="pill-action" Command="{Binding RegenerateLocalApiTokenCommand}"
-                                            AutomationProperties.Name="{loc:T Settings.LocalApiRegenerate}"
-                                            ToolTip.Tip="{loc:T Settings.LocalApiRegenerateTip}">
-                                        <TextBlock Text="{loc:T Settings.LocalApiRegenerate}"/>
-                                    </Button>
-                                </StackPanel>
-                                <!-- Full token glides open under the row on Show and folds away on
-                                     Hide; the row above never re-flows. -->
-                                <controls:CollapsibleContent IsOpen="{Binding LocalApiTokenRevealed}"
-                                                             Lift="10" Motion="Glide">
-                                    <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="6"
-                                            Padding="10,8" Margin="0,8,0,0">
-                                        <SelectableTextBlock Text="{Binding LocalApiToken}" FontSize="12"
-                                                             FontFamily="Consolas,Menlo,monospace"
-                                                             TextWrapping="Wrap"/>
-                                    </Border>
-                                </controls:CollapsibleContent>
-                                </StackPanel>
-                            </StackPanel>
-                            <TextBlock Text="{loc:T Settings.LocalApiWarning}"
-                                       FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
-                            <TextBlock Text="{loc:T Settings.LocalApiDiscovery}"
-                                       FontSize="11" Opacity="0.45" TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </Border>
-                    </controls:CollapsibleContent>
-                    </StackPanel>
-                    <controls:CollapsibleContent IsOpen="{Binding LocalApiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                    <TextBlock Margin="0,10,0,0" Text="{Binding LocalApiError}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-                    </controls:CollapsibleContent>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
+                </Border>
+
+                <Border x:Name="WebRemoteTile" Classes="setting-card service-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource AccountGlobeGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Settings.WebRemote}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                        <Panel>
+                            <Ellipse Classes="tile-dot" IsVisible="{Binding IsWebRemoteTileOn}"/>
+                        </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding IsWebRemoteTileOn}" Text="{Binding WebRemoteTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="WebRemoteTileButton" Classes="pill-action tile-button"
+                                Content="{Binding WebRemoteTileAction}"
+                                AutomationProperties.Name="{Binding WebRemoteTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.AccountWebRemote}"/>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="LocalApiTile" Classes="setting-card service-tile">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource AccountCodeGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Settings.LocalApi}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+                        <Panel>
+                            <Ellipse Classes="tile-dot" IsVisible="{Binding LocalApiRunning}"/>
+                        </Panel>
+                            <TextBlock Grid.Column="1" Classes="tile-status" Classes.on="{Binding LocalApiRunning}" Text="{Binding LocalApiTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="LocalApiTileButton" Classes="pill-action tile-button"
+                                Content="{Binding LocalApiTileAction}"
+                                AutomationProperties.Name="{Binding LocalApiTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.AccountLocalApi}"/>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="ThisPcTile" Classes="setting-card service-tile" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <Border Classes="int-icon neutral">
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Classes="int-line-glyph" Data="{StaticResource AccountMonitorGlyph}"/>
+                            </Canvas></Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1" Classes="tile-name" Text="{loc:T Account.Tile.ThisPc}"/>
+                        <Grid Grid.Row="2" Classes="tile-status-row" ColumnDefinitions="Auto,*">
+
+                            <TextBlock Grid.Column="1" Classes="tile-status" Text="{Binding ThisPcTileStatus}"/>
+                        </Grid>
+                        <Button Grid.Row="4" x:Name="ThisPcTileButton" Classes="pill-action tile-button"
+                                Content="{Binding ThisPcTileAction}"
+                                AutomationProperties.Name="{Binding ThisPcTileButtonName}"
+                                Command="{Binding OpenIntegrationPopupCommand}"
+                                CommandParameter="{x:Static vm:SettingsViewModel.AccountThisPc}"/>
+                    </Grid>
+                </Border>
+            </UniformGrid>
             </StackPanel>
 
             <StackPanel x:Name="IntegrationsTabPanel" Classes="tab-page" IsVisible="{Binding IsIntegrationsTabVisible}" Spacing="4">
@@ -9773,7 +9119,7 @@
                  Each tile is a setting-card, so the Settings search finds it, and through
                  SettingsSearchIndex.SearchBody also every option inside its pop-up. -->
             <UniformGrid x:Name="IntegrationTiles" Columns="3" ColumnSpacing="14" RowSpacing="14" Margin="0,2,0,0">
-                <Border x:Name="DiscordTile" Classes="setting-card integration-tile">
+                <Border x:Name="DiscordTile" Classes="setting-card service-tile">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <Border Classes="int-icon" Background="#5865F2">
                             <Viewbox><Canvas Width="24" Height="24">
@@ -9793,7 +9139,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="LastFmTile" Classes="setting-card integration-tile">
+                <Border x:Name="LastFmTile" Classes="setting-card service-tile">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <Border Classes="int-icon" Background="#D51007">
                             <Viewbox><Canvas Width="24" Height="24">
@@ -9816,7 +9162,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="ListenBrainzTile" Classes="setting-card integration-tile">
+                <Border x:Name="ListenBrainzTile" Classes="setting-card service-tile">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <!-- The hexagonal brand mark stands on its own (no colour fill), at the tile's size. -->
                         <Border Classes="int-icon bare">
@@ -9841,7 +9187,7 @@
 
                 <!-- Builds without a TIDAL client id: the tile leaves by a class (not a bound IsVisible),
                      so the grid closes up and the search's own hiding still works on it. -->
-                <Border x:Name="TidalTile" Classes="setting-card integration-tile" Classes.unavailable="{Binding !IsTidalAvailable}">
+                <Border x:Name="TidalTile" Classes="setting-card service-tile" Classes.unavailable="{Binding !IsTidalAvailable}">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <Border Classes="int-icon brand-edge" Background="#000000">
                             <Viewbox Classes="tidal"><Canvas Width="24" Height="16">
@@ -9864,7 +9210,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="ScrobbleTile" Classes="setting-card integration-tile">
+                <Border x:Name="ScrobbleTile" Classes="setting-card service-tile">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <Border Classes="int-icon neutral">
                             <Viewbox><Canvas Width="24" Height="24">
@@ -9883,7 +9229,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="ServersTile" Classes="setting-card integration-tile">
+                <Border x:Name="ServersTile" Classes="setting-card service-tile">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <Border Classes="int-icon neutral">
                             <Viewbox><Canvas Width="24" Height="24">
@@ -11384,6 +10730,824 @@
                                 IsVisible="{Binding !IsMediaServerFormOpen}" Command="{Binding CloseIntegrationPopupCommand}"/>
                     </StackPanel>
                 </Grid>
+            </Grid>
+
+            <!-- ── AccountSync.CreateTitle (Account & Devices) ── -->
+            <Grid x:Name="AccountCreatePopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountPersonGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T AccountSync.CreateTitle}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T AccountSync.CreateHelp}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel x:Name="CreateAccountForm" Margin="0,0,0,8">
+                        <StackPanel Spacing="10">
+                            <TextBox x:Name="CreateEmailBox" Classes="account-field" Text="{Binding NewServerUserName}"
+                                     AutomationProperties.Name="{loc:T AccountSync.EmailWatermark}"
+                                     Watermark="{loc:T AccountSync.EmailWatermark}"/>
+                            <TextBox x:Name="CreatePasswordBox" Classes="account-field" Text="{Binding NewServerUserPassword}" PasswordChar="•"
+                                     AutomationProperties.Name="{loc:T AccountSync.NewPassword}"
+                                     RevealPassword="{Binding IsPasswordRevealed}" Watermark="{loc:T AccountSync.NewPassword}">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding CreatePrimaryAccountCommand}"/>
+                                </TextBox.KeyBindings>
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="account-icon-btn" Command="{Binding TogglePasswordRevealCommand}" ToolTip.Tip="{loc:T AccountSync.ShowPasswordTip}">
+                                        <Panel>
+                                            <PathIcon Data="{StaticResource AccountEyeIcon}" IsVisible="{Binding !IsPasswordRevealed}"/>
+                                            <PathIcon Data="{StaticResource AccountEyeOffIcon}" IsVisible="{Binding IsPasswordRevealed}"/>
+                                        </Panel>
+                                    </Button>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                        </StackPanel>
+                        <controls:CollapsibleContent IsOpen="{Binding ServerUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                            <TextBlock Text="{Binding ServerUserError}" TextWrapping="Wrap"
+                                       Classes="popup-error" Margin="2,10,0,0"/>
+                        </controls:CollapsibleContent>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="pill-action" Content="{loc:T Settings.Cancel}" Command="{Binding CancelIntegrationFormCommand}"/>
+                    <Button x:Name="CreateAccountButton" Classes="accent-btn"
+                            AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding CreatePrimaryAccountCommand}">
+                        <TextBlock Text="{loc:T AccountSync.Create}"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <!-- ── Settings.Section.PhoneApp (Account & Devices) ── -->
+            <Grid x:Name="PhonePopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountPhoneGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Settings.Section.PhoneApp}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Phone.Description}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel x:Name="PhoneCard">
+                    <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{loc:T Phone.Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <controls:LottieToggle AutomationProperties.Name="{loc:T Phone.Title}" x:Name="PhoneServerToggle" Grid.Column="1" IsChecked="{Binding NoctisServerEnabled}" VerticalAlignment="Center"/>
+                            </Grid>
+                            <controls:CollapsibleContent IsOpen="{Binding !HasPrimaryAccount}" Lift="10" Motion="Glide">
+                            <TextBlock Text="{loc:T Phone.NeedsAccount}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </controls:CollapsibleContent>
+                            <controls:CollapsibleContent IsOpen="{Binding NoctisServerStartFailed}" Lift="10" Motion="Glide">
+                            <TextBlock Text="{Binding NoctisServerError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </controls:CollapsibleContent>
+                        </StackPanel>
+                    </Border>
+                    <controls:CollapsibleContent x:Name="PhoneBody" IsOpen="{Binding IsPhoneCardOpen}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                        <!-- (a) Connect a phone. The button opens two ways to sign the phone in: the QR
+                             (default; a one-time code, never a password or key) and by hand. -->
+                        <Border x:Name="ConnectPhoneRow" Classes="setting-row divided">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:T AccountSync.PairDevice}" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{loc:T Pair.Subtitle}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" x:Name="ConnectPhoneButton" Classes="pill-action account-action" Command="{Binding TogglePairingCommand}"
+                                            AutomationProperties.Name="{loc:T AccountSync.PairDevice}" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <PathIcon Data="{StaticResource AccountPhoneIcon}"
+                                                      IsVisible="{Binding !IsPairingVisible}"/>
+                                            <TextBlock Text="{loc:T AccountSync.PairDevice}" IsVisible="{Binding !IsPairingVisible}"/>
+                                            <TextBlock Text="{loc:T Server.Done}" IsVisible="{Binding IsPairingVisible}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <controls:CollapsibleContent IsOpen="{Binding IsPairingVisible}" Lift="10" Motion="Glide">
+                                <Border x:Name="PairingPanel" Classes="pair-panel" Margin="0,14,0,0">
+                                    <StackPanel Spacing="16">
+                                        <!-- Which way: two segments, the QR first. -->
+                                        <Border Classes="pair-switch" HorizontalAlignment="Left">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="PairModeQrButton" Classes="pair-mode" Classes.selected="{Binding IsQrPairing}"
+                                                        Command="{Binding ShowQrPairingCommand}" AutomationProperties.Name="{loc:T Pair.ModeQr}">
+                                                    <TextBlock Text="{loc:T Pair.ModeQr}"/>
+                                                </Button>
+                                                <Button x:Name="PairModeManualButton" Classes="pair-mode" Classes.selected="{Binding IsManualPairing}"
+                                                        Command="{Binding ShowManualPairingCommand}" AutomationProperties.Name="{loc:T Pair.ModeManual}">
+                                                    <TextBlock Text="{loc:T Pair.ModeManual}"/>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Scan QR code: the code (on white, so it scans on a dark theme too) and three steps. -->
+                                        <Grid x:Name="PairingQrBlock" ColumnDefinitions="Auto,*" ColumnSpacing="24" IsVisible="{Binding IsQrPairing}">
+                                            <StackPanel Grid.Column="0" Spacing="8" IsVisible="{Binding HasPairingQr}">
+                                                <Border Background="White" CornerRadius="12" Padding="6" HorizontalAlignment="Left">
+                                                    <Image x:Name="PairingQrImage" Source="{Binding PairingQr}" Width="188" Height="188"
+                                                           RenderOptions.BitmapInterpolationMode="None"
+                                                           AutomationProperties.Name="{loc:T AccountSync.PairQrName}"/>
+                                                </Border>
+                                                <Grid ColumnDefinitions="*,Auto" Width="200" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding PairingQrCountdown}" FontSize="11.5" Opacity="0.6" FontFeatures="+tnum"
+                                                               VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="1" x:Name="RenewPairingQrButton" Classes="pair-link" Command="{Binding RenewPairingQrCommand}"
+                                                            AutomationProperties.Name="{loc:T Pair.NewCode}">
+                                                        <TextBlock Text="{loc:T Pair.NewCode}"/>
+                                                    </Button>
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Center">
+                                                <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                    <Border Classes="pair-step-number"><TextBlock Text="1"/></Border>
+                                                    <TextBlock Grid.Column="1" Text="{loc:T Pair.QrStep1}"/>
+                                                </Grid>
+                                                <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                    <Border Classes="pair-step-number"><TextBlock Text="2"/></Border>
+                                                    <TextBlock Grid.Column="1" Text="{loc:T Pair.QrStep2}"/>
+                                                </Grid>
+                                                <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                    <Border Classes="pair-step-number"><TextBlock Text="3"/></Border>
+                                                    <TextBlock Grid.Column="1" Text="{loc:T Pair.QrStep3}"/>
+                                                </Grid>
+                                                <TextBlock Text="{loc:T AccountSync.PairQrWarning}" FontSize="11.5" Opacity="0.5" TextWrapping="Wrap"
+                                                           Margin="34,2,0,0" IsVisible="{Binding HasPairingQr}"/>
+                                                <TextBlock Text="{loc:T Pair.QrUnavailable}" FontSize="12" Opacity="0.65" TextWrapping="Wrap"
+                                                           Margin="34,2,0,0" IsVisible="{Binding ShowsQrUnavailable}"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Enter manually: the address to type and the code to compare, in the steps that use them. -->
+                                        <StackPanel x:Name="PairingManualBlock" Spacing="12" IsVisible="{Binding IsManualPairing}">
+                                            <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                <Border Classes="pair-step-number"><TextBlock Text="1"/></Border>
+                                                <TextBlock Grid.Column="1" Text="{loc:T Pair.ManualStep1}"/>
+                                            </Grid>
+                                            <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                <Border Classes="pair-step-number"><TextBlock Text="2"/></Border>
+                                                <StackPanel Grid.Column="1" Spacing="8">
+                                                    <TextBlock Text="{loc:T Pair.ManualStep2}"/>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <Border Classes="pair-value">
+                                                            <SelectableTextBlock x:Name="PairAddressText" Text="{Binding NoctisServerUrl}" FontSize="14" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                        <Button x:Name="PairAddressCopyButton" Classes="pill-action account-action copy-swap" Classes.copied="{Binding NoctisServerUrlCopied}"
+                                                                Command="{Binding CopyNoctisServerUrlCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <Panel>
+                                                                    <PathIcon Classes="copy-label" Data="{StaticResource CopyIcon}"/>
+                                                                    <PathIcon Classes="copied-label" Data="{StaticResource CheckmarkIcon}"/>
+                                                                </Panel>
+                                                                <Grid>
+                                                                    <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}" HorizontalAlignment="Left"/>
+                                                                    <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}" HorizontalAlignment="Left"/>
+                                                                </Grid>
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                <Border Classes="pair-step-number"><TextBlock Text="3"/></Border>
+                                                <TextBlock Grid.Column="1" Text="{loc:T Pair.ManualStep3}"/>
+                                            </Grid>
+                                            <Grid Classes="pair-step" ColumnDefinitions="Auto,*">
+                                                <Border Classes="pair-step-number"><TextBlock Text="4"/></Border>
+                                                <StackPanel Grid.Column="1" Spacing="8">
+                                                    <TextBlock Text="{loc:T Pair.ManualStep4}"/>
+                                                    <!-- Grouped as the phone groups it, line for line. -->
+                                                    <Border Classes="pair-value" HorizontalAlignment="Left">
+                                                        <SelectableTextBlock x:Name="PairSecurityCodeText" Text="{Binding NoctisServerFingerprintDisplay}" FontSize="14"
+                                                                             FontWeight="SemiBold" FontFamily="Consolas,Menlo,monospace" LineHeight="22"/>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                </controls:CollapsibleContent>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- (b) Your phones: one list, signed in or not, and when each last synced
+                             (the server's device keys joined with the sync ledger's devices). -->
+                        <Border Classes="setting-row divided">
+                            <StackPanel x:Name="PhoneDevicesList" Spacing="8">
+                                <TextBlock Text="{loc:T AccountSync.SignedInDevices}" Classes="pair-caption"/>
+                                <TextBlock Text="{loc:T AccountSync.NoSignedInDevices}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"
+                                           IsVisible="{Binding !HasPhoneDevices}"/>
+                                <ItemsControl ItemsSource="{Binding PhoneDevices}" IsVisible="{Binding HasPhoneDevices}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="4"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SettingsViewModel+PhoneDeviceRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" MinHeight="30">
+                                                <Panel Grid.Column="0" VerticalAlignment="Center">
+                                                    <Ellipse Width="7" Height="7" Fill="#4DC26B" IsVisible="{Binding IsSignedIn}"/>
+                                                    <Ellipse Width="7" Height="7" Fill="#808080" IsVisible="{Binding !IsSignedIn}"/>
+                                                </Panel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Opacity="0.55" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="3" Classes="pill-action" IsVisible="{Binding IsSignedIn}"
+                                                        AutomationProperties.Name="{loc:T AccountSync.Remove}"
+                                                        ToolTip.Tip="{loc:T Phone.SignOutTip}"
+                                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{loc:T AccountSync.Remove}" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                                </Button>
+                                                <!-- Signed out already: only takes it off the list (the ledger keeps what it synced). -->
+                                                <Button Grid.Column="3" Classes="pill-action" IsVisible="{Binding !IsSignedIn}"
+                                                        AutomationProperties.Name="{loc:T Server.Remove}"
+                                                        ToolTip.Tip="{loc:T Phone.ForgetTip}"
+                                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveSignedInDeviceCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{loc:T Server.Remove}"/>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- (c) Sync: whether a phone that connects also shares favourites, ratings, play
+                             counts and playlists. "Last synced" glides in and out with the switch. -->
+                        <Border Classes="setting-row divided">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Text="{loc:T Sync.Title}" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{loc:T Sync.Description}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <controls:LottieToggle AutomationProperties.Name="{loc:T Sync.Title}" x:Name="PhoneSyncToggle" Grid.Column="1" IsChecked="{Binding SyncEnabled}" VerticalAlignment="Center"/>
+                                </Grid>
+                                <controls:CollapsibleContent x:Name="LastSyncedReveal" Lift="10" Motion="Glide"
+                                                             IsOpen="{Binding SyncStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,10,0,0">
+                                        <!-- Drawn at its own 14px size (a stroked path, not a scaled 24-grid fill), so it stays crisp. -->
+                                        <Path x:Name="LastSyncedIcon" Data="{StaticResource SyncStatusGlyph}" Width="14" Height="14"
+                                              Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="1.4"
+                                              StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.6" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="LastSyncedLabel" Text="{Binding SyncStatusText}" FontSize="12" Opacity="0.7"
+                                                   VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </controls:CollapsibleContent>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                </StackPanel>
+            </Grid>
+            <!-- ── Guests.Title (Account & Devices) ── -->
+            <Grid x:Name="GuestsPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountGuestsGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Guests.Title}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Guests.Description}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <Border x:Name="GuestsCard">
+                    <StackPanel>
+                    <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Panel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Button x:Name="AddGuestButton" Classes="pill-action account-action" Command="{Binding ToggleAddGuestCommand}"
+                                            IsVisible="{Binding !IsAddGuestVisible}" AutomationProperties.Name="{loc:T Guests.Add}">
+                                        <TextBlock Text="{loc:T Guests.Add}"/>
+                                    </Button>
+                                </Panel>
+                            </Grid>
+
+                            <controls:CollapsibleContent IsOpen="{Binding ShowsGuestsNeedServer}" Lift="10" Motion="Glide">
+                                <TextBlock x:Name="GuestsNeedServerText" Text="{Binding GuestsNeedServerText}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </controls:CollapsibleContent>
+
+                            <controls:CollapsibleContent IsOpen="{Binding IsAddGuestVisible}" Lift="10" Motion="Glide">
+                            <!-- As wide as the form below it (440 at most): with no wrapping text of its
+                                 own the panel shrank to its watermarks. -->
+                            <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1000*" MaxWidth="440"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel x:Name="AddGuestForm" Spacing="10">
+                                <TextBox x:Name="GuestNameBox" Classes="account-field" Text="{Binding NewGuestName}"
+                                         AutomationProperties.Name="{loc:T Guests.Name}" Watermark="{loc:T Guests.Name}"/>
+                                <TextBox x:Name="GuestPasswordBox" Classes="account-field" Text="{Binding NewGuestPassword}" PasswordChar="•"
+                                         AutomationProperties.Name="{loc:T Guests.Password}" Watermark="{loc:T Guests.Password}">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding AddGuestCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </StackPanel>
+                            </Grid>
+                            </controls:CollapsibleContent>
+
+                            <controls:CollapsibleContent IsOpen="{Binding GuestError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                                <TextBlock x:Name="GuestErrorText" Text="{Binding GuestError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </controls:CollapsibleContent>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="setting-row divided" IsVisible="{Binding HasGuestAccounts}">
+                        <ItemsControl x:Name="GuestAccountsList" ItemsSource="{Binding GuestAccounts}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettingsViewModel+GuestAccountRow">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" MinHeight="34">
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:T Guests.AllowDownloads}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"/>
+                                        <controls:LottieToggle Grid.Column="2" IsChecked="{Binding CanDownload}" VerticalAlignment="Center"
+                                                               AutomationProperties.Name="{loc:T Guests.AllowDownloads}"
+                                                               ToolTip.Tip="{loc:T Guests.AllowDownloadsTip}"/>
+                                        <Button Grid.Column="3" Classes="pill-action" Margin="6,0,0,0"
+                                                AutomationProperties.Name="{loc:T Server.Remove}"
+                                                ToolTip.Tip="{loc:T Guests.RemoveTip}"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveGuestCommand}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="{loc:T Server.Remove}" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    </StackPanel>
+                    </Border>
+                </ScrollViewer>
+                <Panel Grid.Row="2" Classes="int-popup-foot">
+                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsAddGuestVisible}">
+                        <Button x:Name="CancelGuestButton" Classes="pill-action" Command="{Binding ToggleAddGuestCommand}"
+                                AutomationProperties.Name="{loc:T Settings.Cancel}">
+                            <TextBlock Text="{loc:T Settings.Cancel}"/>
+                        </Button>
+                        <Button x:Name="CreateGuestButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T AccountSync.Create}" Command="{Binding AddGuestCommand}">
+                            <TextBlock Text="{loc:T AccountSync.Create}"/>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding !IsAddGuestVisible}">
+                        <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                    </StackPanel>
+                </Panel>
+            </Grid>
+            <!-- ── PcSync.Title (Account & Devices) ── -->
+            <Grid x:Name="ComputerPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountComputerGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T PcSync.Title}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T PcSync.Description}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <Border x:Name="ComputerLinkCard">
+                    <StackPanel>
+                    <Border Classes="setting-row" Classes.parked="{Binding !AccountFeaturesEnabled}" IsEnabled="{Binding AccountFeaturesEnabled}">
+                        <StackPanel>
+
+                            <controls:CollapsibleContent IsOpen="{Binding IsComputerLinkFormVisible}" Lift="10" Motion="Glide">
+                            <StackPanel x:Name="ComputerLinkForm" Spacing="10" MaxWidth="440" HorizontalAlignment="Left" Margin="0,14,0,0">
+                                <TextBlock Text="{Binding ComputerLinkHelp}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                                <TextBox x:Name="ComputerLinkAddressBox" Classes="account-field" Text="{Binding ComputerLinkAddress}"
+                                         AutomationProperties.Name="{loc:T PcSync.Address}" Watermark="{loc:T PcSync.Address}"/>
+                                <TextBox x:Name="ComputerLinkUserBox" Classes="account-field" Text="{Binding ComputerLinkUser}"
+                                         AutomationProperties.Name="{loc:T PcSync.User}" Watermark="{loc:T PcSync.User}"/>
+                                <TextBox x:Name="ComputerLinkPasswordBox" Classes="account-field" Text="{Binding ComputerLinkPassword}" PasswordChar="•"
+                                         AutomationProperties.Name="{loc:T PcSync.Password}" Watermark="{loc:T PcSync.Password}">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding ConnectComputerLinkCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </StackPanel>
+                            </controls:CollapsibleContent>
+
+                            <!-- Connect answered: the other computer's code to compare, then Sign in. -->
+                            <controls:CollapsibleContent IsOpen="{Binding IsComputerLinkConfirming}" Lift="10" Motion="Glide">
+                            <StackPanel x:Name="ComputerLinkConfirm" Spacing="10" Margin="0,14,0,0">
+                                <TextBlock Text="{loc:T PcSync.CompareCode}" FontSize="12.5" TextWrapping="Wrap"/>
+                                <Border Classes="pair-value" HorizontalAlignment="Left">
+                                    <SelectableTextBlock x:Name="ComputerLinkCodeText" Text="{Binding ComputerLinkCode}" FontSize="14"
+                                                         FontWeight="SemiBold" FontFamily="Consolas,Menlo,monospace" LineHeight="22"/>
+                                </Border>
+                            </StackPanel>
+                            </controls:CollapsibleContent>
+
+                            <!-- Signed in: with whom and when, Sync now, Sign out. -->
+                            <controls:CollapsibleContent IsOpen="{Binding IsComputerLinked}" Lift="10" Motion="Glide">
+                            <Grid x:Name="ComputerLinkSignedIn" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,14,0,0">
+                                <!-- A grid, not a horizontal stack: a stack gives the text endless width, so a long
+                                     status never wrapped and ran under the buttons. -->
+                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="7" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource SyncStatusGlyph}" Width="14" Height="14"
+                                          Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="1.4"
+                                          StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.6" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="ComputerLinkStatusText" Grid.Column="1" Text="{Binding ComputerLinkStatus}" FontSize="12" Opacity="0.7"
+                                               VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="ComputerLinkSyncNowButton" Classes="pill-action account-action"
+                                            AutomationProperties.Name="{loc:T PcSync.SyncNow}" Command="{Binding SyncComputerLinkNowCommand}"
+                                            IsEnabled="{Binding !IsComputerLinkBusy}">
+                                        <TextBlock Text="{loc:T PcSync.SyncNow}"/>
+                                    </Button>
+                                    <Button x:Name="ComputerLinkSignOutButton" Classes="pill-action account-action"
+                                            AutomationProperties.Name="{loc:T PcSync.SignOut}" Command="{Binding SignOutComputerLinkCommand}"
+                                            IsEnabled="{Binding !IsComputerLinkBusy}">
+                                        <TextBlock Text="{loc:T PcSync.SignOut}" Foreground="{DynamicResource ErrorTextBrush}"/>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            </controls:CollapsibleContent>
+
+                            <controls:CollapsibleContent IsOpen="{Binding ComputerLinkError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                                <TextBlock x:Name="ComputerLinkErrorText" Text="{Binding ComputerLinkError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </controls:CollapsibleContent>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                    </Border>
+                </ScrollViewer>
+                <Panel Grid.Row="2" Classes="int-popup-foot">
+                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsComputerLinkFormVisible}">
+                        <Button Classes="pill-action" Content="{loc:T Settings.Cancel}" Command="{Binding CancelIntegrationFormCommand}"
+                                IsEnabled="{Binding !IsComputerLinkBusy}"/>
+                        <Button x:Name="ComputerLinkConnectButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T PcSync.Connect}" Command="{Binding ConnectComputerLinkCommand}"
+                                IsVisible="{Binding IsComputerLinkFormVisible}"
+                                IsEnabled="{Binding !IsComputerLinkBusy}">
+                            <TextBlock Text="{loc:T PcSync.Connect}"/>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsComputerLinkConfirming}">
+                        <Button Classes="pill-action" AutomationProperties.Name="{loc:T Settings.Cancel}"
+                                Command="{Binding CancelComputerLinkCommand}">
+                            <TextBlock Text="{loc:T Settings.Cancel}"/>
+                        </Button>
+                        <Button x:Name="ComputerLinkSignInButton" Classes="accent-btn"
+                                AutomationProperties.Name="{loc:T PcSync.SignIn}" Command="{Binding ConfirmComputerLinkCommand}"
+                                IsEnabled="{Binding !IsComputerLinkBusy}">
+                            <TextBlock Text="{loc:T PcSync.SignIn}"/>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Classes="int-popup-foot" Margin="0" IsVisible="{Binding IsComputerLinked}">
+                        <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                    </StackPanel>
+                </Panel>
+            </Grid>
+            <!-- ── Settings.WebRemote (Account & Devices) ── -->
+            <Grid x:Name="WebRemotePopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountGlobeGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Settings.WebRemote}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.ControlPlaybackFromPhone}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <Border x:Name="WebRemoteCard">
+                    <StackPanel>
+                    <Border Classes="setting-row">
+                        <StackPanel Spacing="10">
+                            <!-- Header + QR card share a spacing-free panel so the 10px gap folds with the body
+                                 (see the Crossfade block). -->
+                            <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock Text="{loc:T Settings.WebRemote}" FontSize="15" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <controls:LottieToggle Grid.Column="1"
+                                                      AutomationProperties.Name="{loc:T Settings.WebRemote}"
+                                                      IsChecked="{Binding WebRemoteEnabled}"
+                                                      VerticalAlignment="Center"/>
+                            </Grid>
+                            <controls:CollapsibleContent x:Name="WebRemoteBody" IsOpen="{Binding IsWebRemoteCardOpen}" Lift="10" Motion="Glide">
+                            <Border Background="#18000000" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+                                <StackPanel Spacing="8">
+                                    <!-- Running: QR thumbnail + connection details. The card shows the
+                                         token-free URL; the full auth link lives in the QR, the copy
+                                         button and the enlarge flyout (screenshots leaked a live key). -->
+                                    <StackPanel>
+                                    <Grid ColumnDefinitions="Auto,*"
+                                          IsVisible="{Binding WebRemoteQr, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <Button Grid.Column="0" Classes="qr-thumb" Padding="0" Background="Transparent" BorderThickness="0"
+                                                VerticalAlignment="Center" ToolTip.Tip="{loc:T Settings.TapEnlargeTip}">
+                                            <Border CornerRadius="6" ClipToBounds="True">
+                                                <Image Source="{Binding WebRemoteQr}" Width="84" Height="84"/>
+                                            </Border>
+                                            <Button.Flyout>
+                                                <Flyout Placement="RightEdgeAlignedTop">
+                                                    <StackPanel Spacing="10">
+                                                        <!-- Natural bitmap size: 1 module = 8 device px, no resampling —
+                                                             the crispest render a camera can get off this screen. -->
+                                                        <Border CornerRadius="8" ClipToBounds="True" HorizontalAlignment="Center">
+                                                            <Image Source="{Binding WebRemoteQr}" Stretch="None"/>
+                                                        </Border>
+                                                        <SelectableTextBlock Text="{Binding WebRemoteUrl}" FontSize="12" Opacity="0.7"
+                                                                             TextWrapping="Wrap" TextAlignment="Center" MaxWidth="300"/>
+                                                        <TextBlock Text="{loc:T Settings.IfPhoneBlocksLink}"
+                                                                   FontSize="11" Opacity="0.45" TextWrapping="Wrap"
+                                                                   TextAlignment="Center" MaxWidth="300"/>
+                                                    </StackPanel>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                        <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T Settings.OPENPHONE}" FontSize="10" Opacity="0.5"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <SelectableTextBlock Text="{Binding WebRemoteDisplayUrl}" FontSize="14" FontWeight="SemiBold"
+                                                                     VerticalAlignment="Center"/>
+                                                <Button x:Name="WebRemoteCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding WebRemoteUrlCopied}"
+                                                        Command="{Binding CopyWebRemoteUrlCommand}"
+                                                        AutomationProperties.Name="{loc:T Settings.Copy}"
+                                                        ToolTip.Tip="{loc:T Settings.CopyFullLinkIncludingTip}">
+                                                    <Grid>
+                                                        <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}"/>
+                                                        <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}"/>
+                                                    </Grid>
+                                                </Button>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="6"
+                                                        IsVisible="{Binding !WebRemotePhoneSeen}">
+                                                <Ellipse Width="6" Height="6" Fill="#E5A34D" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{loc:T Settings.WaitingPhoneScanCode}"
+                                                           FontSize="11" Opacity="0.55" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="6"
+                                                        IsVisible="{Binding WebRemotePhoneSeen}">
+                                                <Ellipse Width="6" Height="6" Fill="#52B788" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{loc:T Settings.PhoneConnected}"
+                                                           FontSize="11" Opacity="0.55" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                    <!-- Enabled but the server threw on start. No top gap: it replaces the QR row
+                                         above (never shown with it), so there is nothing to space it from. -->
+                                    <controls:CollapsibleContent IsOpen="{Binding WebRemoteStartFailed}" Lift="10" Motion="Glide">
+                                    <TextBlock Text="{Binding WebRemoteUrl}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                                    </controls:CollapsibleContent>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            </controls:CollapsibleContent>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                    </Border>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                </StackPanel>
+            </Grid>
+            <!-- ── Settings.LocalApi (Account & Devices) ── -->
+            <Grid x:Name="LocalApiPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountCodeGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Settings.LocalApi}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Settings.LocalApiDesc}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <Border x:Name="LocalApiCard">
+                    <StackPanel>
+                    <Border Classes="setting-row">
+                        <StackPanel Spacing="10">
+                            <StackPanel>
+                            <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock Text="{loc:T Settings.LocalApi}" FontSize="15" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <controls:LottieToggle Grid.Column="1"
+                                                      AutomationProperties.Name="{loc:T Settings.LocalApi}"
+                                                      IsChecked="{Binding LocalApiEnabled}"
+                                                      VerticalAlignment="Center"/>
+                            </Grid>
+                            <controls:CollapsibleContent x:Name="LocalApiBody" IsOpen="{Binding LocalApiRunning}" Lift="10" Motion="Glide">
+                            <Border Background="#18000000" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{loc:T Settings.LocalApiAddress}" FontSize="10" Opacity="0.5"/>
+                                        <SelectableTextBlock Text="{Binding LocalApiBaseUrl}" FontSize="14" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{loc:T Settings.LocalApiToken}" FontSize="10" Opacity="0.5"/>
+                                        <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding LocalApiTokenDisplay}" FontSize="12"
+                                                       FontFamily="Consolas,Menlo,monospace"
+                                                       VerticalAlignment="Center"/>
+                                            <Button Classes="pill-action" Command="{Binding ToggleLocalApiTokenRevealCommand}"
+                                                    Classes.revealed="{Binding LocalApiTokenRevealed}">
+                                                <Button.Styles>
+                                                    <Style Selector="Button.pill-action">
+                                                        <Setter Property="AutomationProperties.Name" Value="{loc:T Settings.LocalApiShowToken}"/>
+                                                    </Style>
+                                                    <Style Selector="Button.pill-action.revealed">
+                                                        <Setter Property="AutomationProperties.Name" Value="{loc:T Settings.LocalApiHideToken}"/>
+                                                    </Style>
+                                                </Button.Styles>
+                                                <Panel>
+                                                    <TextBlock Text="{loc:T Settings.LocalApiShowToken}" FontSize="11"
+                                                               IsVisible="{Binding !LocalApiTokenRevealed}"/>
+                                                    <TextBlock Text="{loc:T Settings.LocalApiHideToken}" FontSize="11"
+                                                               IsVisible="{Binding LocalApiTokenRevealed}"/>
+                                                </Panel>
+                                            </Button>
+                                            <Button x:Name="LocalApiCopyButton" Classes="pill-action copy-swap" Classes.copied="{Binding LocalApiTokenCopied}"
+                                                    Command="{Binding CopyLocalApiTokenCommand}" AutomationProperties.Name="{loc:T Settings.Copy}">
+                                                <Grid>
+                                                    <TextBlock Classes="copy-label" Text="{loc:T Settings.Copy}"/>
+                                                    <TextBlock Classes="copied-label" Text="{loc:T Settings.Copied}"/>
+                                                </Grid>
+                                            </Button>
+                                            <Button Classes="pill-action" Command="{Binding RegenerateLocalApiTokenCommand}"
+                                                    AutomationProperties.Name="{loc:T Settings.LocalApiRegenerate}"
+                                                    ToolTip.Tip="{loc:T Settings.LocalApiRegenerateTip}">
+                                                <TextBlock Text="{loc:T Settings.LocalApiRegenerate}"/>
+                                            </Button>
+                                        </StackPanel>
+                                        <!-- Full token glides open under the row on Show and folds away on
+                                             Hide; the row above never re-flows. -->
+                                        <controls:CollapsibleContent IsOpen="{Binding LocalApiTokenRevealed}"
+                                                                     Lift="10" Motion="Glide">
+                                            <Border Background="{DynamicResource MenuV2HoverBrush}" CornerRadius="6"
+                                                    Padding="10,8" Margin="0,8,0,0">
+                                                <SelectableTextBlock Text="{Binding LocalApiToken}" FontSize="12"
+                                                                     FontFamily="Consolas,Menlo,monospace"
+                                                                     TextWrapping="Wrap"/>
+                                            </Border>
+                                        </controls:CollapsibleContent>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:T Settings.LocalApiWarning}"
+                                               FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:T Settings.LocalApiDiscovery}"
+                                               FontSize="11" Opacity="0.45" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            </controls:CollapsibleContent>
+                            </StackPanel>
+                            <controls:CollapsibleContent IsOpen="{Binding LocalApiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                            <TextBlock Margin="0,10,0,0" Text="{Binding LocalApiError}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                            </controls:CollapsibleContent>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                    </Border>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                </StackPanel>
+            </Grid>
+            <!-- ── Account.Tile.ThisPc (Account & Devices) ── -->
+            <Grid x:Name="ThisPcPopup" Classes="int-popup-page account-scope" RowDefinitions="Auto,*,Auto" IsVisible="False">
+                <Grid Classes="int-popup-head" ColumnDefinitions="Auto,*">
+                    <Border Classes="int-icon neutral small">
+                        <Viewbox><Canvas Width="24" Height="24">
+                            <Path Classes="int-line-glyph" Data="{StaticResource AccountMonitorGlyph}"/>
+                        </Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="int-popup-titles">
+                        <TextBlock Classes="popup-title" Text="{loc:T Account.Tile.ThisPc}"/>
+                        <TextBlock Classes="popup-line" Text="{loc:T Phone.AdvancedDesc}"/>
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer Grid.Row="1" Classes="int-popup-body">
+                    <StackPanel x:Name="PhoneAdvancedBody" Margin="0,4,0,8">
+                        <StackPanel>
+                        <StackPanel>
+                        <Grid Classes="sub-setting" ColumnDefinitions="140,*">
+                            <TextBlock Grid.Column="0" Text="{loc:T Sync.DeviceName}" VerticalAlignment="Center" FontSize="13"/>
+                            <TextBox Grid.Column="1" Text="{Binding SyncDeviceName}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220"
+                                     AutomationProperties.Name="{loc:T Sync.DeviceName}"
+                                     CornerRadius="999" Padding="14,8" BorderThickness="1.5" MinHeight="0"/>
+                        </Grid>
+
+                        <!-- Public address (12-12, Halil's 5G post): for an owner who runs an https
+                             reverse proxy in front of this PC. The QR code then names it, and a
+                             phone away from home signs in and plays through it. -->
+                        <Grid x:Name="PublicAddressRow" Classes="sub-setting" ColumnDefinitions="140,*" Margin="0,16,0,0">
+                            <TextBlock Grid.Column="0" Text="{loc:T Phone.PublicAddress}" VerticalAlignment="Center" FontSize="13"/>
+                            <TextBox Grid.Column="1" x:Name="PublicAddressBox" Text="{Binding NoctisServerPublicAddress}"
+                                     MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" MaxLength="270"
+                                     AutomationProperties.Name="{loc:T Phone.PublicAddress}"
+                                     Watermark="music.example.com"
+                                     CornerRadius="999" Padding="14,8" BorderThickness="1.5" MinHeight="0"/>
+                        </Grid>
+                        <TextBlock Text="{loc:T Phone.PublicAddressDesc}" FontSize="12" Opacity="0.55" TextWrapping="Wrap" Margin="140,6,0,0"/>
+                        <controls:CollapsibleContent IsOpen="{Binding NoctisServerPublicAddressError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                            <TextBlock x:Name="PublicAddressErrorText" Text="{Binding NoctisServerPublicAddressError}" FontSize="12"
+                                       Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" Margin="140,6,0,0"/>
+                        </controls:CollapsibleContent>
+
+                        <controls:CollapsibleContent IsOpen="{Binding HasPrimaryAccount}" Lift="10" Motion="Glide">
+                        <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Phone.OtherAppsTitle}" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:T Phone.OtherAppsDesc}" FontSize="12" Opacity="0.55" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="pill-action account-action" VerticalAlignment="Center"
+                                    AutomationProperties.Name="{loc:T AccountSync.NewApiKey}"
+                                    Command="{Binding RegenerateServerApiKeyCommand}" CommandParameter="{Binding PrimaryAccount}"
+                                    ToolTip.Tip="{loc:T Phone.NewApiKeyTip}">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <PathIcon Data="{StaticResource AccountKeyIcon}"/>
+                                    <TextBlock Text="{loc:T AccountSync.NewApiKey}"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        </controls:CollapsibleContent>
+                        </StackPanel>
+                        <!-- Freshly issued key: shown once, never stored in clear. Hidden behind dots until
+                             the eye is pressed; Copy works either way. -->
+                        <controls:CollapsibleContent IsOpen="{Binding IsIssuedApiKeyOpen}" Lift="10" Motion="Glide">
+                        <Border Margin="0,16,0,0" x:Name="ApiKeyPanel" Background="#18000000" CornerRadius="14" Padding="14,12">
+                            <StackPanel Spacing="10">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{StaticResource AccountKeyIcon}" Width="14" Height="14" Opacity="0.75" VerticalAlignment="Center"/>
+                                    <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <Run Text="{loc:T Server.ApiKeyFor}"/> <Run Text="{Binding IssuedApiKeyUser}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                                <Border Background="#22808080" CornerRadius="999" Padding="16,4,6,4" HorizontalAlignment="Left" MaxWidth="560">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+                                        <SelectableTextBlock x:Name="ApiKeyText" Text="{Binding DisplayedApiKey}" FontSize="13" FontFamily="Consolas,Menlo,monospace"
+                                                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MinWidth="220"/>
+                                        <Button Grid.Column="1" x:Name="ApiKeyRevealButton" Classes="account-icon-btn" Command="{Binding ToggleIssuedApiKeyRevealCommand}"
+                                                ToolTip.Tip="{loc:T AccountSync.ShowKeyTip}">
+                                            <Panel>
+                                                <PathIcon Data="{StaticResource AccountEyeIcon}" IsVisible="{Binding !IsIssuedApiKeyRevealed}"/>
+                                                <PathIcon Data="{StaticResource AccountEyeOffIcon}" IsVisible="{Binding IsIssuedApiKeyRevealed}"/>
+                                            </Panel>
+                                        </Button>
+                                        <Button Grid.Column="2" x:Name="ApiKeyCopyButton" Classes="account-icon-btn copy-swap" Classes.copied="{Binding IssuedApiKeyCopied}"
+                                                Command="{Binding CopyIssuedApiKeyCommand}"
+                                                ToolTip.Tip="{loc:T Settings.Copy}">
+                                            <Panel>
+                                                <PathIcon Classes="copy-label" Data="{StaticResource CopyIcon}"/>
+                                                <PathIcon Classes="copied-label" Data="{StaticResource CheckmarkIcon}"/>
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <TextBlock Text="{loc:T Server.ApiKeyOnce}" FontSize="11.5" Opacity="0.6" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="pill-action account-action" Command="{Binding HideIssuedApiKeyCommand}" AutomationProperties.Name="{loc:T Server.Done}">
+                                        <TextBlock Text="{loc:T Server.Done}"/>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        </controls:CollapsibleContent>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Classes="int-popup-foot">
+                    <Button Classes="accent-btn" Content="{loc:T Common.Done}" Command="{Binding CloseIntegrationPopupCommand}"/>
+                </StackPanel>
             </Grid>
 
             <!-- One round X for every page, top right. -->

@@ -34,7 +34,9 @@ public partial class SettingsViewModel
     [RelayCommand]
     private void OpenIntegrationPopup(string? key)
     {
-        if (key is null || !IntegrationTileOrder.Contains(key)) return;
+        // Integrations' services and, since Account & Devices design A (owner 12-17), that page's
+        // account and devices: one pop-up over the sheet for both pages.
+        if (TabOfPopup(key) is null) return;
         if (key == IntegrationTidal && !IsTidalAvailable) return;
         // A server list opens on the list; an empty one on the form (IsMediaServerFormOpen).
         if (key == IntegrationServers && IsMediaServerConnected && IsAddingMediaServer) CancelAddMediaServer();
@@ -49,6 +51,9 @@ public partial class SettingsViewModel
     {
         if (OpenIntegration is null) return;
         if (IsAddingMediaServer) CancelAddMediaServer();
+        // Connect a phone's code lives only while its pop-up is open, as it did while its panel
+        // was open on the page: closing it kills the code at once (PairingCodes).
+        if (OpenIntegration == AccountPhone) IsPairingVisible = false;
         ListenBrainzError = "";
         ClearTransientServerError();
         OpenIntegration = null;
@@ -181,7 +186,7 @@ public partial class SettingsViewModel
         if (e.PropertyName == nameof(ListenBrainzApiUrl) && !string.IsNullOrWhiteSpace(ListenBrainzApiUrl))
             IsListenBrainzServerFieldShown = true;
         // The pop-up belongs to this tab: another tab (the rail, a search) closes it.
-        if (e.PropertyName == nameof(SelectedSettingsTab) && SelectedSettingsTab != TabIntegrations) CloseIntegrationPopup();
+        if (e.PropertyName == nameof(SelectedSettingsTab) && OpenIntegration is { } open && TabOfPopup(open) != SelectedSettingsTab) CloseIntegrationPopup();
         if (e.PropertyName == nameof(IsTidalAvailable) && !IsTidalAvailable && OpenIntegration == IntegrationTidal) CloseIntegrationPopup();
     }
 

@@ -222,12 +222,12 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{Binding PreservedCrashBanner}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T Settings.NoteRemovesAllArtwork}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{Binding ServerUserError}\"", "Foreground", 4.5, SettingsCard),
+            // The account tile's; Create your account's pop-up shows it as popup-error (the case below).
+            new Case(Settings, "Text=\"{Binding ServerUserError}\"@1", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding NoctisServerError}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T AccountSync.Remove}\"", "Foreground", 4.5, SettingsCard),
-            // Sign out twice: the account card of a computer signed in to another one, and Other computers.
-            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@1", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@2", "Foreground", 4.5, SettingsCard),
+            // Sign out in Other computer's pop-up (design A, owner 12-17: the account tile's is a red menu row).
+            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"", "Foreground", 4.5, DialogCard),
             new Case(Settings, "x:Name=\"ComputerLinkErrorText\"", "Foreground", 4.5, SettingsCard),
             // Last.fm, ListenBrainz and music server errors: in the Integrations pop-up's card (design C, owner 12-17).
             new Case(Settings, "Selector=\"Border#IntegrationPopupCard TextBlock.popup-error\"", "Foreground", 4.5, DialogCard),

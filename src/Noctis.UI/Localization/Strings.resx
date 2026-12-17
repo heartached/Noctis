@@ -670,15 +670,15 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve"><value>Lets you control Noctis from your phone's browser. Only use it on Wi-Fi you trust.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve"><value>Tap to enlarge</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.IfPhoneBlocksLink" xml:space="preserve"><value>If your phone says the link isn't secure, tap Continue.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.OPENPHONE" xml:space="preserve"><value>OPEN ON YOUR PHONE</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.OPENPHONE" xml:space="preserve"><value>Open on your phone</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve"><value>Copy the full link, including the access key</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Copy" xml:space="preserve"><value>Copy</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WaitingPhoneScanCode" xml:space="preserve"><value>Waiting for a phone. Tap the code to make it bigger.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PhoneConnected" xml:space="preserve"><value>Phone connected</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApi" xml:space="preserve"><value>Local API</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiDesc" xml:space="preserve"><value>Lets apps on this PC, like Stream Deck or OBS, control Noctis.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve"><value>ADDRESS</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LocalApiToken" xml:space="preserve"><value>TOKEN</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LocalApiAddress" xml:space="preserve"><value>Address</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LocalApiToken" xml:space="preserve"><value>Token</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve"><value>Show</value><comment>Reveals the Local API token</comment></data>
   <data name="Settings.LocalApiHideToken" xml:space="preserve"><value>Hide</value><comment>Masks the Local API token</comment></data>
   <data name="Settings.LocalApiRegenerate" xml:space="preserve"><value>Regenerate token</value><comment>Text in SettingsView.axaml</comment></data>
@@ -724,7 +724,7 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve"><value>ListenBrainz user token</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzApiUrl" xml:space="preserve"><value>API URL (optional)</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzApiUrlHint" xml:space="preserve"><value>Leave empty for ListenBrainz, or paste your own server address.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve"><value>SERVER</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ListenBrainzServer" xml:space="preserve"><value>Server</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve"><value>Enter a valid http:// or https:// URL.</value><comment>ListenBrainz Connect error in SettingsViewModel</comment></data>
   <data name="Settings.ListenBrainzTokenRejected" xml:space="preserve"><value>The server rejected this token.</value><comment>ListenBrainz Connect error in SettingsViewModel</comment></data>
   <data name="Settings.ListenBrainzUnreachable" xml:space="preserve"><value>Couldn't reach the server. Check the URL and your connection.</value><comment>ListenBrainz Connect error in SettingsViewModel</comment></data>
@@ -734,12 +734,12 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve"><value>Streams your music from Jellyfin, Navidrome, Airsonic, Gonic or any Subsonic server.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TYPE" xml:space="preserve"><value>TYPE</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SERVER" xml:space="preserve"><value>SERVER</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve"><value>SERVER TYPE</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve"><value>SERVER ADDRESS</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SERVERTYPE" xml:space="preserve"><value>Server type</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SERVERADDRESS" xml:space="preserve"><value>Server address</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve"><value>https://music.example.com</value><comment>Watermark in SettingsView.axaml</comment></data>
-  <data name="Settings.USERNAME" xml:space="preserve"><value>USERNAME</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.USERNAME" xml:space="preserve"><value>Username</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UsernameWatermark" xml:space="preserve"><value>Username</value><comment>Watermark in SettingsView.axaml</comment></data>
-  <data name="Settings.PASSWORD" xml:space="preserve"><value>PASSWORD</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PASSWORD" xml:space="preserve"><value>Password</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PasswordWatermark" xml:space="preserve"><value>Password</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.Connecting" xml:space="preserve"><value>Connecting…</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Disconnect" xml:space="preserve"><value>Disconnect</value><comment>Text in SettingsView.axaml</comment></data>
@@ -2842,6 +2842,20 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>Approve Noctis on the Last.fm page in your browser. This updates by itself.</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
   <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>Noctis opens TIDAL in your browser. Sign in there. Noctis only reads your playlists.</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
   <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>Use your own server</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
+  <data name="Account.Tile.WaitingForPhone" xml:space="preserve"><value>Waiting for a phone</value><comment>Settings › Account &amp; Devices tile: Phone app while Connect a phone shows its code, and Web Remote before a phone opened it</comment></data>
+  <data name="Account.Tile.Phones" xml:space="preserve"><value>{0:N0} phone|{0:N0} phones</value><comment>Settings › Account &amp; Devices tile: Phone app, phones signed in; plural forms (see Loc.Plural), {0} = how many</comment></data>
+  <data name="Account.Tile.NoPhone" xml:space="preserve"><value>No phone yet</value><comment>Settings › Account &amp; Devices tile: Phone app, no phone signed in</comment></data>
+  <data name="Account.Tile.Open" xml:space="preserve"><value>Open</value><comment>Settings › Account &amp; Devices tile button: opens a pop-up where something is going on (a code shown, a sign-in)</comment></data>
+  <data name="Account.Tile.Guests" xml:space="preserve"><value>{0:N0} guest|{0:N0} guests</value><comment>Settings › Account &amp; Devices tile: Guests, how many; plural forms (see Loc.Plural)</comment></data>
+  <data name="Account.Tile.NoGuests" xml:space="preserve"><value>No guests</value><comment>Settings › Account &amp; Devices tile: Guests, none yet</comment></data>
+  <data name="Account.Tile.Add" xml:space="preserve"><value>Add</value><comment>Settings › Account &amp; Devices tile button: Guests, add the first guest</comment></data>
+  <data name="Account.Tile.CheckCode" xml:space="preserve"><value>Check the code</value><comment>Settings › Account &amp; Devices tile: Other computer, the security code waits to be compared</comment></data>
+  <data name="Account.Tile.OtherComputer" xml:space="preserve"><value>Other computer</value><comment>Settings › Account &amp; Devices tile title: sync with another computer</comment></data>
+  <data name="Account.Tile.ThisPc" xml:space="preserve"><value>This PC</value><comment>Settings › Account &amp; Devices tile title: this PC's name, public address and other music apps</comment></data>
+  <data name="Account.Tile.NoName" xml:space="preserve"><value>No name</value><comment>Settings › Account &amp; Devices tile: This PC has no name</comment></data>
+  <data name="Account.Tile.CreateAccount" xml:space="preserve"><value>Create account</value><comment>Settings › Account &amp; Devices tile: the account tile's button while there is no account</comment></data>
+  <data name="Account.Tile.HaveAccount" xml:space="preserve"><value>Have an account on another computer?</value><comment>Settings › Account &amp; Devices tile: the account tile without an account, before the link Sign in with it</comment></data>
+  <data name="Account.Tile.SignInWithIt" xml:space="preserve"><value>Sign in with it</value><comment>Settings › Account &amp; Devices tile: link that opens Sync with another computer</comment></data>
 
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve"><value>Noctis Server</value></data>
@@ -3043,7 +3057,7 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Pair.NewCode" xml:space="preserve"><value>New code</value><comment>Small link under the QR code: replace it with a new one now</comment></data>
   <data name="Pair.QrUnavailable" xml:space="preserve"><value>The QR code can't be shown right now. Create your account or use Enter manually.</value><comment>Connect a phone, QR way, when no code can be shown</comment></data>
   <data name="Phone.AdvancedDesc" xml:space="preserve"><value>Sets this PC's name and lets other music apps sign in.</value><comment>Phone app card, Advanced row subtitle (folded by default)</comment></data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve"><value>YOUR PHONES</value><comment>Account card list label</comment></data>
+  <data name="AccountSync.SignedInDevices" xml:space="preserve"><value>Your phones</value><comment>Account card list label</comment></data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve"><value>No phone connected yet.</value><comment>Account card list empty state</comment></data>
 
   <data name="Sync.Title" xml:space="preserve"><value>Sync with your phone</value><comment>Sync card title</comment></data>
@@ -3779,11 +3793,11 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Mobile.Account.SignInSubtitle" xml:space="preserve"><value>Stream and download the music on your computer, right here.</value><comment>Account page, under the sign-in title</comment></data>
   <data name="Mobile.Account.ScanQrHeader" xml:space="preserve"><value>Scan QR code</value><comment>Account page section header</comment></data>
   <data name="Mobile.Account.QrStep1" xml:space="preserve"><value>On your computer, open Noctis › Settings › Account &amp; Devices</value><comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment></data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>Turn on Noctis on your phone and click Connect a phone</value><comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment></data>
+  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>Click Phone app, turn on Noctis on your phone and click Connect a phone</value><comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment></data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve"><value>Tap Scan QR Code and point the camera at the code</value><comment>Sign-in step 3 (QR)</comment></data>
   <data name="Mobile.Account.ScanQrButton" xml:space="preserve"><value>Scan QR Code</value><comment>Account page button</comment></data>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve"><value>Enter manually</value><comment>Account page section header</comment></data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>On your computer, click Connect a phone, then Enter manually</value><comment>Manual sign-in step 1</comment></data>
+  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>On your computer, click Phone app, then Connect a phone, then Enter manually</value><comment>Manual sign-in step 1</comment></data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve"><value>Type the address it shows, your email and your password</value><comment>Manual sign-in step 2</comment></data>
   <data name="Mobile.Account.ManualStep3" xml:space="preserve"><value>Check that the security code matches</value><comment>Manual sign-in step 3</comment></data>
   <data name="Mobile.Account.ServerAddress" xml:space="preserve"><value>Server address</value><comment>Field label</comment></data>
@@ -4909,7 +4923,7 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Settings.Server.Add" xml:space="preserve"><value>Add server</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.Remove" xml:space="preserve"><value>Remove</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.UseServer" xml:space="preserve"><value>Use this server</value><comment>Music Server (GitHub #268)</comment></data>
-  <data name="Settings.Server.NameLabel" xml:space="preserve"><value>NAME (OPTIONAL)</value><comment>Music Server (GitHub #268)</comment></data>
+  <data name="Settings.Server.NameLabel" xml:space="preserve"><value>Name (optional)</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.NameWatermark" xml:space="preserve"><value>Home server</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.AmpacheHint" xml:space="preserve"><value>For Ampache, sign in with your Subsonic password or API key, not your login password.</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Section.MusicVideos" xml:space="preserve"><value>Music videos</value><comment>Settings section label (Lyrics tab)</comment></data>
