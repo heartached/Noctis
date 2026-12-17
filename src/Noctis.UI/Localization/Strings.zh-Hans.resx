@@ -6859,6 +6859,39 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Integrations.More.Title" xml:space="preserve"><value>更多集成</value></data>
   <data name="Integrations.More.Line" xml:space="preserve"><value>插件可以为 Noctis 添加新的服务和功能。</value></data>
   <data name="Integrations.More.Browse" xml:space="preserve"><value>浏览插件</value></data>
+  <data name="Integrations.Tile.On" xml:space="preserve"><value>已开启</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is on</comment></data>
+  <data name="Integrations.Tile.Off" xml:space="preserve"><value>已关闭</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is off</comment></data>
+  <data name="Integrations.Tile.TurnOn" xml:space="preserve"><value>开启</value><comment>Settings › Integrations tile button: opens Discord's pop-up to turn it on</comment></data>
+  <data name="Integrations.Tile.Options" xml:space="preserve"><value>选项</value><comment>Settings › Integrations tile button: opens Discord's options</comment></data>
+  <data name="Integrations.Tile.Manage" xml:space="preserve"><value>管理</value><comment>Settings › Integrations tile button: opens a connected service's options</comment></data>
+  <data name="Integrations.Tile.Change" xml:space="preserve"><value>更改</value><comment>Settings › Integrations tile button: opens Scrobble settings</comment></data>
+  <data name="Integrations.Tile.SignedIn" xml:space="preserve"><value>已登录</value><comment>Settings › Integrations tile: status line of a signed-in service with no user name (TIDAL)</comment></data>
+  <data name="Integrations.Tile.Servers" xml:space="preserve"><value>{0:N0} 台服务器</value><comment>Settings › Integrations tile: Music servers status line; plural forms (see Loc.Plural), {0} = how many servers</comment></data>
+  <data name="Integrations.Tile.LastFm" xml:space="preserve"><value>Last.fm</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ListenBrainz" xml:space="preserve"><value>ListenBrainz</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ScrobbleSettings" xml:space="preserve"><value>播放记录设置</value><comment>Settings › Integrations tile title: Scrobble after, Show now playing and Not scrobbled, for both services</comment></data>
+  <data name="Integrations.Tile.MusicServers" xml:space="preserve"><value>音乐服务器</value><comment>Settings › Integrations tile title: Jellyfin, Navidrome and other servers</comment></data>
+  <data name="Integrations.Tile.ButtonName" xml:space="preserve"><value>{1}：{0}</value><comment>Screen reader name of a tile's button: {0} = the button's text (Connect, Manage, ...), {1} = the service (Last.fm, TIDAL, ...)</comment></data>
+  <data name="Integrations.Popup.ScrobbleLine" xml:space="preserve"><value>何时计入一次播放，适用于 Last.fm 和 ListenBrainz。</value><comment>Settings › Integrations pop-up: Scrobble settings description</comment></data>
+  <data name="Integrations.Popup.SignedInAs" xml:space="preserve"><value>已登录为 {0}</value><comment>Settings › Integrations pop-up: the account of a connected service; {0} = user name</comment></data>
+  <data name="Integrations.Popup.LastFmLead" xml:space="preserve"><value>Noctis 会在浏览器中打开 Last.fm。在那里授权后再回来。</value><comment>Settings › Integrations pop-up: Last.fm before Connect</comment></data>
+  <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>请在浏览器的 Last.fm 页面上授权 Noctis。这里会自动更新。</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
+  <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>Noctis 会在浏览器中打开 TIDAL。在那里登录。Noctis 只读取你的播放列表。</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
+  <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>使用你自己的服务器</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
+  <data name="Account.Tile.WaitingForPhone" xml:space="preserve"><value>正在等待手机</value><comment>Settings › Account &amp; Devices tile: Phone app while Connect a phone shows its code, and Web Remote before a phone opened it</comment></data>
+  <data name="Account.Tile.Phones" xml:space="preserve"><value>{0:N0} 部手机</value><comment>Settings › Account &amp; Devices tile: Phone app, phones signed in; plural forms (see Loc.Plural), {0} = how many</comment></data>
+  <data name="Account.Tile.NoPhone" xml:space="preserve"><value>尚无手机</value><comment>Settings › Account &amp; Devices tile: Phone app, no phone signed in</comment></data>
+  <data name="Account.Tile.Open" xml:space="preserve"><value>打开</value><comment>Settings › Account &amp; Devices tile button: opens a pop-up where something is going on (a code shown, a sign-in)</comment></data>
+  <data name="Account.Tile.Guests" xml:space="preserve"><value>{0:N0} 位访客</value><comment>Settings › Account &amp; Devices tile: Guests, how many; plural forms (see Loc.Plural)</comment></data>
+  <data name="Account.Tile.NoGuests" xml:space="preserve"><value>没有访客</value><comment>Settings › Account &amp; Devices tile: Guests, none yet</comment></data>
+  <data name="Account.Tile.Add" xml:space="preserve"><value>添加</value><comment>Settings › Account &amp; Devices tile button: Guests, add the first guest</comment></data>
+  <data name="Account.Tile.CheckCode" xml:space="preserve"><value>核对代码</value><comment>Settings › Account &amp; Devices tile: Other computer, the security code waits to be compared</comment></data>
+  <data name="Account.Tile.OtherComputer" xml:space="preserve"><value>其他电脑</value><comment>Settings › Account &amp; Devices tile title: sync with another computer</comment></data>
+  <data name="Account.Tile.ThisPc" xml:space="preserve"><value>此电脑</value><comment>Settings › Account &amp; Devices tile title: this PC's name, public address and other music apps</comment></data>
+  <data name="Account.Tile.NoName" xml:space="preserve"><value>未命名</value><comment>Settings › Account &amp; Devices tile: This PC has no name</comment></data>
+  <data name="Account.Tile.CreateAccount" xml:space="preserve"><value>创建账户</value><comment>Settings › Account &amp; Devices tile: the account tile's button while there is no account</comment></data>
+  <data name="Account.Tile.HaveAccount" xml:space="preserve"><value>在其他电脑上有账户？</value><comment>Settings › Account &amp; Devices tile: the account tile without an account, before the link Sign in with it</comment></data>
+  <data name="Account.Tile.SignInWithIt" xml:space="preserve"><value>用它登录</value><comment>Settings › Account &amp; Devices tile: link that opens Sync with another computer</comment></data>
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve">
     <value>Noctis 服务器</value>
@@ -8824,11 +8857,11 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Mobile.Account.SignInSubtitle" xml:space="preserve"><value>直接在这里串流和下载电脑上的音乐。</value></data>
   <data name="Mobile.Account.ScanQrHeader" xml:space="preserve"><value>扫描二维码</value></data>
   <data name="Mobile.Account.QrStep1" xml:space="preserve"><value>在电脑上打开 Noctis ›“设置”›“账户与设备”</value></data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>打开“在手机上使用 Noctis”，然后点击“连接手机”</value></data>
+  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>点击“手机应用”，打开“在手机上使用 Noctis”，然后点击“连接手机”</value></data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve"><value>轻点“扫描二维码”，将相机对准二维码</value></data>
   <data name="Mobile.Account.ScanQrButton" xml:space="preserve"><value>扫描二维码</value></data>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve"><value>手动输入</value></data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>在电脑上点击“连接手机”，然后点击“手动输入”</value></data>
+  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>在电脑上依次点击“手机应用”、“连接手机”和“手动输入”</value></data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve"><value>输入电脑上显示的地址、你的电子邮件和密码</value></data>
   <data name="Mobile.Account.ManualStep3" xml:space="preserve"><value>检查安全码是否一致</value></data>
   <data name="Mobile.Account.ServerAddress" xml:space="preserve"><value>服务器地址</value></data>

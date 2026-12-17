@@ -44,8 +44,9 @@ public class MediaServerOutlineParityTests
         var field = new TextBox { Text = "" };
         field.Classes.Add("metadata-info-field");
 
-        // Styles used on the Integrations page only name it (12-01): the fields sit in a panel named so.
-        donor.Content = new StackPanel { Name = "IntegrationsTabPanel", Spacing = 10, Children = { shell, field } };
+        // Styles used by the Integrations fields name their host (12-01): since design C (owner 12-17)
+        // the fields sit in the pop-up's card, so they are mounted in a card named so.
+        donor.Content = new Border { Name = "IntegrationPopupCard", Child = new StackPanel { Spacing = 10, Children = { shell, field } } };
         window.Show();
         window.UpdateLayout();
 

@@ -35,7 +35,9 @@ public class SettingsStyleProbeTests
         SettingsView.StyleProbeEnabled = true;
         DebugLog.Clear();
 
-        vm.SelectedSettingsTab = SettingsViewModel.TabIntegrations;
+        // Library: a page with section titles, pill buttons and text boxes (Integrations lost its
+        // titles and boxes to design C's tiles, owner 12-17).
+        vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
         var view = new SettingsView { DataContext = vm };
         var win = new Window { Width = 1100, Height = 820, Content = view };
         win.Show();
@@ -44,11 +46,11 @@ public class SettingsStyleProbeTests
             Dispatcher.UIThread.RunJobs();
             vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
             Dispatcher.UIThread.RunJobs();
-            vm.SelectedSettingsTab = SettingsViewModel.TabIntegrations;   // already logged
+            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;   // already logged
             Dispatcher.UIThread.RunJobs();
 
             var lines = DebugLog.Snapshot().Split(Environment.NewLine).Where(l => l.Contains("[SettingsStyle]")).ToList();
-            var integrations = Assert.Single(lines, l => l.Contains("] Integrations:"));
+            var integrations = Assert.Single(lines, l => l.Contains("] Library:"));
             Assert.Contains("title opacity=0.45", integrations);
             Assert.True(integrations.Contains("pill radius=999,999,999,999"), integrations);
             Assert.Contains("border=999,999,999,999", integrations);

@@ -101,7 +101,8 @@ public class AccountCardFirstShowTests : IDisposable
             }
 
             vm.SelectedSettingsTab = SettingsViewModel.TabAccountDevices;
-            var create = FoldOf(view, "CreateAccountForm");
+            // Account & Devices design A (owner 12-17): the form is in a pop-up; the tile offers Create account.
+            var create = FoldOf(view, "CreateAccountTileButton");
             var actions = FoldOf(view, "AccountActions");
             var wrong = hasAccount ? create : actions;
             var right = hasAccount ? actions : create;

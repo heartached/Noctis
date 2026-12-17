@@ -666,7 +666,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve"><value>Noctis'i telefonunun tarayıcısından yönetmeni sağlar. Yalnızca güvendiğin Wi-Fi ağlarında kullan.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve"><value>Büyütmek için dokun</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.IfPhoneBlocksLink" xml:space="preserve"><value>Telefonun bağlantının güvenli olmadığını söylerse Devam'a dokun.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.OPENPHONE" xml:space="preserve"><value>TELEFONUNDA AÇ</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.OPENPHONE" xml:space="preserve"><value>Telefonunda aç</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve"><value>Erişim anahtarı dahil tam bağlantıyı kopyala</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.Copy" xml:space="preserve"><value>Kopyala</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WaitingPhoneScanCode" xml:space="preserve"><value>Telefon bekleniyor. Büyütmek için koda dokun.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -711,7 +711,7 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.ListenBrainzUserToken" xml:space="preserve"><value>ListenBrainz kullanıcı belirteci</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzApiUrl" xml:space="preserve"><value>API URL'si (isteğe bağlı)</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzApiUrlHint" xml:space="preserve"><value>ListenBrainz için boş bırak ya da kendi sunucunun adresini yapıştır.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve"><value>SUNUCU</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ListenBrainzServer" xml:space="preserve"><value>Sunucu</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve"><value>Geçerli bir http:// veya https:// URL'si gir.</value><comment>ListenBrainz Connect error in SettingsViewModel</comment></data>
   <data name="Settings.ListenBrainzTokenRejected" xml:space="preserve"><value>Sunucu bu belirteci reddetti.</value><comment>ListenBrainz Connect error in SettingsViewModel</comment></data>
   <data name="Settings.ListenBrainzUnreachable" xml:space="preserve"><value>Sunucuya ulaşılamadı. URL'yi ve bağlantını kontrol et.</value><comment>ListenBrainz Connect error in SettingsViewModel</comment></data>
@@ -721,12 +721,12 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve"><value>Müziğini Jellyfin, Navidrome, Airsonic, Gonic veya herhangi bir Subsonic sunucusundan akışla çalar.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TYPE" xml:space="preserve"><value>TÜR</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SERVER" xml:space="preserve"><value>SUNUCU</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve"><value>SUNUCU TÜRÜ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve"><value>SUNUCU ADRESİ</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SERVERTYPE" xml:space="preserve"><value>Sunucu türü</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SERVERADDRESS" xml:space="preserve"><value>Sunucu adresi</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve"><value>https://music.example.com</value><comment>Watermark in SettingsView.axaml</comment></data>
-  <data name="Settings.USERNAME" xml:space="preserve"><value>KULLANICI ADI</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.USERNAME" xml:space="preserve"><value>Kullanıcı adı</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UsernameWatermark" xml:space="preserve"><value>Kullanıcı adı</value><comment>Watermark in SettingsView.axaml</comment></data>
-  <data name="Settings.PASSWORD" xml:space="preserve"><value>PAROLA</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PASSWORD" xml:space="preserve"><value>Parola</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PasswordWatermark" xml:space="preserve"><value>Parola</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.Connecting" xml:space="preserve"><value>Bağlanıyor…</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Disconnect" xml:space="preserve"><value>Bağlantıyı kes</value><comment>Text in SettingsView.axaml</comment></data>
@@ -2805,6 +2805,39 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Integrations.More.Title" xml:space="preserve"><value>Daha fazla entegrasyon</value></data>
   <data name="Integrations.More.Line" xml:space="preserve"><value>Eklentiler Noctis'e yeni hizmetler ve özellikler ekleyebilir.</value></data>
   <data name="Integrations.More.Browse" xml:space="preserve"><value>Eklentilere Göz At</value></data>
+  <data name="Integrations.Tile.On" xml:space="preserve"><value>Açık</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is on</comment></data>
+  <data name="Integrations.Tile.Off" xml:space="preserve"><value>Kapalı</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is off</comment></data>
+  <data name="Integrations.Tile.TurnOn" xml:space="preserve"><value>Aç</value><comment>Settings › Integrations tile button: opens Discord's pop-up to turn it on</comment></data>
+  <data name="Integrations.Tile.Options" xml:space="preserve"><value>Seçenekler</value><comment>Settings › Integrations tile button: opens Discord's options</comment></data>
+  <data name="Integrations.Tile.Manage" xml:space="preserve"><value>Yönet</value><comment>Settings › Integrations tile button: opens a connected service's options</comment></data>
+  <data name="Integrations.Tile.Change" xml:space="preserve"><value>Değiştir</value><comment>Settings › Integrations tile button: opens Scrobble settings</comment></data>
+  <data name="Integrations.Tile.SignedIn" xml:space="preserve"><value>Oturum açık</value><comment>Settings › Integrations tile: status line of a signed-in service with no user name (TIDAL)</comment></data>
+  <data name="Integrations.Tile.Servers" xml:space="preserve"><value>{0:N0} sunucu|{0:N0} sunucu</value><comment>Settings › Integrations tile: Music servers status line; plural forms (see Loc.Plural), {0} = how many servers</comment></data>
+  <data name="Integrations.Tile.LastFm" xml:space="preserve"><value>Last.fm</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ListenBrainz" xml:space="preserve"><value>ListenBrainz</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ScrobbleSettings" xml:space="preserve"><value>Scrobble ayarları</value><comment>Settings › Integrations tile title: Scrobble after, Show now playing and Not scrobbled, for both services</comment></data>
+  <data name="Integrations.Tile.MusicServers" xml:space="preserve"><value>Müzik sunucuları</value><comment>Settings › Integrations tile title: Jellyfin, Navidrome and other servers</comment></data>
+  <data name="Integrations.Tile.ButtonName" xml:space="preserve"><value>{1}: {0}</value><comment>Screen reader name of a tile's button: {0} = the button's text (Connect, Manage, ...), {1} = the service (Last.fm, TIDAL, ...)</comment></data>
+  <data name="Integrations.Popup.ScrobbleLine" xml:space="preserve"><value>Last.fm ve ListenBrainz için bir dinlemenin ne zaman sayılacağı.</value><comment>Settings › Integrations pop-up: Scrobble settings description</comment></data>
+  <data name="Integrations.Popup.SignedInAs" xml:space="preserve"><value>{0} olarak oturum açıldı</value><comment>Settings › Integrations pop-up: the account of a connected service; {0} = user name</comment></data>
+  <data name="Integrations.Popup.LastFmLead" xml:space="preserve"><value>Noctis, Last.fm'i tarayıcında açar. Orada onayla ve geri dön.</value><comment>Settings › Integrations pop-up: Last.fm before Connect</comment></data>
+  <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>Tarayıcındaki Last.fm sayfasında Noctis'i onayla. Burası kendiliğinden güncellenir.</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
+  <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>Noctis, TIDAL'ı tarayıcında açar. Orada oturum aç. Noctis yalnızca çalma listelerini okur.</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
+  <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>Kendi sunucunu kullan</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
+  <data name="Account.Tile.WaitingForPhone" xml:space="preserve"><value>Telefon bekleniyor</value><comment>Settings › Account &amp; Devices tile: Phone app while Connect a phone shows its code, and Web Remote before a phone opened it</comment></data>
+  <data name="Account.Tile.Phones" xml:space="preserve"><value>{0:N0} telefon|{0:N0} telefon</value><comment>Settings › Account &amp; Devices tile: Phone app, phones signed in; plural forms (see Loc.Plural), {0} = how many</comment></data>
+  <data name="Account.Tile.NoPhone" xml:space="preserve"><value>Henüz telefon yok</value><comment>Settings › Account &amp; Devices tile: Phone app, no phone signed in</comment></data>
+  <data name="Account.Tile.Open" xml:space="preserve"><value>Göster</value><comment>Settings › Account &amp; Devices tile button: opens a pop-up where something is going on (a code shown, a sign-in)</comment></data>
+  <data name="Account.Tile.Guests" xml:space="preserve"><value>{0:N0} misafir|{0:N0} misafir</value><comment>Settings › Account &amp; Devices tile: Guests, how many; plural forms (see Loc.Plural)</comment></data>
+  <data name="Account.Tile.NoGuests" xml:space="preserve"><value>Misafir yok</value><comment>Settings › Account &amp; Devices tile: Guests, none yet</comment></data>
+  <data name="Account.Tile.Add" xml:space="preserve"><value>Ekle</value><comment>Settings › Account &amp; Devices tile button: Guests, add the first guest</comment></data>
+  <data name="Account.Tile.CheckCode" xml:space="preserve"><value>Kodu kontrol et</value><comment>Settings › Account &amp; Devices tile: Other computer, the security code waits to be compared</comment></data>
+  <data name="Account.Tile.OtherComputer" xml:space="preserve"><value>Diğer bilgisayar</value><comment>Settings › Account &amp; Devices tile title: sync with another computer</comment></data>
+  <data name="Account.Tile.ThisPc" xml:space="preserve"><value>Bu bilgisayar</value><comment>Settings › Account &amp; Devices tile title: this PC's name, public address and other music apps</comment></data>
+  <data name="Account.Tile.NoName" xml:space="preserve"><value>Ad yok</value><comment>Settings › Account &amp; Devices tile: This PC has no name</comment></data>
+  <data name="Account.Tile.CreateAccount" xml:space="preserve"><value>Hesap oluştur</value><comment>Settings › Account &amp; Devices tile: the account tile's button while there is no account</comment></data>
+  <data name="Account.Tile.HaveAccount" xml:space="preserve"><value>Başka bir bilgisayarda hesabın var mı?</value><comment>Settings › Account &amp; Devices tile: the account tile without an account, before the link Sign in with it</comment></data>
+  <data name="Account.Tile.SignInWithIt" xml:space="preserve"><value>Onunla oturum aç</value><comment>Settings › Account &amp; Devices tile: link that opens Sync with another computer</comment></data>
 
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve"><value>Noctis Sunucusu</value></data>
@@ -3434,11 +3467,11 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Pair.NewCode" xml:space="preserve"><value>Yeni kod</value><comment>Small link under the QR code: replace it with a new one now</comment></data>
   <data name="Pair.QrUnavailable" xml:space="preserve"><value>QR kodu şu anda gösterilemiyor. Hesabını oluştur veya Elle gir’i kullan.</value><comment>Connect a phone, QR way, when no code can be shown</comment></data>
   <data name="Phone.AdvancedDesc" xml:space="preserve"><value>Bu bilgisayarın adını ayarlar ve diğer müzik uygulamalarının oturum açmasına izin verir.</value><comment>Phone app card, Advanced row subtitle (folded by default)</comment></data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve"><value>TELEFONLARIN</value><comment>Account card list label</comment></data>
+  <data name="AccountSync.SignedInDevices" xml:space="preserve"><value>Telefonların</value><comment>Account card list label</comment></data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve"><value>Henüz bağlı telefon yok.</value><comment>Account card list empty state</comment></data>
   <data name="Settings.LocalApiDesc" xml:space="preserve"><value>Stream Deck veya OBS gibi bu bilgisayardaki uygulamaların Noctis'i yönetmesini sağlar.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve"><value>ADRES</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LocalApiToken" xml:space="preserve"><value>BELİRTEÇ</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LocalApiAddress" xml:space="preserve"><value>Adres</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LocalApiToken" xml:space="preserve"><value>Belirteç</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve"><value>Göster</value><comment>Reveals the Local API token</comment></data>
   <data name="Settings.LocalApiHideToken" xml:space="preserve"><value>Gizle</value><comment>Masks the Local API token</comment></data>
   <data name="Settings.LocalApiRegenerate" xml:space="preserve"><value>Belirteci yeniden oluştur</value><comment>Text in SettingsView.axaml</comment></data>
@@ -3786,11 +3819,11 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Account.SignInSubtitle" xml:space="preserve"><value>Bilgisayarındaki müzikleri tam burada dinle ve indir.</value></data>
   <data name="Mobile.Account.ScanQrHeader" xml:space="preserve"><value>QR kodu tara</value></data>
   <data name="Mobile.Account.QrStep1" xml:space="preserve"><value>Bilgisayarında Noctis › Ayarlar › Hesap ve Cihazlar’ı aç</value></data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>“Telefonunda Noctis” seçeneğini aç ve “Telefon bağla”ya tıkla</value></data>
+  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>Telefon uygulaması’na tıkla, “Telefonunda Noctis” seçeneğini aç ve “Telefon bağla”ya tıkla</value></data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve"><value>QR Kodu Tara’ya dokun ve kamerayı koda doğrult</value></data>
   <data name="Mobile.Account.ScanQrButton" xml:space="preserve"><value>QR Kodu Tara</value></data>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve"><value>Elle gir</value></data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>Bilgisayarında Telefon bağla’ya, ardından Elle gir’e tıkla</value></data>
+  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>Bilgisayarında Telefon uygulaması’na, ardından Telefon bağla’ya, sonra Elle gir’e tıkla</value></data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve"><value>Gösterilen adresi, e-posta adresini ve parolanı yaz</value></data>
   <data name="Mobile.Account.ManualStep3" xml:space="preserve"><value>Güvenlik kodunun eşleştiğini kontrol et</value></data>
   <data name="Mobile.Account.ServerAddress" xml:space="preserve"><value>Sunucu adresi</value></data>
@@ -4926,7 +4959,7 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.Server.Add" xml:space="preserve"><value>Sunucu ekle</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.Remove" xml:space="preserve"><value>Kaldır</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.UseServer" xml:space="preserve"><value>Bu sunucuyu kullan</value><comment>Music Server (GitHub #268)</comment></data>
-  <data name="Settings.Server.NameLabel" xml:space="preserve"><value>AD (İSTEĞE BAĞLI)</value><comment>Music Server (GitHub #268)</comment></data>
+  <data name="Settings.Server.NameLabel" xml:space="preserve"><value>Ad (isteğe bağlı)</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.NameWatermark" xml:space="preserve"><value>Ev sunucusu</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.AmpacheHint" xml:space="preserve"><value>Ampache için giriş parolanızla değil, Subsonic parolanız veya API anahtarınızla oturum açın.</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Section.MusicVideos" xml:space="preserve"><value>Müzik videoları</value><comment>Settings section label (Lyrics tab)</comment></data>

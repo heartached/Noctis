@@ -86,10 +86,8 @@ public partial class SettingsView : UserControl
         PreampSlider.SizeChanged += (_, _) => UpdatePreampVisual();
         DispatcherTimer.RunOnce(UpdatePreampVisual, TimeSpan.FromMilliseconds(10));
 
-        // Drop focus from the ListenBrainz token box when the user clicks anywhere
-        // outside it, same behaviour as the top-bar search box. Tunnel so it runs
-        // before inner controls handle the press.
-        AddHandler(PointerPressedEvent, OnSettingsPointerPressed, RoutingStrategies.Tunnel);
+        // Integrations (owner 12-17, design C): the tiles' columns, the tiles' clicks, the pop-up.
+        InitIntegrations();
 
         // The EQ preset combo lives inside SettingsScrollViewer; its momentum-scroll
         // behavior would otherwise consume wheel events routed through it, including
@@ -692,6 +690,8 @@ public partial class SettingsView : UserControl
                 {
                     if (hit.Tab != vm.SelectedSettingsTab) vm.SelectedSettingsTab = hit.Tab;
                     hit.Card.BringIntoView();
+                    // An Integrations tile: its options live in its pop-up, so Enter opens it there.
+                    if (IntegrationKeyOf(hit.Card) is { } key) vm.OpenIntegrationPopupCommand.Execute(key);
                 }
                 e.Handled = true;
                 break;
@@ -833,30 +833,6 @@ public partial class SettingsView : UserControl
             EqSavePresetButton.Flyout?.Hide();
     }
 
-    private void OnSettingsPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var tokenBox = this.FindControl<TextBox>("ListenBrainzTokenBox");
-        if (tokenBox is not { IsFocused: true })
-            tokenBox = this.FindControl<TextBox>("ListenBrainzApiUrlBox");
-        if (tokenBox is not { IsFocused: true })
-            return;
-
-        bool insideBox = false;
-        if (e.Source is Visual clickSource)
-        {
-            Visual? v = clickSource;
-            while (v != null)
-            {
-                if (ReferenceEquals(v, tokenBox)) { insideBox = true; break; }
-                v = v.GetVisualParent();
-            }
-        }
-
-        if (!insideBox)
-            Dispatcher.UIThread.Post(() => SettingsScrollViewer.Focus(NavigationMethod.Pointer),
-                DispatcherPriority.Background);
-    }
-
     private void OnSettingsDataContextChanged(object? sender, EventArgs e)
     {
         if (_trackedViewModel != null)
@@ -894,23 +870,19 @@ public partial class SettingsView : UserControl
                 Dispatcher.UIThread.Post(LogStyleProbe, DispatcherPriority.Background);
                 break;
 
-            // Phone app / Web Remote / Local API turned on: their body glides open below the
-            // fold (Local API is the page's last card), so follow the card down as it grows.
+            case nameof(SettingsViewModel.OpenIntegration):
+                if (_trackedViewModel is { } integrationsVm) OnOpenIntegrationChanged(integrationsVm.OpenIntegration);
+                break;
+            case nameof(SettingsViewModel.IsListenBrainzServerFieldShown):
+                if (_trackedViewModel is { IsListenBrainzServerFieldShown: true, OpenIntegration: SettingsViewModel.IntegrationListenBrainz })
+                    FocusListenBrainzServerField();
+                break;
+
             case nameof(SettingsViewModel.SelectedPluginCard):
                 if (_trackedViewModel is { } pluginsVm) OnPluginDetailChanged(pluginsVm);
                 break;
             case nameof(SettingsViewModel.OpenPluginViewEntry):
                 if (_trackedViewModel is { } viewVm) OnPluginViewChanged(viewVm);
-                break;
-
-            case nameof(SettingsViewModel.IsPhoneCardOpen):
-                if (_trackedViewModel?.IsPhoneCardOpen == true) FollowReveal(PhoneCard, PhoneBody);
-                break;
-            case nameof(SettingsViewModel.IsWebRemoteCardOpen):
-                if (_trackedViewModel?.IsWebRemoteCardOpen == true) FollowReveal(WebRemoteCard, WebRemoteBody);
-                break;
-            case nameof(SettingsViewModel.LocalApiRunning):
-                if (_trackedViewModel?.LocalApiRunning == true) FollowReveal(LocalApiCard, LocalApiBody);
                 break;
 
             // Version-manager download started: bring the progress bar + Cancel
@@ -921,51 +893,6 @@ public partial class SettingsView : UserControl
                         () => DevDownloadPanel.BringIntoView(),
                         DispatcherPriority.Loaded);
                 break;
-        }
-    }
-
-    private EventHandler? _followReveal;
-
-    /// <summary>
-    /// Keeps <paramref name="card"/>'s bottom edge on screen while <paramref name="body"/>
-    /// glides open: after every layout pass the scroller moves down by whatever the card
-    /// has grown past the viewport, so the page scrolls in step with the reveal instead of
-    /// jumping once (a single BringIntoView at the start sees the still-folded height).
-    /// Never scrolls the card's top out of view. Ends when the reveal lands or reverses.
-    /// </summary>
-    private void FollowReveal(Control card, Noctis.Controls.CollapsibleContent body)
-    {
-        var scroller = SettingsScrollViewer;
-        if (scroller is null || !card.IsEffectivelyVisible) return;
-
-        if (_followReveal is not null) scroller.LayoutUpdated -= _followReveal;
-        _followReveal = (_, _) =>
-        {
-            if (!body.IsOpen)
-            {
-                Stop();
-                return;
-            }
-            if (card.TranslatePoint(default, scroller) is { } top)
-            {
-                const double gap = 16;
-                var overflow = top.Y + card.Bounds.Height + gap - scroller.Viewport.Height;
-                overflow = Math.Min(overflow, top.Y - gap); // keep the card's header in view
-                if (overflow > 0.5)
-                {
-                    var max = Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height);
-                    var y = Math.Min(scroller.Offset.Y + overflow, max);
-                    if (y > scroller.Offset.Y) scroller.Offset = new Vector(scroller.Offset.X, y);
-                }
-            }
-            if (body.Reveal >= 0.999) Stop();
-        };
-        scroller.LayoutUpdated += _followReveal;
-
-        void Stop()
-        {
-            if (_followReveal is not null) scroller.LayoutUpdated -= _followReveal;
-            _followReveal = null;
         }
     }
 

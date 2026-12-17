@@ -245,9 +245,8 @@ public class AccountDevicesPageTests : IDisposable
             var reveal = Avalonia.Controls.ControlExtensions.FindControl<Noctis.Controls.CollapsibleContent>(view, "LastSyncedReveal");
             Assert.NotNull(reveal);
             Assert.Equal("Glide", reveal!.Motion.ToString());
-            Assert.False(vm.IsPhoneAdvancedOpen);
-            vm.TogglePhoneAdvancedCommand.Execute(null);
-            Assert.True(vm.IsPhoneAdvancedOpen);
+            // Advanced is no longer a fold: it is the This PC tile's pop-up (design A, owner 12-17).
+            Assert.NotNull(Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Border>(view, "ThisPcTile"));
         }
         finally { window.Close(); }
     }

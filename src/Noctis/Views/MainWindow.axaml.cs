@@ -3021,6 +3021,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             // Back pill (a search typed in it isn't thrown away with Settings).
             vm.Settings.ClosePluginViewCommand.Execute(null);
         }
+        else if (vm.IsSettingsModalOpen && vm.Settings.IsIntegrationPopupOpen)
+        {
+            // Integrations' pop-up over the sheet (owner 12-17): Esc closes it, not Settings.
+            vm.Settings.CloseIntegrationPopupCommand.Execute(null);
+        }
         else if (vm.IsSettingsModalOpen)
         {
             vm.CloseSettingsCommand.Execute(null);

@@ -6859,6 +6859,39 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Integrations.More.Title" xml:space="preserve"><value>مزيد من التكاملات</value></data>
   <data name="Integrations.More.Line" xml:space="preserve"><value>يمكن للإضافات إضافة خدمات وميزات جديدة إلى Noctis.</value></data>
   <data name="Integrations.More.Browse" xml:space="preserve"><value>تصفح الإضافات</value></data>
+  <data name="Integrations.Tile.On" xml:space="preserve"><value>مفعّل</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is on</comment></data>
+  <data name="Integrations.Tile.Off" xml:space="preserve"><value>متوقف</value><comment>Settings › Integrations tile: status line while Discord Rich Presence is off</comment></data>
+  <data name="Integrations.Tile.TurnOn" xml:space="preserve"><value>تفعيل</value><comment>Settings › Integrations tile button: opens Discord's pop-up to turn it on</comment></data>
+  <data name="Integrations.Tile.Options" xml:space="preserve"><value>الخيارات</value><comment>Settings › Integrations tile button: opens Discord's options</comment></data>
+  <data name="Integrations.Tile.Manage" xml:space="preserve"><value>إدارة</value><comment>Settings › Integrations tile button: opens a connected service's options</comment></data>
+  <data name="Integrations.Tile.Change" xml:space="preserve"><value>تغيير</value><comment>Settings › Integrations tile button: opens Scrobble settings</comment></data>
+  <data name="Integrations.Tile.SignedIn" xml:space="preserve"><value>تم تسجيل الدخول</value><comment>Settings › Integrations tile: status line of a signed-in service with no user name (TIDAL)</comment></data>
+  <data name="Integrations.Tile.Servers" xml:space="preserve"><value>{0:N0} خادم|{0:N0} خادم|{0:N0} خادمان|{0:N0} خوادم|{0:N0} خادمًا|{0:N0} خادم</value><comment>Settings › Integrations tile: Music servers status line; plural forms (see Loc.Plural), {0} = how many servers</comment></data>
+  <data name="Integrations.Tile.LastFm" xml:space="preserve"><value>Last.fm</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ListenBrainz" xml:space="preserve"><value>ListenBrainz</value><comment>Settings › Integrations tile title (brand name, not translated)</comment></data>
+  <data name="Integrations.Tile.ScrobbleSettings" xml:space="preserve"><value>إعدادات تسجيل الاستماع</value><comment>Settings › Integrations tile title: Scrobble after, Show now playing and Not scrobbled, for both services</comment></data>
+  <data name="Integrations.Tile.MusicServers" xml:space="preserve"><value>خوادم الموسيقى</value><comment>Settings › Integrations tile title: Jellyfin, Navidrome and other servers</comment></data>
+  <data name="Integrations.Tile.ButtonName" xml:space="preserve"><value>{0} {1}</value><comment>Screen reader name of a tile's button: {0} = the button's text (Connect, Manage, ...), {1} = the service (Last.fm, TIDAL, ...)</comment></data>
+  <data name="Integrations.Popup.ScrobbleLine" xml:space="preserve"><value>متى يُحتسب الاستماع، لـ Last.fm وListenBrainz.</value><comment>Settings › Integrations pop-up: Scrobble settings description</comment></data>
+  <data name="Integrations.Popup.SignedInAs" xml:space="preserve"><value>تم تسجيل الدخول باسم {0}</value><comment>Settings › Integrations pop-up: the account of a connected service; {0} = user name</comment></data>
+  <data name="Integrations.Popup.LastFmLead" xml:space="preserve"><value>يفتح Noctis موقع Last.fm في متصفحك. وافق هناك ثم عد إلى هنا.</value><comment>Settings › Integrations pop-up: Last.fm before Connect</comment></data>
+  <data name="Integrations.Popup.LastFmWaiting" xml:space="preserve"><value>وافق على Noctis في صفحة Last.fm في متصفحك. يتحدث هذا من تلقاء نفسه.</value><comment>Settings › Integrations pop-up: Last.fm while Noctis waits for the approval in the browser</comment></data>
+  <data name="Integrations.Popup.TidalLead" xml:space="preserve"><value>يفتح Noctis موقع TIDAL في متصفحك. سجّل الدخول هناك. يقرأ Noctis قوائم التشغيل فقط.</value><comment>Settings › Integrations pop-up: TIDAL before Connect</comment></data>
+  <data name="Integrations.Popup.UseOwnServer" xml:space="preserve"><value>استخدم خادمك الخاص</value><comment>Settings › Integrations pop-up: ListenBrainz link that shows the own-server address field</comment></data>
+  <data name="Account.Tile.WaitingForPhone" xml:space="preserve"><value>بانتظار هاتف</value><comment>Settings › Account &amp; Devices tile: Phone app while Connect a phone shows its code, and Web Remote before a phone opened it</comment></data>
+  <data name="Account.Tile.Phones" xml:space="preserve"><value>{0:N0} هاتف|{0:N0} هاتف|{0:N0} هاتفان|{0:N0} هواتف|{0:N0} هاتفًا|{0:N0} هاتف</value><comment>Settings › Account &amp; Devices tile: Phone app, phones signed in; plural forms (see Loc.Plural), {0} = how many</comment></data>
+  <data name="Account.Tile.NoPhone" xml:space="preserve"><value>لا هاتف بعد</value><comment>Settings › Account &amp; Devices tile: Phone app, no phone signed in</comment></data>
+  <data name="Account.Tile.Open" xml:space="preserve"><value>فتح</value><comment>Settings › Account &amp; Devices tile button: opens a pop-up where something is going on (a code shown, a sign-in)</comment></data>
+  <data name="Account.Tile.Guests" xml:space="preserve"><value>{0:N0} ضيف|{0:N0} ضيف|{0:N0} ضيفان|{0:N0} ضيوف|{0:N0} ضيفًا|{0:N0} ضيف</value><comment>Settings › Account &amp; Devices tile: Guests, how many; plural forms (see Loc.Plural)</comment></data>
+  <data name="Account.Tile.NoGuests" xml:space="preserve"><value>لا ضيوف</value><comment>Settings › Account &amp; Devices tile: Guests, none yet</comment></data>
+  <data name="Account.Tile.Add" xml:space="preserve"><value>إضافة</value><comment>Settings › Account &amp; Devices tile button: Guests, add the first guest</comment></data>
+  <data name="Account.Tile.CheckCode" xml:space="preserve"><value>تحقق من الرمز</value><comment>Settings › Account &amp; Devices tile: Other computer, the security code waits to be compared</comment></data>
+  <data name="Account.Tile.OtherComputer" xml:space="preserve"><value>كمبيوتر آخر</value><comment>Settings › Account &amp; Devices tile title: sync with another computer</comment></data>
+  <data name="Account.Tile.ThisPc" xml:space="preserve"><value>هذا الكمبيوتر</value><comment>Settings › Account &amp; Devices tile title: this PC's name, public address and other music apps</comment></data>
+  <data name="Account.Tile.NoName" xml:space="preserve"><value>بلا اسم</value><comment>Settings › Account &amp; Devices tile: This PC has no name</comment></data>
+  <data name="Account.Tile.CreateAccount" xml:space="preserve"><value>إنشاء حساب</value><comment>Settings › Account &amp; Devices tile: the account tile's button while there is no account</comment></data>
+  <data name="Account.Tile.HaveAccount" xml:space="preserve"><value>لديك حساب على كمبيوتر آخر؟</value><comment>Settings › Account &amp; Devices tile: the account tile without an account, before the link Sign in with it</comment></data>
+  <data name="Account.Tile.SignInWithIt" xml:space="preserve"><value>سجّل الدخول به</value><comment>Settings › Account &amp; Devices tile: link that opens Sync with another computer</comment></data>
   <!-- Settings → Integrations → Noctis Server -->
   <data name="Server.Title" xml:space="preserve">
     <value>خادم Noctis</value>
@@ -8824,11 +8857,11 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Mobile.Account.SignInSubtitle" xml:space="preserve"><value>شغّل الموسيقى الموجودة على الكمبيوتر ونزّلها هنا مباشرةً.</value></data>
   <data name="Mobile.Account.ScanQrHeader" xml:space="preserve"><value>مسح رمز QR</value></data>
   <data name="Mobile.Account.QrStep1" xml:space="preserve"><value>على الكمبيوتر، افتح Noctis › الإعدادات › الحساب والأجهزة</value></data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>شغّل «Noctis على هاتفك» وانقر على «توصيل هاتف»</value></data>
+  <data name="Mobile.Account.QrStep2" xml:space="preserve"><value>انقر على «تطبيق الهاتف»، وشغّل «Noctis على هاتفك» وانقر على «توصيل هاتف»</value></data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve"><value>اضغط على مسح رمز QR ووجّه الكاميرا نحو الرمز</value></data>
   <data name="Mobile.Account.ScanQrButton" xml:space="preserve"><value>مسح رمز QR</value></data>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve"><value>الإدخال يدويًا</value></data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>على الكمبيوتر، انقر على «توصيل هاتف» ثم «الإدخال يدويًا»</value></data>
+  <data name="Mobile.Account.ManualStep1" xml:space="preserve"><value>على الكمبيوتر، انقر على «تطبيق الهاتف» ثم «توصيل هاتف» ثم «الإدخال يدويًا»</value></data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve"><value>اكتب العنوان الظاهر وبريدك الإلكتروني وكلمة المرور</value></data>
   <data name="Mobile.Account.ManualStep3" xml:space="preserve"><value>تأكّد من تطابق رمز الأمان</value></data>
   <data name="Mobile.Account.ServerAddress" xml:space="preserve"><value>عنوان الخادم</value></data>

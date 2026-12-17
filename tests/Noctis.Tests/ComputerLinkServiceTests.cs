@@ -1368,7 +1368,7 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         var vm = new Noctis.ViewModels.SettingsViewModel(_b.Persistence, new FakeLibraryService(), new NoOpPlayHistory()) { ComputerLink = Link(_b) };
         Assert.True(vm.IsComputerLinkFormVisible);
         // The steps name the other computer's switches as its Settings shows them.
-        Assert.Equal("On the other computer, turn on “Noctis on your phone” and “Sync with your phone”, then enter the address shown under Connect a phone › Enter manually and your account here.",
+        Assert.Equal("On the other computer, turn on “Noctis on your phone” and “Sync with your phone”, then enter the address shown under Phone app › Connect a phone › Enter manually and your account here.",
             vm.ComputerLinkHelp);
 
         vm.ComputerLinkAddress = _url;
@@ -1441,7 +1441,7 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.Equal("The other computer didn't answer. On that computer: is Noctis open? Is “Noctis on your phone” turned on? Are both computers on the same network?",
             Text(NoctisErrorKind.Unreachable));
         foreach (var kind in new[] { NoctisErrorKind.UnknownHost, NoctisErrorKind.NotNoctis, NoctisErrorKind.InvalidAddress })
-            Assert.Equal("That address doesn't lead to Noctis on the other computer. Enter the address shown there under Connect a phone › Enter manually.", Text(kind));
+            Assert.Equal("That address doesn't lead to Noctis on the other computer. Enter the address shown there under Phone app › Connect a phone › Enter manually.", Text(kind));
         Assert.Equal("The other computer's security code changed. Sign out here, then sign in again and compare the new code.",
             Text(NoctisErrorKind.CertificateChanged));
         Assert.DoesNotContain("english client text", Text(NoctisErrorKind.CertificateChanged));
