@@ -186,6 +186,9 @@ public class LyricsStudioListScrollTests : IDisposable
             var costs = new List<Cost>();
             var queue = QueueList(m.View);
             costs.Add(Glide("songs-to-time", queue, rows));
+            // Design A (owner 12-17): Choose songs is step 1's "Add songs" tab.
+            m.View.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "AddTab").IsChecked = true;
+            Pump(6);
             var picker = PickerList(m);
             costs.Add(Glide("choose-songs", picker, rows));
             m.Studio.Step = StudioStep.Save;

@@ -10212,8 +10212,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>타이밍을 맞출 곡</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
   <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>아직 목록이 비어 있어요</value><comment>Lyrics Studio step 1: empty list title</comment></data>
   <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>타이밍을 맞출 곡이나 앨범 전체를 고르세요. 선택한 형식이 없는 곡이 먼저 제안돼요.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
-  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>먼저 확인</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
-  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>타이밍을 맞추지 않고 곡을 하나씩 열어요. 가사를 고치거나 붙여 넣거나 한 곡씩 타이밍을 맞출 수 있어요.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
   <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>{0}곡 타이밍 맞추기</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
   <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>1곡 타이밍 맞추기</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
   <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby가 대기 중인 곡을 하나씩, 자리를 비운 동안에도 맞춰요. 준비된 곡부터 확인하세요. 확인하기 전에는 아무것도 저장되지 않아요.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
@@ -10229,21 +10227,18 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>이 곡 재생 또는 일시 정지</value><comment>Lyrics Studio step 2: round play button</comment></data>
   <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>곡 건너뛰기</value><comment>Lyrics Studio step 2: footer button</comment></data>
   <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>이 곡은 그대로 두고 다음 곡을 열어요. 아무것도 저장되지 않아요.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
-  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>좋아요, 다음</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
-  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>이 가사를 저장하고 다음 곡 열기 · 단축키 Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>좋아요, 다음 곡</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>이 곡을 확인함으로 표시하고 다음 곡을 열어요. 3단계에서 확인한 곡을 모두 저장해요 · 단축키 Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
   <data name="LyricsStudio.Back" xml:space="preserve"><value>뒤로</value><comment>Lyrics Studio: footer button, the step before</comment></data>
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>목록의 모든 곡: 아무 곡이나 열기</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>아직 저장 안 됨</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
-  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>저장하거나 건너뛸 때까지 초안으로 남아요. 나가도 유지돼요</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
-  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>듣기</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
-  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>타이밍</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>확인한 곡은 나가거나 다시 시작해도 3단계에서 저장할 때까지 초안으로 남아요</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
   <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>미리 보기 표시</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
   <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>다시 타이밍 맞추기</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
   <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby가 표시된 가사로 이 곡의 타이밍을 다시 맞춥니다. 확인하기 전에는 아무것도 저장되지 않습니다.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
   <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>가사 페이지에서 재생</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
   <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>타이밍 맞추는 중 {0}/{1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0}곡 저장됨</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
-  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0}곡 아직 저장 안 됨</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0}곡 확인 남음</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
   <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>{0}곡 건너뜀</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
   <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>{0}곡 실패</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
@@ -10251,4 +10246,48 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsStudio.PickMore" xml:space="preserve"><value>곡 더 고르기</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
   <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>오디오 파일 태그</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}%에 타이밍 가사 있음</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
+  <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>좋아요</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
+  <data name="LyricsStudio.NextStep" xml:space="preserve"><value>다음: {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>{0}곡 저장</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>1곡 저장</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
+  <data name="LyricsStudio.StepOf" xml:space="preserve"><value>{1}단계 중 {0}단계</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
+  <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{1}곡 중 {0}곡 확인</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
+  <data name="LyricsStudio.ToGo" xml:space="preserve"><value>{0}곡 남음</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
+  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0}곡 타이밍 맞춤</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
+  <data name="LyricsStudio.ToSave" xml:space="preserve"><value>저장할 곡 {0}</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
+  <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0}곡 미확인</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
+  <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>저장할 준비가 된 곡 {0}곡</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.ReadyToSaveOne" xml:space="preserve"><value>저장할 준비가 된 곡 1곡</value><comment>Lyrics Studio step 3 title: one checked song</comment></data>
+  <data name="LyricsStudio.NothingChecked" xml:space="preserve"><value>아직 확인한 곡이 없어요</value><comment>Lyrics Studio step 3 title: no song checked or saved yet</comment></data>
+  <data name="LyricsStudio.ResultsNotChecked" xml:space="preserve"><value>타이밍은 있지만 확인 안 한 곡 {0}곡</value><comment>Lyrics Studio step 3 detail: songs with timings that were not checked</comment></data>
+  <data name="LyricsStudio.ResultsSavedAlready" xml:space="preserve"><value>이미 저장됨 {0}곡</value><comment>Lyrics Studio step 3 detail: songs saved before</comment></data>
+  <data name="LyricsStudio.OnlyCheckedWritten" xml:space="preserve"><value>확인한 곡만 저장돼요.</value><comment>Lyrics Studio step 3 detail: what Save writes</comment></data>
+  <data name="LyricsStudio.WillWrite" xml:space="preserve"><value>{0} 저장 예정</value><comment>Lyrics Studio step 3 row: what a save writes for a checked song, {0} = .elrc + .lrc etc.</comment></data>
+  <data name="LyricsStudio.GroupToSave" xml:space="preserve"><value>저장할 곡</value><comment>Lyrics Studio step 3 group heading: checked songs</comment></data>
+  <data name="LyricsStudio.GroupSaved" xml:space="preserve"><value>저장됨</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotChecked" xml:space="preserve"><value>타이밍 완료, 아직 확인 안 함</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotTimed" xml:space="preserve"><value>아직 타이밍 없음</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupFailed" xml:space="preserve"><value>실패</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupSkipped" xml:space="preserve"><value>건너뜀</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.WhatGetsWritten" xml:space="preserve"><value>저장되는 항목</value><comment>Lyrics Studio step 3: the save options card</comment></data>
+  <data name="LyricsStudio.SaveFailed" xml:space="preserve"><value>저장 실패: {0}</value><comment>Lyrics Studio: a song's save failed, {0} = why</comment></data>
+  <data name="LyricsStudio.SaveFailedCount" xml:space="preserve"><value>{0}곡을 저장하지 못했어요: {1}</value><comment>Lyrics Studio step 3: songs a Save could not write, {0} = how many, {1} = their titles</comment></data>
+  <data name="LyricsStudio.SaveReplaceConfirm" xml:space="preserve"><value>{1}곡 중 {0}곡에 이미 가사가 있어요.
+
+저장하면 확인한 가사로 바뀌어요. Noctis가 쓰지 않은 가사 파일은 먼저 {2}(으)로 옮겨져요.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
+  <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>곡 추가</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
+  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>다음으로 넘어갈 때 대기 중인 곡 타이밍 맞추기</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
+  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>준비된 곡을 확인하는 동안 Lullaby가 계속 작업해요.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
+  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>끄기: 하나씩 열고 한 곡씩 타이밍을 맞춰요.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
+  <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>모든 단어 타이밍 중</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
+  <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>줄 타이밍 중</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
+  <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>모든 단어 타이밍 완료</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>
+  <data name="LyricsStudio.WordsLineSub" xml:space="preserve"><value>이 곡은 줄 타이밍만 있어요. Lullaby가 단어마다 타이밍을 맞추고 줄 타이밍은 그대로 둬요.</value><comment>Lyrics Studio step 2 card: the song has line times only</comment></data>
+  <data name="LyricsStudio.WordsPartSub" xml:space="preserve"><value>{1}줄 중 {0}줄에 단어 타이밍이 있어요. 모든 단어 타이밍으로 나머지를 맞춰요.</value><comment>Lyrics Studio step 2 card: {0} of {1} lines have word times</comment></data>
+  <data name="LyricsStudio.WordsDoneSub" xml:space="preserve"><value>{0}줄, {1}단어. 단어를 클릭하면 듣거나 조정할 수 있어요.</value><comment>Lyrics Studio step 2 card: {0} lines, {1} words</comment></data>
+  <data name="LyricsStudio.WordsLrcSub" xml:space="preserve"><value>단어 타이밍이 있지만 줄 타이밍(LRC)이 선택돼 있어요. 모든 단어 타이밍을 누르면 단어도 저장돼요.</value><comment>Lyrics Studio step 2 card: words are timed but line timings (LRC) are chosen</comment></data>
+  <data name="LyricsStudio.SaveNow" xml:space="preserve"><value>이 곡 지금 저장</value><comment>Lyrics Studio step 2: the song's menu, write it now</comment></data>
+  <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>좋아요</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
+  <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>이전 곡</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
+  <data name="LyricsStudio.NextSong" xml:space="preserve"><value>다음 곡</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
 </root>

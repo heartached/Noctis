@@ -5174,8 +5174,6 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>Zamanlanacak şarkılar</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
   <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>Henüz listede bir şey yok</value><comment>Lyrics Studio step 1: empty list title</comment></data>
   <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>Zamanlamak için şarkı ya da albüm seç. Seçilen biçimi olmayan şarkılar önce önerilir.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
-  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>Önce kontrol et</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
-  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>Şarkıları zamanlamadan tek tek açar: kendi sözlerini düzenle, söz yapıştır ya da şarkıları tek tek zamanla.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
   <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>{0} şarkıyı zamanla</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
   <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>1 şarkıyı zamanla</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
   <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby bekleyen her şarkıyı sırayla, sen yokken bile zamanlar. Hazır olanı kontrol et; o zamana kadar hiçbir şey kaydedilmez.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
@@ -5191,21 +5189,18 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>Bu şarkıyı çal veya duraklat</value><comment>Lyrics Studio step 2: round play button</comment></data>
   <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>Şarkıyı atla</value><comment>Lyrics Studio step 2: footer button</comment></data>
   <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>Bu şarkıyı olduğu gibi bırak ve sonrakini aç. Onun için hiçbir şey kaydedilmez.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
-  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>Doğru, sonraki</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
-  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Bu sözleri kaydet ve sonraki şarkıyı aç · kısayol Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>Doğru, sonraki şarkı</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Bu şarkıyı kontrol edildi olarak işaretle ve sonrakini aç. 3. adım kontrol edilen tüm şarkıları kaydeder · kısayol Enter</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
   <data name="LyricsStudio.Back" xml:space="preserve"><value>Geri</value><comment>Lyrics Studio: footer button, the step before</comment></data>
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Listedeki tüm şarkılar: istediğini aç</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Henüz kaydedilmedi</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
-  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Kaydedene ya da atlayana kadar taslak olarak kalır, çıksan bile</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
-  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>Oynatma</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
-  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>Zamanlama</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Kontrol edilen şarkılar, çıksan ya da yeniden başlatsan bile 3. adım kaydedene kadar taslak olarak kalır</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
   <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>Önizlemeyi göster</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
   <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>Yeniden zamanla</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
   <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby bu şarkıyı gösterilen sözlerle yeniden zamanlar. Siz kontrol edene kadar hiçbir şey kaydedilmez.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
   <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>Şarkı sözü sayfasında çal</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
   <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>Zamanlanıyor {0}/{1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0} kaydedildi</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
-  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} henüz kaydedilmedi</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} kontrol bekliyor</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
   <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>{0} atlandı</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
   <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>{0} başarısız</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
@@ -5213,4 +5208,48 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="LyricsStudio.PickMore" xml:space="preserve"><value>Daha fazla şarkı seç</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
   <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>ses dosyasının etiketleri</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>%{0} zamanlanmış söze sahip</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
+  <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>Doğru</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
+  <data name="LyricsStudio.NextStep" xml:space="preserve"><value>Sonraki: {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>{0} şarkıyı kaydet</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>1 şarkıyı kaydet</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
+  <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Adım {0}/{1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
+  <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{1} şarkının {0} tanesi kontrol edildi</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
+  <data name="LyricsStudio.ToGo" xml:space="preserve"><value>{0} kaldı</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
+  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0} şarkı zamanlanacak</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
+  <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} kaydedilecek</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
+  <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} kontrol edilmedi</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
+  <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} şarkı kaydetmeye hazır</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.ReadyToSaveOne" xml:space="preserve"><value>1 şarkı kaydetmeye hazır</value><comment>Lyrics Studio step 3 title: one checked song</comment></data>
+  <data name="LyricsStudio.NothingChecked" xml:space="preserve"><value>Henüz bir şey kontrol edilmedi</value><comment>Lyrics Studio step 3 title: no song checked or saved yet</comment></data>
+  <data name="LyricsStudio.ResultsNotChecked" xml:space="preserve"><value>{0} zamanlandı ama kontrol edilmedi</value><comment>Lyrics Studio step 3 detail: songs with timings that were not checked</comment></data>
+  <data name="LyricsStudio.ResultsSavedAlready" xml:space="preserve"><value>{0} zaten kaydedildi</value><comment>Lyrics Studio step 3 detail: songs saved before</comment></data>
+  <data name="LyricsStudio.OnlyCheckedWritten" xml:space="preserve"><value>Yalnızca kontrol edilen şarkılar yazılır.</value><comment>Lyrics Studio step 3 detail: what Save writes</comment></data>
+  <data name="LyricsStudio.WillWrite" xml:space="preserve"><value>{0} yazılacak</value><comment>Lyrics Studio step 3 row: what a save writes for a checked song, {0} = .elrc + .lrc etc.</comment></data>
+  <data name="LyricsStudio.GroupToSave" xml:space="preserve"><value>Kaydedilecek</value><comment>Lyrics Studio step 3 group heading: checked songs</comment></data>
+  <data name="LyricsStudio.GroupSaved" xml:space="preserve"><value>Kaydedildi</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotChecked" xml:space="preserve"><value>Zamanlandı, henüz kontrol edilmedi</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotTimed" xml:space="preserve"><value>Henüz zamanlanmadı</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupFailed" xml:space="preserve"><value>Başarısız</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupSkipped" xml:space="preserve"><value>Atlandı</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.WhatGetsWritten" xml:space="preserve"><value>Ne yazılacak</value><comment>Lyrics Studio step 3: the save options card</comment></data>
+  <data name="LyricsStudio.SaveFailed" xml:space="preserve"><value>Kaydedilemedi: {0}</value><comment>Lyrics Studio: a song's save failed, {0} = why</comment></data>
+  <data name="LyricsStudio.SaveFailedCount" xml:space="preserve"><value>{0} şarkı kaydedilemedi: {1}</value><comment>Lyrics Studio step 3: songs a Save could not write, {0} = how many, {1} = their titles</comment></data>
+  <data name="LyricsStudio.SaveReplaceConfirm" xml:space="preserve"><value>{1} şarkının {0} tanesinin zaten sözleri var.
+
+Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığı bir söz dosyası önce {2} klasörüne gider.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
+  <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>Şarkı ekle</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
+  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>Devam edince bekleyen şarkıları zamanla</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
+  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Sen hazır olanları kontrol ederken Lullaby devam eder.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
+  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>Kapalı: tek tek aç ve her seferinde bir şarkı zamanla.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
+  <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>Her kelime zamanlanıyor</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
+  <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>Satırlar zamanlanıyor</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
+  <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>Her kelime zamanlandı</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>
+  <data name="LyricsStudio.WordsLineSub" xml:space="preserve"><value>Bu şarkıda yalnızca satır zamanları var. Lullaby her kelimeye kendi zamanını verir; satır zamanları kalır.</value><comment>Lyrics Studio step 2 card: the song has line times only</comment></data>
+  <data name="LyricsStudio.WordsPartSub" xml:space="preserve"><value>{1} satırın {0} tanesinde kelime zamanı var. Her kelimeyi zamanla gerisini yapar.</value><comment>Lyrics Studio step 2 card: {0} of {1} lines have word times</comment></data>
+  <data name="LyricsStudio.WordsDoneSub" xml:space="preserve"><value>{0} satır, {1} kelime. Dinlemek veya kaydırmak için bir kelimeye tıkla.</value><comment>Lyrics Studio step 2 card: {0} lines, {1} words</comment></data>
+  <data name="LyricsStudio.WordsLrcSub" xml:space="preserve"><value>Kelimeler zamanlandı ama satır zamanlaması (LRC) seçili. Her kelimeyi zamanla onları da kaydeder.</value><comment>Lyrics Studio step 2 card: words are timed but line timings (LRC) are chosen</comment></data>
+  <data name="LyricsStudio.SaveNow" xml:space="preserve"><value>Bu şarkıyı şimdi kaydet</value><comment>Lyrics Studio step 2: the song's menu, write it now</comment></data>
+  <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>Doğru</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
+  <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>Önceki şarkı</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
+  <data name="LyricsStudio.NextSong" xml:space="preserve"><value>Sonraki şarkı</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
 </root>

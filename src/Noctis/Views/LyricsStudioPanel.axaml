@@ -84,73 +84,86 @@
             </StackPanel>
 
         </DataTemplate>
-        <!-- Step 2's Listen row (owner 12-17, "organize those buttons"): play / pause the song from the
-             picked line, its speed, and the "How it will look" preview beside the editor. One place to
-             listen; the round play button left the bar under the song and the preview's own Play went
-             (both played the song from the picked line). Shown over the review and over the lyrics box. -->
+        <!-- Step 2's listen controls (owner 12-17): play / pause the song from the picked line, its
+             speed, and the "How it will look" preview beside the lyrics. Over the review and the lyrics box. -->
         <DataTemplate x:Key="StudioListenRow" x:DataType="vm:LyricsStudioViewModel">
-            <Grid Classes="review-group-row" ColumnSpacing="14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="StudioGroupCaption" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                        <Binding Path="CanChangeSpeed" />
-                        <Binding Path="CanLivePreview" />
-                    </MultiBinding>
-                </Grid.IsVisible>
-                <TextBlock Classes="review-caption" Text="{loc:T LyricsStudio.ListenGroup}" />
-                <WrapPanel Grid.Column="1" Classes="review-listen" ItemSpacing="6" LineSpacing="6">
-                    <Button Command="{Binding PlayPauseSongCommand}" IsEnabled="{Binding HasSelected}" IsVisible="{Binding CanChangeSpeed}"
-                            Classes="studio-btn pill-outline studio-play" Classes.playing="{Binding IsSongPlaying}"
-                            ToolTip.Tip="{loc:T LyricsStudio.PlaySongTip}" AutomationProperties.Name="{loc:T LyricsStudio.PlaySongTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Panel Width="10" Height="10" VerticalAlignment="Center">
-                                <PathIcon Classes="play-mark" Data="{StaticResource PlayIcon}" Width="10" Height="10" />
-                                <PathIcon Classes="pause-mark" Data="{StaticResource PauseIcon}" Width="10" Height="10" />
-                            </Panel>
-                            <!-- Both words measured, one shown: the pill keeps its width as it turns. -->
-                            <Grid VerticalAlignment="Center">
-                                <TextBlock Classes="play-mark" Text="{loc:T LyricsStudio.LivePreviewPlay}" />
-                                <TextBlock Classes="pause-mark" Text="{loc:T Home.Pause}" />
-                            </Grid>
-                        </StackPanel>
-                    </Button>
-                    <!-- The player's own speed (GitHub #238): 0.05 steps from 0.5x to 1.5x, the value itself back to 1×. -->
-                    <Border Classes="edit-nudge-pill studio-speed" IsVisible="{Binding CanChangeSpeed}" ToolTip.Tip="{loc:T LyricsStudio.SpeedTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="0">
-                            <Button Classes="speed-step" Command="{Binding SlowerCommand}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.SpeedSlower}" AutomationProperties.Name="{loc:T LyricsStudio.SpeedSlower}">
-                                <TextBlock Text="−" />
-                            </Button>
-                            <Button Classes="speed-step speed-value" Command="{Binding ResetSpeedCommand}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.SpeedReset}" AutomationProperties.Name="{loc:T LyricsStudio.SpeedReset}">
-                                <TextBlock Text="{Binding Player.PlaybackRateText}" />
-                            </Button>
-                            <Button Classes="speed-step" Command="{Binding FasterCommand}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.SpeedFaster}" AutomationProperties.Name="{loc:T LyricsStudio.SpeedFaster}">
-                                <TextBlock Text="+" />
-                            </Button>
-                        </StackPanel>
-                    </Border>
-                    <!-- How it will look, beside the editor (10-14): shown or hidden; only while there is a review to show. -->
-                    <Button Command="{Binding ToggleLivePreviewCommand}" Classes="studio-btn pill-outline studio-live-preview" Classes.open="{Binding ShowLivePreview}"
-                            ToolTip.Tip="{loc:T LyricsStudio.LivePreviewTip}" AutomationProperties.Name="{loc:T LyricsStudio.LivePreview}">
-                        <Button.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="CanLivePreview" />
-                                <Binding Path="CanSave" />
-                            </MultiBinding>
-                        </Button.IsVisible>
-                        <Grid>
+            <WrapPanel Classes="review-listen" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+                <Button Command="{Binding PlayPauseSongCommand}" IsEnabled="{Binding HasSelected}" IsVisible="{Binding CanChangeSpeed}"
+                        Classes="studio-btn pill-outline studio-play" Classes.playing="{Binding IsSongPlaying}"
+                        ToolTip.Tip="{loc:T LyricsStudio.PlaySongTip}" AutomationProperties.Name="{loc:T LyricsStudio.PlaySongTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Panel Width="11" Height="11" VerticalAlignment="Center">
+                            <PathIcon Classes="play-mark" Data="{StaticResource PlayIcon}" Width="11" Height="11" />
+                            <PathIcon Classes="pause-mark" Data="{StaticResource PauseIcon}" Width="11" Height="11" />
+                        </Panel>
+                        <!-- Both words measured, one shown: the pill keeps its width as it turns. -->
+                        <Grid VerticalAlignment="Center">
+                            <TextBlock Classes="play-mark" Text="{loc:T LyricsStudio.LivePreviewPlay}" />
+                            <TextBlock Classes="pause-mark" Text="{loc:T Home.Pause}" />
+                        </Grid>
+                    </StackPanel>
+                </Button>
+                <!-- The player's own speed (GitHub #238): 0.05 steps from 0.5x to 1.5x, the value itself back to 1×. -->
+                <Border Classes="edit-nudge-pill studio-speed" IsVisible="{Binding CanChangeSpeed}" ToolTip.Tip="{loc:T LyricsStudio.SpeedTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="0">
+                        <Button Classes="speed-step" Command="{Binding SlowerCommand}"
+                                ToolTip.Tip="{loc:T LyricsStudio.SpeedSlower}" AutomationProperties.Name="{loc:T LyricsStudio.SpeedSlower}">
+                            <TextBlock Text="−" />
+                        </Button>
+                        <Button Classes="speed-step speed-value" Command="{Binding ResetSpeedCommand}"
+                                ToolTip.Tip="{loc:T LyricsStudio.SpeedReset}" AutomationProperties.Name="{loc:T LyricsStudio.SpeedReset}">
+                            <TextBlock Text="{Binding Player.PlaybackRateText}" />
+                        </Button>
+                        <Button Classes="speed-step" Command="{Binding FasterCommand}"
+                                ToolTip.Tip="{loc:T LyricsStudio.SpeedFaster}" AutomationProperties.Name="{loc:T LyricsStudio.SpeedFaster}">
+                            <TextBlock Text="+" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <!-- How it will look, beside the lyrics (10-14): shown or hidden; only while there is a review to show. -->
+                <Panel Classes="preview-toggle">
+                <Button Command="{Binding ToggleLivePreviewCommand}" Classes="studio-btn pill-outline studio-live-preview" Classes.open="{Binding ShowLivePreview}"
+                        ToolTip.Tip="{loc:T LyricsStudio.LivePreviewTip}" AutomationProperties.Name="{loc:T LyricsStudio.LivePreview}">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="CanLivePreview" />
+                            <Binding Path="CanSave" />
+                        </MultiBinding>
+                    </Button.IsVisible>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:LineIcon Data="{DynamicResource MenuLineEye}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center" />
+                        <Grid VerticalAlignment="Center">
                             <TextBlock Classes="show-mark" Text="{loc:T LyricsStudio.ShowPreview}" />
                             <TextBlock Classes="hide-mark" Text="{loc:T LyricsStudio.HidePreview}" />
                         </Grid>
-                    </Button>
-                </WrapPanel>
-            </Grid>
+                    </StackPanel>
+                </Button>
+                </Panel>
+            </WrapPanel>
         </DataTemplate>
+        <!-- Shift all lines as one [− 0.1s +] pill (keys [ and ]): under the card, or in a low window in the card's row. -->
+        <DataTemplate x:Key="StudioShiftPill" x:DataType="vm:LyricsStudioViewModel">
+            <StackPanel Classes="review-shift" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" ToolTip.Tip="{loc:T LyricsStudio.ShiftAllLines}">
+                <TextBlock Classes="shift-label" Text="{loc:T LyricsStudio.ShiftAllLines}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
+                <Border Classes="nudge-pill studio-shift" Height="34">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="nudge-step" Command="{Binding NudgeEarlierCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeEarlier}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeEarlier}">
+                            <TextBlock Text="−" />
+                        </Button>
+                        <TextBlock Text="0.1s" FontSize="12.5" Opacity="0.75" FontFeatures="+tnum" VerticalAlignment="Center" />
+                        <Button Classes="nudge-step" Command="{Binding NudgeLaterCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeLater}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeLater}">
+                            <TextBlock Text="+" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+        <!-- Line icons of the steps' buttons (24-unit grid, each centred on 12,12). -->
+        <StreamGeometry x:Key="StudioArrowBack">M19 12H5M11 6l-6 6 6 6</StreamGeometry>
+        <StreamGeometry x:Key="StudioArrowNext">M5 12h14M13 6l6 6-6 6</StreamGeometry>
+        <StreamGeometry x:Key="StudioChevronBack">M14.75 6.5L9.25 12l5.5 5.5</StreamGeometry>
+        <StreamGeometry x:Key="StudioChevronNext">M9.25 6.5l5.5 5.5-5.5 5.5</StreamGeometry>
+        <StreamGeometry x:Key="StudioWave">M5 10v4M8.5 7v10M12 4v16M15.5 7v10M19 10v4</StreamGeometry>
     </UserControl.Resources>
     <UserControl.Styles>
         <!-- The pill pop-ups' field and card classes (pill-field, pill-well, pill-popover), so the
@@ -172,11 +185,6 @@
                          ListBox.queue ListBoxItem:selected:focus /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="CornerRadius" Value="10" />
-        </Style>
-        <Style Selector="Border.review-divider">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-            <Setter Property="Opacity" Value="0.5" />
         </Style>
         <!-- Column titles (Queue, Live preview): one size and weight so the three columns read alike. -->
         <Style Selector="TextBlock.studio-column-title">
@@ -222,10 +230,11 @@
         <Style Selector="Button.nudge-step:pointerover, Button.nudge-step:pressed, Button.speed-step:pointerover, Button.speed-step:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
-        <!-- The nudge bar (11-14): every control 30 px tall. The stepper's four steps are equal and wide
+        <!-- The nudge bar (11-14; 34 since 12-17, the Studio's one height): every control one height. The stepper's four steps are equal and wide
              enough for their "−0.01" text; the speed pill's value is a step that reads its number. -->
         <Style Selector="Border.nudge-stepper Button.nudge-step">
             <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="30" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontFeatures" Value="+tnum" />
         </Style>
@@ -243,11 +252,6 @@
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
         </Style>
-        <Style Selector="Button.studio-btn.nudge-hear">
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
         <Style Selector="Grid.review-nudge TextBlock.nudge-label-strut">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -255,9 +259,9 @@
             <Setter Property="Grid.Column" Value="1" />
             <Setter Property="Margin" Value="12,0,0,0" />
         </Style>
-        <!-- Too narrow for the label beside the controls (about 430 px of them): the label goes above.
+        <!-- Too narrow for the label beside the controls (about 460 px of them, plus room for the label): the label goes above.
              While nothing is picked the hint spans both rows, so the kept height reads as one row. -->
-        <ContainerQuery Name="ReviewNudge" Query="max-width:520">
+        <ContainerQuery Name="ReviewNudge" Query="max-width:700">
             <Style Selector="Grid.review-nudge TextBlock.nudge-label">
                 <Setter Property="Grid.ColumnSpan" Value="2" />
                 <Setter Property="Margin" Value="0,0,0,6" />
@@ -450,10 +454,13 @@
              button is this pill; .accent-btn / .pill-outline only change its fill. -->
         <Style Selector="Button.studio-btn">
             <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="16,0" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="{DynamicResource InterSemiBold}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -683,29 +690,6 @@
             <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
         </Style>
 
-        <!-- Step 1: the list | the library side (page only, wide only). The page's library side
-             and its coverage come in from the page (LibraryContent / CoverageContent). -->
-        <Style Selector="Grid.pick-columns Border.studio-queue">
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="3" />
-        </Style>
-        <Style Selector="Grid.pick-columns ContentPresenter.library-host">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="Grid#StudioBody.has-library:not(.studio-narrow) Grid.pick-columns Border.studio-queue">
-            <Setter Property="Grid.ColumnSpan" Value="1" />
-        </Style>
-        <Style Selector="Grid#StudioBody.has-library:not(.studio-narrow) Grid.pick-columns ContentPresenter.library-host">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
-        <!-- Narrow, the library side gives way: Choose songs opens it as a pop-up instead. -->
-        <Style Selector="Button.choose-songs">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="Grid#StudioBody.has-library.studio-narrow Button.choose-songs, Button.choose-songs.forced">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
-
         <!-- Song rows (step 1's list, step 2's song menu, step 3): the cover, title + E, artist, and
              what the song has or where it is. -->
         <Style Selector="Border.song-cover">
@@ -727,12 +711,9 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <!-- Saved and ready to check: the light pill with dark text (the accent read as an error, red
-             as it is by default, 12-16). A failure: the error colour. -->
-        <Style Selector="Border.state-pill.saved, Border.state-pill.ready">
-            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-        </Style>
-        <Style Selector="Border.state-pill.saved TextBlock, Border.state-pill.ready TextBlock">
+        <!-- Design A (owner 12-17): saved in the success colour, checked ("Looks right") the light pill,
+             both with the page's own colour as text; a failure in the error colour. -->
+        <Style Selector="Border.state-pill.saved TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
             <Setter Property="Opacity" Value="1" />
         </Style>
@@ -758,57 +739,16 @@
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
 
-        <!-- Step 2: "How it will look" | the song. Wide: side by side; narrow: the look above, short;
-             with the look switched off the song takes the whole width. -->
-        <Style Selector="Grid.check-columns Border.studio-preview">
-            <Setter Property="Grid.Row" Value="0" />
-            <Setter Property="Grid.RowSpan" Value="2" />
-            <Setter Property="Grid.Column" Value="0" />
-        </Style>
-        <Style Selector="Grid.check-columns Border.studio-editor">
-            <Setter Property="Grid.Row" Value="0" />
-            <Setter Property="Grid.RowSpan" Value="2" />
-            <Setter Property="Grid.Column" Value="2" />
-        </Style>
-        <Style Selector="Grid#StudioBody.studio-narrow Grid.check-columns Border.studio-preview">
-            <Setter Property="Grid.RowSpan" Value="1" />
-            <Setter Property="Grid.ColumnSpan" Value="3" />
-            <Setter Property="Height" Value="200" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
-        <Style Selector="Grid#StudioBody.studio-narrow Grid.check-columns Border.studio-editor">
-            <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Grid.RowSpan" Value="1" />
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="3" />
-        </Style>
-        <Style Selector="Grid.check-columns:not(.previewing) Border.studio-editor">
-            <Setter Property="Grid.Row" Value="0" />
-            <Setter Property="Grid.RowSpan" Value="2" />
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="3" />
-        </Style>
-
-        <!-- The bar under every step: back on the left, the step's actions on the right. -->
-        <Style Selector="Border.step-footer">
-            <Setter Property="Padding" Value="0,14,0,0" />
-        </Style>
-        <!-- Step 2's rows (owner 12-17): a quiet caption before each, "Listen" and "Timing", in the
-             Shift all lines label's size; the captions share one column so the rows start at one x. -->
-        <Style Selector="TextBlock.review-caption">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Opacity" Value="0.55" />
-            <Setter Property="VerticalAlignment" Value="Top" />
-            <!-- Centred on the first line of pills (31 px). -->
-            <Setter Property="Margin" Value="0,7,0,0" />
-        </Style>
         <!-- Play / Pause and Show / Hide preview: both words measured, the one that applies shown. -->
-        <Style Selector="Button.studio-play :is(Control).pause-mark, Button.studio-play.playing :is(Control).play-mark,
+        <!-- Named target types, never :is(Control): a descendant :is(Control) part kept Viewbox containers alive
+             (AncestorClassSelectorLeakTests). -->
+        <Style Selector="Button.studio-play PathIcon.pause-mark, Button.studio-play TextBlock.pause-mark,
+                         Button.studio-play.playing PathIcon.play-mark, Button.studio-play.playing TextBlock.play-mark,
                          Button.studio-live-preview TextBlock.hide-mark, Button.studio-live-preview.open TextBlock.show-mark">
             <Setter Property="Opacity" Value="0" />
         </Style>
-        <Style Selector="Button.studio-play.playing :is(Control).pause-mark, Button.studio-live-preview.open TextBlock.hide-mark">
+        <Style Selector="Button.studio-play.playing PathIcon.pause-mark, Button.studio-play.playing TextBlock.pause-mark,
+                         Button.studio-live-preview.open TextBlock.hide-mark">
             <Setter Property="Opacity" Value="1" />
         </Style>
         <!-- The song menu ("Song 3 of 40 ⌄"): the queue as a list, any song one click away. -->
@@ -819,9 +759,364 @@
             <Setter Property="MaxWidth" Value="Infinity" />
             <Setter Property="(helpers:GlassMenus.Track)" Value="True" />
         </Style>
+
+        <!-- ── Design A "One at a time" (owner 12-17) ── -->
+        <!-- Every step's body: one centred column. -->
+        <Style Selector="Grid.studio-column">
+            <Setter Property="MaxWidth" Value="1060" />
+        </Style>
+        <!-- One look for every button (owner 12-17): the grey pill (pill-outline) or the accent pill
+             (accent-btn), 13 px semibold, 34 high. The font is set on the button so a button whose
+             Content is a string draws in the same face as one holding a TextBlock (the app's TextBlock
+             style sets Inter SemiBold and never reaches the presenter's own text). -->
+        <Style Selector="Button.studio-btn.accent-btn">
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.studio-btn.accent-btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{TemplateBinding Background}" />
+            <Setter Property="Foreground" Value="{TemplateBinding Foreground}" />
+        </Style>
+        <Style Selector="Button.studio-btn.accent-btn:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <!-- Round icon buttons of the same height (the song strip's arrows, the song's "…"). -->
+        <Style Selector="Button.studio-btn.studio-round">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
+        <!-- Step 1: the two formats as cards, the chosen one in the accent's rim with a check. -->
+        <Style Selector="RadioButton.format-card">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="CardFill" Background="{DynamicResource MenuV2TileBrush}" CornerRadius="14" Padding="16,14"
+                            BorderThickness="2" BorderBrush="Transparent">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <Panel Width="22" Height="22" VerticalAlignment="Center">
+                                <Ellipse Name="Ring" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.5" />
+                                <Ellipse Name="Dot" Fill="{DynamicResource AccentButtonBackground}" IsVisible="False" />
+                                <controls:LineIcon Name="Tick" Data="{StaticResource MenuLineCheck}" Width="14" Height="14" StrokeThickness="2.5"
+                                                   Foreground="{DynamicResource AccentForegroundBrush}" IsVisible="False"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Panel>
+                            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.format-card:pointerover /template/ Border#CardFill">
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
+        </Style>
+        <Style Selector="RadioButton.format-card:checked /template/ Border#CardFill">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+        </Style>
+        <Style Selector="RadioButton.format-card:checked /template/ Ellipse#Ring">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="RadioButton.format-card:checked /template/ Ellipse#Dot">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="RadioButton.format-card:checked /template/ controls|LineIcon#Tick">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="RadioButton.format-card:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="TextBlock.format-title">
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.format-sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!-- Step 1's tabs: the list, or the library to add from (the page only). -->
+        <Style Selector="RadioButton.studio-tab">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.65" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.studio-tab:pointerover">
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="RadioButton.studio-tab:checked">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+        <Style Selector="Border.time-on-next">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
+        </Style>
+
+        <!-- Step 2's song card: the song's head, the Time every word card, the tools, the lyrics. -->
+        <Style Selector="Border.song-card">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
+            <Setter Property="Padding" Value="18,16,18,8" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow Border.song-card">
+            <Setter Property="Padding" Value="14,12,14,6" />
+        </Style>
+        <!-- Narrow, the song's head stays one row: Skip song is its icon (the tooltip names it) and Looks right
+             says only that (the lyrics keep their height in a small window). -->
+        <Style Selector="Grid#StudioBody.studio-narrow Button#SkipSongButton">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow TextBlock.wide-label, TextBlock.narrow-label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow TextBlock.narrow-label">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- The Time every word card: the accent's wash and rim; green once every word is timed. -->
+        <Style Selector="Border.word-card">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
+        </Style>
+        <Style Selector="Border.word-card.done">
+            <Setter Property="BorderBrush" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+        <Style Selector="Border.word-card Border.word-badge">
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="42" />
+            <Setter Property="CornerRadius" Value="21" />
+            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.word-card.done Border.word-badge">
+            <Setter Property="Background" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+        <Style Selector="Border.word-card controls|LineIcon.word-badge-icon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.word-card.done controls|LineIcon.word-badge-icon">
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+        </Style>
+        <!-- Narrow: the card keeps its title and button, the explanation goes. -->
+        <Style Selector="Grid#StudioBody.studio-narrow Panel.word-detail">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow Border.word-card">
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow Border.word-card Border.word-badge">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="17" />
+        </Style>
+        <!-- The lyrics | How it will look. Narrow, the look goes under the lyrics. -->
+        <Style Selector="Grid.lyrics-split ScrollViewer#ReviewScroller">
+            <Setter Property="Grid.Column" Value="0" />
+        </Style>
+        <Style Selector="Grid.lyrics-split Border.studio-preview">
+            <Setter Property="Grid.Column" Value="2" />
+        </Style>
+        <Style Selector="Grid.lyrics-split:not(.previewing) ScrollViewer#ReviewScroller">
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow Grid.lyrics-split ScrollViewer#ReviewScroller">
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow Grid.lyrics-split Border.studio-preview">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Height" Value="170" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+        </Style>
+        <Style Selector="Border.studio-preview">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}" />
+        </Style>
+        <Style Selector="Border.studio-preview.open">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- Narrow and low (a small window): no room under the lyrics, the look hides with its toggle
+             ("Play on the lyrics page" in the song's menu still shows it). -->
+        <Style Selector="Grid#StudioBody.studio-cramped Grid.lyrics-split Border.studio-preview.open, Grid#StudioBody.studio-cramped Panel.preview-toggle">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- Narrow: "Shift all lines" keeps its two steps, the words go (the tooltip says them). -->
+        <Style Selector="Grid#StudioBody.studio-narrow TextBlock.shift-label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- Step 3: a heading per group, then its songs. -->
+        <Style Selector="TextBlock.result-group">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Margin" Value="10,12,0,4" />
+        </Style>
+        <Style Selector="Border.state-pill.checked">
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+        <Style Selector="Border.state-pill.checked TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Border.state-pill.saved">
+            <Setter Property="Background" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+
+        <!-- The footer, the same on every step: Back | where you are | Next. -->
+        <Style Selector="Border.studio-footer">
+            <Setter Property="Height" Value="62" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        </Style>
+        <Style Selector="Button.studio-done">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.studio-done.in-dialog.save-done">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Button.studio-next.in-dialog.save-done">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- Rest values of what a low window changes (a local value would always win over the low styles). -->
+        <Style Selector="Grid#StepBar">
+            <Setter Property="Margin" Value="24,8,24,12" />
+        </Style>
+        <Style Selector="Grid#StudioBody">
+            <Setter Property="Margin" Value="24,0,24,14" />
+        </Style>
+        <Style Selector="Grid#CheckStep">
+            <Setter Property="RowSpacing" Value="12" />
+        </Style>
+        <Style Selector="Grid.song-head">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="Border.word-card">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="Border.word-card controls|SmoothProgressBar.word-bar">
+            <Setter Property="Width" Value="320" />
+        </Style>
+        <Style Selector="Border.song-cover.song-head-cover">
+            <Setter Property="Width" Value="52" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+        <Style Selector="StackPanel.review-top">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <!-- ── A low window (owner 12-17: at least four lines at 780 x 500): what is least needed goes
+             first. The bars and the footer tighten, the song's head drops its cover size, source and
+             status line, the card is one row that also holds Play, the speed and Shift all lines, and
+             the nudge bar shows only while a line or word is picked. ── -->
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid#StepBar">
+            <Setter Property="Margin" Value="24,2,24,4" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.studio-footer">
+            <Setter Property="Height" Value="42" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid#StudioBody">
+            <Setter Property="Margin" Value="24,0,24,4" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid#CheckStep">
+            <Setter Property="RowSpacing" Value="6" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.song-card">
+            <Setter Property="Padding" Value="14,8,14,2" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.song-head">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.song-cover.song-head-cover">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low TextBlock.song-title">
+            <Setter Property="FontSize" Value="15" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.song-head Panel.meta-extra, DockPanel#StudioRoot.studio-low Grid.song-head TextBlock.meta-extra,
+                         DockPanel#StudioRoot.studio-low TextBlock.song-status">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card">
+            <Setter Property="Padding" Value="12,2" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card Border.word-badge,
+                         DockPanel#StudioRoot.studio-low Border.word-card Panel.word-detail,
+                         DockPanel#StudioRoot.studio-low Border.word-card controls|SmoothProgressBar.word-share,
+                         DockPanel#StudioRoot.studio-low Border.word-card Panel.word-stages,
+                         DockPanel#StudioRoot.studio-low Border.word-card.offers TextBlock.word-title,
+                         DockPanel#StudioRoot.studio-low DockPanel.review-tools">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- The card's own row of tools shows only in a low window. -->
+        <Style Selector="Border.word-card StackPanel.card-tools">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Grid.Column" Value="2" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card StackPanel.card-tools">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card controls|SmoothProgressBar.word-bar">
+            <Setter Property="Width" Value="100" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+        <!-- Low and offering Time every word: one plain row, the tools on the left and the accent button at its end. -->
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card.offers">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Border.word-card.offers StackPanel.card-tools">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low StackPanel.review-top">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.review-nudge.idle">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="DockPanel#StudioRoot.studio-low Grid.review-nudge TextBlock.nudge-label,
+                         DockPanel#StudioRoot.studio-low Grid.review-nudge TextBlock.nudge-label-strut">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- The lines a run started from: read only and dimmed while it runs (the wheel still scrolls them). -->
+        <!-- (KeptRowsItemsControl styles as an ItemsControl: its StyleKeyOverride.) -->
+        <Style Selector="ItemsControl.review-rows.frozen">
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
     </UserControl.Styles>
 
-    <DockPanel>
+    <DockPanel x:Name="StudioRoot" SizeChanged="OnRootSizeChanged">
         <!-- Header (the sidebar page draws its own and hides this one) -->
         <Grid DockPanel.Dock="Top" Margin="24,18,24,6" ColumnDefinitions="*,Auto"
               IsVisible="{Binding $parent[views:LyricsStudioPanel].ShowHeader}">
@@ -838,7 +1133,7 @@
         <!-- The step bar (owner 12-16, design D): 1 Pick songs, 2 Check the timing, 3 Save, centred;
              a done step shows a check, every step is a button both ways. Settings (language and
              run options) at its right end, as in the mockup's header. -->
-        <Grid x:Name="StepBar" DockPanel.Dock="Top" Margin="24,8,24,12" ColumnDefinitions="*,Auto,*" SizeChanged="OnStepBarSizeChanged">
+        <Grid x:Name="StepBar" DockPanel.Dock="Top" ColumnDefinitions="*,Auto,*" SizeChanged="OnStepBarSizeChanged">
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Button x:Name="StepPickButton" Classes="step-btn" Classes.current="{Binding IsPickStep}" Classes.done="{Binding IsPickDone}"
                         Command="{Binding GoToPickCommand}" AutomationProperties.Name="{loc:T LyricsStudio.StepPick}">
@@ -963,195 +1258,285 @@
             </Border>
         </StackPanel>
 
-        <!-- The steps. Narrow (900 px or less, set from the code-behind as a plain class) they stack. -->
-        <Grid x:Name="StudioBody" Margin="24,0,24,16" SizeChanged="OnStudioBodySizeChanged">
+        <!-- The footer, the same on every step (owner 12-17, design A): Back on the left, where you are in
+             the middle, Next on the right ("Next: Check the timing", "Next: Save", "Save 4 songs"). -->
+        <Border DockPanel.Dock="Bottom" Classes="studio-footer" Margin="24,0,24,0">
+            <Grid x:Name="StudioFooter" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                <Button x:Name="StudioBackButton" Classes="studio-btn pill-outline" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}"
+                        AutomationProperties.Name="{loc:T LyricsStudio.Back}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:LineIcon Data="{StaticResource StudioArrowBack}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:T LyricsStudio.Back}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <!-- Centred while it fits; narrower, the line trims (its dot and "not saved yet" stay). -->
+                <DockPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- Checked songs are drafts until step 3 writes them (they survive leaving and a restart). -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ShowNotSavedYet}"
+                                ToolTip.Tip="{loc:T LyricsStudio.NotSavedTip}">
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentColorBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:T LyricsStudio.NotSaved}" FontSize="12.5" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                    </StackPanel>
+                    <TextBlock x:Name="StudioFooterText" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontFeatures="+tnum">
+                        <Run Text="{Binding FooterLead}" FontWeight="SemiBold" />
+                        <Run Text="{Binding FooterRest}" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                    </TextBlock>
+                </DockPanel>
+                <Panel Grid.Column="2">
+                    <Button x:Name="StudioNextButton" Classes="studio-btn studio-next" Classes.accent-btn="{Binding NextIsAccent}" Classes.pill-outline="{Binding !NextIsAccent}"
+                            Classes.in-dialog="{Binding $parent[views:LyricsStudioPanel].ShowHeader}" Classes.save-done="{Binding SaveStepDone}"
+                            Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}" AutomationProperties.Name="{Binding NextText}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
+                                               IsVisible="{Binding !NextShowsArrow}" />
+                            <TextBlock Text="{Binding NextText}" VerticalAlignment="Center" />
+                            <controls:LineIcon Data="{StaticResource StudioArrowNext}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
+                                               IsVisible="{Binding NextShowsArrow}" />
+                        </StackPanel>
+                    </Button>
+                    <!-- The per-song pop-up, nothing left to save: Done closes it (the round X does the same). -->
+                    <Button Classes="studio-btn accent-btn studio-done" Command="{Binding CloseCommand}"
+                            Classes.in-dialog="{Binding $parent[views:LyricsStudioPanel].ShowHeader}" Classes.save-done="{Binding SaveStepDone}">
+                        <TextBlock Text="{loc:T Common.Done}" />
+                    </Button>
+                </Panel>
+            </Grid>
+        </Border>
 
-            <!-- ── Step 1: Pick songs ── -->
-            <Grid x:Name="PickStep" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsPickStep}">
-                <!-- The library's coverage (page only). -->
-                <ContentPresenter Grid.Row="0" Content="{Binding $parent[views:LyricsStudioPanel].CoverageContent}" Margin="0,0,0,12"
-                                  IsVisible="{Binding $parent[views:LyricsStudioPanel].CoverageContent, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <Grid Grid.Row="1" Classes="pick-columns" ColumnDefinitions="*,16,*">
-                    <!-- A corner radius (14) under the list: its scroll bar ends clear of the card's curve. -->
-                    <Border Classes="studio-card studio-queue" Padding="8,12,0,14">
-                        <DockPanel>
-                            <!-- The list's head: what it is, how many, what a run will do to them. -->
-                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="3" Margin="8,2,16,10">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock Classes="studio-column-title" Text="{loc:T LyricsStudio.SongsToTime}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding QueueCountText}" FontSize="12" Opacity="0.5" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Classes="studio-btn pill-outline choose-songs" Padding="12,5" FontSize="11.5"
-                                        Classes.forced="{Binding $parent[views:LyricsStudioPanel].ShowChooseSongs}"
-                                        Content="{loc:T LyricsStudio.ChooseSongs}" ToolTip.Tip="{loc:T LyricsStudio.ChooseSongsTip}"
-                                        Click="OnChooseSongsClick" />
-                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding PickSummaryText}" FontSize="11.5" Opacity="0.6"
-                                           TextWrapping="Wrap" IsVisible="{Binding HasSongs}" />
-                                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" FontSize="11.5" Opacity="0.5" TextWrapping="Wrap" MaxLines="2"
-                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RunStatusText}"
-                                           IsVisible="{Binding RunStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                    <Run Text="{Binding RunStatusText}" />
-                                    <Run Text="{Binding QueueFormatText}" />
-                                </TextBlock>
-                            </Grid>
-                            <Panel>
-                                <!-- Nothing queued: what to do instead. -->
-                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="16,0,24,0" MaxWidth="360"
-                                            IsVisible="{Binding !HasSongs}">
-                                    <TextBlock Text="{loc:T LyricsStudio.NothingQueuedTitle}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.75" />
-                                    <TextBlock Text="{loc:T LyricsStudio.NothingQueuedBody}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" TextAlignment="Center" />
-                                </StackPanel>
-                                <!-- Padding on the list keeps the rows inset while the scrollbar sits on the card's edge.
-                                     A click opens the song on step 2. -->
-                                <ListBox Classes="queue" ItemsSource="{Binding Queue}" SelectedItem="{Binding Selected}" Background="Transparent" Padding="0,0,8,0"
-                                         IsVisible="{Binding HasSongs}">
-                                    <!-- Rows scrolled off stay in the tree and take the next song (the Songs page's
-                                         panel; 12-17: each row scrolled in was built again, ~780 KB a 40 px step). -->
-                                    <ListBox.ItemsPanel>
-                                        <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
-                                    </ListBox.ItemsPanel>
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioItem">
-                                            <Border Classes="queue-row" Background="Transparent" Tapped="OnQueueRowTapped">
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                                    <Border Grid.Column="0" Classes="song-cover">
-                                                        <controls:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}" DecodeWidth="96" Stretch="UniformToFill" />
-                                                    </Border>
-                                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                                        <!-- Title cell: the E badge hugs the title (user ask 09-19). Auto,Auto keeps
-                                                             them together; the LayoutUpdated handler caps the title's width so a long
-                                                             one trims instead of pushing the badge out of the row. -->
-                                                        <Grid ColumnDefinitions="Auto,Auto" ClipToBounds="True" LayoutUpdated="OnTitleCellLayoutUpdated">
-                                                            <Border Grid.Column="0" Classes="title-hover" Name="TitleBox">
-                                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                            </Border>
-                                                            <Border Grid.Column="1" Name="ExplicitBadge"
-                                                                    Background="{DynamicResource IslandExplicitBadge}" CornerRadius="2" Padding="4,0" Height="14"
-                                                                    Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Track.IsExplicit}"
-                                                                    ToolTip.Tip="{loc:T PlaybackBar.ExplicitTip}">
-                                                                <TextBlock Text="E" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"
-                                                                           Foreground="{DynamicResource IslandIconFill}" />
-                                                            </Border>
-                                                        </Grid>
-                                                        <TextBlock Classes="queue-artist" Text="{Binding Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-                                                        <controls:SmoothProgressBar Value="{Binding Progress}" Height="3" Margin="0,3,0,0" IsVisible="{Binding IsWorking}"
-                                                                                    FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
-                                                        <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" MaxLines="2"
-                                                                   TextTrimming="CharacterEllipsis" IsVisible="{Binding HasStatusText}" />
-                                                    </StackPanel>
-                                                    <!-- Work state once the song moves; before that its format, unless every row shares it. -->
-                                                    <Border Grid.Column="2" Classes="state-pill" IsVisible="{Binding ShowStatePill}"
-                                                            Classes.saved="{Binding IsSaved}" Classes.ready="{Binding IsReady}" Classes.failed="{Binding IsFailed}">
-                                                        <TextBlock Text="{Binding StateText}" />
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </Panel>
-                        </DockPanel>
-                    </Border>
-                    <!-- The library side: the page's Choose songs, on the page itself (it was a pop-up). -->
-                    <ContentPresenter Grid.Column="2" Classes="library-host" Content="{Binding $parent[views:LyricsStudioPanel].LibraryContent}" />
+        <!-- The steps, each one centred column (design A). Narrow (900 px or less) and short (560 px or
+             less), set from the code-behind as plain classes. -->
+        <Grid x:Name="StudioBody" SizeChanged="OnStudioBodySizeChanged">
+
+            <!-- ── Step 1: Pick songs ── the format as two cards, the list (or the library to add from), and
+                 whether Next times the waiting songs. -->
+            <Grid x:Name="PickStep" Classes="studio-column" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" IsVisible="{Binding IsPickStep}">
+                <Grid ColumnDefinitions="*,12,*">
+                    <RadioButton x:Name="WordTimingsSegment" Classes="format-card" GroupName="StudioFormat" IsChecked="{Binding WordTimings}" IsEnabled="{Binding !IsRunning}"
+                                 AutomationProperties.Name="{loc:T LyricsStudio.WordTimings}">
+                        <StackPanel>
+                            <TextBlock Classes="format-title" Text="{loc:T LyricsStudio.WordTimings}" />
+                            <TextBlock Classes="format-sub"><Run Text="ELRC · " /><Run Text="{loc:T StudioPicker.HintWord}" /></TextBlock>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="LineTimingsSegment" Grid.Column="2" Classes="format-card" GroupName="StudioFormat" IsChecked="{Binding LineTimings}" IsEnabled="{Binding !IsRunning}"
+                                 AutomationProperties.Name="{loc:T LyricsStudioSettings.CountLine}">
+                        <StackPanel>
+                            <TextBlock Classes="format-title" Text="{loc:T LyricsStudioSettings.CountLine}" />
+                            <TextBlock Classes="format-sub"><Run Text="LRC · " /><Run Text="{loc:T StudioPicker.HintLine}" /></TextBlock>
+                        </StackPanel>
+                    </RadioButton>
                 </Grid>
-                <!-- Footer: the format and what it does on the left; check first, or time them all, on the right. -->
-                <Border Grid.Row="2" Classes="step-footer">
+                <!-- The list or the library (the page only: the per-song pop-up has no library side). -->
+                <Border Grid.Row="1" Classes="pill-well" CornerRadius="999" Padding="3" HorizontalAlignment="Left"
+                        IsVisible="{Binding $parent[views:LyricsStudioPanel].LibraryContent, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <RadioButton x:Name="QueueTab" Classes="studio-tab" GroupName="StudioPickTab" IsChecked="True">
+                            <TextBlock><Run Text="{loc:T LyricsStudio.SongsToTime}" /><Run Text=" · " /><Run Text="{Binding Queue.Count}" /></TextBlock>
+                        </RadioButton>
+                        <RadioButton x:Name="AddTab" Classes="studio-tab" GroupName="StudioPickTab" Content="{loc:T LyricsStudio.AddSongs}" />
+                    </StackPanel>
+                </Border>
+                <!-- A corner radius (14) under the list: its scroll bar ends clear of the card's curve. -->
+                <Border Grid.Row="2" Classes="studio-card studio-queue" Padding="8,12,0,14" IsVisible="{Binding #QueueTab.IsChecked}">
                     <DockPanel>
-                        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8" Margin="12,0,0,0">
-                            <!-- A run going: where it is, and Stop. -->
-                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding CanStop}">
-                                <TextBlock Text="{Binding BatchText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" FontFeatures="+tnum" />
+                        <!-- The list's head: what it is, how many, what a run will do to them; while a run goes, how far and Stop. -->
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="3" Margin="8,2,16,10">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Classes="studio-column-title" Text="{loc:T LyricsStudio.SongsToTime}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding QueueCountText}" FontSize="12" Opacity="0.5" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding CanStop}">
+                                <TextBlock Text="{Binding RunProgressText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" FontFeatures="+tnum" />
                                 <Button Command="{Binding StopCommand}" Classes="studio-btn pill-outline">
                                     <TextBlock Text="{loc:T LyricsStudio.Stop}" />
                                 </Button>
                             </StackPanel>
-                            <Button Classes="studio-btn pill-outline" Command="{Binding GoToCheckCommand}" IsVisible="{Binding ShowTimeAll}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.CheckFirstTip}">
-                                <TextBlock Text="{loc:T LyricsStudio.CheckFirst}" />
-                            </Button>
-                            <Button x:Name="PickNextButton" Classes="studio-btn accent-btn" Command="{Binding TimeAllCommand}" IsEnabled="{Binding HasSongs}"
-                                    BorderThickness="1" BorderBrush="{DynamicResource AccentButtonBackground}"
-                                    Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.TimeAllTip}">
-                                <Panel>
-                                    <TextBlock Text="{Binding TimeAllText}" IsVisible="{Binding ShowTimeAll}" />
-                                    <TextBlock Text="{loc:T LyricsStudio.StepCheck}" IsVisible="{Binding !ShowTimeAll}" />
-                                </Panel>
-                            </Button>
-                        </WrapPanel>
-                        <WrapPanel ItemSpacing="10" LineSpacing="6" VerticalAlignment="Center">
-                            <!-- One setting, two sides: the Choose songs picker's segmented pill. -->
-                            <Border Classes="pill-well" CornerRadius="999" Padding="3" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="2">
-                                    <RadioButton x:Name="WordTimingsSegment" Classes="studio-seg" Content="{loc:T LyricsStudioPicker.WordTimings}"
-                                                 IsChecked="{Binding WordTimings}" IsEnabled="{Binding !IsRunning}" />
-                                    <RadioButton x:Name="LineTimingsSegment" Classes="studio-seg" Content="{loc:T LyricsStudioPicker.LineTimings}"
-                                                 IsChecked="{Binding LineTimings}" IsEnabled="{Binding !IsRunning}" />
-                                </StackPanel>
-                            </Border>
-                            <TextBlock Text="{Binding FormatHint}" FontSize="12" Opacity="0.55" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{loc:T LyricsStudioPicker.FormatHint}" />
-                        </WrapPanel>
+                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding PickSummaryText}" FontSize="11.5" Opacity="0.6"
+                                       TextWrapping="Wrap" IsVisible="{Binding HasSongs}" />
+                            <TextBlock Grid.Row="2" Grid.ColumnSpan="2" FontSize="11.5" Opacity="0.5" TextWrapping="Wrap" MaxLines="2"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RunStatusText}"
+                                       IsVisible="{Binding RunStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <Run Text="{Binding RunStatusText}" />
+                                <Run Text="{Binding QueueFormatText}" />
+                            </TextBlock>
+                        </Grid>
+                        <Panel>
+                            <!-- Nothing queued: what to do instead. -->
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="16,0,24,0" MaxWidth="360"
+                                        IsVisible="{Binding !HasSongs}">
+                                <TextBlock Text="{loc:T LyricsStudio.NothingQueuedTitle}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.75" />
+                                <TextBlock Text="{loc:T LyricsStudio.NothingQueuedBody}" FontSize="12" Opacity="0.5" TextWrapping="Wrap" TextAlignment="Center" />
+                            </StackPanel>
+                            <!-- Padding on the list keeps the rows inset while the scrollbar sits on the card's edge.
+                                 A click opens the song on step 2. -->
+                            <ListBox Classes="queue" ItemsSource="{Binding Queue}" SelectedItem="{Binding Selected}" Background="Transparent" Padding="0,0,8,0"
+                                     IsVisible="{Binding HasSongs}">
+                                <!-- Rows scrolled off stay in the tree and take the next song (the Songs page's
+                                     panel; 12-17: each row scrolled in was built again, ~780 KB a 40 px step). -->
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioItem">
+                                        <Border Classes="queue-row" Background="Transparent" Tapped="OnQueueRowTapped">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                <Border Grid.Column="0" Classes="song-cover">
+                                                    <controls:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}" DecodeWidth="96" Stretch="UniformToFill" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <!-- Title cell: the E badge hugs the title (user ask 09-19). Auto,Auto keeps
+                                                         them together; the LayoutUpdated handler caps the title's width so a long
+                                                         one trims instead of pushing the badge out of the row. -->
+                                                    <Grid ColumnDefinitions="Auto,Auto" ClipToBounds="True" LayoutUpdated="OnTitleCellLayoutUpdated">
+                                                        <Border Grid.Column="0" Classes="title-hover" Name="TitleBox">
+                                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        </Border>
+                                                        <Border Grid.Column="1" Name="ExplicitBadge"
+                                                                Background="{DynamicResource IslandExplicitBadge}" CornerRadius="2" Padding="4,0" Height="14"
+                                                                Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Track.IsExplicit}"
+                                                                ToolTip.Tip="{loc:T PlaybackBar.ExplicitTip}">
+                                                            <TextBlock Text="E" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"
+                                                                       Foreground="{DynamicResource IslandIconFill}" />
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Classes="queue-artist" Text="{Binding Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                                    <controls:SmoothProgressBar Value="{Binding Progress}" Height="3" Margin="0,3,0,0" IsVisible="{Binding IsWorking}"
+                                                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" MaxLines="2"
+                                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding HasStatusText}" />
+                                                </StackPanel>
+                                                <!-- Work state once the song moves; before that its format, unless every row shares it. -->
+                                                <Border Grid.Column="2" Classes="state-pill" IsVisible="{Binding ShowStatePill}"
+                                                        Classes.saved="{Binding IsSaved}" Classes.checked="{Binding IsChecked}" Classes.failed="{Binding IsFailed}">
+                                                    <TextBlock Text="{Binding StateText}" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Panel>
                     </DockPanel>
+                </Border>
+                <!-- The library side (the page's coverage and Choose songs), on its own tab. -->
+                <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="12" IsVisible="{Binding #AddTab.IsChecked}">
+                    <ContentPresenter Content="{Binding $parent[views:LyricsStudioPanel].CoverageContent}"
+                                      IsVisible="{Binding $parent[views:LyricsStudioPanel].CoverageContent, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ContentPresenter Grid.Row="1" Classes="library-host" Content="{Binding $parent[views:LyricsStudioPanel].LibraryContent}" />
+                </Grid>
+                <!-- Next times the waiting songs too (on), or only opens them one by one (off). -->
+                <Border Grid.Row="3" Classes="time-on-next" IsVisible="{Binding ShowTimeOnNext}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T LyricsStudio.TimeOnNext}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding TimeOnNextDetail}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <controls:LottieToggle x:Name="TimeOnNextToggle" Grid.Column="1" IsChecked="{Binding TimeOnNext}" VerticalAlignment="Center"
+                                               AutomationProperties.Name="{loc:T LyricsStudio.TimeOnNext}" />
+                    </Grid>
                 </Border>
             </Grid>
 
-            <!-- ── Step 2: Check the timing ── -->
-            <Grid x:Name="CheckStep" RowDefinitions="*,Auto" IsVisible="{Binding IsCheckStep}">
-                <Grid x:Name="CheckColumns" Classes="check-columns" ColumnDefinitions="*,16,1.15*" RowDefinitions="Auto,*"
-                      Classes.previewing="{Binding IsLivePreviewOpen}">
-                    <!-- How it will look: the lyrics side panel's own view over the app's lyrics, fed the
-                         review unsaved (LyricsViewModel.UpdatePreview); it follows the song and changes
-                         with every edit. Built by the code-behind the first time it opens. -->
-                    <Border Classes="studio-card studio-preview" IsVisible="{Binding IsLivePreviewOpen}">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Classes="studio-column-title" Text="{loc:T LyricsStudio.HowItWillLook}" Opacity="0.7" Margin="20,16,20,4" />
-                            <Panel>
-                                <!-- Another song (or none) is playing: its lyrics are not this review's, so they
-                                     are not drawn under the note that says so. -->
-                                <ContentControl x:Name="LivePreviewHost" Classes.idle="{Binding ShowLivePreviewIdle}">
-                                    <ContentControl.Styles>
-                                        <Style Selector="ContentControl.idle">
-                                            <Setter Property="Opacity" Value="0" />
-                                            <Setter Property="IsHitTestVisible" Value="False" />
-                                        </Style>
-                                    </ContentControl.Styles>
-                                </ContentControl>
-                                <!-- The song is played from the Listen row (12-17: this pane's own Play did the same). -->
-                                <Border Background="{DynamicResource MenuV2TileBrush}" IsVisible="{Binding ShowLivePreviewIdle}">
-                                    <TextBlock Text="{loc:T LyricsStudio.LivePreviewIdle}" FontSize="12.5" Opacity="0.7" TextWrapping="Wrap"
-                                               TextAlignment="Center" MaxWidth="240" Margin="16"
-                                               VerticalAlignment="Center" HorizontalAlignment="Center" />
+            <!-- ── Step 2: Check the timing ── a strip of the songs, then one song's card: its head with Skip
+                 song and Looks right, the Time every word card, the tools, and the lyrics beside how they will look. -->
+            <Grid x:Name="CheckStep" Classes="studio-column" RowDefinitions="Auto,*" IsVisible="{Binding IsCheckStep}">
+                <Grid x:Name="SongStripRow" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                    <Button Classes="studio-btn pill-outline studio-round" Command="{Binding PreviousSongCommand}" IsEnabled="{Binding HasSongs}"
+                            ToolTip.Tip="{loc:T LyricsStudio.PreviousSong}" AutomationProperties.Name="{loc:T LyricsStudio.PreviousSong}">
+                        <controls:LineIcon Data="{StaticResource StudioChevronBack}" Width="16" Height="16" StrokeThickness="2.25" />
+                    </Button>
+                    <controls:StudioSongStrip x:Name="SongStrip" Grid.Column="1" VerticalAlignment="Center" Items="{Binding Queue}" Current="{Binding Selected}"
+                                              OpenCommand="{Binding OpenSongCommand}" AutomationProperties.Name="{Binding SongPositionText}" />
+                    <Button Grid.Column="2" Classes="studio-btn pill-outline studio-round" Command="{Binding NextSongCommand}" IsEnabled="{Binding HasSongs}"
+                            ToolTip.Tip="{loc:T LyricsStudio.NextSong}" AutomationProperties.Name="{loc:T LyricsStudio.NextSong}">
+                        <controls:LineIcon Data="{StaticResource StudioChevronNext}" Width="16" Height="16" StrokeThickness="2.25" />
+                    </Button>
+                    <!-- "Song 6 of 40": opens the list, any song one click away. -->
+                    <Button x:Name="SongMenuButton" Grid.Column="3" Classes="studio-btn step-song-menu" Background="Transparent" BorderThickness="0" Padding="8,0"
+                            IsEnabled="{Binding HasSongs}" ToolTip.Tip="{loc:T LyricsStudio.SongMenuTip}" AutomationProperties.Name="{Binding SongPositionText}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding SongPositionText}" FontFeatures="+tnum" VerticalAlignment="Center" />
+                            <controls:LineIcon Data="{StaticResource MenuLineChevronDown}" Width="13" Height="13" StrokeThickness="2.25" Opacity="0.7" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard" FlyoutPresenterClasses="studio-songs-pop"
+                                    HorizontalOffset="24" VerticalOffset="-16">
+                                <Border Classes="pill-popover" Padding="8" Width="380" MaxHeight="420">
+                                    <ListBox x:Name="SongMenuList" Classes="queue" ItemsSource="{Binding Queue}" SelectedItem="{Binding Selected, Mode=OneWay}"
+                                             Background="Transparent" SelectionChanged="OnSongMenuSelectionChanged">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioItem">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="8,5">
+                                                    <StackPanel Spacing="1">
+                                                        <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Classes="queue-artist" Text="{Binding Subtitle}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Classes="state-pill" IsVisible="{Binding ShowStatePill}"
+                                                            Classes.saved="{Binding IsSaved}" Classes.checked="{Binding IsChecked}" Classes.failed="{Binding IsFailed}">
+                                                        <TextBlock Text="{Binding StateText}" />
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
                                 </Border>
-                            </Panel>
-                        </DockPanel>
-                    </Border>
-
-                    <Border Classes="studio-card studio-editor" Padding="20,18,0,16">
-                        <Panel>
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="0,0,20,0" IsVisible="{Binding ShowReviewEmpty}">
-                                <TextBlock Text="{loc:T LyricsStudio.ReviewEmptyTitle}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.8" />
-                                <TextBlock Text="{loc:T LyricsStudio.ReviewEmptyBody}" FontSize="12.5" Opacity="0.5" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <!-- The list's run: the waiting songs timed one after another; while it goes, how far and Stop;
+                         after it, why it stopped. -->
+                    <Panel Grid.Column="4" VerticalAlignment="Center">
+                        <Button Command="{Binding StartCommand}" IsVisible="{Binding ShowTimeAll}" Classes="studio-btn pill-outline studio-start"
+                                ToolTip.Tip="{loc:T LyricsStudio.TimeAllTip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <controls:LineIcon Data="{StaticResource StudioWave}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TimeAllText}" VerticalAlignment="Center" />
                             </StackPanel>
+                        </Button>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding CanStop}">
+                            <!-- A run over several songs: how far it is (one song: the card says it). -->
+                            <StackPanel Spacing="4" VerticalAlignment="Center" Width="110" IsVisible="{Binding ShowBatchProgress}">
+                                <TextBlock Text="{Binding RunProgressText}" FontSize="11.5" Opacity="0.6" FontFeatures="+tnum" TextTrimming="CharacterEllipsis" />
+                                <controls:SmoothProgressBar Height="3" Value="{Binding BatchProgress}"
+                                                            FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
+                            </StackPanel>
+                            <!-- Stop, unless the card of the song on screen (being timed) offers it. -->
+                            <Button Command="{Binding StopCommand}" Classes="studio-btn pill-outline" IsVisible="{Binding !WordCardTiming}">
+                                <TextBlock Text="{loc:T LyricsStudio.Stop}" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Text="{Binding RunStatusText}" FontSize="11.5" Opacity="0.5" VerticalAlignment="Center" MaxWidth="220"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RunStatusText}">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="ShowRunIdleStatus" />
+                                    <Binding Path="!ShowTimeAll" />
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                    </Panel>
+                </Grid>
 
-                            <TextBlock IsVisible="{Binding IsSelectedLoading}" Text="{loc:T LyricsStudio.LoadingLyrics}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12.5" Opacity="0.5" Margin="0,0,20,0" />
-
-                            <!-- The song on screen is being run (09-29): its three steps (decode, listen, time),
-                                 a gliding bar with the percentage in a fixed box, what it is doing in words,
-                                 and where the run is in the queue. Stop is in the bar below. -->
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" Margin="0,0,16,0" Width="420"
-                                        IsVisible="{Binding IsSelectedWorking}">
-                                <!-- Same title + E badge as the queue row and the review head, centred (user ask 09-30).
-                                     The cell spans the column and the star columns centre the pair: the title's
-                                     cap is the cell's width minus the badge, so a cell sized to its own content
-                                     (HorizontalAlignment=Center) fed the cap back into itself and, seeded at 0
-                                     while this view was hidden, showed the badge with no title (10-01). -->
-                                <Grid ColumnDefinitions="*,Auto,Auto,*" ClipToBounds="True" LayoutUpdated="OnTitleCellLayoutUpdated">
-                                    <Border Grid.Column="1" Name="WorkingTitleBox">
-                                        <TextBlock Text="{Binding ReviewTitle}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Row="1" Classes="song-card">
+                    <DockPanel>
+                        <!-- The song's head: cover, title + E, artist, where the timings came from; Skip song,
+                             Looks right and (behind "…") the rarely used actions on its right. -->
+                        <Grid DockPanel.Dock="Top" Classes="song-head" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"
+                              IsVisible="{Binding HasSelected}">
+                            <Border Grid.Column="0" Classes="song-cover song-head-cover" VerticalAlignment="Center">
+                                <controls:CachedImage SourcePath="{Binding SelectedArtworkPath}" DecodeWidth="128" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                <!-- Same title + E badge as the queue row. -->
+                                <Grid ColumnDefinitions="Auto,Auto" ClipToBounds="True" LayoutUpdated="OnTitleCellLayoutUpdated">
+                                    <Border Grid.Column="0" Name="SongTitleBox">
+                                        <TextBlock Classes="song-title" Text="{Binding ReviewTitle}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                                     </Border>
-                                    <Border Grid.Column="2" Name="WorkingExplicitBadge"
+                                    <Border Grid.Column="1" Name="SongExplicitBadge"
                                             Background="{DynamicResource IslandExplicitBadge}" CornerRadius="2" Padding="4,0" Height="14"
                                             Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ReviewIsExplicit}"
                                             ToolTip.Tip="{loc:T PlaybackBar.ExplicitTip}">
@@ -1159,9 +1544,216 @@
                                                    Foreground="{DynamicResource IslandIconFill}" />
                                     </Border>
                                 </Grid>
-                                <TextBlock Text="{Binding ReviewSubtitle}" FontSize="12" Foreground="{DynamicResource AccentColorBrush}" TextAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" />
-                                <ItemsControl ItemsSource="{Binding Selected.Steps}" HorizontalAlignment="Center" Margin="0,14,0,4">
+                                <WrapPanel Classes="review-meta" ItemSpacing="8" LineSpacing="4">
+                                    <TextBlock Text="{Binding ReviewSubtitle}" FontSize="12.5" Opacity="0.6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <Panel Classes="meta-extra">
+                                        <Border CornerRadius="999" Padding="9,2" Background="{DynamicResource ChipBackground}" VerticalAlignment="Center"
+                                                IsVisible="{Binding ReviewSourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <TextBlock Text="{Binding ReviewSourceText}" FontSize="11" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                    </Panel>
+                                    <TextBlock Classes="meta-extra" Text="{Binding ReviewConfidenceText}" FontSize="11.5" Opacity="0.55" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </WrapPanel>
+                                <!-- The song's own line: restored, saved (and what), or why a save or a run failed. -->
+                                <TextBlock Classes="song-status" Text="{Binding Selected.StatusText}" FontSize="11.5" Opacity="0.7" TextWrapping="Wrap" MaxLines="2"
+                                           TextTrimming="CharacterEllipsis">
+                                    <!-- While the song runs, the card below says how far. -->
+                                    <TextBlock.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="Selected.HasStatusText" FallbackValue="False" />
+                                            <Binding Path="!IsSelectedWorking" />
+                                        </MultiBinding>
+                                    </TextBlock.IsVisible>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Classes="song-actions" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button x:Name="SkipSongButton" Classes="studio-btn pill-outline" Command="{Binding SkipSongCommand}" IsEnabled="{Binding HasSelected}"
+                                        ToolTip.Tip="{loc:T LyricsStudio.SkipSongTip}" AutomationProperties.Name="{loc:T LyricsStudio.SkipSong}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <controls:LineIcon Data="{StaticResource MenuLineSkip}" Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center" />
+                                        <TextBlock Classes="wide-label" Text="{loc:T LyricsStudio.SkipSong}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="LooksRightButton" Classes="studio-btn accent-btn" Command="{Binding AcceptAndNextCommand}" IsEnabled="{Binding CanAcceptAndNext}"
+                                        ToolTip.Tip="{loc:T LyricsStudio.LooksRightTip}" AutomationProperties.Name="{Binding LooksRightText}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <controls:LineIcon Data="{StaticResource MenuLineCheck}" Width="15" Height="15" StrokeThickness="2.25" VerticalAlignment="Center" />
+                                        <TextBlock Classes="wide-label" Text="{Binding LooksRightText}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="narrow-label" Text="{loc:T LyricsStudio.LooksRightLast}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="studio-btn pill-outline studio-round studio-more" VerticalAlignment="Center"
+                                        ToolTip.Tip="{loc:T LyricsStudio.MoreTip}" AutomationProperties.Name="{loc:T LyricsStudio.MoreTip}">
+                                    <PathIcon Data="{StaticResource MoreDotsIcon}" Width="15" Height="15" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                            <!-- Play on the real lyrics page with these unsaved timings (09-23). -->
+                                            <MenuItem Header="{loc:T LyricsStudio.PlayOnLyricsPage}" Command="{Binding PreviewOnLyricsPageCommand}"
+                                                      IsVisible="{Binding CanPreview}" IsEnabled="{Binding HasReview}" ToolTip.Tip="{loc:T LyricsStudio.PreviewTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <!-- Write this song now and stay on it (Looks right only checks it; step 3 saves). -->
+                                            <MenuItem Header="{loc:T LyricsStudio.SaveNow}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSave}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <!-- lrc.red's in-house model (10-19): seconds where Lullaby takes minutes. -->
+                                            <MenuItem Header="{Binding LrcRedSyncLabel}" Command="{Binding SyncWithLrcRedCommand}" IsVisible="{Binding ShowLrcRedSync}"
+                                                      IsEnabled="{Binding CanLrcRedSync}" ToolTip.Tip="{loc:T LyricsStudio.LrcRedSyncTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource StudioWave}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="{loc:T LyricsStudio.TimeAgain}" Command="{Binding TimeAgainCommand}" IsEnabled="{Binding CanTimeAgain}"
+                                                      ToolTip.Tip="{loc:T LyricsStudio.TimeAgainTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource StudioWave}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <!-- Discord 12-13: upload the lyrics on screen to LRCLIB's public database (asks first). -->
+                                            <MenuItem Command="{Binding PublishToLrcLibCommand}"
+                                                      AutomationProperties.Name="{loc:T LyricsStudio.Publish}"
+                                                      IsVisible="{Binding ShowPublish}" IsEnabled="{Binding CanPublish}"
+                                                      ToolTip.Tip="{loc:T LyricsStudio.PublishTip}">
+                                                <!-- Owner 12-13: a red BETA badge after the name. The name takes the menu's font: the
+                                                     app-wide TextBlock style (Inter SemiBold) made it bolder than the rows around it. -->
+                                                <MenuItem.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{loc:T LyricsStudio.Publish}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                        <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                    </StackPanel>
+                                                </MenuItem.Header>
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <!-- Wrong lyrics (a same-titled song's): dump them and paste your own (Discord, Mistery 2026-10-10). -->
+                                            <MenuItem Header="{loc:T LyricsStudio.ClearLyrics}" Command="{Binding ClearLyricsCommand}"
+                                                      IsEnabled="{Binding HasReview}" ToolTip.Tip="{loc:T LyricsStudio.ClearLyricsTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Command="{Binding RedoAsTranscriptionCommand}"
+                                                      AutomationProperties.Name="{loc:T LyricsStudio.Redo}"
+                                                      IsVisible="{Binding !ReviewIsTranscription}" IsEnabled="{Binding CanTranscribeDraft}"
+                                                      ToolTip.Tip="{loc:T LyricsStudio.RedoTip}">
+                                                <!-- Owner 12-13: a red BETA badge after the name. -->
+                                                <MenuItem.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{loc:T LyricsStudio.Redo}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                        <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                    </StackPanel>
+                                                </MenuItem.Header>
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineMic}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Time every word (owner 12-17: "easy to see, in a different placement"): right above the
+                             lyrics, wide, in its state: only line times (Time every word), timing (its progress and
+                             Stop), every word timed (Time again). -->
+                        <Border x:Name="WordCard" DockPanel.Dock="Top" Classes="word-card" Classes.done="{Binding WordCardDone}" Classes.offers="{Binding WordCardOffers}"
+                                IsVisible="{Binding ShowWordCard}">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16">
+                                <Border Classes="word-badge">
+                                    <Panel>
+                                        <controls:LineIcon Classes="word-badge-icon" Data="{StaticResource StudioWave}" Width="20" Height="20" StrokeThickness="2.25"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !WordCardDone}" />
+                                        <controls:LineIcon Classes="word-badge-icon" Data="{StaticResource MenuLineCheck}" Width="20" Height="20" StrokeThickness="2.5"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding WordCardDone}" />
+                                    </Panel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Classes="word-title" Text="{Binding WordCardTitle}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                        <!-- While timing: how far (the song's own percentage, updated on the run's tick). -->
+                                        <TextBlock Text="·" FontSize="15" FontWeight="Bold" IsVisible="{Binding WordCardTiming}" />
+                                        <TextBlock Text="{Binding Selected.ProgressText, FallbackValue=''}" FontSize="15" FontWeight="Bold" FontFeatures="+tnum"
+                                                   IsVisible="{Binding WordCardTiming}" />
+                                    </StackPanel>
+                                    <Panel Classes="word-detail">
+                                        <TextBlock Text="{Binding WordCardDetail}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" MaxLines="2"
+                                                   TextTrimming="CharacterEllipsis" IsVisible="{Binding !WordCardTiming}" />
+                                        <TextBlock Text="{Binding Selected.StageText, FallbackValue=''}" FontSize="12.5" Opacity="0.65"
+                                                   TextTrimming="CharacterEllipsis" IsVisible="{Binding WordCardTiming}" />
+                                    </Panel>
+                                    <controls:SmoothProgressBar Classes="word-bar" Height="4" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                                                Value="{Binding Selected.Progress, FallbackValue=0}" IsVisible="{Binding WordCardTiming}"
+                                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
+                                    <controls:SmoothProgressBar Classes="word-bar word-share" Height="4" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                                                Value="{Binding WordCardShare}" IsVisible="{Binding WordCardShowsShare}"
+                                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
+                                    <!-- Timed again over lines it had (the lines stay below): decode, listen, time. -->
+                                    <Panel Classes="word-stages">
+                                    <ItemsControl ItemsSource="{Binding Selected.Steps, FallbackValue={x:Null}}" Margin="0,8,0,0" IsVisible="{Binding IsReviewFrozen}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioStageStep">
+                                                <Border Classes="stage-step" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Panel Width="12" Height="12" VerticalAlignment="Center">
+                                                            <Ellipse Classes="stage-dot" IsVisible="{Binding !IsDone}" />
+                                                            <PathIcon Data="{StaticResource CheckmarkIcon}" Width="10" Height="10" IsVisible="{Binding IsDone}"
+                                                                      Foreground="{DynamicResource AccentColorBrush}" />
+                                                        </Panel>
+                                                        <TextBlock Classes="stage-label" Text="{Binding Label}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    </Panel>
+                                </StackPanel>
+                                <!-- Low window: Play, the speed and Shift all lines share the card's row (one row less above the lyrics). -->
+                                <StackPanel Classes="card-tools" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioListenRow}" />
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioShiftPill}" IsVisible="{Binding !IsReviewFrozen}" />
+                                </StackPanel>
+                                <Panel Grid.Column="3" VerticalAlignment="Center">
+                                    <Button x:Name="TimeEveryWordButton" Classes="studio-btn accent-btn" Command="{Binding TimeEveryWordCommand}"
+                                            IsEnabled="{Binding CanTimeEveryWord}" IsVisible="{Binding WordCardOffers}"
+                                            ToolTip.Tip="{loc:T LyricsStudio.UpgradeTip}" AutomationProperties.Name="{loc:T LyricsStudio.Upgrade}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:LineIcon Data="{StaticResource StudioWave}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center" />
+                                            <TextBlock Text="{loc:T LyricsStudio.Upgrade}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="studio-btn pill-outline" Command="{Binding StopCommand}" IsVisible="{Binding WordCardTiming}">
+                                        <TextBlock Text="{loc:T LyricsStudio.Stop}" />
+                                    </Button>
+                                    <Button x:Name="TimeAgainButton" Classes="studio-btn pill-outline studio-time-again" Command="{Binding TimeAgainCommand}"
+                                            IsEnabled="{Binding CanTimeAgain}" IsVisible="{Binding WordCardDone}" ToolTip.Tip="{loc:T LyricsStudio.TimeAgainTip}">
+                                        <TextBlock Text="{loc:T LyricsStudio.TimeAgain}" />
+                                    </Button>
+                                </Panel>
+                            </Grid>
+                        </Border>
+
+                        <Panel>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding ShowReviewEmpty}">
+                                <TextBlock Text="{loc:T LyricsStudio.ReviewEmptyTitle}" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" Opacity="0.8" />
+                                <TextBlock Text="{loc:T LyricsStudio.ReviewEmptyBody}" FontSize="12.5" Opacity="0.5" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380" />
+                            </StackPanel>
+
+                            <TextBlock IsVisible="{Binding IsSelectedLoading}" Text="{loc:T LyricsStudio.LoadingLyrics}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12.5" Opacity="0.5" />
+
+                            <!-- The song on screen is being run with no lines to show (09-29): its three steps (decode,
+                                 listen, time), what it is doing in words is on the card above, and where the run is in the
+                                 queue. Run again over lines it had, the lines stay and the steps are in the card. -->
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding ShowStageView}">
+                                <ItemsControl ItemsSource="{Binding Selected.Steps, FallbackValue={x:Null}}" HorizontalAlignment="Center">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
@@ -1180,67 +1772,54 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <!-- Equal side columns keep the bar centred under the steps with the percent beside it. -->
-                                <Grid ColumnDefinitions="44,*,44" ColumnSpacing="12">
-                                    <controls:SmoothProgressBar Grid.Column="1" Height="6" VerticalAlignment="Center" Value="{Binding Selected.Progress}"
-                                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Selected.ProgressText}" TextAlignment="Left"
-                                               FontSize="15" FontWeight="SemiBold" FontFeatures="+tnum" VerticalAlignment="Center" />
-                                </Grid>
-                                <TextBlock Text="{Binding Selected.StageText}" FontSize="12.5" Opacity="0.7" TextAlignment="Center" />
                                 <TextBlock Text="{Binding BatchText}" FontSize="11.5" Opacity="0.5" TextAlignment="Center" IsVisible="{Binding ShowBatchProgress}" />
                             </StackPanel>
 
                             <!-- Lyrics box (09-23): a song with no timed lyrics yet. Paste lyrics (the default),
-                                 import a lyrics file, or — experimental — let the model listen and correct its
-                                 transcript here. Align then times the text; the result opens for review. -->
-                            <DockPanel IsVisible="{Binding IsComposing}" Margin="0,0,16,0">
+                                 import a lyrics file, or (experimental) let the model listen and correct its
+                                 transcript here. Align then times the text; the result opens for checking. -->
+                            <DockPanel IsVisible="{Binding IsComposing}">
                                 <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding ReviewTitle}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding ReviewSubtitle}" FontSize="12" Foreground="{DynamicResource AccentColorBrush}" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
                                     <!-- Listen while pasting or correcting the words. -->
-                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioListenRow}" Grid.IsSharedSizeScope="True" Margin="0,4,0,2" />
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioListenRow}" />
                                     <TextBlock Text="{loc:T LyricsStudio.ComposeEmpty}" FontSize="13" FontWeight="SemiBold" Opacity="0.8" TextWrapping="Wrap"
-                                               IsVisible="{Binding Selected.DraftText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                               IsVisible="{Binding Selected.DraftText, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue=False}" />
                                     <TextBlock Text="{loc:T LyricsStudio.ComposeCheck}" FontSize="12" Opacity="0.6" TextWrapping="Wrap">
                                         <TextBlock.IsVisible>
                                             <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                <Binding Path="Selected.DraftText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
-                                                <Binding Path="!Selected.IsTranscriptDraft" />
+                                                <Binding Path="Selected.DraftText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" FallbackValue="False" />
+                                                <Binding Path="!Selected.IsTranscriptDraft" FallbackValue="False" />
                                             </MultiBinding>
                                         </TextBlock.IsVisible>
                                     </TextBlock>
-                                    <Border CornerRadius="10" Padding="12,8" Background="#22E5A34D" IsVisible="{Binding Selected.IsTranscriptDraft}">
+                                    <Border CornerRadius="10" Padding="12,8" Background="#22E5A34D" IsVisible="{Binding Selected.IsTranscriptDraft, FallbackValue=False}">
                                         <TextBlock Text="{loc:T LyricsStudio.TranscriptBanner}" FontSize="12" TextWrapping="Wrap" />
                                     </Border>
                                 </StackPanel>
-                                <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,10,0,0">
-                                    <Button Grid.Column="0" Classes="studio-btn pill-outline" Command="{Binding ImportLyricsFileCommand}"
-                                            IsEnabled="{Binding !IsRunning}" ToolTip.Tip="{loc:T LyricsStudio.ImportFileTip}">
-                                        <TextBlock Text="{loc:T LyricsStudio.ImportFile}" />
-                                    </Button>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                        <Button Classes="studio-btn pill-outline" Command="{Binding TranscribeDraftCommand}"
-                                                IsEnabled="{Binding CanTranscribeDraft}" ToolTip.Tip="{loc:T LyricsStudio.TranscribeDraftTip}">
-                                            <TextBlock Text="{loc:T LyricsStudio.TranscribeDraft}" />
+                                <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,6">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Classes="studio-btn accent-btn" Command="{Binding AlignDraftCommand}" Margin="8,0,0,0"
+                                                IsEnabled="{Binding CanAlignDraft}" ToolTip.Tip="{loc:T LyricsStudio.AlignTip}" VerticalAlignment="Top">
+                                            <TextBlock Text="{loc:T LyricsStudio.Align}" />
                                         </Button>
-                                        <!-- No timed lyrics here, but lrc.red has the song: its model brings lyrics and word timings. -->
-                                        <Button Classes="studio-btn pill-outline studio-lrcred" Command="{Binding SyncWithLrcRedCommand}"
-                                                IsVisible="{Binding ShowLrcRedSync}" ToolTip.Tip="{loc:T LyricsStudio.LrcRedSyncTip}"
-                                                AutomationProperties.Name="{Binding LrcRedSyncLabel}">
-                                            <TextBlock Text="{Binding LrcRedSyncLabel}" />
-                                        </Button>
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Text="{Binding Selected.StatusText}" FontSize="11.5" Opacity="0.6" Margin="6,0"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Selected.StatusText}" />
-                                    <Button Grid.Column="3" Classes="studio-btn accent-btn" Command="{Binding AlignDraftCommand}"
-                                            IsEnabled="{Binding CanAlignDraft}" ToolTip.Tip="{loc:T LyricsStudio.AlignTip}"
-                                            Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                        <TextBlock Text="{loc:T LyricsStudio.Align}" />
-                                    </Button>
-                                </Grid>
+                                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                            <Button Classes="studio-btn pill-outline" Command="{Binding ImportLyricsFileCommand}"
+                                                    IsEnabled="{Binding !IsRunning}" ToolTip.Tip="{loc:T LyricsStudio.ImportFileTip}">
+                                                <TextBlock Text="{loc:T LyricsStudio.ImportFile}" />
+                                            </Button>
+                                            <Button Classes="studio-btn pill-outline" Command="{Binding TranscribeDraftCommand}"
+                                                    IsEnabled="{Binding CanTranscribeDraft}" ToolTip.Tip="{loc:T LyricsStudio.TranscribeDraftTip}">
+                                                <TextBlock Text="{loc:T LyricsStudio.TranscribeDraft}" />
+                                            </Button>
+                                            <!-- No timed lyrics here, but lrc.red has the song: its model brings lyrics and word timings. -->
+                                            <Button Classes="studio-btn pill-outline studio-lrcred" Command="{Binding SyncWithLrcRedCommand}"
+                                                    IsVisible="{Binding ShowLrcRedSync}" ToolTip.Tip="{loc:T LyricsStudio.LrcRedSyncTip}"
+                                                    AutomationProperties.Name="{Binding LrcRedSyncLabel}">
+                                                <TextBlock Text="{Binding LrcRedSyncLabel}" />
+                                            </Button>
+                                        </WrapPanel>
+                                    </DockPanel>
+                                </StackPanel>
                                 <!-- The pill pop-ups' multi-line box: filled, no rim at rest, the accent ring while typing. -->
                                 <TextBox x:Name="LyricsBox" Classes="pill-area" Text="{Binding Selected.DraftText}" AcceptsReturn="True" TextWrapping="Wrap"
                                          AutomationProperties.Name="{loc:T LyricsStudio.LyricsBox}"
@@ -1248,147 +1827,15 @@
                                          ScrollViewer.VerticalScrollBarVisibility="Auto" IsEnabled="{Binding !IsRunning}" />
                             </DockPanel>
 
-                            <DockPanel IsVisible="{Binding HasReview}">
-                                <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,20,10">
-                                    <!-- The song's head (design D): cover, title + E, artist and where the timings came
-                                         from; the rarely used actions behind "…" on its right edge. -->
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                                        <Border Grid.Column="0" Classes="song-cover" Width="52" Height="52" CornerRadius="10" VerticalAlignment="Top">
-                                            <controls:CachedImage SourcePath="{Binding SelectedArtworkPath}" DecodeWidth="128" Stretch="UniformToFill" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                            <!-- Same title + E badge as the queue row. -->
-                                            <Grid ColumnDefinitions="Auto,Auto" ClipToBounds="True" LayoutUpdated="OnTitleCellLayoutUpdated">
-                                                <Border Grid.Column="0" Name="TitleBox">
-                                                    <TextBlock Text="{Binding ReviewTitle}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                                </Border>
-                                                <Border Grid.Column="1" Name="ExplicitBadge"
-                                                        Background="{DynamicResource IslandExplicitBadge}" CornerRadius="2" Padding="4,0" Height="14"
-                                                        Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding ReviewIsExplicit}"
-                                                        ToolTip.Tip="{loc:T PlaybackBar.ExplicitTip}">
-                                                    <TextBlock Text="E" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"
-                                                               Foreground="{DynamicResource IslandIconFill}" />
-                                                </Border>
-                                            </Grid>
-                                            <WrapPanel Classes="review-meta" ItemSpacing="8" LineSpacing="4">
-                                                <TextBlock Text="{Binding ReviewSubtitle}" FontSize="12.5" Opacity="0.6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                <Border CornerRadius="999" Padding="9,2" Background="{DynamicResource ChipBackground}" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding ReviewSourceText}" FontSize="11" Opacity="0.85" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                </Border>
-                                                <TextBlock Text="{Binding ReviewConfidenceText}" FontSize="11.5" Opacity="0.55" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            </WrapPanel>
-                                            <!-- The song's own line: restored, saved (and what), or why a save failed. -->
-                                            <TextBlock Text="{Binding Selected.StatusText}" FontSize="11.5" Opacity="0.7" TextWrapping="Wrap" MaxLines="2"
-                                                       TextTrimming="CharacterEllipsis" IsVisible="{Binding Selected.HasStatusText}" />
-                                        </StackPanel>
-                                        <!-- The rarely used actions behind one round pill: the album page's dots in the
-                                             Studio's outline (local Padding: the studio-btn style's would win). -->
-                                        <Button Grid.Column="2" Classes="studio-btn pill-outline studio-more" Padding="8,7" VerticalAlignment="Top"
-                                                ToolTip.Tip="{loc:T LyricsStudio.MoreTip}" AutomationProperties.Name="{loc:T LyricsStudio.MoreTip}">
-                                            <PathIcon Data="{StaticResource MoreDotsIcon}" Width="15" Height="15" VerticalAlignment="Center" />
-                                            <Button.Flyout>
-                                                <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                                    <!-- Play on the real lyrics page with these unsaved timings (09-23; the "Preview"
-                                                         pill until 12-17: "How it will look" beside the editor shows the same). -->
-                                                    <MenuItem Header="{loc:T LyricsStudio.PlayOnLyricsPage}" Command="{Binding PreviewOnLyricsPageCommand}"
-                                                              IsVisible="{Binding CanPreview}" ToolTip.Tip="{loc:T LyricsStudio.PreviewTip}">
-                                                        <MenuItem.Icon>
-                                                            <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                    <!-- Save and stay on the song ("Looks right, next" saves and opens the next one). -->
-                                                    <MenuItem Header="{loc:T LyricsStudio.Save}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}">
-                                                        <MenuItem.Icon>
-                                                            <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSave}"/>
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                    <!-- Discord 12-13: upload the lyrics on screen to LRCLIB's public database (asks first). -->
-                                                    <MenuItem Command="{Binding PublishToLrcLibCommand}"
-                                                              AutomationProperties.Name="{loc:T LyricsStudio.Publish}"
-                                                              IsVisible="{Binding ShowPublish}" IsEnabled="{Binding CanPublish}"
-                                                              ToolTip.Tip="{loc:T LyricsStudio.PublishTip}">
-                                                        <!-- Owner 12-13: a red BETA badge after the name. The name takes the menu's font: the
-                                                             app-wide TextBlock style (Inter SemiBold) made it bolder than the rows around it. -->
-                                                        <MenuItem.Header>
-                                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                <TextBlock Text="{loc:T LyricsStudio.Publish}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
-                                                                <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
-                                                            </StackPanel>
-                                                        </MenuItem.Header>
-                                                        <MenuItem.Icon>
-                                                            <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                    <!-- Wrong lyrics (a same-titled song's): dump them and paste your own (Discord, Mistery 2026-10-10). -->
-                                                    <MenuItem Header="{loc:T LyricsStudio.ClearLyrics}" Command="{Binding ClearLyricsCommand}"
-                                                              IsEnabled="{Binding !IsRunning}" ToolTip.Tip="{loc:T LyricsStudio.ClearLyricsTip}">
-                                                        <MenuItem.Icon>
-                                                            <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/>
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                    <MenuItem Command="{Binding RedoAsTranscriptionCommand}"
-                                                              AutomationProperties.Name="{loc:T LyricsStudio.Redo}"
-                                                              IsVisible="{Binding !ReviewIsTranscription}" IsEnabled="{Binding CanTranscribeDraft}"
-                                                              ToolTip.Tip="{loc:T LyricsStudio.RedoTip}">
-                                                        <!-- Owner 12-13: a red BETA badge after the name. -->
-                                                        <MenuItem.Header>
-                                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                <TextBlock Text="{loc:T LyricsStudio.Redo}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
-                                                                <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
-                                                            </StackPanel>
-                                                        </MenuItem.Header>
-                                                        <MenuItem.Icon>
-                                                            <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineMic}"/>
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                </MenuFlyout>
-                                            </Button.Flyout>
-                                        </Button>
-                                    </Grid>
-                                    <!-- Owner 12-17 ("organize those buttons"): one row to listen, one to fix the timing,
-                                         each with its caption; the nudge hint and the lines follow the Timing row. -->
-                                    <StackPanel Classes="review-groups" Spacing="12" Grid.IsSharedSizeScope="True">
+                            <DockPanel IsVisible="{Binding ShowLines}">
+                                <StackPanel DockPanel.Dock="Top" Classes="review-top" Spacing="8">
+                                    <!-- Play, speed and the preview on the left; the whole-song shift ([ and ]) on the right.
+                                         Low window: they move into the card's row. -->
+                                    <DockPanel Classes="review-tools">
+                                        <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource StudioShiftPill}" Margin="12,0,0,0"
+                                                        IsVisible="{Binding !IsReviewFrozen}" />
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudioListenRow}" />
-                                        <Border Classes="review-divider" />
-                                        <Grid Classes="review-group-row" ColumnSpacing="14">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" SharedSizeGroup="StudioGroupCaption" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Classes="review-caption" Text="{loc:T LyricsStudio.TimingGroup}" />
-                                            <!-- Time every word from line timings, lrc.red's in-house model (10-19), the song timed
-                                                 again (was the bar's Start / Re-sync), and the whole-song shift with [ and ] as keys. -->
-                                            <WrapPanel Grid.Column="1" Classes="review-timing" ItemSpacing="6" LineSpacing="6">
-                                                <Button Command="{Binding UpgradeToWordTimingsCommand}" IsVisible="{Binding ReviewCanUpgrade}"
-                                                        Classes="studio-btn pill-outline" ToolTip.Tip="{loc:T LyricsStudio.UpgradeTip}">
-                                                    <TextBlock Text="{loc:T LyricsStudio.Upgrade}" />
-                                                </Button>
-                                                <Button Command="{Binding SyncWithLrcRedCommand}" IsVisible="{Binding ShowLrcRedSync}"
-                                                        Classes="studio-btn pill-outline studio-lrcred" ToolTip.Tip="{loc:T LyricsStudio.LrcRedSyncTip}"
-                                                        AutomationProperties.Name="{Binding LrcRedSyncLabel}">
-                                                    <TextBlock Text="{Binding LrcRedSyncLabel}" />
-                                                </Button>
-                                                <Button Command="{Binding StartCommand}" IsVisible="{Binding ShowTimeAgain}"
-                                                        Classes="studio-btn pill-outline studio-time-again" ToolTip.Tip="{loc:T LyricsStudio.TimeAgainTip}">
-                                                    <TextBlock Text="{loc:T LyricsStudio.TimeAgain}" />
-                                                </Button>
-                                                <StackPanel Classes="review-shift" Orientation="Horizontal" Spacing="8" Margin="6,0,0,0">
-                                                    <TextBlock Text="{loc:T LyricsStudio.ShiftAllLines}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                                                    <Border Classes="nudge-pill">
-                                                        <StackPanel Orientation="Horizontal" Spacing="2">
-                                                            <Button Classes="nudge-step" Command="{Binding NudgeEarlierCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeEarlier}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeEarlier}">
-                                                                <TextBlock Text="−" />
-                                                            </Button>
-                                                            <TextBlock Text="0.1s" FontSize="12" Opacity="0.75" FontFeatures="+tnum" VerticalAlignment="Center" />
-                                                            <Button Classes="nudge-step" Command="{Binding NudgeLaterCommand}" ToolTip.Tip="{loc:T LyricsStudio.NudgeLater}" AutomationProperties.Name="{loc:T LyricsStudio.NudgeLater}">
-                                                                <TextBlock Text="+" />
-                                                            </Button>
-                                                        </StackPanel>
-                                                    </Border>
-                                                </StackPanel>
-                                            </WrapPanel>
-                                        </Grid>
-                                    </StackPanel>
+                                    </DockPanel>
                             <!-- Nudge bar (Discord "Manual lyrics editing", 10-14): the selected line or word,
                                  whole or one edge, 10 ms / 100 ms each way, and Hear it. Keys outside text boxes:
                                  , and . (Shift: 100 ms), / hears it. Clamped, never pushed (TimingNudge).
@@ -1396,23 +1843,23 @@
                                  controls sit right-aligned and never move as it changes; one stepper pill
                                  [−0.1 −0.01 +0.01 +0.1]; with nothing picked only the hint shows, in a row that
                                  keeps its height. Narrow, the label goes above the controls. -->
-                            <Border Container.Name="ReviewNudge" Container.Sizing="Width">
+                            <Border Container.Name="ReviewNudge" Container.Sizing="Width" IsVisible="{Binding !IsReviewFrozen}">
                                 <Grid Classes="review-nudge" Classes.idle="{Binding !HasNudgeTarget}" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                                     <TextBlock Classes="nudge-label" Text="{Binding NudgeTargetText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"
                                                FontFeatures="+tnum" TextTrimming="CharacterEllipsis" />
                                     <!-- Narrow only: holds the label's row while the hint spans both. -->
                                     <TextBlock Classes="nudge-label-strut" Text="&#160;" FontSize="12" Width="0" Margin="0,0,0,6" IsHitTestVisible="False" />
-                                    <Panel Classes="nudge-controls-slot" MinHeight="30">
+                                    <Panel Classes="nudge-controls-slot" MinHeight="34">
                                         <!-- One line beside the label; it wraps only below the narrow query's width. -->
                                         <WrapPanel Classes="nudge-controls" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center"
                                                    IsVisible="{Binding HasNudgeTarget}">
                                             <Border Classes="pill-well nudge-edge" CornerRadius="999" Padding="2" VerticalAlignment="Center" IsEnabled="{Binding HasNudgeTarget}">
                                                 <StackPanel Orientation="Horizontal" Spacing="2">
-                                                    <RadioButton Classes="studio-seg" GroupName="NudgeEdge" MinWidth="0" MinHeight="26" Padding="10,0" Content="{loc:T LyricsStudio.NudgeWhole}"
+                                                    <RadioButton Classes="studio-seg" GroupName="NudgeEdge" MinWidth="0" MinHeight="30" Padding="10,0" Content="{loc:T LyricsStudio.NudgeWhole}"
                                                                  IsChecked="{Binding NudgeWhole}" ToolTip.Tip="{loc:T LyricsStudio.NudgeWholeTip}" />
-                                                    <RadioButton Classes="studio-seg" GroupName="NudgeEdge" MinWidth="0" MinHeight="26" Padding="10,0" Content="{loc:T LyricsStudio.NudgeStart}"
+                                                    <RadioButton Classes="studio-seg" GroupName="NudgeEdge" MinWidth="0" MinHeight="30" Padding="10,0" Content="{loc:T LyricsStudio.NudgeStart}"
                                                                  IsChecked="{Binding NudgeStart}" ToolTip.Tip="{loc:T LyricsStudio.NudgeStartTip}" />
-                                                    <RadioButton Classes="studio-seg" GroupName="NudgeEdge" MinWidth="0" MinHeight="26" Padding="10,0" Content="{loc:T LyricsStudio.NudgeEnd}"
+                                                    <RadioButton Classes="studio-seg" GroupName="NudgeEdge" MinWidth="0" MinHeight="30" Padding="10,0" Content="{loc:T LyricsStudio.NudgeEnd}"
                                                                  IsChecked="{Binding NudgeEnd}" ToolTip.Tip="{loc:T LyricsStudio.NudgeEndTip}" />
                                                 </StackPanel>
                                             </Border>
@@ -1458,170 +1905,143 @@
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                     <TextBlock Grid.Column="0" Text="{Binding TapHint}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
                                                Foreground="{DynamicResource AccentForegroundBrush}" />
-                                    <Button Grid.Column="1" Command="{Binding TapCommand}" Classes="studio-btn" Background="#33000000">
+                                    <Button Grid.Column="1" Command="{Binding TapCommand}" Classes="studio-btn studio-tap-btn" Background="#33000000">
                                         <TextBlock Text="{loc:T LyricsStudio.Tap}" FontWeight="Bold" Foreground="{DynamicResource AccentForegroundBrush}" />
                                     </Button>
-                                    <Button Grid.Column="2" Command="{Binding CancelTapCommand}" Classes="studio-btn" Background="#33000000">
+                                    <Button Grid.Column="2" Command="{Binding CancelTapCommand}" Classes="studio-btn studio-tap-btn" Background="#33000000">
                                         <TextBlock Text="{loc:T LyricsStudio.TapCancel}" Foreground="{DynamicResource AccentForegroundBrush}" />
                                     </Button>
                                 </Grid>
                             </Border>
-                        </StackPanel>
-
-                        <ScrollViewer x:Name="ReviewScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,20,0">
-                            <controls:KeptRowsItemsControl Rows="{Binding ReviewLines}">
-                                <!-- Virtualized: only the lines in view exist. As a StackPanel every line of
-                                     the song (a TextBox, buttons and a word strip each) was built and laid
-                                     out when a song was picked in the list: ~0.8-1.5 s for 76 lines
-                                     (LyricsStudioSelectionPerfTests), the "freeze" on every click. -->
-                                <controls:KeptRowsItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
-                                </controls:KeptRowsItemsControl.ItemsPanel>
-                                <controls:KeptRowsItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ReviewLine">
-                                        <Border Classes="review-line" Classes.low="{Binding IsLow}" Classes.edit-error="{Binding HasEditError}"
-                                                Classes.selected="{Binding IsSelected}" PointerPressed="OnReviewRowPointerPressed">
-                                            <!-- Time | words toggle | line; the error and the word strip sit under the line's
-                                                 text column so they read as the line's own. No row spacing: the strip's gap is
-                                                 its body margin, inside the folding height (a panel gap would snap shut at the
-                                                 end of the fold). -->
-                                            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6">
-                                                <Button Grid.Column="0" Classes="time-pill line-time" VerticalAlignment="Center"
-                                                        Command="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).PlayFromLineCommand}"
-                                                        CommandParameter="{Binding}"
-                                                        ToolTip.Tip="{loc:T LyricsStudio.PlayFromHere}">
-                                                    <TextBlock Text="{Binding TimeText}" />
-                                                </Button>
-                                                <!-- Words toggle (10-01): beside the time it belongs with, a pill-sized target; the
-                                                     accent dot = the line has word timings; the chevron turns as the strip opens. -->
-                                                <Button Grid.Column="1" Classes="word-toggle" Classes.open="{Binding IsExpanded}" VerticalAlignment="Center"
-                                                        Command="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).ToggleWordsCommand}"
-                                                        CommandParameter="{Binding}"
-                                                        ToolTip.Tip="{loc:T LyricsStudio.WordsTip}" AutomationProperties.Name="{loc:T LyricsStudio.Words}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <Ellipse Classes="words-dot" Width="6" Height="6" VerticalAlignment="Center"
-                                                                 IsVisible="{Binding HasWordTimings}" Fill="{DynamicResource AccentColorBrush}" />
-                                                        <PathIcon Classes="words-chevron" Data="{StaticResource ChevronDownThinIcon}" Width="10" Height="10" VerticalAlignment="Center" />
-                                                    </StackPanel>
-                                                </Button>
-                                                <!-- ELRC: the line as saved, word tags included; Enter / focus loss reads it back, Esc undoes.
-                                                     Shown as text until clicked or tabbed into, then a text box in place (11-26: rows build cheaper). -->
-                                                <controls:EditOnDemandText Grid.Column="2" Classes="line-text" Text="{Binding RowText}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                                                           EditorTheme="{StaticResource StudioLineEditTheme}" EditorClass="line-edit" EditorCreated="OnLineEditorCreated" />
-                                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"
-                                                           TextWrapping="Wrap" Margin="6,4,0,0" />
-                                                <!-- Word strip: one chip per word, click = select + hear it. Folds open and shut like
-                                                     the Settings sub-blocks; shut, it is not measured, so its chips are never built. -->
-                                                <controls:CollapsibleContent Grid.Row="2" Grid.Column="2" IsOpen="{Binding IsExpanded}" Lift="6">
-                                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ReviewWordStrip}" />
-                                                </controls:CollapsibleContent>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </controls:KeptRowsItemsControl.ItemTemplate>
-                            </controls:KeptRowsItemsControl>
-                        </ScrollViewer>
-                    </DockPanel>
-                        </Panel>
-                    </Border>
-                </Grid>
-
-                <!-- Footer (design D; owner 12-17 "organize those buttons"): navigation only. Back, the song menu
-                     and the list's run (time the waiting songs, or how far the run is and Stop) on the left;
-                     Skip song and "Looks right, next" (Enter) on the right. Play moved to the Listen row,
-                     Re-sync to the Timing row ("Time again"). -->
-                <Border Grid.Row="1" Classes="step-footer">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8" Margin="12,0,0,0">
-                            <Button x:Name="SkipSongButton" Classes="studio-btn pill-outline" Command="{Binding SkipSongCommand}" IsEnabled="{Binding HasSelected}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.SkipSongTip}">
-                                <TextBlock Text="{loc:T LyricsStudio.SkipSong}" />
-                            </Button>
-                            <Button x:Name="NextButton" Classes="studio-btn accent-btn" Command="{Binding AcceptAndNextCommand}" IsEnabled="{Binding CanAcceptAndNext}"
-                                    BorderThickness="1" BorderBrush="{DynamicResource AccentButtonBackground}"
-                                    Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}"
-                                    ToolTip.Tip="{loc:T LyricsStudio.LooksRightTip}">
-                                <TextBlock Text="{loc:T LyricsStudio.LooksRight}" />
-                            </Button>
-                        </WrapPanel>
-                        <WrapPanel ItemSpacing="10" LineSpacing="6" VerticalAlignment="Center">
-                            <Button Classes="studio-btn pill-outline" Command="{Binding GoToPickCommand}">
-                                <TextBlock Text="{loc:T LyricsStudio.Back}" />
-                            </Button>
-                            <!-- "Song 3 of 40": opens the list, any song one click away. -->
-                            <Button x:Name="SongMenuButton" Classes="studio-btn step-song-menu" Background="Transparent" BorderThickness="0" Padding="8,7"
-                                    IsEnabled="{Binding HasSongs}" ToolTip.Tip="{loc:T LyricsStudio.SongMenuTip}" AutomationProperties.Name="{Binding SongPositionText}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{Binding SongPositionText}" FontWeight="Normal" Opacity="0.7" FontFeatures="+tnum" VerticalAlignment="Center" />
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
                                 </StackPanel>
-                                <Button.Flyout>
-                                    <Flyout Placement="TopEdgeAlignedLeft" ShowMode="Standard" FlyoutPresenterClasses="studio-songs-pop"
-                                            HorizontalOffset="-24" VerticalOffset="20">
-                                        <Border Classes="pill-popover" Padding="8" Width="380" MaxHeight="420">
-                                            <ListBox x:Name="SongMenuList" Classes="queue" ItemsSource="{Binding Queue}" SelectedItem="{Binding Selected, Mode=OneWay}"
-                                                     Background="Transparent" SelectionChanged="OnSongMenuSelectionChanged">
-                                                <ListBox.ItemsPanel>
-                                                    <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
-                                                </ListBox.ItemsPanel>
-                                                <ListBox.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioItem">
-                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="8,5">
-                                                            <StackPanel Spacing="1">
-                                                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Classes="queue-artist" Text="{Binding Subtitle}" FontSize="11" TextTrimming="CharacterEllipsis" />
-                                                            </StackPanel>
-                                                            <Border Grid.Column="1" Classes="state-pill" IsVisible="{Binding ShowStatePill}"
-                                                                    Classes.saved="{Binding IsSaved}" Classes.ready="{Binding IsReady}" Classes.failed="{Binding IsFailed}">
-                                                                <TextBlock Text="{Binding StateText}" />
-                                                            </Border>
+
+                                <Grid x:Name="LyricsSplit" Classes="lyrics-split" ColumnDefinitions="1.35*,14,*" RowDefinitions="*,Auto"
+                                      Classes.previewing="{Binding IsLivePreviewOpen}">
+                                    <!-- Transparent: the wheel still scrolls the frozen lines, which take no clicks. -->
+                                    <ScrollViewer x:Name="ReviewScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0"
+                                                  Background="Transparent">
+                                        <controls:KeptRowsItemsControl Classes="review-rows" Classes.frozen="{Binding IsReviewFrozen}" Rows="{Binding ReviewLines}">
+                                            <!-- Virtualized: only the lines in view exist. As a StackPanel every line of
+                                                 the song (a TextBox, buttons and a word strip each) was built and laid
+                                                 out when a song was picked in the list: ~0.8-1.5 s for 76 lines
+                                                 (LyricsStudioSelectionPerfTests), the "freeze" on every click. -->
+                                            <controls:KeptRowsItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                            </controls:KeptRowsItemsControl.ItemsPanel>
+                                            <controls:KeptRowsItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ReviewLine">
+                                                    <Border Classes="review-line" Classes.low="{Binding IsLow}" Classes.edit-error="{Binding HasEditError}"
+                                                            Classes.selected="{Binding IsSelected}" PointerPressed="OnReviewRowPointerPressed">
+                                                        <!-- Time | words toggle | line; the error and the word strip sit under the line's
+                                                             text column so they read as the line's own. No row spacing: the strip's gap is
+                                                             its body margin, inside the folding height (a panel gap would snap shut at the
+                                                             end of the fold). -->
+                                                        <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6">
+                                                            <Button Grid.Column="0" Classes="time-pill line-time" VerticalAlignment="Center"
+                                                                    Command="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).PlayFromLineCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip.Tip="{loc:T LyricsStudio.PlayFromHere}">
+                                                                <TextBlock Text="{Binding TimeText}" />
+                                                            </Button>
+                                                            <!-- Words toggle (10-01): beside the time it belongs with, a pill-sized target; the
+                                                                 accent dot = the line has word timings; the chevron turns as the strip opens. -->
+                                                            <Button Grid.Column="1" Classes="word-toggle" Classes.open="{Binding IsExpanded}" VerticalAlignment="Center"
+                                                                    Command="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).ToggleWordsCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip.Tip="{loc:T LyricsStudio.WordsTip}" AutomationProperties.Name="{loc:T LyricsStudio.Words}">
+                                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                    <Ellipse Classes="words-dot" Width="6" Height="6" VerticalAlignment="Center"
+                                                                             IsVisible="{Binding HasWordTimings}" Fill="{DynamicResource AccentColorBrush}" />
+                                                                    <PathIcon Classes="words-chevron" Data="{StaticResource ChevronDownThinIcon}" Width="10" Height="10" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                            </Button>
+                                                            <!-- ELRC: the line as saved, word tags included; Enter / focus loss reads it back, Esc undoes.
+                                                                 Shown as text until clicked or tabbed into, then a text box in place (11-26: rows build cheaper). -->
+                                                            <controls:EditOnDemandText Grid.Column="2" Classes="line-text" Text="{Binding RowText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                                                       EditorTheme="{StaticResource StudioLineEditTheme}" EditorClass="line-edit" EditorCreated="OnLineEditorCreated" />
+                                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" FontSize="11" Foreground="{DynamicResource ErrorTextBrush}"
+                                                                       TextWrapping="Wrap" Margin="6,4,0,0" />
+                                                            <!-- Word strip: one chip per word, click = select + hear it. Folds open and shut like
+                                                                 the Settings sub-blocks; shut, it is not measured, so its chips are never built. -->
+                                                            <controls:CollapsibleContent Grid.Row="2" Grid.Column="2" IsOpen="{Binding IsExpanded}" Lift="6">
+                                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ReviewWordStrip}" />
+                                                            </controls:CollapsibleContent>
                                                         </Grid>
-                                                    </DataTemplate>
-                                                </ListBox.ItemTemplate>
-                                            </ListBox>
-                                        </Border>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                            <!-- The list's run: the waiting songs timed one after another (step 1's main button,
-                                 for songs opened with "Check first"); while it goes, how far it is and Stop. -->
-                            <Button Command="{Binding StartCommand}" IsVisible="{Binding ShowTimeAll}" Classes="studio-btn pill-outline studio-start"
-                                    ToolTip.Tip="{loc:T LyricsStudio.TimeAllTip}">
-                                <TextBlock Text="{Binding TimeAllText}" />
-                            </Button>
-                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding CanStop}">
-                                <StackPanel Spacing="4" VerticalAlignment="Center" Width="120" IsVisible="{Binding IsRunning}">
-                                    <TextBlock Text="{Binding RunProgressText}" FontSize="11.5" Opacity="0.6" FontFeatures="+tnum" TextTrimming="CharacterEllipsis" />
-                                    <controls:SmoothProgressBar Height="3" Value="{Binding BatchProgress}"
-                                                                FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
-                                </StackPanel>
-                                <Button Command="{Binding StopCommand}" Classes="studio-btn pill-outline">
-                                    <TextBlock Text="{loc:T LyricsStudio.Stop}" />
-                                </Button>
-                            </StackPanel>
-                            <!-- The review on screen is not on disk yet (it is kept as a draft meanwhile). -->
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding ReviewUnsaved}"
-                                        ToolTip.Tip="{loc:T LyricsStudio.NotSavedTip}">
-                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentColorBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="{loc:T LyricsStudio.NotSaved}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <!-- Why the last run stopped or could not start. -->
-                            <TextBlock Text="{Binding RunStatusText}" FontSize="11.5" Opacity="0.5" VerticalAlignment="Center" MaxWidth="320"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RunStatusText}" IsVisible="{Binding ShowRunIdleStatus}" />
-                        </WrapPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </controls:KeptRowsItemsControl.ItemTemplate>
+                                        </controls:KeptRowsItemsControl>
+                                    </ScrollViewer>
+                                    <!-- How it will look: the lyrics side panel's own view over the app's lyrics, fed the
+                                         review unsaved (LyricsViewModel.UpdatePreview); it follows the song and changes
+                                         with every edit. Built by the code-behind the first time it opens. -->
+                                    <Border Classes="studio-preview" Classes.open="{Binding IsLivePreviewOpen}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Top" Classes="studio-column-title" Text="{loc:T LyricsStudio.HowItWillLook}" Opacity="0.7" Margin="18,14,18,4" />
+                                            <Panel>
+                                                <!-- Another song (or none) is playing: its lyrics are not this review's, so they
+                                                     are not drawn under the note that says so. -->
+                                                <ContentControl x:Name="LivePreviewHost" Classes.idle="{Binding ShowLivePreviewIdle}">
+                                                    <ContentControl.Styles>
+                                                        <Style Selector="ContentControl.idle">
+                                                            <Setter Property="Opacity" Value="0" />
+                                                            <Setter Property="IsHitTestVisible" Value="False" />
+                                                        </Style>
+                                                    </ContentControl.Styles>
+                                                </ContentControl>
+                                                <!-- The song is played from Play above the lyrics. -->
+                                                <Border Background="{DynamicResource MenuV2HoverBrush}" IsVisible="{Binding ShowLivePreviewIdle}">
+                                                    <TextBlock Text="{loc:T LyricsStudio.LivePreviewIdle}" FontSize="12.5" Opacity="0.7" TextWrapping="Wrap"
+                                                               TextAlignment="Center" MaxWidth="240" Margin="16"
+                                                               VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                </Border>
+                                            </Panel>
+                                        </DockPanel>
+                                    </Border>
+                                </Grid>
+                            </DockPanel>
+                        </Panel>
                     </DockPanel>
                 </Border>
             </Grid>
 
-            <!-- ── Step 3: Save ── what was saved (with the files written), skipped or failed, and
-                 every song one click from step 2 again. -->
-            <Grid x:Name="SaveStep" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsSaveStep}">
-                <StackPanel Grid.Row="0" Spacing="3" Margin="4,0,0,14">
+            <!-- ── Step 3: Save ── what a Save writes, then every song by group: to save (checked), saved,
+                 timed but not checked, not timed yet, failed, skipped. A row opens its song on step 2. -->
+            <Grid x:Name="SaveStep" Classes="studio-column" RowDefinitions="Auto,Auto,*" RowSpacing="12" IsVisible="{Binding IsSaveStep}">
+                <StackPanel Spacing="4" Margin="2,0,0,0">
                     <TextBlock Text="{Binding ResultsTitle}" FontSize="22" FontWeight="Bold" />
                     <TextBlock Text="{Binding ResultsDetail}" FontSize="12.5" Opacity="0.6" TextWrapping="Wrap"
                                IsVisible="{Binding ResultsDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <!-- Songs that could not be written: named here, each with its error on its row, still checked. -->
+                    <TextBlock x:Name="SaveReportText" Text="{Binding SaveReport}" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextBrush}"
+                               IsVisible="{Binding HasSaveReport}" />
                 </StackPanel>
-                <Border Grid.Row="1" Classes="studio-card" Padding="8,14,0,14">
+                <Border Grid.Row="1" Classes="studio-card" Padding="16,12">
+                    <WrapPanel ItemSpacing="18" LineSpacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T LyricsStudio.WhatGetsWritten}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <!-- Word timings: .elrc and .lrc, or one of them (owner 11-24). Line timings: .lrc. -->
+                        <Border Classes="pill-well" CornerRadius="999" Padding="3" VerticalAlignment="Center" IsVisible="{Binding WordTimings}"
+                                ToolTip.Tip="{loc:T LyricsStudioSettings.LyricsFilesHint}">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <RadioButton Classes="studio-seg" GroupName="StudioSaveFiles" Content="{loc:T LyricsStudioSettings.LyricsFilesBoth}" IsChecked="{Binding FilesBoth}" />
+                                <RadioButton Classes="studio-seg" GroupName="StudioSaveFiles" Content="{loc:T LyricsStudioSettings.LyricsFilesElrc}" IsChecked="{Binding FilesElrcOnly}" />
+                                <RadioButton Classes="studio-seg" GroupName="StudioSaveFiles" Content="{loc:T LyricsStudioSettings.LyricsFilesLrc}" IsChecked="{Binding FilesLrcOnly}" />
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="999" Padding="10,3" Background="{DynamicResource ChipBackground}" VerticalAlignment="Center" IsVisible="{Binding !WordTimings}">
+                            <TextBlock Text="LRC" FontSize="11.5" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" ToolTip.Tip="{loc:T LyricsStudioSettings.EmbedTagsHint}">
+                            <controls:LottieToggle IsChecked="{Binding EmbedTags}" VerticalAlignment="Center" AutomationProperties.Name="{loc:T LyricsStudioSettings.EmbedTags}" />
+                            <TextBlock Text="{loc:T LyricsStudioSettings.EmbedTags}" FontSize="12.5" Opacity="0.8" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" ToolTip.Tip="{loc:T LyricsStudioSettings.SaveTtmlHint}">
+                            <controls:LottieToggle IsChecked="{Binding SaveTtml}" VerticalAlignment="Center" AutomationProperties.Name="{loc:T LyricsStudioSettings.SaveTtml}" />
+                            <TextBlock Text="{loc:T LyricsStudioSettings.SaveTtml}" FontSize="12.5" Opacity="0.8" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+                <Border Grid.Row="2" Classes="studio-card" Padding="8,6,0,12">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <ItemsControl x:Name="ResultsList" ItemsSource="{Binding Results}">
                             <!-- Rows scrolled off are kept and re-bound (the Songs page's panel, 12-17). -->
@@ -1629,53 +2049,38 @@
                                 <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:LyricsStudioViewModel+StudioItem">
-                                    <Button Classes="result-row" AutomationProperties.Name="{Binding Title}"
-                                            Command="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).OpenSongCommand}"
-                                            CommandParameter="{Binding}" ToolTip.Tip="{loc:T LyricsStudio.OpenSongTip}">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                            <Border Grid.Column="0" Classes="song-cover">
-                                                <controls:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}" DecodeWidth="96" Stretch="UniformToFill" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="queue-artist" Text="{Binding Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding StatusText}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" IsVisible="{Binding HasStatusText}" />
-                                                <TextBlock Text="{Binding SavedFilesText}" FontSize="11" Opacity="0.5" TextWrapping="Wrap"
-                                                           IsVisible="{Binding SavedFilesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                            </StackPanel>
-                                            <Border Grid.Column="2" Classes="state-pill"
-                                                    Classes.saved="{Binding IsSaved}" Classes.ready="{Binding IsReady}" Classes.failed="{Binding IsFailed}">
-                                                <TextBlock Text="{Binding StateText}" />
-                                            </Border>
-                                        </Grid>
-                                    </Button>
+                                <DataTemplate x:DataType="vm:StudioResultRow">
+                                    <StackPanel>
+                                        <!-- The group's heading, over its first song. -->
+                                        <TextBlock Classes="result-group" Text="{Binding Group.Text, FallbackValue=''}" IsVisible="{Binding HasGroup}" />
+                                        <Button Classes="result-row" AutomationProperties.Name="{Binding Item.Title}"
+                                                Command="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).OpenSongCommand}"
+                                                CommandParameter="{Binding Item}" ToolTip.Tip="{loc:T LyricsStudio.OpenSongTip}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                <Border Grid.Column="0" Classes="song-cover">
+                                                    <controls:CachedImage SourcePath="{Binding Item.Track.AlbumArtworkPath}" DecodeWidth="96" Stretch="UniformToFill" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Item.Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="queue-artist" Text="{Binding Item.Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                                    <!-- A checked song: what the Save will write. -->
+                                                    <TextBlock Text="{Binding $parent[views:LyricsStudioPanel].((vm:LyricsStudioViewModel)DataContext).WillWriteText}" FontSize="11" Opacity="0.55"
+                                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding Item.IsChecked}" />
+                                                    <TextBlock Text="{Binding Item.StatusText}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" IsVisible="{Binding Item.HasStatusText}" />
+                                                    <TextBlock Text="{Binding Item.SavedFilesText}" FontSize="11" Opacity="0.5" TextWrapping="Wrap"
+                                                               IsVisible="{Binding Item.SavedFilesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2" Classes="state-pill"
+                                                        Classes.saved="{Binding Item.IsSaved}" Classes.checked="{Binding Item.IsChecked}" Classes.failed="{Binding Item.IsFailed}">
+                                                    <TextBlock Text="{Binding Item.StateText}" />
+                                                </Border>
+                                            </Grid>
+                                        </Button>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                </Border>
-                <Border Grid.Row="2" Classes="step-footer">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
-                            <Button Classes="studio-btn pill-outline" Command="{Binding GoToPickCommand}"
-                                    IsVisible="{Binding !$parent[views:LyricsStudioPanel].ShowHeader}">
-                                <TextBlock Text="{loc:T LyricsStudio.PickMore}" />
-                            </Button>
-                            <!-- The per-song pop-up: done here closes it (the round X does the same). -->
-                            <Button Classes="studio-btn accent-btn" Command="{Binding CloseCommand}"
-                                    IsVisible="{Binding $parent[views:LyricsStudioPanel].ShowHeader}"
-                                    BorderThickness="1" BorderBrush="{DynamicResource AccentButtonBackground}"
-                                    Background="{DynamicResource AccentButtonBackground}" Foreground="{DynamicResource AccentForegroundBrush}">
-                                <TextBlock Text="{loc:T Common.Done}" />
-                            </Button>
-                        </WrapPanel>
-                        <WrapPanel ItemSpacing="10" VerticalAlignment="Center">
-                            <Button Classes="studio-btn pill-outline" Command="{Binding GoToCheckCommand}">
-                                <TextBlock Text="{loc:T LyricsStudio.Back}" />
-                            </Button>
-                        </WrapPanel>
-                    </DockPanel>
                 </Border>
             </Grid>
         </Grid>

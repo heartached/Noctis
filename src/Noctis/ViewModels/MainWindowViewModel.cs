@@ -714,7 +714,8 @@ public partial class MainWindowViewModel : ViewModelBase
         _audioCdVm = new AudioCdViewModel(audioCd, Player);
         _visualizerVm = new VisualizerViewModel(Player, Settings);
         _lyricsStudioPageVm = new LyricsStudioPageViewModel(library,
-            () => Settings.GetSettings().LyricsStudioWordTimings, MetadataHelper.CreateLyricsStudioViewModel);
+            () => Settings.GetSettings().LyricsStudioWordTimings, MetadataHelper.CreateLyricsStudioViewModel,
+            checkedDraftIds: () => MetadataHelper.LyricsStudioDrafts().ListCheckedTrackIds());
 
         // Plugins load once settings are read so the disabled list is honoured on the first pass.
         // Plugins see the bare version ("1.5.3"), which is also what plugin.json's minAppVersion is checked against.

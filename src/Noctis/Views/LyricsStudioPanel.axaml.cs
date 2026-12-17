@@ -50,14 +50,31 @@ public partial class LyricsStudioPanel : UserControl
             children.Title.MaxWidth = max;
     }
 
-    /// <summary>The body's narrow layout (step 1 without its library side, step 2's look above the song) at
-    /// 900 px or less. A plain class, not a container query (see the studio-narrow styles).</summary>
+    /// <summary>The body's narrow layout (step 2's look under the lyrics, the song's buttons under its title)
+    /// at 900 px or less. A plain class, not a container query (see the studio-narrow styles).</summary>
     internal const double NarrowBodyWidth = 900;
+
+    /// <summary>Narrow and below this height, "How it will look" has no room under the lyrics and hides.</summary>
+    internal const double CrampedBodyHeight = 700;
 
     private void OnStudioBodySizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        if (sender is Grid body) body.Classes.Set("studio-narrow", e.NewSize.Width <= NarrowBodyWidth);
+        if (sender is not Grid body) return;
+        var narrow = e.NewSize.Width <= NarrowBodyWidth;
+        body.Classes.Set("studio-narrow", narrow);
+        body.Classes.Set("studio-cramped", narrow && e.NewSize.Height < CrampedBodyHeight);
     }
+
+    /// <summary>
+    /// Below this panel height (a window lower than about 740 px) step 2 makes room for its lines
+    /// (owner 12-17: at least four at 780 x 500): the bars tighten, the song's head shrinks, the
+    /// card takes Play, the speed and Shift all lines into its row, and the nudge bar shows only
+    /// while a line or word is picked (the studio-low styles).
+    /// </summary>
+    internal const double LowPanelHeight = 600;
+
+    private void OnRootSizeChanged(object? sender, SizeChangedEventArgs e) =>
+        StudioRoot.Classes.Set("studio-low", e.NewSize.Height < LowPanelHeight);
 
     /// <summary>The step bar keeps only the current step's name below this width.</summary>
     internal const double NarrowStepBarWidth = 760;
@@ -67,7 +84,7 @@ public partial class LyricsStudioPanel : UserControl
         if (sender is Grid bar) bar.Classes.Set("stepbar-narrow", e.NewSize.Width <= NarrowStepBarWidth);
     }
 
-    /// <summary>Step 1's library side (the page's Choose songs, on the page). Null in the per-song pop-up.</summary>
+    /// <summary>Step 1's "Add songs" tab (the page's Choose songs). Null in the per-song pop-up, which then has no tabs.</summary>
     public static readonly StyledProperty<object?> LibraryContentProperty =
         AvaloniaProperty.Register<LyricsStudioPanel, object?>(nameof(LibraryContent));
 
@@ -85,13 +102,6 @@ public partial class LyricsStudioPanel : UserControl
     {
         get => GetValue(CoverageContentProperty);
         set => SetValue(CoverageContentProperty, value);
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == LibraryContentProperty)
-            StudioBody.Classes.Set("has-library", change.NewValue is not null);
     }
 
     /// <summary>Step 1: a click on a song opens it on step 2 (the list's selection already picked it).</summary>
@@ -119,30 +129,6 @@ public partial class LyricsStudioPanel : UserControl
         get => GetValue(ShowHeaderProperty);
         set => SetValue(ShowHeaderProperty, value);
     }
-
-    /// <summary>Step 1's Choose songs button (the pop-up picker) at every width; the page shows it only when
-    /// too narrow for its library side, and handles <see cref="ChooseSongsRequestedEvent"/>.</summary>
-    public static readonly StyledProperty<bool> ShowChooseSongsProperty =
-        AvaloniaProperty.Register<LyricsStudioPanel, bool>(nameof(ShowChooseSongs));
-
-    public bool ShowChooseSongs
-    {
-        get => GetValue(ShowChooseSongsProperty);
-        set => SetValue(ShowChooseSongsProperty, value);
-    }
-
-    /// <summary>Bubbles from the queue header's Choose songs button to the page that owns the picker.</summary>
-    public static readonly RoutedEvent<RoutedEventArgs> ChooseSongsRequestedEvent =
-        RoutedEvent.Register<LyricsStudioPanel, RoutedEventArgs>(nameof(ChooseSongsRequested), RoutingStrategies.Bubble);
-
-    public event System.EventHandler<RoutedEventArgs>? ChooseSongsRequested
-    {
-        add => AddHandler(ChooseSongsRequestedEvent, value);
-        remove => RemoveHandler(ChooseSongsRequestedEvent, value);
-    }
-
-    private void OnChooseSongsClick(object? sender, RoutedEventArgs e) =>
-        RaiseEvent(new RoutedEventArgs(ChooseSongsRequestedEvent, this));
 
     /// <summary>A row's text box, made when its text is first clicked or tabbed into: the row handlers it always had.</summary>
     private void OnLineEditorCreated(object? sender, TextBox editor)
@@ -228,10 +214,26 @@ public partial class LyricsStudioPanel : UserControl
 
     private void WatchSelection()
     {
-        if (_selectionWatch is not null) _selectionWatch.PropertyChanged -= OnStudioSelectionChanged;
+        if (_selectionWatch is not null)
+        {
+            _selectionWatch.PropertyChanged -= OnStudioSelectionChanged;
+            _selectionWatch.Queue.CollectionChanged -= OnQueueChanged;
+        }
         _selectionWatch = DataContext as LyricsStudioViewModel;
-        if (_selectionWatch is not null) _selectionWatch.PropertyChanged += OnStudioSelectionChanged;
+        if (_selectionWatch is not null)
+        {
+            _selectionWatch.PropertyChanged += OnStudioSelectionChanged;
+            _selectionWatch.Queue.CollectionChanged += OnQueueChanged;
+        }
         ShowSongFromTop(_selectionWatch?.Selected);
+        // A new Studio (the page's pick, or songs added) opens on its list.
+        QueueTab.IsChecked = true;
+    }
+
+    /// <summary>Songs added from the Add songs tab: back to the list, where they now are (the mockup's flow).</summary>
+    private void OnQueueChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is { Count: > 0 }) QueueTab.IsChecked = true;
     }
 
     private void OnStudioSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -413,7 +415,7 @@ public partial class LyricsStudioPanel : UserControl
             e.Handled = true;
             return;
         }
-        // Step 2: Enter is "Looks right, next" (save, open the next song). A button reached with the
+        // Step 2: Enter is "Looks right, next song" (check it, open the next song). A button reached with the
         // keyboard keeps its own Enter; one only clicked still has focus, but Enter means next.
         if (m is { IsCheckStep: true, IsTapping: false, CanAcceptAndNext: true } && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None
             && !OwnsEnter(e.Source))

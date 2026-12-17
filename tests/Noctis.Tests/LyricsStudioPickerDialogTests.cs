@@ -498,8 +498,9 @@ public class LyricsStudioPickerDialogTests : IDisposable
         {
             Settle(win);
             Assert.True(vm.WordTimings);
-            var word = FormatOption(panel, "LyricsStudioPicker.WordTimings");
-            var line = FormatOption(panel, "LyricsStudioPicker.LineTimings");
+            // Design A (owner 12-17): the formats are two cards on step 1.
+            var word = panel.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "WordTimingsSegment");
+            var line = panel.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "LineTimingsSegment");
 
             Click(win, word);
             Assert.True(vm.WordTimings, "a click on the chosen Word timings switched the Studio to line timings");
@@ -562,14 +563,14 @@ public class LyricsStudioPickerDialogTests : IDisposable
         finally { win.Close(); }
     }
 
-    /// <summary>The Studio's neutral pills (Settings, Choose songs, the review's shift pill) are filled, with no 1.5px rim.</summary>
+    /// <summary>The Studio's neutral pills (Settings, Back, Skip song, the review's shift pill) are filled, with no 1.5px rim.</summary>
     [AvaloniaFact]
     public void StudioNeutralPills_AreFilled_WithNoRim()
     {
         EnsureAppStyles();
         var vm = Studio(new GateEngine(_root), SongWithLrc("Ballin"));
         vm.Selected = vm.Queue[0];
-        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false, ShowChooseSongs = true };
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
         var win = new Window { Width = 1400, Height = 800, Content = panel, RequestedThemeVariant = ThemeVariant.Dark };
         win.Show();
         try
@@ -577,7 +578,6 @@ public class LyricsStudioPickerDialogTests : IDisposable
             Settle(win);
             Assert.True(vm.HasReview);
             var settings = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StudioSettingsButton");
-            var choose = panel.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Loc.T("LyricsStudio.ChooseSongs")));
             var preview = panel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("pill-outline") && b.IsEffectivelyVisible).ToList();
             Assert.NotEmpty(preview);
             void AssertFilled(Button b)
@@ -588,14 +588,9 @@ public class LyricsStudioPickerDialogTests : IDisposable
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(presenter.Background));
             }
             foreach (var b in preview.Append(settings)) AssertFilled(b);
-            var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill"));
+            var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill") && b.IsEffectivelyVisible); // (a low window shows its twin in the card)
             Assert.Equal(PillFill, AccentTestHarness.ColorOf(nudge.Background));
             Assert.Equal(default, nudge.BorderThickness);
-            // Choose songs is on step 1's list (owner 12-16).
-            vm.Step = StudioStep.Pick;
-            Settle(win);
-            Assert.True(choose.IsEffectivelyVisible);
-            AssertFilled(choose);
         }
         finally { win.Close(); }
     }

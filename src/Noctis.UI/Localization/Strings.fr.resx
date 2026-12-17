@@ -5120,8 +5120,6 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>Chansons à horodater</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
   <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>Rien dans la liste pour l'instant</value><comment>Lyrics Studio step 1: empty list title</comment></data>
   <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>Choisissez des chansons ou des albums entiers à horodater. Les chansons sans le format choisi sont proposées en premier.</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
-  <data name="LyricsStudio.CheckFirst" xml:space="preserve"><value>Vérifier d'abord</value><comment>Lyrics Studio step 1: secondary button (go to step 2 without a run)</comment></data>
-  <data name="LyricsStudio.CheckFirstTip" xml:space="preserve"><value>Ouvre les chansons une par une sans les horodater : modifier leurs paroles, coller des paroles ou horodater une chanson à la fois.</value><comment>Lyrics Studio step 1: tooltip of Check first</comment></data>
   <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>Horodater {0} chansons</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
   <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>Horodater 1 chanson</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
   <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby horodate chaque chanson en attente, l'une après l'autre, même en votre absence. Vérifiez chacune dès qu'elle est prête ; rien n'est enregistré avant.</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
@@ -5137,21 +5135,18 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="LyricsStudio.PlaySongTip" xml:space="preserve"><value>Lire ou mettre en pause cette chanson</value><comment>Lyrics Studio step 2: round play button</comment></data>
   <data name="LyricsStudio.SkipSong" xml:space="preserve"><value>Passer la chanson</value><comment>Lyrics Studio step 2: footer button</comment></data>
   <data name="LyricsStudio.SkipSongTip" xml:space="preserve"><value>Laisser cette chanson telle quelle et ouvrir la suivante. Rien n'est enregistré pour elle.</value><comment>Lyrics Studio step 2: Skip song tooltip</comment></data>
-  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>C'est bon, suivant</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
-  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Enregistrer ces paroles et ouvrir la chanson suivante · raccourci Entrée</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
+  <data name="LyricsStudio.LooksRight" xml:space="preserve"><value>C'est bon, chanson suivante</value><comment>Lyrics Studio step 2: main button (save and open the next song)</comment></data>
+  <data name="LyricsStudio.LooksRightTip" xml:space="preserve"><value>Marquer cette chanson comme vérifiée et ouvrir la suivante. L'étape 3 enregistre toutes les chansons vérifiées · raccourci Entrée</value><comment>Lyrics Studio step 2: main button tooltip</comment></data>
   <data name="LyricsStudio.Back" xml:space="preserve"><value>Retour</value><comment>Lyrics Studio: footer button, the step before</comment></data>
   <data name="LyricsStudio.SongMenuTip" xml:space="preserve"><value>Toutes les chansons de la liste : ouvrez-en une</value><comment>Lyrics Studio step 2: tooltip of the Song 3 of 40 menu</comment></data>
   <data name="LyricsStudio.NotSaved" xml:space="preserve"><value>Pas encore enregistré</value><comment>Lyrics Studio step 2: the review on screen is not on disk yet</comment></data>
-  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Conservé comme brouillon jusqu'à l'enregistrement ou au passage, même si vous partez</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
-  <data name="LyricsStudio.ListenGroup" xml:space="preserve"><value>Lecture</value><comment>Lyrics Studio step 2: caption of the row with Play, the speed and Show preview</comment></data>
-  <data name="LyricsStudio.TimingGroup" xml:space="preserve"><value>Synchro</value><comment>Lyrics Studio step 2: caption of the row with Time every word, Time again and Shift all lines</comment></data>
+  <data name="LyricsStudio.NotSavedTip" xml:space="preserve"><value>Les chansons vérifiées restent en brouillon, même si vous partez ou redémarrez, jusqu'à ce que l'étape 3 les enregistre</value><comment>Lyrics Studio step 2: tooltip of Not saved yet</comment></data>
   <data name="LyricsStudio.ShowPreview" xml:space="preserve"><value>Afficher l'aperçu</value><comment>Lyrics Studio step 2: button that shows the 'How it will look' preview beside the editor (Hide preview hides it)</comment></data>
   <data name="LyricsStudio.TimeAgain" xml:space="preserve"><value>Horodater à nouveau</value><comment>Lyrics Studio step 2: button, Lullaby times the song on screen again (was Re-sync)</comment></data>
   <data name="LyricsStudio.TimeAgainTip" xml:space="preserve"><value>Lullaby horodate à nouveau cette chanson à partir des paroles affichées. Rien n'est enregistré avant votre vérification.</value><comment>Lyrics Studio step 2: tooltip of Time again</comment></data>
   <data name="LyricsStudio.PlayOnLyricsPage" xml:space="preserve"><value>Lire sur la page des paroles</value><comment>Lyrics Studio step 2: '…' menu item (was the Preview button), plays the song on the real lyrics page with the unsaved timings</comment></data>
   <data name="LyricsStudio.RunProgress" xml:space="preserve"><value>Horodatage {0} sur {1}</value><comment>Lyrics Studio step 2: the run in the bar under the song, beside "Song 3 of 40"; {0} = song being timed, {1} = songs in the run</comment></data>
   <data name="LyricsStudio.SavedCount" xml:space="preserve"><value>{0} enregistrées</value><comment>Lyrics Studio step 3: title, {0} = songs saved</comment></data>
-  <data name="LyricsStudio.ResultsUnsaved" xml:space="preserve"><value>{0} pas encore enregistrées</value><comment>Lyrics Studio step 3: {0} = results not saved yet</comment></data>
   <data name="LyricsStudio.ResultsToDo" xml:space="preserve"><value>{0} encore à vérifier</value><comment>Lyrics Studio step 3: {0} = songs not checked yet</comment></data>
   <data name="LyricsStudio.ResultsSkipped" xml:space="preserve"><value>{0} ignorées</value><comment>Lyrics Studio step 3: {0} = songs skipped</comment></data>
   <data name="LyricsStudio.ResultsFailed" xml:space="preserve"><value>{0} en échec</value><comment>Lyrics Studio step 3: {0} = songs that failed</comment></data>
@@ -5159,4 +5154,48 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="LyricsStudio.PickMore" xml:space="preserve"><value>Choisir d'autres chansons</value><comment>Lyrics Studio step 3: button back to step 1</comment></data>
   <data name="LyricsStudio.SavedIntoTags" xml:space="preserve"><value>les tags du fichier audio</value><comment>Lyrics Studio step 3: where a save went, after the file names</comment></data>
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0} % ont des paroles horodatées</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
+  <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>C'est bon</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
+  <data name="LyricsStudio.NextStep" xml:space="preserve"><value>Suivant : {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>Enregistrer {0} chansons</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>Enregistrer 1 chanson</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
+  <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Étape {0} sur {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
+  <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{0} sur {1} vérifiées</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
+  <data name="LyricsStudio.ToGo" xml:space="preserve"><value>encore {0}</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
+  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0} seront horodatées</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
+  <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} à enregistrer</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
+  <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} non vérifiées</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
+  <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} chansons prêtes à enregistrer</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
+  <data name="LyricsStudio.ReadyToSaveOne" xml:space="preserve"><value>1 chanson prête à enregistrer</value><comment>Lyrics Studio step 3 title: one checked song</comment></data>
+  <data name="LyricsStudio.NothingChecked" xml:space="preserve"><value>Rien de vérifié pour l'instant</value><comment>Lyrics Studio step 3 title: no song checked or saved yet</comment></data>
+  <data name="LyricsStudio.ResultsNotChecked" xml:space="preserve"><value>{0} horodatées mais non vérifiées</value><comment>Lyrics Studio step 3 detail: songs with timings that were not checked</comment></data>
+  <data name="LyricsStudio.ResultsSavedAlready" xml:space="preserve"><value>{0} déjà enregistrées</value><comment>Lyrics Studio step 3 detail: songs saved before</comment></data>
+  <data name="LyricsStudio.OnlyCheckedWritten" xml:space="preserve"><value>Seules les chansons vérifiées sont écrites.</value><comment>Lyrics Studio step 3 detail: what Save writes</comment></data>
+  <data name="LyricsStudio.WillWrite" xml:space="preserve"><value>écrira {0}</value><comment>Lyrics Studio step 3 row: what a save writes for a checked song, {0} = .elrc + .lrc etc.</comment></data>
+  <data name="LyricsStudio.GroupToSave" xml:space="preserve"><value>À enregistrer</value><comment>Lyrics Studio step 3 group heading: checked songs</comment></data>
+  <data name="LyricsStudio.GroupSaved" xml:space="preserve"><value>Enregistrées</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotChecked" xml:space="preserve"><value>Horodatées, pas encore vérifiées</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupNotTimed" xml:space="preserve"><value>Pas encore horodatées</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupFailed" xml:space="preserve"><value>Échouées</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.GroupSkipped" xml:space="preserve"><value>Ignorées</value><comment>Lyrics Studio step 3 group heading</comment></data>
+  <data name="LyricsStudio.WhatGetsWritten" xml:space="preserve"><value>Ce qui est écrit</value><comment>Lyrics Studio step 3: the save options card</comment></data>
+  <data name="LyricsStudio.SaveFailed" xml:space="preserve"><value>Échec de l'enregistrement : {0}</value><comment>Lyrics Studio: a song's save failed, {0} = why</comment></data>
+  <data name="LyricsStudio.SaveFailedCount" xml:space="preserve"><value>{0} n'ont pas pu être enregistrées : {1}</value><comment>Lyrics Studio step 3: songs a Save could not write, {0} = how many, {1} = their titles</comment></data>
+  <data name="LyricsStudio.SaveReplaceConfirm" xml:space="preserve"><value>{0} des {1} chansons ont déjà des paroles.
+
+L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles que Noctis n'a pas écrit va d'abord dans la {2}.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
+  <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>Ajouter des chansons</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
+  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>Horodater les chansons en attente quand je continue</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
+  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Lullaby continue pendant que vous vérifiez celles qui sont prêtes.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
+  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>Désactivé : ouvrez-les une à une et horodatez une chanson à la fois.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
+  <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>Horodatage de chaque mot</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
+  <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>Horodatage des lignes</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
+  <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>Chaque mot horodaté</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>
+  <data name="LyricsStudio.WordsLineSub" xml:space="preserve"><value>Cette chanson n'a que des temps par ligne. Lullaby donne à chaque mot son propre temps ; ceux des lignes restent.</value><comment>Lyrics Studio step 2 card: the song has line times only</comment></data>
+  <data name="LyricsStudio.WordsPartSub" xml:space="preserve"><value>{0} lignes sur {1} ont des temps par mot. « Horodater chaque mot » fait le reste.</value><comment>Lyrics Studio step 2 card: {0} of {1} lines have word times</comment></data>
+  <data name="LyricsStudio.WordsDoneSub" xml:space="preserve"><value>{0} lignes, {1} mots. Cliquez sur un mot pour l'écouter ou le décaler.</value><comment>Lyrics Studio step 2 card: {0} lines, {1} words</comment></data>
+  <data name="LyricsStudio.WordsLrcSub" xml:space="preserve"><value>Ses mots sont horodatés, mais le timing par ligne (LRC) est choisi. « Horodater chaque mot » les enregistre aussi.</value><comment>Lyrics Studio step 2 card: words are timed but line timings (LRC) are chosen</comment></data>
+  <data name="LyricsStudio.SaveNow" xml:space="preserve"><value>Enregistrer cette chanson maintenant</value><comment>Lyrics Studio step 2: the song's menu, write it now</comment></data>
+  <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>C'est bon</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
+  <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>Chanson précédente</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
+  <data name="LyricsStudio.NextSong" xml:space="preserve"><value>Chanson suivante</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
 </root>

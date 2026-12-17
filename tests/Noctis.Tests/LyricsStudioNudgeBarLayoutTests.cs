@@ -110,7 +110,8 @@ public class LyricsStudioNudgeBarLayoutTests : IDisposable
             // Every control on one line, one height, in the bar.
             var parts = controls.Children.Cast<Control>().ToList();
             Assert.Equal(3, parts.Count);
-            Assert.All(parts, p => Assert.Equal(30, p.Bounds.Height, 1));
+            // 34: the Studio's one height for its controls (owner 12-17; was 30).
+            Assert.All(parts, p => Assert.Equal(34, p.Bounds.Height, 1));
             Assert.All(parts, p => Assert.Equal(parts[0].Bounds.Top, p.Bounds.Top, 1));
             for (var i = 1; i < parts.Count; i++) Assert.Equal(8, parts[i].Bounds.Left - parts[i - 1].Bounds.Right, 1);
 

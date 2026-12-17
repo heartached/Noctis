@@ -234,13 +234,14 @@ public class LyricsStudioScrollPerfTests : IDisposable
     }
 
     /// <summary>The body's narrow layout is a class set from its width (it was a container query on
-    /// the body, which made every control inside it watch the body's size). Since the step flow
-    /// (owner 12-16) it decides step 1's library side: beside the list when wide, gone when narrow
-    /// (Choose songs opens the pop-up instead). Was: the queue's 320 / 250 px.</summary>
+    /// the body, which made every control inside it watch the body's size). Design A (owner 12-17): step 1's
+    /// library is a tab at every width; narrow now moves step 2's preview and the song's buttons.
+    /// Was: the library beside the list when wide, a pop-up when narrow; before that the queue's 320 / 250 px.</summary>
     [AvaloniaTheory]
-    [InlineData(1400, true)]
-    [InlineData(900, false)]
-    public void TheQueueNarrows_AtTheSameBodyWidth_AsTheContainerQueryDid(double windowWidth, bool librarySide)
+    [InlineData(1400)]
+    [InlineData(900)]
+    [InlineData(700)]
+    public void StepOne_TheLibrary_IsATab_AtEveryWidth_AndTheNarrowClass_FollowsTheBodyWidth(double windowWidth)
     {
         EnsureAppResources();
         var vm = StudioWithRestoredReviews(1);
@@ -255,10 +256,17 @@ public class LyricsStudioScrollPerfTests : IDisposable
             var body = panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "StudioBody");
             var queue = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-queue"));
             Assert.Equal(body.Bounds.Width <= LyricsStudioPanel.NarrowBodyWidth, body.Classes.Contains("studio-narrow"));
-            Assert.Equal(librarySide, library.IsEffectivelyVisible);
-            Assert.Equal(librarySide, queue.Bounds.Width < body.Bounds.Width * 0.6);
-            var choose = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("choose-songs"));
-            Assert.Equal(!librarySide, choose.IsEffectivelyVisible);
+            // Design A (owner 12-17): one column; the list, or on its tab the library (no pop-up any more).
+            // On screen = in the tree and visible (a hidden tab's content is not even attached).
+            static bool OnScreen(Control c) => TopLevel.GetTopLevel(c) is not null && c.IsEffectivelyVisible;
+            Assert.False(OnScreen(library));
+            Assert.True(queue.IsEffectivelyVisible);
+            Assert.True(queue.Bounds.Width > Math.Min(body.Bounds.Width, 1060) - 1);
+            panel.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "AddTab").IsChecked = true;
+            Settle(win);
+            Assert.True(OnScreen(library));
+            Assert.False(queue.IsEffectivelyVisible);
+            Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("choose-songs"));
         }
         finally { win.Close(); }
     }
