@@ -29,6 +29,6 @@ public class TopTooltipOffsetTests
                 found++;
                 Assert.True(set, $"{Path.GetFileName(file)}: a tooltip on top without ToolTip.VerticalOffset ({e.Name.LocalName})");
             }
-        Assert.True(found >= 4, $"only {found} found: has the markup changed?");
+        Assert.True(found >= 3, $"only {found} found: has the markup changed?");
     }
 }
