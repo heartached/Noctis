@@ -40,3 +40,24 @@ public static class CoverFlowLayouts
         _ => CoverFlowLayout.Carousel,
     };
 }
+
+/// <summary>What the Cover Flow page browses (its View menu's "Show" row, 12-17).</summary>
+public enum CoverFlowSource
+{
+    /// <summary>The playback queue: history, the playing track, up next.</summary>
+    UpNext,
+    /// <summary>The library's albums, in the Albums page's order.</summary>
+    Albums,
+}
+
+public static class CoverFlowSources
+{
+    /// <summary>Setting value for the queue, what every existing install shows.</summary>
+    public const string DefaultSetting = nameof(CoverFlowSource.UpNext);
+
+    /// <summary>Parses the persisted setting by NAME; anything unknown is the queue.</summary>
+    public static CoverFlowSource Parse(string? setting) =>
+        string.Equals(setting?.Trim(), nameof(CoverFlowSource.Albums), StringComparison.OrdinalIgnoreCase)
+            ? CoverFlowSource.Albums
+            : CoverFlowSource.UpNext;
+}

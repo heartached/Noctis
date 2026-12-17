@@ -2923,6 +2923,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>شغّل بعض الموسيقى لترى انسياب قائمة الانتظار</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
+  <data name="CoverFlow.ShowAlbums" xml:space="preserve"><value>عرض الألبومات</value><comment>Cover Flow with an empty queue: button that switches it to the library's albums</comment></data>
+  <data name="CoverFlow.NoAlbums" xml:space="preserve"><value>لا توجد ألبومات في مكتبتك بعد</value><comment>Cover Flow showing albums, with none in the library</comment></data>
   <!-- CreatePlaylistDialog.axaml (auto-migrated) -->
   <data name="CreatePlaylist.CreateNewPlaylist" xml:space="preserve">
     <value>إنشاء قائمة تشغيل جديدة</value>
@@ -8790,6 +8792,10 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>علبة CD</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselVinyl" xml:space="preserve"><value>أسطوانة فينيل</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselCassette" xml:space="preserve"><value>كاسيت</value><comment>Albums view menu: carousel case style</comment></data>
+  <data name="Main.CoverFlowShow" xml:space="preserve"><value>عرض</value><comment>View menu (Cover Flow): heading of the Up Next / Albums switch</comment></data>
+  <data name="Main.CoverFlowLayout" xml:space="preserve"><value>التخطيط</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
+  <data name="Main.CarouselCase" xml:space="preserve"><value>الغلاف</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
+  <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
   <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>نمط الدوّارة (في عرض الدوّارة فقط)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>العرض كدوّارة</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>العرض كشبكة</value><comment>Artist page Albums tab view toggle tooltip</comment></data>

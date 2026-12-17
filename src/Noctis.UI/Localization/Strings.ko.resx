@@ -2923,6 +2923,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>음악을 재생하면 대기열이 흐르는 모습을 볼 수 있습니다</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
+  <data name="CoverFlow.ShowAlbums" xml:space="preserve"><value>앨범 보기</value><comment>Cover Flow with an empty queue: button that switches it to the library's albums</comment></data>
+  <data name="CoverFlow.NoAlbums" xml:space="preserve"><value>아직 보관함에 앨범이 없습니다</value><comment>Cover Flow showing albums, with none in the library</comment></data>
   <!-- CreatePlaylistDialog.axaml (auto-migrated) -->
   <data name="CreatePlaylist.CreateNewPlaylist" xml:space="preserve">
     <value>새 재생목록 만들기</value>
@@ -8790,6 +8792,10 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>CD 주얼 케이스</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselVinyl" xml:space="preserve"><value>바이닐</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselCassette" xml:space="preserve"><value>카세트</value><comment>Albums view menu: carousel case style</comment></data>
+  <data name="Main.CoverFlowShow" xml:space="preserve"><value>표시</value><comment>View menu (Cover Flow): heading of the Up Next / Albums switch</comment></data>
+  <data name="Main.CoverFlowLayout" xml:space="preserve"><value>레이아웃</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
+  <data name="Main.CarouselCase" xml:space="preserve"><value>케이스</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
+  <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
   <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>캐러셀 스타일(캐러셀 보기 전용)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>캐러셀로 보기</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>그리드로 보기</value><comment>Artist page Albums tab view toggle tooltip</comment></data>

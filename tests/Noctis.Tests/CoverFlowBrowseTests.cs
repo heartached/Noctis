@@ -179,15 +179,18 @@ public class CoverFlowBrowseTests
         Assert.Equal(1, CoverFlowViewModel.Fold(1, 2, 6));
     }
 
+    /// <summary>12-17: every layout browses, so a layout switch keeps the browsed card centred
+    /// (the morph carries that cover from one layout to the other).</summary>
     [AvaloniaFact]
-    public void SwitchingLayout_BringsThePlayingTrackBackToTheCentre()
+    public void SwitchingLayout_KeepsTheBrowsedCardCentred()
     {
         var (player, t) = Seed();
         var vm = new CoverFlowViewModel(player) { IsActive = true };
         vm.BrowseBy(2);
         vm.Layout = CoverFlowLayout.Cascade;
-        Assert.Equal(0, vm.BrowseOffset);
-        Assert.Same(t[2], vm.FocusedSlot.Track);
+        Assert.Equal(2, vm.BrowseOffset);
+        Assert.Same(t[4], vm.FocusedSlot.Track);
+        Assert.Same(t[2], player.CurrentTrack);
     }
 
     // ── View ──────────────────────────────────────────────────────────────────
@@ -322,7 +325,7 @@ public class CoverFlowBrowseTests
         Assert.Equal(31, tiles.Count);
         var tile2 = tiles.Single(b => (string?)b.Tag == "2");
         Assert.True(tile2.IsVisible);
-        Assert.Same(t[4], tile2.Content);
+        Assert.Same(t[4], Assert.IsType<CoverFlowRowSlot>(tile2.Content).Track);
         var texts = tile2.GetVisualDescendants().OfType<MarqueeTextBlock>().Select(x => x.Text).ToList();
         Assert.Contains(tile2.GetVisualDescendants().OfType<MarqueeTextBlock>(), m => m.InlineContent is Border b && b.Classes.Contains("explicit-badge"));
         Assert.Contains("t4", texts);
@@ -346,10 +349,21 @@ public class CoverFlowBrowseTests
         var centreTexts = centre.GetVisualDescendants().OfType<MarqueeTextBlock>().Select(x => x.Text).ToList();
         Assert.Contains("t2", centreTexts);
 
+        // 12-17: a click on a tile brings it to the centre without playing it; a click on the
+        // centre then plays it.
         var p = tile2.TranslatePoint(new Point(tile2.Bounds.Width / 2, tile2.Bounds.Height / 2), window)!.Value;
         window.MouseMove(p);
         window.MouseDown(p, MouseButton.Left);
         window.MouseUp(p, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(t[2], player.CurrentTrack);
+        Assert.Same(t[4], vm.FocusedSlot.Track);
+        Assert.Contains("t4", centre.GetVisualDescendants().OfType<MarqueeTextBlock>().Select(x => x.Text));
+
+        Settle(view);
+        var c = centre.TranslatePoint(new Point(centre.Bounds.Width / 2, centre.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(c, MouseButton.Left);
+        window.MouseUp(c, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
         Assert.Same(t[4], player.CurrentTrack);
     }

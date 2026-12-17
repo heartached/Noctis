@@ -63,12 +63,14 @@ public class TopBarCornerOrderTests
                 sortCommand: Noop, releaseTypeFilterCommand: Noop, qualityFilterCommand: Noop);
         }),
         ("Artists", vm => vm.ShowArtistSort(Noop, "Name", "name", true, Noop, false)),
+        ("Genres", vm => { vm.HideViewModeToggle(); vm.ShowGenreSort(Noop, "Name", "name", true, Noop, false); }),
         ("Folders", vm => vm.ShowFoldersActions(Noop, Noop, Noop, Noop)),
         ("Favorites", vm => vm.ShowFavoritesActions(Noop, Noop)),
         ("Playlists", vm => vm.ShowPlaylistActions(Noop, Noop, Noop, Noop, "Default")),
-        // Inside Cover Flow (any section): the layout menu and the way back to the library.
+        // Inside Cover Flow (entered from Albums): the one View button, wearing Cover Flow.
         ("CoverFlow", vm =>
         {
+            vm.ViewSection = "albums";
             vm.ShowViewModeToggle(Noop, Noop, true, setLayoutCommand: Noop, layoutName: "Carousel");
         }),
     };
@@ -86,7 +88,8 @@ public class TopBarCornerOrderTests
     }
 
     /// <summary>Mounts the real corner panel (with MainWindow's corner styles) for one page.</summary>
-    private static (Window Window, StackPanel Corner) Mount(Action<TopBarViewModel> setup, string? label = null)
+    private static (Window Window, StackPanel Corner) Mount(Action<TopBarViewModel> setup, string? label = null,
+        double width = 560, double height = 56)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         // As App does at startup: icon buttons take their accessible name from the tooltip.
@@ -107,7 +110,7 @@ public class TopBarCornerOrderTests
         corner.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetColumn(corner, 1);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = 56 };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = 56, VerticalAlignment = VerticalAlignment.Top };
         if (label != null)
             grid.Children.Add(new TextBlock
             {
@@ -117,7 +120,7 @@ public class TopBarCornerOrderTests
         grid.Children.Add(corner);
         var window = new Window
         {
-            Width = 560, Height = 56, Content = grid,
+            Width = width, Height = height, Content = grid,
             Background = Application.Current!.TryGetResource("AppMainBackground", Application.Current.ActualThemeVariant, out var bg)
                 ? bg as IBrush : null,
         };
@@ -146,19 +149,21 @@ public class TopBarCornerOrderTests
     private static string Name(Button b)
         => ControlAutomationPeer.CreatePeerForElement(b).GetName() ?? "";
 
+    // Owner 12-17 (design A): ONE View button at the corner's end on every page, wearing the
+    // icon of the view in use (a page with one view of its own: the View glyph).
     [AvaloniaTheory]
-    [InlineData("Home", "CoverFlow")]
+    [InlineData("Home", "View")]
     // Discord 12-01 (Halil): View Options wears its own glyph, not the View glyph of the
     // menus that switch a layout.
-    [InlineData("Songs", "Filter|Sort|ViewOptions|Pill:Shuffle|CoverFlow")]
-    // GitHub #164: Albums wears the grid / album carousel toggle in the Cover Flow icon's place.
-    [InlineData("Albums", "Filter|Sort|View|AlbumCarousel")]
-    [InlineData("Artists", "Filter|Sort|View|CoverFlow")]
+    [InlineData("Songs", "Filter|Sort|ViewOptions|Pill:Shuffle|View")]
+    [InlineData("Albums", "Filter|Sort|GridView")]
+    [InlineData("Artists", "Filter|Sort|GridView")]
+    [InlineData("Genres", "Sort|GridView")]
     // 11-23 feedback: Shuffle is the Songs page's accent pill on every page, not a grey icon.
-    [InlineData("Folders", "Folder|Sort|Pill:Shuffle|Pill:Play|CoverFlow")]
-    [InlineData("Favorites", "Pill:Shuffle|Pill:Play|CoverFlow")]
-    [InlineData("Playlists", "Sort|Pill:New|CoverFlow")]
-    [InlineData("CoverFlow", "View|GridView")]
+    [InlineData("Folders", "Folder|Sort|Pill:Shuffle|Pill:Play|View")]
+    [InlineData("Favorites", "Pill:Shuffle|Pill:Play|View")]
+    [InlineData("Playlists", "Sort|Pill:New|View")]
+    [InlineData("CoverFlow", "CoverFlow")]
     public void CornerButtons_OneOrderAndGlyphPerFunction_NamedAndTabbedLeftToRight(string page, string expected)
     {
         var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup);
@@ -272,12 +277,10 @@ public class TopBarCornerOrderTests
     /// </summary>
     [AvaloniaTheory]
     [InlineData("Songs", "ViewOptionsIcon", "Main.ShowViewOptions", null)]
-    [InlineData("Albums", "ViewIcon", "Main.Layout", "Main.AlbumGrid")]
-    [InlineData("Artists", "ViewIcon", "Main.Layout", "Main.AlbumGrid")]
-    [InlineData("CoverFlow", "ViewIcon", "Main.Layout", "Main.Carousel")]
-    [InlineData("Artists", "CoverFlowIcon", "Main.SwitchToCoverFlow", null)]
-    [InlineData("Albums", "AlbumCarouselIcon", "ArtistDetail.ShowCarousel", null)]
-    [InlineData("CoverFlow", "GridViewIcon", "Main.SwitchToLibrary", null)]
+    [InlineData("Albums", "GridViewIcon", "Main.Layout", "Main.AlbumGrid")]
+    [InlineData("Artists", "GridViewIcon", "Main.Layout", "Main.AlbumGrid")]
+    [InlineData("Genres", "GridViewIcon", "Main.Layout", "Main.AlbumGrid")]
+    [InlineData("CoverFlow", "CoverFlowIcon", "Main.Layout", "TopBar.CoverFlow")]
     public void CornerButtons_TooltipSaysWhatTheButtonDoes(string page, string iconKey, string key, string? layoutKey)
     {
         var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup);
@@ -291,7 +294,7 @@ public class TopBarCornerOrderTests
     }
 
     [AvaloniaFact]
-    public void LayoutTooltips_FollowTheLayoutOn()
+    public void LayoutTooltips_FollowTheLayoutOn_AndTheViewButtonNamesTheViewOn()
     {
         var vm = new TopBarViewModel();
         Assert.Equal(Noctis.Localization.Loc.T("Main.AlbumGrid"), vm.AlbumLayoutLabel);
@@ -300,42 +303,115 @@ public class TopBarCornerOrderTests
         Assert.Equal(Noctis.Localization.Loc.T("Main.AlbumGrid"), vm.ArtistLayoutLabel);
         vm.IsArtistListView = true;
         Assert.Equal(Noctis.Localization.Loc.T("Main.ViewList"), vm.ArtistLayoutLabel);
+
+        vm.ShowArtistSort(Noop, "Name", "name", true, Noop, isListView: true);
+        Assert.Equal(Noctis.Localization.Loc.T("Main.ViewList"), vm.ViewLabel);
+        Assert.Equal("ListViewIcon", vm.ViewIconKey);
     }
 
+    /// <summary>Opens the View button's menu and returns its card (pumped, laid out).</summary>
+    private static (Flyout Flyout, Border Card) OpenViewMenu(StackPanel corner)
+    {
+        var button = corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton");
+        Assert.True(button.IsEffectivelyVisible);
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        flyout.ShowAt(button);
+        Pump(400);
+        var card = Assert.IsType<Border>(flyout.Content);
+        return (flyout, card);
+    }
+
+    private static List<Button> Tiles(Border card)
+        => card.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains("view-tile") && b.IsEffectivelyVisible).ToList();
+
+    private static string Label(Button b) => b.GetVisualDescendants().OfType<TextBlock>().First().Text ?? "";
+
     /// <summary>
-    /// Discord 12-01 (Halil): Cover Flow's Carousel / Cascade / Collage menu had no check on the
-    /// layout that is on, while the Albums and Artists View menus have one. Same check glyph and
-    /// classes (so the same place in the row) as theirs.
+    /// Owner 12-17 (design A): the View menu is the same on every page, a View row of picture
+    /// tiles (the page's views + Cover Flow), then only the options of the view in use. Inside
+    /// Cover Flow: Show (Up Next | Albums) and Layout (Classic | Cascade | Collage), the one
+    /// on ticked by the accent ring (the "selected" class).
     /// </summary>
     [AvaloniaTheory]
     [InlineData("Carousel")]
     [InlineData("Cascade")]
     [InlineData("Collage")]
-    public void CoverFlowLayoutMenu_ChecksTheLayoutOn_LikeTheOtherViewMenus(string layout)
+    public void CoverFlowViewMenu_TilesThenShowAndLayout_TheOnesOnTicked(string layout)
     {
         var (window, corner) = Mount(vm =>
         {
             Pages.Single(p => p.Page == "CoverFlow").Setup(vm);
             vm.CoverFlowLayoutName = layout;
+            vm.CoverFlowSourceName = "Albums";
         });
         try
         {
-            var button = ButtonWith(corner, "ViewIcon");
-            var flyout = Assert.IsType<MenuFlyout>(button.Flyout);
-            flyout.ShowAt(button);
-            Pump();
-            var items = flyout.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { "Carousel", "Cascade", "Collage" }, items.Select(i => i.CommandParameter as string));
-            Application.Current!.TryGetResource("MenuLineCheck", null, out var check);
-            foreach (var item in items)
-            {
-                var icon = Assert.IsType<Noctis.Controls.LineIcon>(item.Icon);
-                Assert.Contains("mv2-icon", icon.Classes);
-                Assert.Contains("mv2-check", icon.Classes);
-                Assert.Same(check, icon.Data);
-                Assert.Equal((string)item.CommandParameter! == layout, icon.IsVisible);
-            }
+            var (flyout, card) = OpenViewMenu(corner);
+            var tiles = Tiles(card);
+            var L = (Func<string, string>)Noctis.Localization.Loc.T;
+            Assert.Equal(new[] { L("Main.AlbumGrid"), L("Main.AlbumCarousel"), L("TopBar.CoverFlow"),
+                                 L("Main.Carousel"), L("Main.Cascade"), L("Main.Collage") },
+                tiles.Select(Label));
+            Assert.Equal(new[] { false, false, true }, tiles.Take(3).Select(t => t.Classes.Contains("selected")));
+            Assert.Equal(new[] { "Carousel", "Cascade", "Collage" }, tiles.Skip(3).Select(t => (string)t.CommandParameter!));
+            Assert.All(tiles.Skip(3), t => Assert.Equal((string)t.CommandParameter! == layout, t.Classes.Contains("selected")));
+
+            var segs = card.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.Classes.Contains("view-seg-item") && b.IsEffectivelyVisible).ToList();
+            Assert.Equal(new[] { "UpNext", "Albums" }, segs.Select(b => (string)b.CommandParameter!));
+            Assert.Equal(new[] { false, true }, segs.Select(b => b.Classes.Contains("selected")));
+            // Not the Albums page's options.
+            Assert.DoesNotContain(card.GetVisualDescendants().OfType<Button>(),
+                b => b.Classes.Contains("view-row") && b.IsEffectivelyVisible);
             flyout.Hide();
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>Albums: Grid, Carousel, Cover Flow; the grid's options are its two independent
+    /// switches, the carousel's its four case styles. A tile applies at once and the menu stays
+    /// open; Escape closes it.</summary>
+    [AvaloniaFact]
+    public void AlbumsViewMenu_ATileAppliesAtOnce_MenuStaysOpen_OptionsFollow_EscapeCloses()
+    {
+        var picked = new List<string>();
+        TopBarViewModel? bar = null;
+        var (window, corner) = Mount(vm =>
+        {
+            bar = vm;
+            Pages.Single(p => p.Page == "Albums").Setup(vm);
+            vm.AlbumViewCommand = new RelayCommand<string>(k => { picked.Add(k!); vm.IsAlbumCarouselView = k == "carousel"; });
+            vm.IsAlbumMasonry = true;
+        });
+        try
+        {
+            var (flyout, card) = OpenViewMenu(corner);
+            var rows = card.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("view-row") && b.IsEffectivelyVisible).ToList();
+            Assert.Equal(2, rows.Count); // Masonry and Wider Spacing
+            Assert.True(rows[0].GetVisualDescendants().OfType<Noctis.Controls.LineIcon>().Single().IsVisible);
+            Assert.False(rows[1].GetVisualDescendants().OfType<Noctis.Controls.LineIcon>().Single().IsVisible);
+
+            var carousel = Tiles(card).Single(t => (string)t.CommandParameter! == "carousel");
+            carousel.Command!.Execute(carousel.CommandParameter);
+            Pump(50);
+            Assert.Equal(new[] { "carousel" }, picked);
+            Assert.True(flyout.IsOpen);
+            Assert.True(carousel.Classes.Contains("selected"));
+            Assert.Same(Application.Current!.TryGetResource("AlbumCarouselIcon", null, out var carouselGlyph) ? carouselGlyph : null,
+                corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton")
+                    .GetLogicalDescendants().OfType<PathIcon>().First().Data);
+            var cases = card.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("view-seg-item") && b.IsEffectivelyVisible).ToList();
+            Assert.Equal(new[] { "Cover", "JewelCase", "Vinyl", "Cassette" }, cases.Select(b => (string)b.CommandParameter!));
+            Assert.DoesNotContain(card.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("view-row") && b.IsEffectivelyVisible);
+
+            // Escape closes it (the drop-down motion fades it out first).
+            carousel.Focus();
+            // The menu sits in the window's overlay layer: the key goes to the focused tile.
+            Assert.Same(window, TopLevel.GetTopLevel(card));
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Pump(600);
+            Assert.False(flyout.IsOpen);
         }
         finally { window.Close(); }
     }
@@ -411,6 +487,52 @@ public class TopBarCornerOrderTests
                 finally { window.Close(); }
             }
         });
+    }
+
+    /// <summary>NOCTIS_TEST_SKIA=1 + NOCTIS_VIEWMENU_SHOTS=&lt;dir&gt;: the View menu open on each kind of
+    /// page (12-17), dark and light, saved as built-coverflow-menu-*.png.</summary>
+    [AvaloniaFact]
+    public void Shots_ViewMenu()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_VIEWMENU_SHOTS");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var cases = new (string Name, string Page, Action<TopBarViewModel> Extra)[]
+        {
+            ("albums-grid", "Albums", vm => vm.IsAlbumMasonry = true),
+            ("albums-carousel", "Albums", vm => { vm.IsAlbumCarouselView = true; vm.AlbumCarouselStyle = "Vinyl"; }),
+            ("coverflow", "CoverFlow", vm => { vm.CoverFlowSourceName = "UpNext"; vm.CoverFlowLayoutName = "Carousel"; }),
+            ("artists", "Artists", _ => { }),
+            ("songs", "Songs", vm => vm.ViewSection = "songs"),
+        };
+        foreach (var variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+            AccentTestHarness.WithAccent("#E74856", variant, () =>
+            {
+                foreach (var (name, page, extra) in cases)
+                {
+                    var (window, corner) = Mount(vm =>
+                    {
+                        Pages.Single(p => p.Page == page).Setup(vm);
+                        // As the main window wires them (a Button bound to a null command is disabled).
+                        vm.AlbumMasonryCommand = vm.AlbumWideSpacingCommand = vm.AlbumCarouselStyleCommand = Noop;
+                        vm.SetCoverFlowSourceCommand = vm.SetCoverFlowLayoutCommand = Noop;
+                        extra(vm);
+                    }, page, width: 720, height: 520);
+                    window.RequestedThemeVariant = variant;
+                    if (Application.Current!.TryGetResource("AppMainBackground", variant, out var bg) && bg is IBrush brush)
+                        window.Background = brush;
+                    try
+                    {
+                        var (flyout, _) = OpenViewMenu(corner);
+                        Pump(500);
+                        var path = Path.Combine(dir, $"built-coverflow-menu-{name}-{variant.ToString().ToLowerInvariant()}.png");
+                        window.CaptureRenderedFrame()!.Save(path);
+                        _o.WriteLine(path);
+                        flyout.Hide();
+                    }
+                    finally { window.Close(); }
+                }
+            });
     }
 
     private static string FindRepoRoot()

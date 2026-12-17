@@ -1647,6 +1647,16 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsCoverFlowCascade { get => CoverFlowLayoutMode == Models.CoverFlowLayout.Cascade; set { if (value) CoverFlowLayout = nameof(Models.CoverFlowLayout.Cascade); } }
     public bool IsCoverFlowCollage { get => CoverFlowLayoutMode == Models.CoverFlowLayout.Collage; set { if (value) CoverFlowLayout = nameof(Models.CoverFlowLayout.Collage); } }
 
+    /// <summary>Persisted name of what Cover Flow shows ("UpNext", "Albums"); two-way with
+    /// CoverFlowViewModel.Source via MainWindowViewModel (the View menu's Show row).</summary>
+    [ObservableProperty] private string _coverFlowSource = CoverFlowSources.DefaultSetting;
+
+    public CoverFlowSource CoverFlowSourceMode
+    {
+        get => CoverFlowSources.Parse(CoverFlowSource);
+        set => CoverFlowSource = value.ToString();
+    }
+
     /// <summary>Explicit Content toggle (Audio tab). Off = explicit tracks never play
     /// automatically; see <see cref="AppSettings.AllowExplicitContent"/>.</summary>
     [ObservableProperty] private bool _allowExplicitContent = true;
@@ -4332,6 +4342,7 @@ public partial class SettingsViewModel : ViewModelBase
             NowPlayingArtworkStyle = ArtworkMediums.Parse(_settings.NowPlayingArtworkStyle).ToString();
             DiscScratching = _settings.DiscScratching;
             CoverFlowLayout = CoverFlowLayouts.Parse(_settings.CoverFlowLayout).ToString();
+            CoverFlowSource = CoverFlowSources.Parse(_settings.CoverFlowSource).ToString();
             MiniPlayerStyle = MiniPlayerStyles.Parse(_settings.MiniPlayerStyle).ToString();
             PlaybackBarShowSkipButtons = _settings.PlaybackBarShowSkipButtons;
             PlaybackBarSkipSeconds = _settings.PlaybackBarSkipSeconds;
@@ -5054,6 +5065,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.NowPlayingArtworkStyle = NowPlayingArtworkStyle ?? ArtworkMediums.DefaultSetting;
         _settings.DiscScratching = DiscScratching;
         _settings.CoverFlowLayout = CoverFlowLayout ?? CoverFlowLayouts.DefaultSetting;
+        _settings.CoverFlowSource = CoverFlowSource ?? CoverFlowSources.DefaultSetting;
         _settings.MiniPlayerStyle = MiniPlayerStyle ?? MiniPlayerStyles.DefaultSetting;
         _settings.PlaybackBarShowSkipButtons = PlaybackBarShowSkipButtons;
         _settings.PlaybackBarSkipSeconds = PlaybackBarSkipSeconds;
@@ -7421,6 +7433,12 @@ public partial class SettingsViewModel : ViewModelBase
         // Push straight to the player: turning it off prunes explicit tracks from the
         // live queue immediately, not at the next track change.
         if (_player != null) _player.AllowExplicitContent = value;
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    partial void OnCoverFlowSourceChanged(string value)
+    {
+        OnPropertyChanged(nameof(CoverFlowSourceMode));
         if (_settingsLoaded) _ = SaveAsync();
     }
 
@@ -10272,6 +10290,7 @@ public partial class SettingsViewModel : ViewModelBase
             NowPlayingArtworkStyle = defaultSettings.NowPlayingArtworkStyle;
             DiscScratching = defaultSettings.DiscScratching;
             CoverFlowLayout = defaultSettings.CoverFlowLayout;
+            CoverFlowSource = defaultSettings.CoverFlowSource;
             MiniPlayerStyle = defaultSettings.MiniPlayerStyle;
             PlaybackBarShowSkipButtons = defaultSettings.PlaybackBarShowSkipButtons;
             PlaybackBarSkipSeconds = defaultSettings.PlaybackBarSkipSeconds;

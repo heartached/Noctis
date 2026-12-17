@@ -1135,6 +1135,8 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="CoverFlow.UPNEXT" xml:space="preserve"><value>SIRADAKİ</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve"><value>Hiçbir şey çalmıyor</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.PlaySomeMusicSee" xml:space="preserve"><value>Kuyruğun akışını görmek için müzik çal</value><comment>Text in CoverFlowView.axaml</comment></data>
+  <data name="CoverFlow.ShowAlbums" xml:space="preserve"><value>Albümleri göster</value><comment>Cover Flow with an empty queue: button that switches it to the library's albums</comment></data>
+  <data name="CoverFlow.NoAlbums" xml:space="preserve"><value>Kitaplığınızda henüz albüm yok</value><comment>Cover Flow showing albums, with none in the library</comment></data>
 
   <!-- CreatePlaylistDialog.axaml (auto-migrated) -->
   <data name="CreatePlaylist.CreateNewPlaylist" xml:space="preserve"><value>Yeni Çalma Listesi Oluştur</value><comment>Title in CreatePlaylistDialog.axaml</comment></data>
@@ -3770,6 +3772,10 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Main.CarouselJewelCase" xml:space="preserve"><value>CD Kutusu</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselVinyl" xml:space="preserve"><value>Plak</value><comment>Albums view menu: carousel case style</comment></data>
   <data name="Main.CarouselCassette" xml:space="preserve"><value>Kaset</value><comment>Albums view menu: carousel case style</comment></data>
+  <data name="Main.CoverFlowShow" xml:space="preserve"><value>Göster</value><comment>View menu (Cover Flow): heading of the Up Next / Albums switch</comment></data>
+  <data name="Main.CoverFlowLayout" xml:space="preserve"><value>Düzen</value><comment>View menu (Cover Flow): heading of the Classic / Cascade / Collage tiles</comment></data>
+  <data name="Main.CarouselCase" xml:space="preserve"><value>Kutu</value><comment>View menu (Albums carousel): heading of the case styles</comment></data>
+  <data name="Main.CarouselCd" xml:space="preserve"><value>CD</value><comment>View menu (Albums carousel): the CD jewel case style, short</comment></data>
   <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve"><value>Atlıkarınca stili (yalnızca Atlıkarınca görünümünde)</value><comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment></data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve"><value>Atlıkarınca olarak göster</value><comment>Artist page Albums tab view toggle tooltip</comment></data>
   <data name="ArtistDetail.ShowGrid" xml:space="preserve"><value>Izgara olarak göster</value><comment>Artist page Albums tab view toggle tooltip</comment></data>

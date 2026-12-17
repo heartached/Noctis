@@ -1186,6 +1186,10 @@ public class AppSettings : IJsonOnDeserializing
     /// see <see cref="CoverFlowLayout"/>. Also stepped by the top-bar pill segment.</summary>
     public string CoverFlowLayout { get; set; } = CoverFlowLayouts.DefaultSetting;
 
+    /// <summary>What the Cover Flow page shows: "UpNext" (default, the queue) or "Albums" (the
+    /// library's albums); see <see cref="CoverFlowSource"/>. Set from its View menu.</summary>
+    public string CoverFlowSource { get; set; } = CoverFlowSources.DefaultSetting;
+
     /// <summary>Player island extras (Settings → Appearance → Player Island Buttons) for
     /// podcast / audiobook listening: skip back/forward by <see cref="PlaybackBarSkipSeconds"/>,
     /// a playback-speed button and a sleep-timer button. All off by default so the bar stays
