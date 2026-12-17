@@ -623,11 +623,13 @@ public partial class ArtistDetailView : UserControl
     private void OnHeroWindowActivated(object? sender, EventArgs e) => OnHeroWindowActiveChanged(true);
     private void OnHeroWindowDeactivated(object? sender, EventArgs e) => OnHeroWindowActiveChanged(false);
 
-    /// <summary>The header "…" menu: plugin entries (API 1.7) for this artist go at the end.</summary>
-    private void OnOptionsMenuOpening(object? sender, EventArgs e)
+    /// <summary>The header "…" menu: plugin entries (API 1.7) for this artist go at the end; a line
+    /// only between two groups that show a row.</summary>
+    internal void OnOptionsMenuOpening(object? sender, EventArgs e)
     {
-        if (sender is MenuFlyout menu)
-            PluginLibraryMenu.BindArtistMenu(menu, (DataContext as ArtistDetailViewModel)?.ArtistName);
+        if (sender is not MenuFlyout menu) return;
+        PluginLibraryMenu.BindArtistMenu(menu, (DataContext as ArtistDetailViewModel)?.ArtistName);
+        MenuV2.RefreshLayout(menu.Items);
     }
 
     // ── Scroll position across navigation ──

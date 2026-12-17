@@ -394,8 +394,9 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
     }
 
     /// <summary>
-    /// The artist tile's v2 menu: [Set as Favorite / Remove from Favorites] · [Snooze for a
-    /// Month] · [Choose from File, Find Picture Online, Use Album Cover] · [Remove Picture]. No quick tiles: the
+    /// The artist tile's v2 menu: [Select, Add to Playlist, Set as Favorite / Remove from Favorites] ·
+    /// [Snooze for a Month, Send to Folder] · [Choose from File, Find Picture Online, Use Album Cover,
+    /// Remove Picture], the artist page's "…" groups in the same order. No quick tiles: the
     /// Artists page has no artist-wide play commands.
     /// </summary>
     internal sealed class ArtistTileMenu
@@ -424,17 +425,16 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
             items.Add(Favorite = MenuV2.Row(host, Loc.T("LibraryArtists.SetAsFavorite"), "MenuLineHeart"));
             items.Add(Unfavorite = MenuV2.Row(host, Loc.T("LibraryArtists.RemoveFromFavorites"), "MenuLineHeart"));
             MenuV2.IconPath(Unfavorite.Icon)?.Classes.Add("mv2-fav");
+            // The artist page's "…" groups (owner 12-17): library, then picture with Remove Picture last.
             items.Add(new Separator());
             items.Add(SnoozeForMonth = MenuV2.Row(host, Loc.T("Menu.Snooze"), "MenuLineSnooze"));
+            // GitHub #121: the artist's songs → Send to Folder (bound by BindSendToFolder).
+            items.Add(SendToFolder = MenuV2.Row(host, Loc.T("SendTo.Title"), "MenuLineSendToFolder", visible: false));
             items.Add(new Separator());
             items.Add(ChooseImage = MenuV2.Row(host, Loc.T("LibraryArtists.ChooseFromFile"), "MenuLineImage"));
             items.Add(FindImage = MenuV2.Row(host, Loc.T("LibraryArtists.FindPictureOnline"), "MenuLineSearch"));
             // Discord 12-04: the newest album's cover as the artist's picture (shown when there is one).
             items.Add(UseAlbumCover = MenuV2.Row(host, Loc.T("LibraryArtists.UseAlbumCover"), "MenuLineAlbum", visible: useAlbumCover != null));
-            // GitHub #121: the artist's songs → Send to Folder (bound by BindSendToFolder).
-            items.Add(new Separator());
-            items.Add(SendToFolder = MenuV2.Row(host, Loc.T("SendTo.Title"), "MenuLineSendToFolder", visible: false));
-            items.Add(new Separator());
             RemoveImage = MenuV2.Row(host, Loc.T("LibraryArtists.RemovePicture"), "MenuLineTrash");
             RemoveImage.Classes.Add("danger");
             items.Add(RemoveImage);
