@@ -2982,6 +2982,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="AccountSync.PairDevice" xml:space="preserve"><value>Подключить телефон</value><comment>Account card button</comment></data>
   <data name="AccountSync.NewApiKey" xml:space="preserve"><value>Новый API-ключ</value><comment>Account card button</comment></data>
   <data name="AccountSync.ChangePassword" xml:space="preserve"><value>Сменить пароль</value><comment>Account card button</comment></data>
+  <data name="Settings.ManageAccount" xml:space="preserve"><value>Управление</value><comment>Account card button: opens the menu with Change picture, Change password, Delete account</comment></data>
   <data name="AccountSync.NewPassword" xml:space="preserve"><value>Новый пароль (не менее 8 символов)</value><comment>Change password watermark</comment></data>
   <data name="AccountSync.Save" xml:space="preserve"><value>Сохранить</value><comment>Change password button</comment></data>
   <data name="AccountSync.Remove" xml:space="preserve"><value>Выйти</value><comment>Account card button</comment></data>

@@ -184,6 +184,35 @@ public class LyricsSearchDialogTests
         });
     }
 
+    /// <summary>Owner 12-16: scrolled to the end, the lyrics' scroll bar ran out through the box's
+    /// rounded corner. The whole bar stays inside the corner's curve.</summary>
+    [AvaloniaFact]
+    public async Task PreviewScrollBar_StaysInsideTheBoxsRoundedCorners()
+    {
+        EnsureAppStyles();
+        var text = string.Join("\n", Enumerable.Range(0, 120).Select(n => $"line {n}"));
+        var vm = Vm((_, _, _, _) => Task.FromResult<IReadOnlyList<LyricsSourceHit>>(new[] { new LyricsSourceHit("Kugou", Result(plain: text), false) }));
+        var win = new LyricsSearchDialog { DataContext = vm, Width = 1280, Height = 860 };
+        win.Show();
+        try
+        {
+            await vm.SearchCommand.ExecuteAsync(null);
+            Assert.True(PumpUntil(() => win.FindControl<ScrollViewer>("PreviewScroller") is { IsEffectivelyVisible: true } v && v.Extent.Height > v.Viewport.Height + 100));
+            var scroller = win.FindControl<ScrollViewer>("PreviewScroller")!;
+            scroller.Offset = new Vector(0, scroller.Extent.Height);
+            win.UpdateLayout();
+            var well = scroller.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("pill-well"));
+            var bar = scroller.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ScrollBar>().Single(b => b.Orientation == Avalonia.Layout.Orientation.Vertical);
+            var corner = bar.TranslatePoint(new Point(bar.Bounds.Width, bar.Bounds.Height), well)!.Value;
+            var r = well.CornerRadius.BottomRight;
+            var dx = corner.X - (well.Bounds.Width - r);
+            var dy = corner.Y - (well.Bounds.Height - r);
+            Assert.True(dx <= 0 || dy <= 0 || Math.Sqrt(dx * dx + dy * dy) <= r, $"bar corner {corner} leaves the curve of {well.Bounds.Size}");
+            Assert.True(corner.X <= well.Bounds.Width - 2);
+        }
+        finally { win.Close(); }
+    }
+
     [AvaloniaFact]
     public void ShortWindow_CapsTheCard_InsteadOfCuttingItOff()
     {
