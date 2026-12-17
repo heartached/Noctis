@@ -158,7 +158,12 @@ public sealed partial class AlbumPageViewModel : MobilePage, ITintedPage
     private string? _artistArtworkPath;
 
     /// <summary>Every track on the album is a favourite: the heart is filled.</summary>
-    [ObservableProperty] private bool _isFavourite;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavouriteLabel))]
+    private bool _isFavourite;
+
+    /// <summary>Screen reader name of the heart: what a tap does.</summary>
+    public string FavouriteLabel => IsFavourite ? Loc.T("Mobile.RemoveFromFavorites") : Loc.T("Mobile.Favorite");
 
     public override string Title => Album.Name;
     public bool HasArtwork => !string.IsNullOrEmpty(Album.ArtworkPath);

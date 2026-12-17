@@ -223,12 +223,12 @@
                     <Grid Name="Layout" RowDefinitions="Auto,Auto,Auto,*">
                         <!-- Both the grabber and ✕ close the sheet. -->
                         <Grid Name="TopBar" Height="44">
-                            <Button Name="QueueGrabber" Classes="icon" Width="64" Height="28" VerticalAlignment="Top"
+                            <Button Name="QueueGrabber" Classes="icon" AutomationProperties.Name="{loc:T Common.Close}" Width="64" Height="28" VerticalAlignment="Top"
                                     HorizontalAlignment="Center" Command="{Binding ToggleQueueCommand}">
                                 <PathIcon Data="{DynamicResource QueueGrabberIcon}" Width="40" Height="40" Margin="-5,-15"
                                           Foreground="{DynamicResource QueueGrabber}" />
                             </Button>
-                            <Button Name="QueueCloseButton" Classes="round close" HorizontalAlignment="Right"
+                            <Button Name="QueueCloseButton" Classes="round close" AutomationProperties.Name="{loc:T Common.Close}" HorizontalAlignment="Right"
                                     VerticalAlignment="Bottom" Margin="0,0,16,0" Command="{Binding ToggleQueueCommand}">
                                 <PathIcon Data="{DynamicResource QueueCloseIcon}" />
                             </Button>

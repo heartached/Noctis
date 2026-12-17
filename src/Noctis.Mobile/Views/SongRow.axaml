@@ -39,7 +39,7 @@
                 <views:RowMark Grid.Column="2" Name="RowMark" Margin="6,0,0,0" />
             </Grid>
         </StackPanel>
-        <Button Grid.Column="2" Name="MoreButton" Classes="icon" Margin="-4"
+        <Button Grid.Column="2" Name="MoreButton" Classes="icon" Margin="-4" AutomationProperties.Name="{loc:T Mobile.More}"
                 IsVisible="{Binding $parent[views:SongRow].IsMenuVisible}"
                 Command="{Binding $parent[views:SongRow].MenuCommand}"
                 CommandParameter="{Binding}">
