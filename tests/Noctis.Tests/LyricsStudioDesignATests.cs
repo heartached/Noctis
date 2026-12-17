@@ -579,6 +579,18 @@ public class LyricsStudioDesignATests : IDisposable
                         Assert.True(r.Left >= -0.5 && r.Right <= bounds.Right + 0.5 && r.Bottom <= bounds.Bottom + 0.5,
                             $"{culture} {step}/{song} at {width}x{height}: {b.GetType().Name} {b.Name} {r} outside {bounds}");
                     }
+                    // The song's head stays one row (narrow: Skip song as its icon), and the lyrics keep room.
+                    if (step == StudioStep.Check)
+                    {
+                        var head = panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("song-head"));
+                        var actions = head.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("song-actions"));
+                        Assert.True(actions.TranslatePoint(default, head)!.Value.Y < 20, $"{culture} {step}/{song}: the song's buttons wrapped under its title");
+                        if (vm.HasReview && height >= 700)
+                        {
+                            var lyrics = panel.GetVisualDescendants().OfType<ScrollViewer>().Single(v => v.Name == "ReviewScroller");
+                            Assert.True(lyrics.Bounds.Height >= 60, $"{culture} {step}/{song}: {lyrics.Bounds.Height:0} px for the lyrics");
+                        }
+                    }
                     // The footer's buttons never overlap its text.
                     var back = Named(panel, "StudioBackButton");
                     var next = Named(panel, "StudioNextButton");

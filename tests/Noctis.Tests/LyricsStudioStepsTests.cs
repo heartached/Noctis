@@ -511,9 +511,11 @@ public class LyricsStudioStepsTests : IDisposable
 
             var head = panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("song-head"));
             var actions = head.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("song-actions"));
-            Assert.Equal(new ICommand?[] { vm.SkipSongCommand, vm.AcceptAndNextCommand }, Shown(actions).Select(b => b.Command).ToArray());
+            // Skip song, Looks right (the accent), then "…" (the song's menu).
+            Assert.Equal(new ICommand?[] { vm.SkipSongCommand, vm.AcceptAndNextCommand, null }, Shown(actions).Select(b => b.Command).ToArray());
             Assert.Contains("accent-btn", Shown(actions)[1].Classes);
-            Assert.Equal(Localization.Loc.T("LyricsStudio.LooksRight"), Shown(actions)[1].GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            Assert.Contains("studio-more", Shown(actions)[2].Classes);
+            Assert.Equal(Localization.Loc.T("LyricsStudio.LooksRight"), Shown(actions)[1].GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible).Text);
 
             // The card above the lyrics: Time every word (line times only, word timings chosen).
             var card = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card"));

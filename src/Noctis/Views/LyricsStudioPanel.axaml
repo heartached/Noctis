@@ -862,13 +862,18 @@
         <Style Selector="Grid#StudioBody.studio-narrow Border.song-card">
             <Setter Property="Padding" Value="14,12,14,6" />
         </Style>
-        <!-- Narrow, the song's two buttons go under its title. -->
-        <Style Selector="Grid#StudioBody.studio-narrow StackPanel.song-actions">
-            <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="4" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Margin" Value="0,10,0,0" />
+        <!-- Narrow, the song's head stays one row: Skip song is its icon (the tooltip names it) and Looks right
+             says only that (the lyrics keep their height in a small window). -->
+        <Style Selector="Grid#StudioBody.studio-narrow Button#SkipSongButton">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow TextBlock.wide-label, TextBlock.narrow-label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-narrow TextBlock.narrow-label">
+            <Setter Property="IsVisible" Value="True" />
         </Style>
         <!-- The Time every word card: the accent's wash and rim; green once every word is timed. -->
         <Style Selector="Border.word-card">
@@ -898,16 +903,22 @@
             <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
         </Style>
         <!-- Narrow or short: the card keeps its title and button, the explanation goes. -->
-        <Style Selector="Grid#StudioBody.studio-narrow TextBlock.word-detail, Grid#StudioBody.studio-short TextBlock.word-detail">
+        <Style Selector="Grid#StudioBody.studio-narrow Panel.word-detail, Grid#StudioBody.studio-short Panel.word-detail">
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="Grid#StudioBody.studio-narrow Border.word-card, Grid#StudioBody.studio-short Border.word-card">
             <Setter Property="Padding" Value="12,10" />
         </Style>
-        <Style Selector="Grid#StudioBody.studio-narrow Border.word-card Border.word-badge, Grid#StudioBody.studio-short Border.word-card Border.word-badge">
+        <Style Selector="Grid#StudioBody.studio-narrow Border.word-card Border.word-badge">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="34" />
             <Setter Property="CornerRadius" Value="17" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-short Border.word-card Border.word-badge">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#StudioBody.studio-short Border.word-card">
+            <Setter Property="Padding" Value="14,6" />
         </Style>
         <Style Selector="Grid#StudioBody.studio-short Border.song-cover.song-head-cover">
             <Setter Property="Width" Value="44" />
@@ -933,11 +944,6 @@
             <Setter Property="Height" Value="170" />
             <Setter Property="Margin" Value="0,10,0,0" />
         </Style>
-        <!-- Narrow and low (a small window): no room under the lyrics, the look hides with its toggle
-             ("Play on the lyrics page" in the song's menu still shows it). -->
-        <Style Selector="Grid#StudioBody.studio-cramped Grid.lyrics-split Border.studio-preview.open, Grid#StudioBody.studio-cramped Panel.preview-toggle">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
         <Style Selector="Border.studio-preview">
             <Setter Property="IsVisible" Value="False" />
             <Setter Property="CornerRadius" Value="14" />
@@ -946,6 +952,11 @@
         </Style>
         <Style Selector="Border.studio-preview.open">
             <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- Narrow and low (a small window): no room under the lyrics, the look hides with its toggle
+             ("Play on the lyrics page" in the song's menu still shows it). -->
+        <Style Selector="Grid#StudioBody.studio-cramped Grid.lyrics-split Border.studio-preview.open, Grid#StudioBody.studio-cramped Panel.preview-toggle">
+            <Setter Property="IsVisible" Value="False" />
         </Style>
         <!-- Narrow: "Shift all lines" keeps its two steps, the words go (the tooltip says them). -->
         <Style Selector="Grid#StudioBody.studio-narrow TextBlock.shift-label">
@@ -1394,9 +1405,9 @@
 
                 <Border Grid.Row="1" Classes="song-card">
                     <DockPanel>
-                        <!-- The song's head: cover, title + E, artist, where the timings came from; Skip song and
-                             Looks right on its right, the rarely used actions behind "…". -->
-                        <Grid DockPanel.Dock="Top" Classes="song-head" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14"
+                        <!-- The song's head: cover, title + E, artist, where the timings came from; Skip song,
+                             Looks right and (behind "…") the rarely used actions on its right. -->
+                        <Grid DockPanel.Dock="Top" Classes="song-head" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14"
                               Margin="0,0,0,12" IsVisible="{Binding HasSelected}">
                             <Border Grid.Column="0" Classes="song-cover song-head-cover" Width="52" Height="52" CornerRadius="10" VerticalAlignment="Center">
                                 <controls:CachedImage SourcePath="{Binding SelectedArtworkPath}" DecodeWidth="128" Stretch="UniformToFill" />
@@ -1440,91 +1451,92 @@
                                         ToolTip.Tip="{loc:T LyricsStudio.SkipSongTip}" AutomationProperties.Name="{loc:T LyricsStudio.SkipSong}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <controls:LineIcon Data="{StaticResource MenuLineSkip}" Width="14" Height="14" StrokeThickness="2" VerticalAlignment="Center" />
-                                        <TextBlock Text="{loc:T LyricsStudio.SkipSong}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="wide-label" Text="{loc:T LyricsStudio.SkipSong}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="LooksRightButton" Classes="studio-btn accent-btn" Command="{Binding AcceptAndNextCommand}" IsEnabled="{Binding CanAcceptAndNext}"
                                         ToolTip.Tip="{loc:T LyricsStudio.LooksRightTip}" AutomationProperties.Name="{Binding LooksRightText}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <controls:LineIcon Data="{StaticResource MenuLineCheck}" Width="15" Height="15" StrokeThickness="2.25" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding LooksRightText}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="wide-label" Text="{Binding LooksRightText}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="narrow-label" Text="{loc:T LyricsStudio.LooksRightLast}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="studio-btn pill-outline studio-round studio-more" VerticalAlignment="Center"
+                                        ToolTip.Tip="{loc:T LyricsStudio.MoreTip}" AutomationProperties.Name="{loc:T LyricsStudio.MoreTip}">
+                                    <PathIcon Data="{StaticResource MoreDotsIcon}" Width="15" Height="15" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                            <!-- Play on the real lyrics page with these unsaved timings (09-23). -->
+                                            <MenuItem Header="{loc:T LyricsStudio.PlayOnLyricsPage}" Command="{Binding PreviewOnLyricsPageCommand}"
+                                                      IsVisible="{Binding CanPreview}" IsEnabled="{Binding HasReview}" ToolTip.Tip="{loc:T LyricsStudio.PreviewTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <!-- Write this song now and stay on it (Looks right only checks it; step 3 saves). -->
+                                            <MenuItem Header="{loc:T LyricsStudio.SaveNow}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSave}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <!-- lrc.red's in-house model (10-19): seconds where Lullaby takes minutes. -->
+                                            <MenuItem Header="{Binding LrcRedSyncLabel}" Command="{Binding SyncWithLrcRedCommand}" IsVisible="{Binding ShowLrcRedSync}"
+                                                      IsEnabled="{Binding CanLrcRedSync}" ToolTip.Tip="{loc:T LyricsStudio.LrcRedSyncTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource StudioWave}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="{loc:T LyricsStudio.TimeAgain}" Command="{Binding TimeAgainCommand}" IsEnabled="{Binding CanTimeAgain}"
+                                                      ToolTip.Tip="{loc:T LyricsStudio.TimeAgainTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource StudioWave}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <!-- Discord 12-13: upload the lyrics on screen to LRCLIB's public database (asks first). -->
+                                            <MenuItem Command="{Binding PublishToLrcLibCommand}"
+                                                      AutomationProperties.Name="{loc:T LyricsStudio.Publish}"
+                                                      IsVisible="{Binding ShowPublish}" IsEnabled="{Binding CanPublish}"
+                                                      ToolTip.Tip="{loc:T LyricsStudio.PublishTip}">
+                                                <!-- Owner 12-13: a red BETA badge after the name. The name takes the menu's font: the
+                                                     app-wide TextBlock style (Inter SemiBold) made it bolder than the rows around it. -->
+                                                <MenuItem.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{loc:T LyricsStudio.Publish}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                        <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                    </StackPanel>
+                                                </MenuItem.Header>
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <!-- Wrong lyrics (a same-titled song's): dump them and paste your own (Discord, Mistery 2026-10-10). -->
+                                            <MenuItem Header="{loc:T LyricsStudio.ClearLyrics}" Command="{Binding ClearLyricsCommand}"
+                                                      IsEnabled="{Binding HasReview}" ToolTip.Tip="{loc:T LyricsStudio.ClearLyricsTip}">
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Command="{Binding RedoAsTranscriptionCommand}"
+                                                      AutomationProperties.Name="{loc:T LyricsStudio.Redo}"
+                                                      IsVisible="{Binding !ReviewIsTranscription}" IsEnabled="{Binding CanTranscribeDraft}"
+                                                      ToolTip.Tip="{loc:T LyricsStudio.RedoTip}">
+                                                <!-- Owner 12-13: a red BETA badge after the name. -->
+                                                <MenuItem.Header>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{loc:T LyricsStudio.Redo}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
+                                                        <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
+                                                    </StackPanel>
+                                                </MenuItem.Header>
+                                                <MenuItem.Icon>
+                                                    <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineMic}"/>
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
                             </StackPanel>
-                            <Button Grid.Column="3" Classes="studio-btn pill-outline studio-round studio-more" VerticalAlignment="Center"
-                                    ToolTip.Tip="{loc:T LyricsStudio.MoreTip}" AutomationProperties.Name="{loc:T LyricsStudio.MoreTip}">
-                                <PathIcon Data="{StaticResource MoreDotsIcon}" Width="15" Height="15" />
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                        <!-- Play on the real lyrics page with these unsaved timings (09-23). -->
-                                        <MenuItem Header="{loc:T LyricsStudio.PlayOnLyricsPage}" Command="{Binding PreviewOnLyricsPageCommand}"
-                                                  IsVisible="{Binding CanPreview}" IsEnabled="{Binding HasReview}" ToolTip.Tip="{loc:T LyricsStudio.PreviewTip}">
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <!-- Write this song now and stay on it (Looks right only checks it; step 3 saves). -->
-                                        <MenuItem Header="{loc:T LyricsStudio.SaveNow}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}">
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSave}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <!-- lrc.red's in-house model (10-19): seconds where Lullaby takes minutes. -->
-                                        <MenuItem Header="{Binding LrcRedSyncLabel}" Command="{Binding SyncWithLrcRedCommand}" IsVisible="{Binding ShowLrcRedSync}"
-                                                  IsEnabled="{Binding CanLrcRedSync}" ToolTip.Tip="{loc:T LyricsStudio.LrcRedSyncTip}">
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource StudioWave}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T LyricsStudio.TimeAgain}" Command="{Binding TimeAgainCommand}" IsEnabled="{Binding CanTimeAgain}"
-                                                  ToolTip.Tip="{loc:T LyricsStudio.TimeAgainTip}">
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource StudioWave}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator />
-                                        <!-- Discord 12-13: upload the lyrics on screen to LRCLIB's public database (asks first). -->
-                                        <MenuItem Command="{Binding PublishToLrcLibCommand}"
-                                                  AutomationProperties.Name="{loc:T LyricsStudio.Publish}"
-                                                  IsVisible="{Binding ShowPublish}" IsEnabled="{Binding CanPublish}"
-                                                  ToolTip.Tip="{loc:T LyricsStudio.PublishTip}">
-                                            <!-- Owner 12-13: a red BETA badge after the name. The name takes the menu's font: the
-                                                 app-wide TextBlock style (Inter SemiBold) made it bolder than the rows around it. -->
-                                            <MenuItem.Header>
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <TextBlock Text="{loc:T LyricsStudio.Publish}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
-                                                    <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
-                                                </StackPanel>
-                                            </MenuItem.Header>
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <!-- Wrong lyrics (a same-titled song's): dump them and paste your own (Discord, Mistery 2026-10-10). -->
-                                        <MenuItem Header="{loc:T LyricsStudio.ClearLyrics}" Command="{Binding ClearLyricsCommand}"
-                                                  IsEnabled="{Binding HasReview}" ToolTip.Tip="{loc:T LyricsStudio.ClearLyricsTip}">
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineTrash}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Command="{Binding RedoAsTranscriptionCommand}"
-                                                  AutomationProperties.Name="{loc:T LyricsStudio.Redo}"
-                                                  IsVisible="{Binding !ReviewIsTranscription}" IsEnabled="{Binding CanTranscribeDraft}"
-                                                  ToolTip.Tip="{loc:T LyricsStudio.RedoTip}">
-                                            <!-- Owner 12-13: a red BETA badge after the name. -->
-                                            <MenuItem.Header>
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <TextBlock Text="{loc:T LyricsStudio.Redo}" VerticalAlignment="Center" FontFamily="{Binding $parent[MenuItem].FontFamily}" />
-                                                    <Border Classes="beta-badge"><TextBlock Text="{loc:T Settings.BETA}" /></Border>
-                                                </StackPanel>
-                                            </MenuItem.Header>
-                                            <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineMic}"/>
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
                         </Grid>
 
                         <!-- Time every word (owner 12-17: "easy to see, in a different placement"): right above the
@@ -1549,10 +1561,12 @@
                                         <TextBlock Text="{Binding Selected.ProgressText, FallbackValue=''}" FontSize="15" FontWeight="Bold" FontFeatures="+tnum"
                                                    IsVisible="{Binding WordCardTiming}" />
                                     </StackPanel>
-                                    <TextBlock Classes="word-detail" Text="{Binding WordCardDetail}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" MaxLines="2"
-                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding !WordCardTiming}" />
-                                    <TextBlock Classes="word-detail" Text="{Binding Selected.StageText, FallbackValue=''}" FontSize="12.5" Opacity="0.65"
-                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding WordCardTiming}" />
+                                    <Panel Classes="word-detail">
+                                        <TextBlock Text="{Binding WordCardDetail}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" MaxLines="2"
+                                                   TextTrimming="CharacterEllipsis" IsVisible="{Binding !WordCardTiming}" />
+                                        <TextBlock Text="{Binding Selected.StageText, FallbackValue=''}" FontSize="12.5" Opacity="0.65"
+                                                   TextTrimming="CharacterEllipsis" IsVisible="{Binding WordCardTiming}" />
+                                    </Panel>
                                     <controls:SmoothProgressBar Height="4" Width="320" HorizontalAlignment="Left" Margin="0,6,0,0"
                                                                 Value="{Binding Selected.Progress, FallbackValue=0}" IsVisible="{Binding WordCardTiming}"
                                                                 FillBrush="{DynamicResource AccentColorBrush}" TrackBrush="{DynamicResource ChipBackground}" />
