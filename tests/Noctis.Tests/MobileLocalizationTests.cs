@@ -193,8 +193,8 @@ public class MobileLocalizationTests
             Loc.Instance.SetCulture("en");
             Assert.Equal("1 song", Loc.Plural("Mobile.Count.Songs", 1));
             Assert.Equal("44 songs", Loc.Plural("Mobile.Count.Songs", 44));
-            // A language with no translation (Dutch) reads English, by English rules.
-            Loc.Instance.SetCulture("nl");
+            // A language with no translation (Italian) reads English, by English rules.
+            Loc.Instance.SetCulture("it");
             Assert.Equal("1 song", Loc.Plural("Mobile.Count.Songs", 1));
             Assert.Equal("2 songs", Loc.Plural("Mobile.Count.Songs", 2));
             Loc.Instance.SetCulture("de");
@@ -236,14 +236,14 @@ public class MobileLocalizationTests
         await page.Loaded;
         Loc.Instance.SetCulture("en");
 
-        // System first, then English and the eleven translations, each in its own words.
+        // System first, then English and the twelve translations, each in its own words.
         var choices = page.LanguageChoices;
         Assert.Equal(Loc.SystemLanguage, choices[0].Code);
         Assert.True(choices[0].IsSelected);
         Assert.Contains(choices, c => c.Code == "ru" && c.Label == "Русский");
         Assert.Contains(choices, c => c.Code == "ar");
         Assert.Contains(choices, c => c.Code == "fa" && c.Label == "فارسی");
-        Assert.Equal(13, choices.Count);
+        Assert.Equal(14, choices.Count);
 
         var songsRow = rig.Shell.LibraryRows.Rows.First(r => r.Kind == LibraryRowKind.Songs);
         var relabelled = new List<string?>();
