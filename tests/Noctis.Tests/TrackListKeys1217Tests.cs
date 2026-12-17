@@ -530,6 +530,46 @@ public class TrackListKeys1217Tests
 
     // ── The ring ──
 
+    /// <summary>The one-row fill is the keyboard's position, so it must read on the page of every
+    /// built-in theme and on the now-playing row (a solid accent box; the first key lands there
+    /// when the playing song is listed) for every accent preset. The accent plate at 20 % (the
+    /// two-row fill) is invisible on the accent box: the outline was all that showed there.</summary>
+    [AvaloniaFact]
+    public void QuietFill_ReadsOnEveryThemesPage_AndOnTheNowPlayingRow_ForEveryAccent()
+    {
+        var darkPages = new[] { "#252525", "#000000", "#0E1322", "#0F0F0F", "#2A2D38" };
+        var lightPages = new[] { "#FFFFFF" };
+        var weakest = (Delta: 999, What: "");
+        foreach (var preset in App.AccentPresets)
+        {
+            var accent = Avalonia.Media.Color.Parse(preset.Hex);
+            foreach (var light in new[] { false, true })
+            {
+                var palette = AccentPalette.Build(accent, light);
+                var quiet = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(palette["SelectionQuietFillBrush"]);
+                var row = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(palette["NowPlayingRowBrush"]).Color;
+                foreach (var page in (light ? lightPages : darkPages).Select(Avalonia.Media.Color.Parse).Append(row))
+                {
+                    var d = Delta(page, quiet);
+                    if (d < weakest.Delta) weakest = (d, $"{preset.Name} {(light ? "light" : "dark")} on {page}");
+                }
+                // The two-row plate alone on the accent box: nothing to see.
+                var plate = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(palette["SelectionFillBrush"]);
+                Assert.True(Delta(row, plate) <= 1);
+            }
+        }
+        _output.WriteLine($"weakest: {weakest.Delta} levels ({weakest.What})");
+        Assert.True(weakest.Delta >= 15, $"{weakest.What}: {weakest.Delta} levels");
+
+        // The largest channel change the brush makes over a solid colour.
+        static int Delta(Avalonia.Media.Color under, Avalonia.Media.ISolidColorBrush brush)
+        {
+            var a = brush.Color.A / 255.0 * brush.Opacity;
+            int Ch(byte u, byte o) => (int)Math.Round(Math.Abs((o - u) * a));
+            return Math.Max(Ch(under.R, brush.Color.R), Math.Max(Ch(under.G, brush.Color.G), Ch(under.B, brush.Color.B)));
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Lists))]
     public async Task Ring_OneRowIsFillOnly_TwoRowsAddTheOutline_AndBackToOne(string kind)
@@ -538,15 +578,20 @@ public class TrackListKeys1217Tests
         ClickRow(p, 1);
         Assert.Equal(new[] { 1 }, p.Painted());
         Assert.Equal(0, Outline(p, 1));
-        Assert.True(Ring(p.RowAt(1)!).Background != null); // the quiet fill
+        p.View.TryFindResource("SelectionQuietFillBrush", p.View.ActualThemeVariant, out var quiet);
+        p.View.TryFindResource("SelectionFillBrush", p.View.ActualThemeVariant, out var plate);
+        Assert.NotNull(quiet);
+        Assert.Same(quiet, Ring(p.RowAt(1)!).Background); // the quiet fill
 
         ClickRow(p, 3, TestKeys.Primary);
         Assert.Equal(1.5, Outline(p, 1)); // the first row too, not only the one just added
         Assert.Equal(1.5, Outline(p, 3));
+        Assert.Same(plate, Ring(p.RowAt(1)!).Background);
 
         ClickRow(p, 3, TestKeys.Primary);
         Assert.Equal(new[] { 1 }, p.Painted());
         Assert.Equal(0, Outline(p, 1));
+        Assert.Same(quiet, Ring(p.RowAt(1)!).Background);
 
         // The same through the keys: Shift+Down adds the outline, Down takes it away.
         ClickRow(p, 0);
