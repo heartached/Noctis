@@ -114,7 +114,7 @@ public class HomeViewMountTests
     public void ContinueBanner_ShowsAGoodPartOfTheCover_AtEveryWidth(double width)
     {
         var (height, picture) = HomeView.ContinueBannerSize(width);
-        Assert.InRange(height, 260, 380);
+        Assert.InRange(height, 220, 270);
         Assert.True(picture <= width * 0.58 + 1);
         Assert.True(height / picture >= 0.45, $"{height} of {picture} in view");
     }

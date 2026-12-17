@@ -217,8 +217,20 @@ public partial class PlaybackBarView : UserControl
         {
             ToolTip.SetIsOpen(VolumeButton, false);
             ToolTip.SetServiceEnabled(VolumeButton, false);
+            // Owner 12-17: nor any tip of the buttons the capsule lies over (Lyrics, Queue ...):
+            // one still up from the way to the speaker goes, and none opens meanwhile.
+            foreach (var button in RightButtons.Children)
+            {
+                ToolTip.SetIsOpen(button, false);
+                ToolTip.SetServiceEnabled(button, false);
+            }
         };
-        VolumeFlyout.Closed += (_, _) => ToolTip.SetServiceEnabled(VolumeButton, true);
+        VolumeFlyout.Closed += (_, _) =>
+        {
+            ToolTip.SetServiceEnabled(VolumeButton, true);
+            foreach (var button in RightButtons.Children)
+                button.ClearValue(ToolTip.ServiceEnabledProperty);
+        };
 
         // Shape follows the ARRANGED width, so a window squeeze (MaxWidth clamping the
         // island) morphs the layout exactly like a user drag does.
@@ -1641,9 +1653,10 @@ public partial class PlaybackBarView : UserControl
     private const double IslandTimeWidth = 44;
     // Breathing room to the host's edges, matching the 8px margins the side panels use.
     private const double IslandEdgeMargin = 8;
-    // How long the volume capsule stays after the pointer leaves it (Discord 12-15: 140 ms took
-    // it away at any overshoot past the bar's ends or drift off its line).
-    private static readonly TimeSpan VolumeFlyoutCloseDelay = TimeSpan.FromMilliseconds(1500);
+    // Owner 12-17: the volume capsule opens and closes with the pointer, with no wait to notice
+    // (1.5 s from Discord 12-15 for one day, 140 ms before). What is left only bridges the step
+    // from the capsule to the speaker button, whose leave and enter come as two events.
+    private static readonly TimeSpan VolumeFlyoutCloseDelay = TimeSpan.FromMilliseconds(40);
     // One duration and one curve for show AND hide: a reversal mid-flight (close while still
     // opening, reopen during the exit) simply retargets the running transitions from wherever
     // they are, with no curve swap that could restart them from an end value.
@@ -1711,7 +1724,8 @@ public partial class PlaybackBarView : UserControl
     // Owner 12-07: resting the pointer on the speaker opens the pill (the reference web player
     // opens on hover). A short rest, not the first touch: the pill covers the buttons to the
     // speaker's left, so a pointer only crossing the speaker on its way to one must not open it.
-    private static readonly TimeSpan VolumeHoverOpenDelay = TimeSpan.FromMilliseconds(110);
+    // 40 ms (110 until 12-17, owner: instant): gone before it is noticed, yet a quick crossing passes.
+    private static readonly TimeSpan VolumeHoverOpenDelay = TimeSpan.FromMilliseconds(40);
     private DispatcherTimer? _volumeHoverOpenTimer;
 
     private DispatcherTimer? _volumeFlyoutCloseTimer;

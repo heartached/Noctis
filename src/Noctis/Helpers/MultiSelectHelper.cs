@@ -86,6 +86,22 @@ public static class MultiSelectHelper
         return true;
     }
 
+    /// <summary>The press landed in the tile's padding (the gap around its cover and caption).
+    /// With one row height (1.6.9 spacing) a one-line caption leaves room under it inside the
+    /// tile: that counts as gap too, so the press is tested against the cover + caption.</summary>
+    public static bool IsInTilePadding(Button tile, PointerPressedEventArgs e)
+    {
+        if (tile.Content is Control content && content.Bounds.Width > 0 && content.Bounds.Height > 0)
+        {
+            var q = e.GetPosition(content);
+            return q.X < 0 || q.Y < 0 || q.X > content.Bounds.Width || q.Y > content.Bounds.Height;
+        }
+        var p = e.GetPosition(tile);
+        var pad = tile.Padding;
+        return p.X < pad.Left || p.Y < pad.Top
+            || p.X > tile.Bounds.Width - pad.Right || p.Y > tile.Bounds.Height - pad.Bottom;
+    }
+
     /// <summary>
     /// A plain left press on an item of a multi-selection keeps the selection until the button
     /// comes up: a drag that starts from the press carries the whole selection (DragFileBehavior,

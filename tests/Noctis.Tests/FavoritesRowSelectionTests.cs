@@ -236,4 +236,92 @@ public class FavoritesRowSelectionTests
         AssertRowsLookPlain(view, "click beside after a selection");
         win.Close();
     }
+
+    // ── Owner 12-17: drag over empty space and Ctrl+A, as on Albums ──
+
+    private static string[] Selected(FavoritesView view) =>
+        view.GetSelectedTracks().Select(t => t.Title).OrderBy(t => t, StringComparer.Ordinal).ToArray();
+
+    private static Button TileOf(FavoritesView view, int index)
+    {
+        var item = ((FavoritesViewModel)view.DataContext!).FavoriteItemRows.SelectMany(r => r.Items).ElementAt(index);
+        return Tiles(view).Single(t => t.IsEffectivelyVisible && ReferenceEquals(t.DataContext, item));
+    }
+
+    private static string TitleAt(FavoritesView view, int index) =>
+        ((FavoritesViewModel)view.DataContext!).FavoriteItemRows.SelectMany(r => r.Items).ElementAt(index).Title;
+
+    private static Point Centre(Visual v, Window win) =>
+        v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), win)!.Value;
+
+    private static void Drag(Window win, Point from, Point to, RawInputModifiers mods = RawInputModifiers.None)
+    {
+        win.MouseDown(from, MouseButton.Left, mods); Pump(1);
+        for (var k = 1; k <= 6; k++)
+        {
+            win.MouseMove(new Point(from.X + (to.X - from.X) * k / 6, from.Y + (to.Y - from.Y) * k / 6), mods | RawInputModifiers.LeftMouseButton);
+            Pump(1);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DragOverEmptySpace_SelectsTheTilesItMeets_CtrlAdds_AndAClickBesideClears()
+    {
+        var (view, win) = await Mount(30);
+        var cols = ((FavoritesViewModel)view.DataContext!).GridColumns;
+        var band = view.FindControl<Border>("BandRect")!;
+        var start = new Point(4, TileOf(view, 0).TranslatePoint(new Point(0, 30), win)!.Value.Y);
+        var end = Centre(TileOf(view, 2), win);
+        Drag(win, start, end);
+        Assert.True(band.IsVisible);
+        win.MouseUp(end, MouseButton.Left); Pump(2);
+        Assert.False(band.IsVisible);
+        var first = new[] { 0, 1, 2 }.Select(i => TitleAt(view, i)).OrderBy(t => t, StringComparer.Ordinal).ToArray();
+        Assert.Equal(first, Selected(view));
+        Assert.True(TileOf(view, 1).Classes.Contains("ctrl-selected"));
+        AssertRowsLookPlain(view, "after a band");
+
+        // Ctrl adds; this one starts in a tile's own padding and opens nothing.
+        var tile = TileOf(view, cols + 1);
+        var gap = tile.TranslatePoint(new Point(2, 30), win)!.Value;
+        Drag(win, gap, Centre(tile, win), RawInputModifiers.Control);
+        win.MouseUp(Centre(tile, win), MouseButton.Left, RawInputModifiers.Control); Pump(2);
+        Assert.Equal(first.Append(TitleAt(view, cols + 1)).OrderBy(t => t, StringComparer.Ordinal).ToArray(), Selected(view));
+
+        Click(win, start);
+        Assert.Empty(view.GetSelectedTracks());
+        // A drag that begins on a cover is the tile's, never a band.
+        Drag(win, Centre(TileOf(view, 1), win), Centre(TileOf(view, 2), win));
+        Assert.False(band.IsVisible);
+        win.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task CtrlA_SelectsEveryFavorite_AlsoOffScreen_WithoutAClickFirst()
+    {
+        var (view, win) = await Mount(120);
+        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+        Assert.Equal(120, view.GetSelectedTracks().Count);
+        Assert.All(Tiles(view).Where(t => t.IsEffectivelyVisible), t => Assert.True(t.Classes.Contains("ctrl-selected")));
+        win.Close();
+    }
+
+    /// <summary>A rebuild of the page makes new items: what is still shown stays selected, what is
+    /// gone does not ride along into the next command.</summary>
+    [AvaloniaFact]
+    public async Task ARebuild_KeepsTheSelection_AndDropsWhatIsGone()
+    {
+        var (view, win) = await Mount(10);
+        var vm = (FavoritesViewModel)view.DataContext!;
+        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+        var gone = vm.FavoriteItemRows[0].Items[0].Track!;
+        gone.IsFavorite = false;
+        vm.MarkDirty();
+        vm.Refresh(); Pump(4);
+        await PumpUntil(() => vm.FavoriteItems.Count == 9);
+        Assert.Equal(9, view.GetSelectedTracks().Count);
+        Assert.DoesNotContain(gone, view.GetSelectedTracks());
+        Assert.All(Tiles(view).Where(t => t.IsEffectivelyVisible), t => Assert.True(t.Classes.Contains("ctrl-selected")));
+        win.Close();
+    }
 }

@@ -660,17 +660,42 @@
             <StackPanel Margin="28,20,28,115" Spacing="32">
 
                 <!-- ── Continue listening (owner 12-16, Home design D): a banner with the track you
-                     left off on. Its cover fills the right side and fades into the plain card
-                     (no colour wash: that was removed at the owner's request, 09-13); the title,
+                     left off on. Its cover fills the right side and fades into its own colours,
+                     spread further left (owner 12-17), and those into the card; the title,
                      "Artist · Album · Year" and Resume/Pause + Play album stand at the lower
                      left. UpdateContinueBanner sizes it. ── -->
                 <Border x:Name="ContinueHero"
-                        Height="300"
+                        Height="240"
                         CornerRadius="20"
                         ClipToBounds="True"
                         Background="{DynamicResource HomeCardBackground}"
                         IsVisible="{Binding ContinueTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Panel>
+                            <!-- The cover's colours past the picture's left edge: the same cover, small
+                                 and blurred. Faint where the text stands. -->
+                            <Panel x:Name="ContinueGlow"
+                                   HorizontalAlignment="Right"
+                                   ClipToBounds="True"
+                                   IsHitTestVisible="False"
+                                   IsVisible="{Binding #ContinueArtButton.IsVisible}">
+                                <Panel.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                        <GradientStop Offset="0" Color="#00000000"/>
+                                        <GradientStop Offset="0.25" Color="#24000000"/>
+                                        <GradientStop Offset="0.5" Color="#80000000"/>
+                                        <GradientStop Offset="0.75" Color="#E6000000"/>
+                                    </LinearGradientBrush>
+                                </Panel.OpacityMask>
+                                <controls:CachedImage SourcePath="{Binding ContinueTrack.AlbumArtworkPath}"
+                                                      DecodeWidth="64"
+                                                      Stretch="Fill"
+                                                      Margin="-40"
+                                                      RenderOptions.BitmapInterpolationMode="HighQuality">
+                                    <controls:CachedImage.Effect>
+                                        <BlurEffect Radius="40" />
+                                    </controls:CachedImage.Effect>
+                                </controls:CachedImage>
+                            </Panel>
                             <!-- Artwork and title open the album, scrolled to this song. -->
                             <Button x:Name="ContinueArtButton"
                                     Classes="home-hero-link"
@@ -701,7 +726,7 @@
                                 </Panel>
                             </Button>
 
-                            <StackPanel x:Name="ContinueText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="32,0,0,30" Spacing="4">
+                            <StackPanel x:Name="ContinueText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28,0,0,24" Spacing="3">
                                 <TextBlock Text="{loc:T Home.ContinueListening}"
                                            FontSize="13"
                                            FontWeight="SemiBold"
@@ -712,7 +737,7 @@
                                         AutomationProperties.Name="{Binding ContinueTrack.Title, FallbackValue=''}"
                                         ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
                                         Command="{Binding OpenContinueAlbumCommand}">
-                                <TextBlock FontSize="40"
+                                <TextBlock FontSize="32"
                                            FontWeight="Bold"
                                            TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis"
@@ -752,7 +777,7 @@
                                                MaxLines="1" />
                                 </DockPanel>
 
-                            <WrapPanel Margin="0,16,0,0" ItemSpacing="10" LineSpacing="8">
+                            <WrapPanel Margin="0,12,0,0" ItemSpacing="10" LineSpacing="8">
                                 <Button Classes="accent-btn continue-resume"
                                         Classes.playing="{Binding IsContinuePlaying}"
                                         Background="{DynamicResource AccentButtonBackground}"

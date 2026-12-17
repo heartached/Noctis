@@ -419,7 +419,18 @@ public class GenreWallAndPageTests : IDisposable
         Assert.True(tile.Focus(NavigationMethod.Tab));
         await PumpFor(400);
         Assert.True(actions.IsVisible);
-        var play = actions.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("play"));
+        var play = actions.GetVisualDescendants().OfType<Button>().First();
+        // Both the covers' dark disc with a white glyph in its centre (owner 12-17).
+        foreach (var button in actions.GetVisualDescendants().OfType<Button>())
+        {
+            Assert.Equal(Color.Parse("#B3232325"), ((ISolidColorBrush)button.Background!).Color);
+            var glyph = button.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single();
+            Assert.Equal(Colors.White, ((ISolidColorBrush)glyph.Fill!).Color);
+            var ink = glyph.RenderedGeometry!.Bounds.Center;
+            var at = glyph.TranslatePoint(ink, button)!.Value;
+            Assert.Equal(18, at.X, 1.0);
+            Assert.Equal(18, at.Y, 0.6);
+        }
         play.Focus(NavigationMethod.Tab);
         await PumpFor(400);
         Assert.True(actions.IsVisible);

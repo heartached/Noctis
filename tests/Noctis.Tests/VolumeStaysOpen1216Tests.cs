@@ -18,8 +18,9 @@ namespace Noctis.Tests;
 /// Discord 12-15 (1.8.0): "I have like 1 second to adjust the volume, then the slider is like:
 /// nope" (Luwi, worst toward the low end) and "the text showing what is playing the sound hides
 /// the slider" (Duckyvictus). The volume capsule must stay while the pointer is on it, on the
-/// speaker or between them and while the button is held; linger a comfortable moment after
-/// leaving; and nothing may lie over the slider.
+/// speaker or between them and while the button is held, and nothing may lie over the slider.
+/// Owner 12-17: it opens and closes with the pointer (no 1.5 s of lingering), and while it is
+/// open no tip shows: not the device's name, nor those of the buttons it lies over.
 /// </summary>
 public class VolumeStaysOpen1216Tests
 {
@@ -109,17 +110,29 @@ public class VolumeStaysOpen1216Tests
     // ── The device name ("what is playing the sound") ─────────────────────────────────────
 
     [AvaloniaFact]
-    public async Task DeviceTip_OnTheOpenCapsule_LiesAboveIt_NotOverTheSlider()
+    public async Task WhileItIsOpen_NoTipShows_AndTheButtonsTipsComeBackAfter()
     {
-        var rig = await HoverOpen();
-        Assert.True(ToolTip.GetServiceEnabled(rig.Capsule));
-        var tip = OpenTip(rig, rig.Capsule);
-        var tipRect = rig.In(tip);
-        var capsule = rig.In(rig.Capsule);
-        var slider = rig.In(rig.Slider);
-        Assert.False(tipRect.Intersects(slider), $"tip {tipRect} over the slider {slider}");
-        Assert.True(tipRect.Bottom <= capsule.Top, $"tip {tipRect} reaches into the capsule {capsule}");
-        ToolTip.SetIsOpen(rig.Capsule, false);
+        var rig = Build();
+        rig.Capsule.Transitions = null;
+        var buttons = rig.Bar.FindControl<StackPanel>("RightButtons")!.Children.OfType<Button>()
+            .Where(b => b.IsVisible && ToolTip.GetTip(b) != null).ToList();
+        Assert.True(buttons.Count >= 2, "Lyrics and Queue");
+        // A tip left up from the way to the speaker.
+        OpenTip(rig, buttons[0]);
+        rig.Move(rig.Centre(rig.Button));
+        await Wait(300);
+        Assert.True(rig.Shown);
+        Assert.Null(ToolTip.GetTip(rig.Capsule));
+        Assert.All(buttons, b =>
+        {
+            Assert.False(ToolTip.GetIsOpen(b));
+            Assert.False(ToolTip.GetServiceEnabled(b));
+        });
+        Assert.DoesNotContain(rig.Window.GetVisualDescendants().OfType<ToolTip>(), t => t.IsEffectivelyVisible);
+        rig.Move(new Point(10, 10));
+        await Wait(800);
+        Assert.False(rig.Flyout.IsOpen);
+        Assert.All(buttons, b => Assert.True(ToolTip.GetServiceEnabled(b)));
         rig.Window.Close();
     }
 
@@ -172,27 +185,24 @@ public class VolumeStaysOpen1216Tests
         rig.Window.Close();
     }
 
-    /// <summary>Overshooting an end, or the pointer leaving for a moment: it stays a comfortable
-    /// moment (was 140 ms) and comes back to full on return; it does close in the end.</summary>
+    /// <summary>It opens and closes with the pointer: no wait to notice on either side.</summary>
     [AvaloniaFact]
-    public async Task LeavingIt_LingersAComfortableMoment_ThenCloses()
+    public async Task ItOpensAndCloses_WithThePointer()
     {
-        var rig = await HoverOpen();
+        var rig = Build();
+        rig.Capsule.Transitions = null;
+        rig.Move(rig.Centre(rig.Button));
+        await Wait(120);
+        Assert.True(rig.Shown, "not open 120 ms after the pointer came");
+        rig.Window.UpdateLayout();
         var capsule = rig.In(rig.Capsule);
-        // Past the capsule's left end, off the island.
         rig.Move(new Point(capsule.Left - 30, capsule.Top - 40));
-        Assert.True(rig.Bar.IsVolumeFlyoutCloseArmed);
-        await Wait(1000);
-        Assert.True(rig.Shown, "closed within a second of leaving");
-        // Back on the bar: stays.
-        rig.Move(rig.Centre(rig.Slider));
-        Assert.False(rig.Bar.IsVolumeFlyoutCloseArmed);
-        await Wait(2000);
+        await Wait(120);
+        Assert.False(rig.Shown, "still open 120 ms after the pointer left");
+        // Back on the speaker while it goes: it turns around.
+        rig.Move(rig.Centre(rig.Button));
+        await Wait(120);
         Assert.True(rig.Shown);
-        // Away for good: closes.
-        rig.Move(new Point(capsule.Left - 30, capsule.Top - 40));
-        await Wait(2400);
-        Assert.False(rig.Flyout.IsOpen);
         rig.Window.Close();
     }
 
@@ -232,9 +242,9 @@ public class VolumeStaysOpen1216Tests
     }
 
     /// <summary>A held button keeps it open wherever the pointer goes, beyond either end and off
-    /// the island; after the release away from it, it lingers, then closes.</summary>
+    /// the island; after the release away from it, it closes.</summary>
     [AvaloniaFact]
-    public async Task HeldButton_KeepsItOpen_BeyondTheEnds_ThenLingersAfterTheRelease()
+    public async Task HeldButton_KeepsItOpen_BeyondTheEnds_ThenClosesAfterTheRelease()
     {
         var rig = await HoverOpen(volume: 50);
         var slider = rig.In(rig.Slider);
@@ -253,8 +263,6 @@ public class VolumeStaysOpen1216Tests
         rig.Window.MouseUp(new Point(slider.Right + 400, slider.Center.Y), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
         await Wait(800);
-        Assert.True(rig.Shown, "closed at once after a release away from it");
-        await Wait(1600);
         Assert.False(rig.Flyout.IsOpen);
         rig.Window.Close();
     }

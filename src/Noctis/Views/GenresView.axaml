@@ -140,23 +140,14 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-        <!-- Play: white disc, the tile's dark ink; Shuffle: a dark glass disc, white glyph.
-             Both read on any tile colour (the tile is always dark enough for white text). -->
-        <Style Selector="Button.genre-tile-action.play">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Foreground" Value="#111111" />
-        </Style>
-        <Style Selector="Button.genre-tile-action.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#E8E8E8" />
-            <Setter Property="Foreground" Value="#111111" />
-        </Style>
-        <Style Selector="Button.genre-tile-action.shuffle">
-            <Setter Property="Background" Value="#59000000" />
+        <!-- Play and Shuffle: the dark disc and white glyph of every cover's hover buttons
+             (Styles.axaml, tile-play; owner 12-17). Reads on any tile colour. -->
+        <Style Selector="Button.genre-tile-action">
+            <Setter Property="Background" Value="#B3232325" />
             <Setter Property="Foreground" Value="White" />
         </Style>
-        <Style Selector="Button.genre-tile-action.shuffle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#80000000" />
-            <Setter Property="Foreground" Value="White" />
+        <Style Selector="Button.genre-tile-action:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.genre-tile-action:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E6303032" />
         </Style>
         <Style Selector="Button.genre-tile-action:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BorderBrush" Value="White" />
@@ -249,21 +240,25 @@
                                                 <ctrl:LazyCell.CellTemplate>
                                                     <DataTemplate x:DataType="m:GenreRow">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Button Classes="genre-tile-action play"
+                                                <Button Classes="genre-tile-action"
                                                         ToolTip.Tip="{loc:T Genres.PlayTip}"
                                                         AutomationProperties.Name="{loc:T Genres.PlayTip}"
                                                         Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).PlayGenreCommand, FallbackValue={x:Null}}"
                                                         CommandParameter="{Binding}">
-                                                    <Path Data="{StaticResource PlayIcon}" Stretch="Uniform" Width="13" Height="13" Margin="2,0,0,0"
-                                                          Fill="{Binding $parent[Button].Foreground}" />
+                                                    <Viewbox Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0">
+                                                        <Path Data="{StaticResource PlayIcon}" Stretch="Uniform" Fill="White" />
+                                                    </Viewbox>
                                                 </Button>
-                                                <Button Classes="genre-tile-action shuffle"
+                                                <Button Classes="genre-tile-action"
                                                         ToolTip.Tip="{loc:T Genres.ShuffleTip}"
                                                         AutomationProperties.Name="{loc:T Genres.ShuffleTip}"
                                                         Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).ShuffleGenreCommand, FallbackValue={x:Null}}"
                                                         CommandParameter="{Binding}">
-                                                    <Path Data="{StaticResource ShuffleIcon}" Stretch="Uniform" Width="15" Height="15"
-                                                          Fill="{Binding $parent[Button].Foreground}" />
+                                                    <!-- The Viewbox centres it: a Path wider than tall, stretched in a
+                                                         square box of its own, is drawn at the box's top. -->
+                                                    <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path Data="{StaticResource ShuffleIcon}" Stretch="Uniform" Fill="White" />
+                                                    </Viewbox>
                                                 </Button>
                                             </StackPanel>
                                                     </DataTemplate>

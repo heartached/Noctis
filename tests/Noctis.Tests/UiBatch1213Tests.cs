@@ -629,10 +629,10 @@ public class UiBatch1213Tests
     // ── 13. Output device name with the volume pop-up open ─────────────────────────────────
 
     /// <summary>With the volume pop-up open (the Volume button's own tip is switched off then,
-    /// GitHub #96), the pop-up's capsule carries the output device's name as its tip, above it;
-    /// no tip while the name is unknown.</summary>
+    /// GitHub #96), no tip lies over or beside it (owner 12-17; the capsule named the output
+    /// device until then).</summary>
     [AvaloniaFact]
-    public void VolumePopup_NamesTheOutputDevice()
+    public void VolumePopup_ShowsNoTip()
     {
         var persistence = new LyricsPanelDockTests.MemorySettingsPersistence();
         using var b = LyricsPanelDockTests.Start(persistence, 1366, 768);
@@ -643,19 +643,13 @@ public class UiBatch1213Tests
         var capsule = bar.FindControl<Avalonia.Controls.Border>("VolumeCapsule")!;
         var button = bar.FindControl<Button>("VolumeButton")!;
 
-        b.Vm.Player.OutputDeviceName = "";
-        ArtistAboutSheetTests.Pump();
-        Assert.False(ToolTip.GetServiceEnabled(capsule));
-
         b.Vm.Player.OutputDeviceName = "Speakers (USB DAC)";
         typeof(Noctis.Views.PlaybackBarView).GetMethod("OpenVolumeFlyout",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(bar, null);
         ArtistAboutSheetTests.Pump(6);
         Assert.True(bar.FindControl<Avalonia.Controls.Primitives.Popup>("VolumeFlyout")!.IsOpen);
         Assert.False(ToolTip.GetServiceEnabled(button)); // #96: the button's tip is off while open
-        Assert.True(ToolTip.GetServiceEnabled(capsule));
-        Assert.Equal("Speakers (USB DAC)", ToolTip.GetTip(capsule));
-        Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(capsule));
+        Assert.Null(ToolTip.GetTip(capsule));
     }
 
     // ── 16. Albums carousel toggle vs Cover Flow ───────────────────────────────────────────
