@@ -1615,6 +1615,16 @@
     <Style Selector="Button.album-tile.ctrl-selected /template/ Border.select-ring">
         <Setter Property="RenderTransform" Value="scale(1)" />
     </Style>
+    <!-- One selected song row (Discord, Halil 12-17: "the selection border effect should only
+         show up when a second song is selected"): the quiet fill alone, which is also where the
+         arrow keys are. The outline joins while two or more rows are selected (the list carries
+         .sel-multi, TrackListKeys) and in checkbox mode, as before. -->
+    <Style Selector="ListBoxItem.ctrl-selected /template/ Border.select-ring">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.sel-multi ListBoxItem.ctrl-selected /template/ Border.select-ring, ListBox.check-mode ListBoxItem.ctrl-selected /template/ Border.select-ring">
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
     <!-- MultiSelectHelper sets .sel-instant around a selection change that must land on this
          frame: a container realized or recycled on scroll takes its state without a fade. -->
     <Style Selector="Button.album-tile.sel-instant /template/ Border.select-ring, ListBoxItem.sel-instant /template/ Border.select-ring">

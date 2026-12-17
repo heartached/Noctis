@@ -43,6 +43,12 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
     private readonly TrackCheckMode _checkMode;
     private readonly CommunityToolkit.Mvvm.Input.RelayCommand<Track> _startCheckModeCommand;
 
+    /// <summary>Arrow keys, Home / End, Page Up / Down, Enter (Discord, Luwi 12-17).</summary>
+    private readonly TrackListKeys<Track> _listKeys;
+
+    /// <summary>The list's songs as shown (no copy).</summary>
+    private IList<Track>? ShownTracks => TrackList.ItemsSource as IList<Track>;
+
     /// <summary>A drag from a selected row carries the selection, in list order.</summary>
     public IReadOnlyList<Track>? GetDragSelection(Control dragged, object? payload) =>
         TrackSelection.DragSelection(payload, _selectedTracks, TrackList.ItemsSource);
@@ -64,6 +70,24 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         _checkMode = new TrackCheckMode(() => new[] { TrackList }, _selectedTracks,
             () => MultiSelectHelper.ItemsOf<Track>(TrackList),
             () => TrackList.GetVisualDescendants().OfType<ListBoxItem>(), BringIntoView, SyncSelection);
+        _listKeys = new TrackListKeys<Track>
+        {
+            Selected = _selectedTracks,
+            Count = () => ShownTracks?.Count ?? 0,
+            KeyAt = i => ShownTracks is { } shown && i >= 0 && i < shown.Count ? shown[i] : null,
+            IndexOf = t => ShownTracks?.IndexOf(t) ?? -1,
+            IsPlayingAt = i => ShownTracks is { } shown && shown[i].IsNowPlaying,
+            GetAnchor = () => _rangeAnchor,
+            SetAnchor = t => _rangeAnchor = t,
+            Rows = () => TrackList.GetRealizedContainers().OfType<ListBoxItem>(),
+            KeyOf = row => row.DataContext as Track,
+            Lists = () => new[] { TrackList },
+            BringIntoView = KeepRowInView,
+            ViewportHeight = () => TrackList.Scroll?.Viewport.Height ?? TrackList.Bounds.Height,
+            Play = t => (DataContext as LibrarySongsViewModel)?.PlayFromHereCommand.Execute(t),
+            Changed = SyncSelection,
+            IsSuspended = () => _checkMode.IsOn,
+        };
         _startCheckModeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand<Track>(t =>
         {
             if (t == null) return;
@@ -124,6 +148,7 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
             _rangeAnchor = MultiSelectHelper.HandleTrackRangeClickByData(MultiSelectHelper.ItemsOf<Track>(TrackList),
                 _rangeAnchor, track, e, _selectedTracks, MultiSelectHelper.RealizedRows(TrackList));
             _checkMode.Clicked(track);
+            _listKeys.Clicked(track);
             SyncSelection();
             Focus();
             return;
@@ -132,7 +157,11 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         // A plain press on the row's heart, "...", links or stars is theirs: the selection stays.
         if (left && !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier) && MultiSelectHelper.IsRowControlPress(e.Source))
             return;
-        if (left) _rangeAnchor = track;
+        if (left)
+        {
+            _rangeAnchor = track;
+            _listKeys.Clicked(track);
+        }
 
         // A plain press on a row of a multi-selection keeps it until release, so a drag carries it.
         if (!_checkMode.IsOn && MultiSelectHelper.DeferPlainPressOnSelection(this, track, _selectedTracks, e, () => SelectOnly(track)))
@@ -179,6 +208,7 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         if (DataContext is not LibrarySongsViewModel vm) return;
         vm.Selection.Count = _selectedTracks.Count;
         vm.Selection.IsCheckMode = _checkMode.IsOn;
+        _listKeys.SyncRing();
         ColumnHeader.Margin = _checkMode.HeaderMargin(new Thickness(1, 0, 9, 8));
     }
 
@@ -221,7 +251,20 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         }
 
         if (MultiSelectHelper.HandleTrackSelectAllByData(e, TrackList, _selectedTracks))
+        {
             SyncSelection();
+            return;
+        }
+
+        _listKeys.HandleKey(e, this);
+    }
+
+    /// <summary>The keys moved to a row: the list brings it into view, clear of the playback island.</summary>
+    private void KeepRowInView(int index)
+    {
+        TrackList.ScrollIntoView(index);
+        if (TrackList.ContainerFromIndex(index) is { } row && TrackList.Scroll is ScrollViewer viewer)
+            TrackListKeys<Track>.KeepClearOfIsland(viewer, row);
     }
 
     private ContextMenu GetOrCreateContextMenu()
@@ -548,6 +591,7 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         // Reset multi-selection so it doesn't leak back when the view is revisited.
         _checkMode.End();
         _selectedTracks.Clear();
+        _listKeys.Reset();
         foreach (var child in TrackList.GetVisualDescendants())
             if (child is ListBoxItem li) MultiSelectHelper.SetSelectedVisual(li, false, animate: false);
         if (DataContext is LibrarySongsViewModel selVm) selVm.CtrlSelectedTracks = new List<Track>();
