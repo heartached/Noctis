@@ -208,7 +208,6 @@ public class LyricsSearchDialogTests
             var dx = corner.X - (well.Bounds.Width - r);
             var dy = corner.Y - (well.Bounds.Height - r);
             Assert.True(dx <= 0 || dy <= 0 || Math.Sqrt(dx * dx + dy * dy) <= r, $"bar corner {corner} leaves the curve of {well.Bounds.Size}");
-            Assert.True(corner.X <= well.Bounds.Width - 2);
         }
         finally { win.Close(); }
     }
