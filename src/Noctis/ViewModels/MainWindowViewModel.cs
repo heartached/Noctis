@@ -1104,6 +1104,8 @@ public partial class MainWindowViewModel : ViewModelBase
             });
         };
         _favoritesVm = new FavoritesViewModel(Player, library, persistence, Sidebar, Settings);
+        // GitHub #318: the favorite artists show on Favorites too.
+        _favoritesVm.SetFavoriteArtists(_artistsVm, artistImageService);
         _queueVm = new QueueViewModel(Player);
         _lyricsVm = new LyricsViewModel(Player, lrcLib, netEase, metadata, persistence, library);
         _lyricsVm.PluginLyricsSources = () => Plugins.LyricsProviders;
