@@ -189,6 +189,8 @@
                          an accent-tinted plate with an accent outline. App.SetAccent re-derives both. -->
                     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
                     <SolidColorBrush x:Key="SelectionStrokeBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.9" />
+                    <!-- The one-row fill (no outline): App.SetAccent derives it (AccentPalette). -->
+                    <SolidColorBrush x:Key="SelectionQuietFillBrush" Color="#40FFFFFF" />
                     <!-- GitHub #218: the soft shadow under a hovered album (Album Hover Zoom). Dark and
                          tight (Discord 11-25): the old 24px white glow was a light plate behind the
                          white title text and spilled past a selected tile's outline; this one fits in
@@ -370,6 +372,8 @@
                          an accent-tinted plate with an accent outline. App.SetAccent re-derives both. -->
                     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
                     <SolidColorBrush x:Key="SelectionStrokeBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.9" />
+                    <!-- The one-row fill (no outline): App.SetAccent derives it (AccentPalette). -->
+                    <SolidColorBrush x:Key="SelectionQuietFillBrush" Color="#40000000" />
                     <BoxShadows x:Key="AlbumHoverGlow">0 1 3 0 #40000000</BoxShadows>
                     <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#484C54" />
                     <SolidColorBrush x:Key="ToggleKnobOffBrush" Color="White" />
@@ -1614,6 +1618,20 @@
     </Style>
     <Style Selector="Button.album-tile.ctrl-selected /template/ Border.select-ring">
         <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <!-- One selected song row (Discord, Halil 12-17: "the selection border effect should only
+         show up when a second song is selected"): a quiet fill alone, which is also where the
+         arrow keys are, so it reads on the now-playing row too (SelectionQuietFillBrush). The
+         accent plate and its outline come back while two or more rows are selected (the list
+         carries .sel-multi, TrackListKeys) and in checkbox mode, as before. -->
+    <!-- Not only on .ctrl-selected: a row that leaves the selection fades out in the same look. -->
+    <Style Selector="ListBoxItem /template/ Border.select-ring">
+        <Setter Property="Background" Value="{DynamicResource SelectionQuietFillBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.sel-multi ListBoxItem /template/ Border.select-ring, ListBox.check-mode ListBoxItem /template/ Border.select-ring">
+        <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
     </Style>
     <!-- MultiSelectHelper sets .sel-instant around a selection change that must land on this
          frame: a container realized or recycled on scroll takes its state without a fade. -->

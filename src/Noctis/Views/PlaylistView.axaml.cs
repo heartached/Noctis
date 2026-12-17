@@ -33,6 +33,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     /// <summary>Checkbox mode (Discord, Mapletic 12-05): "Select" in a row's menu.</summary>
     private readonly TrackCheckMode<PlaylistRow> _checkMode;
     private readonly CommunityToolkit.Mvvm.Input.RelayCommand<Track> _startCheckModeCommand;
+
+    /// <summary>Arrow keys, Home / End, Page Up / Down, Enter (Discord, Luwi 12-17), by place.</summary>
+    private readonly TrackListKeys<PlaylistRow> _listKeys;
     private TrackContextMenuBuilder? _menuBuilder;
     /// <summary>Culture the menu's strings were read in (they are read once, at Build).</summary>
     private string? _menuCulture;
@@ -57,6 +60,24 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _checkMode = new TrackCheckMode<PlaylistRow>(() => new[] { TrackList }, _selectedRows,
             () => (DataContext as PlaylistViewModel)?.Rows() ?? new List<PlaylistRow>(),
             () => TrackList.GetVisualDescendants().OfType<ListBoxItem>(), RowOf, BringIntoView, SyncSelectionToViewModel);
+        _listKeys = new TrackListKeys<PlaylistRow>
+        {
+            Selected = _selectedRows,
+            Count = () => (DataContext as PlaylistViewModel)?.Tracks.Count ?? 0,
+            KeyAt = i => (DataContext as PlaylistViewModel)?.RowAt(i),
+            IndexOf = r => (DataContext as PlaylistViewModel)?.IndexOf(r) ?? -1,
+            IsPlayingAt = i => (DataContext as PlaylistViewModel)?.IsPlayingRow(i) == true,
+            GetAnchor = () => _rangeAnchor,
+            SetAnchor = r => _rangeAnchor = r,
+            Rows = () => TrackList.GetRealizedContainers().OfType<ListBoxItem>(),
+            KeyOf = RowOf,
+            Lists = () => new[] { TrackList },
+            BringIntoView = KeepRowInView,
+            ViewportHeight = () => TrackList.Scroll?.Viewport.Height ?? TrackList.Bounds.Height,
+            Play = r => (DataContext as PlaylistViewModel)?.PlayFromRow(r),
+            Changed = SyncSelectionToViewModel,
+            IsSuspended = () => _checkMode.IsOn,
+        };
         _startCheckModeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand<Track>(t =>
         {
             if (t == null || DataContext is not PlaylistViewModel vm) return;
@@ -155,6 +176,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // songs are what the next menu action in the new playlist acts on.
         _checkMode.End();
         ClearRows();
+        _listKeys.Reset();
+        _listKeys.SyncRing();
 
         if (_observedVm != null)
         {
@@ -444,6 +467,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         vm.CtrlSelectedRows = rows;
         vm.Selection.Count = _selectedRows.Count;
         vm.Selection.IsCheckMode = _checkMode.IsOn;
+        _listKeys.SyncRing();
         ColumnHeaderRow.Margin = _checkMode.HeaderMargin(new Thickness(1, 0, 9, 6));
     }
 
@@ -561,6 +585,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
                 if (vm.RowAt(i) is { } spanned) _selectedRows.Add(spanned);
             PaintRows();
             _checkMode.Clicked(row);
+            _listKeys.Clicked(row, index);
             SyncSelectionToViewModel();
             Focus();
             return;
@@ -569,7 +594,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var primary = e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier);
         // A plain press on the row's heart, "...", links or stars is theirs: the selection stays.
         if (left && !primary && MultiSelectHelper.IsRowControlPress(e.Source)) return;
-        if (left) _rangeAnchor = row;
+        if (left)
+        {
+            _rangeAnchor = row;
+            _listKeys.Clicked(row, index);
+        }
 
         // GitHub #125: this tunnel runs before the row's drag handler, and changing the
         // selection here emptied it before a drag could begin, so dragging a selected row
@@ -636,7 +665,18 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             if (!allSelected) _selectedRows.UnionWith(all);
             PaintRows();
             SyncSelectionToViewModel();
+            return;
         }
+
+        _listKeys.HandleKey(e, this);
+    }
+
+    /// <summary>The keys moved to a row: the list brings it into view, clear of the playback island.</summary>
+    private void KeepRowInView(int index)
+    {
+        TrackList.ScrollIntoView(index);
+        if (TrackList.ContainerFromIndex(index) is { } row && TrackList.Scroll is ScrollViewer viewer)
+            TrackListKeys<PlaylistRow>.KeepClearOfIsland(viewer, row);
     }
 
     // ── Delete, Undo, Redo (Discord, Luwi 12-04) ──
@@ -1180,6 +1220,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // Reset multi-selection so it doesn't leak back when the view is revisited.
         _checkMode.End();
         _selectedRows.Clear();
+        _listKeys.Reset();
+        _listKeys.SyncRing();
         foreach (var child in TrackList.GetVisualDescendants())
             if (child is ListBoxItem li) MultiSelectHelper.SetSelectedVisual(li, false, animate: false);
         if (DataContext is PlaylistViewModel selVm)
