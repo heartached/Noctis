@@ -646,8 +646,9 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
     }
 
     /// <summary>
-    /// The pill sits in the hero's top right corner, clear of the name, the Play / Shuffle row and
-    /// the tabs, from a narrow window to a very wide one. Interface Size is a layout transform of
+    /// The pill sits at the tab row's trailing end (owner 12-17; the hero's top right corner until
+    /// then), off the picture, clear of the name, the Play / Shuffle row and the tabs, from a narrow
+    /// window (where it goes under the strip) to a very wide one. Interface Size is a layout transform of
     /// the whole window (UiScale), so 200 % of a 1200 px window lays the page out at 600 px: the
     /// narrow widths cover it.
     /// </summary>
@@ -674,7 +675,9 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             Rect R(Visual v) => new(v.TranslatePoint(new Point(0, 0), win)!.Value, v.Bounds.Size);
             var pill = R(view.FindControl<Border>("HeroVideoSwitch")!);
             var hero = R(view.FindControl<Grid>("Hero")!);
-            Assert.True(pill.Width > 0 && pill.Right <= hero.Right - 16 && pill.Y >= hero.Y);
+            var row = R(view.FindControl<Control>("TabRow")!);
+            Assert.True(pill.Width > 0 && pill.Y >= hero.Bottom, $"pill {pill} over the hero {hero}");
+            Assert.Equal(row.Right - 8, pill.Right, 1);
             var others = view.GetVisualDescendants().OfType<Control>()
                 .Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0
                             && (c.Name == "HeroName" || c.Classes.Contains("album-header-action") || c.Classes.Contains("header-icon-btn")

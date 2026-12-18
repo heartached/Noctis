@@ -153,42 +153,6 @@ public class ArtistOverviewLayoutTests
         finally { win.Close(); }
     }
 
-    /// <summary>In your library beside About, under it on a narrow page; the whole month and year of
-    /// "In library since" in every language (lead 12-16: "December 2…").</summary>
-    [AvaloniaTheory]
-    [InlineData(1890, false, "en")]
-    [InlineData(1400, false, "ru")]
-    [InlineData(1400, false, "de")]
-    [InlineData(1100, true, "ru")]
-    [InlineData(860, true, "fr")]
-    public void LibraryFacts_BesideOrUnderAbout_ShowTheWholeDate(int width, bool stacked, string culture)
-    {
-        Noctis.Localization.Loc.Instance.SetCulture(culture);
-        try
-        {
-            var (view, win, vm) = Mount(width, songs: 5);
-            try
-            {
-                typeof(ArtistDetailViewModel).GetProperty("InLibrarySinceDate")!.SetValue(vm, new DateTime(2026, 12, 3));
-                vm.InLibrarySince = "x";
-                typeof(CommunityToolkit.Mvvm.ComponentModel.ObservableObject).GetMethod("OnPropertyChanged", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, new[] { typeof(string) })!
-                    .Invoke(vm, new object?[] { "InLibrarySinceDate" });
-                ArtistOverviewShotsTests.Pump(100);
-                win.UpdateLayout();
-                var about = At(view.FindControl<Border>("AboutCard")!, win);
-                var facts = At(view.FindControl<StackPanel>("LibraryFacts")!, win);
-                Assert.Equal(stacked, facts.Top >= about.Bottom);
-                if (!stacked) Assert.True(facts.Left > about.Right);
-                Assert.Equal(At(view.FindControl<Grid>("AboutRow")!, win).Right, facts.Right, 1.5);
-                var since = view.FindControl<TextBlock>("InLibrarySinceText")!;
-                Assert.Equal(Noctis.Models.LocalDateFormat.YearMonth(new DateTime(2026, 12, 3), Noctis.Localization.Loc.Instance.Culture), since.Text);
-                Assert.DoesNotContain(since.TextLayout.TextLines, l => l.HasCollapsed);
-            }
-            finally { win.Close(); }
-        }
-        finally { Noctis.Localization.Loc.Instance.SetCulture("en"); }
-    }
-
     // ── Songs tab ──
 
     private static Track Song(string title, string album, Guid albumId, int number, int plays, int year, int added, int disc = 1) => new()

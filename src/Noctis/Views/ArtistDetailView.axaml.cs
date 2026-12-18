@@ -30,10 +30,6 @@ public partial class ArtistDetailView : UserControl
     public ArtistDetailView()
     {
         InitializeComponent();
-        // "Read more" is only offered when the seven-line cap actually collapsed a line.
-        // LayoutUpdated covers width changes and text swaps; the check is a few property
-        // reads on the already-computed text layout, and the VM write is change-gated.
-        BioText.LayoutUpdated += OnBioLayoutUpdated;
         PageScrollViewer.ScrollChanged += (_, _) => UpdateSongsToolbar();
         // Closing Edit Info / Find Lyrics gave focus back to the clicked tab and the page
         // scrolled up to it (GitHub #223); only keyboard focus moves the page now.
@@ -75,8 +71,6 @@ public partial class ArtistDetailView : UserControl
     private readonly PageColourBrushCache _fade = new(HeroFadeBrush);
     private readonly PageColourBrushCache _afterFade = new(HeroAfterFadeBrush);
     private readonly PageColourBrushCache _nameScrim = new(HeroNameScrimBrush);
-    // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
-    private readonly PageColourBrushCache _switchUnder = new(HeroSwitchUnderBrush);
 
     /// <summary>The theme's page colour (AppMainBackground), at load and on every theme change.</summary>
     private IBrush? _themePage;
@@ -132,7 +126,6 @@ public partial class ArtistDetailView : UserControl
         HeroPageFade.Background = _fade.For(page);
         HeroAfterFade.Background = _afterFade.For(page);
         HeroNameScrim.Fill = _nameScrim.For(page);
-        HeroVideoSwitch.Background = _switchUnder.For(page);
         SongsToolbar.Background = null; // painted again in the new colour if it is at the top
         UpdateSongsToolbar();
         OnPageColour(page);
@@ -203,16 +196,6 @@ public partial class ArtistDetailView : UserControl
         _backdropMade = false;
         old?.Dispose();
     }
-
-    // ── The Video | Picture pill ──
-
-    /// <summary>What the pill's chip surface lies on: the page colour without its transparency
-    /// (a see-through page, Liquid Glass or Smoke, would let the video through the pill). With
-    /// the chip surface over it the pill has the colour of the tab strip under the hero.</summary>
-    internal static IBrush? HeroSwitchUnderBrush(IBrush? page)
-        => page is ISolidColorBrush solid
-            ? new SolidColorBrush(Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B))
-            : page;
 
     // ── The band's height ──
 
@@ -623,11 +606,13 @@ public partial class ArtistDetailView : UserControl
     private void OnHeroWindowActivated(object? sender, EventArgs e) => OnHeroWindowActiveChanged(true);
     private void OnHeroWindowDeactivated(object? sender, EventArgs e) => OnHeroWindowActiveChanged(false);
 
-    /// <summary>The header "…" menu: plugin entries (API 1.7) for this artist go at the end.</summary>
-    private void OnOptionsMenuOpening(object? sender, EventArgs e)
+    /// <summary>The header "…" menu: plugin entries (API 1.7) for this artist go at the end; a line
+    /// only between two groups that show a row.</summary>
+    internal void OnOptionsMenuOpening(object? sender, EventArgs e)
     {
-        if (sender is MenuFlyout menu)
-            PluginLibraryMenu.BindArtistMenu(menu, (DataContext as ArtistDetailViewModel)?.ArtistName);
+        if (sender is not MenuFlyout menu) return;
+        PluginLibraryMenu.BindArtistMenu(menu, (DataContext as ArtistDetailViewModel)?.ArtistName);
+        MenuV2.RefreshLayout(menu.Items);
     }
 
     // ── Scroll position across navigation ──
@@ -645,8 +630,8 @@ public partial class ArtistDetailView : UserControl
         TrackViewModel(DataContext as ArtistDetailViewModel);
         TryRestoreScroll();
         HookHeroWindow();
-        // The Total length tile is written in the UI language: re-read it if that changed while
-        // the page was away, and on a switch while it is up.
+        // The Songs pager's "1–50 of 228" is written in the UI language: re-read it if that changed
+        // while the page was away, and on a switch while it is up.
         (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
         Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
@@ -689,6 +674,7 @@ public partial class ArtistDetailView : UserControl
         if (_trackedVm != null)
         {
             _trackedVm.TabChanged -= OnTabChanged;
+            _trackedVm.SongsPageChanged -= OnSongsPageChanged;
             _trackedVm.PropertyChanged -= OnTrackedVmPropertyChanged;
             _trackedVm.BeforeArtistVideoPark = null;
         }
@@ -696,6 +682,7 @@ public partial class ArtistDetailView : UserControl
         if (_trackedVm != null)
         {
             _trackedVm.TabChanged += OnTabChanged;
+            _trackedVm.SongsPageChanged += OnSongsPageChanged;
             _trackedVm.PropertyChanged += OnTrackedVmPropertyChanged;
             _trackedVm.BeforeArtistVideoPark = TakeHeroStill;
             _trackedVm.HeroSurfaceColor = _heroSurface;
@@ -717,6 +704,16 @@ public partial class ArtistDetailView : UserControl
         var sv = PageScrollViewer;
         var target = Math.Min(sv.Offset.Y, Math.Max(0, Hero.Bounds.Height + 8));
         sv.Offset = new Vector(0, target);
+    }
+
+    /// <summary>Another page of the Songs tab: when the list's top has scrolled away, the page goes
+    /// back up to it (the toolbar at the top, the first row of the new page under it).</summary>
+    internal void OnSongsPageChanged(object? sender, EventArgs e)
+    {
+        CancelPendingScrollRestore();
+        if (PageScrollViewer.Content is not Visual content) return;
+        if (SongsPanel.TranslatePoint(new Point(0, SongsToolbar.Bounds.Y), content) is not { } place) return;
+        if (PageScrollViewer.Offset.Y > place.Y) PageScrollViewer.Offset = new Vector(0, Math.Max(0, place.Y));
     }
 
     private void TryRestoreScroll()
@@ -763,16 +760,7 @@ public partial class ArtistDetailView : UserControl
         _pendingScrollRestore = null;
     }
 
-    private void OnBioLayoutUpdated(object? sender, EventArgs e)
-    {
-        if (DataContext is not ArtistDetailViewModel vm) return;
-        var lines = BioText.TextLayout?.TextLines;
-        var overflows = lines != null && lines.Any(l => l.HasCollapsed);
-        if (vm.BioOverflows != overflows)
-            vm.BioOverflows = overflows;
-    }
-
-    // ── Overview (owner 12-17, design A): Latest Release | Top Songs; About | Facts | In your library at the end ──
+    // ── Overview (owner 12-17, design A): Latest Release | Top Songs ──
 
     internal const double ColumnGap = 24, TopSongsMinWidth = 340;
     /// <summary>Latest Release's column: the 174 px cover (three song rows), 18, its text 200, and
@@ -782,8 +770,6 @@ public partial class ArtistDetailView : UserControl
     internal const double SongColumnMinWidth = 300;
     /// <summary>Page width under which Latest Release goes under Top Songs.</summary>
     internal const double OverviewNarrowBelow = 64 + TopSongsMinWidth + LatestColumnWidth;
-    /// <summary>Page width under which Facts and In your library go under About.</summary>
-    internal const double AboutStackBelow = 1200;
 
     /// <summary>Columns of songs in <paramref name="room"/>.</summary>
     internal static int SongColumnsFor(double room)
@@ -795,7 +781,6 @@ public partial class ArtistDetailView : UserControl
         if (width <= 0) return;
         var narrow = width < OverviewNarrowBelow;
         OverviewTopRow.Classes.Set("narrow", narrow);
-        AboutRow.Classes.Set("stacked", width < AboutStackBelow);
         if (DataContext is not ArtistDetailViewModel vm) return;
         var room = width - 64;
         vm.FavoriteColumns = SongColumnsFor(room);
@@ -960,7 +945,9 @@ public partial class ArtistDetailView : UserControl
 
         _trackMenuBuilder.Bind(
             row.Track,
-            playCommand: vm.PlaySongCommand,
+            // The row in its own list, as a double click plays it (the Songs tab: the whole sorted,
+            // filtered list from this song, not just its page).
+            playCommand: new CommunityToolkit.Mvvm.Input.RelayCommand(() => vm.PlayRowCommand.Execute(row)),
             shuffleCommand: vm.ShufflePopularCommand,
             playNextCommand: albumsVm.PlayNextTrackCommand,
             addToQueueCommand: albumsVm.AddTrackToQueueCommand,

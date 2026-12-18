@@ -409,7 +409,8 @@
             <!-- ── Tabs ── -->
             <StackPanel Margin="40,24,24,0">
                 <Border x:Name="TabBubble" Classes="tab-bubble" HorizontalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
+                    <!-- The artist page's strip: the selected tab's pill slides (owner 12-17). -->
+                    <ctrl:SlidingPillStrip x:Name="TabStrip" Spacing="2">
                         <Button Classes="page-tab" Classes.selected="{Binding IsTabOverview}"
                                 Command="{Binding SelectTabCommand}" CommandParameter="overview"
                                 AutomationProperties.Name="{loc:T ArtistDetail.Overview}">
@@ -430,7 +431,7 @@
                                 AutomationProperties.Name="{loc:T ArtistDetail.Songs}">
                             <TextBlock Text="{loc:T ArtistDetail.Songs}" />
                         </Button>
-                    </StackPanel>
+                    </ctrl:SlidingPillStrip>
                 </Border>
             </StackPanel>
 

@@ -169,7 +169,6 @@ public class DutchUiShotsTests
                     var about = ArtistOverviewShotsTests.FullAbout();
                     about.Name = album.Artist;
                     artistVm.About = about;
-                    artistVm.IsAboutLoading = false;
                 });
 
                 sidebar.IsExpanded = true;

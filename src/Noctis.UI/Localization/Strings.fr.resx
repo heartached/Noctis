@@ -989,6 +989,9 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="ArtistDetail.OptionsTip" xml:space="preserve"><value>Options</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShufflePopular" xml:space="preserve"><value>Meilleurs titres en aléatoire</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Mélanger les favoris</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.SongsPageRange" xml:space="preserve"><value>{0}–{1} sur {2}</value><comment>Songs tab pager; {0}–{1} = the songs on the page, {2} = all songs (e.g. 51–100 of 228)</comment></data>
+  <data name="ArtistDetail.PreviousPage" xml:space="preserve"><value>Page précédente</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
+  <data name="ArtistDetail.NextPage" xml:space="preserve"><value>Page suivante</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
   <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>Afficher toutes les sorties</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
   <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>Afficher moins de sorties</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Choisir une image depuis un fichier</value><comment>Header in ArtistDetailView.axaml</comment></data>
@@ -1019,19 +1022,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="ArtistDetail.Links" xml:space="preserve"><value>Liens</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FROM" xml:space="preserve"><value>ORIGINE</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.GENRE" xml:space="preserve"><value>GENRE</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve"><value>Sorties</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve"><value>Titres</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve"><value>Durée totale</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Les plus écoutés</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>Dans la bibliothèque depuis</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>Dans votre bibliothèque</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>Albums essentiels</value><comment>Artist page Overview: title over the most played albums</comment></data>
-  <data name="ArtistDetail.Facts" xml:space="preserve"><value>Infos</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
-  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>Origine</value><comment>Artist page Facts: label before the artist's home town</comment></data>
-  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>Naissance</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
-  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>Formation</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
-  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>Genre</value><comment>Artist page Facts: label before the genre</comment></data>
-  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>Fans</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>Pas dans votre bibliothèque</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} fans</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Recherche d'artistes similaires…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -1046,8 +1037,6 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Ajouté à la liste d’envies</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Retiré de la liste d’envies</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>Nom copié</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>Recherche de l'artiste…</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>Aucune biographie trouvée pour cet artiste pour l'instant.</value><comment>Text in ArtistDetailView.axaml</comment></data>
 
   <!-- AudioCdView.axaml (auto-migrated) -->
   <data name="AudioCd.Play" xml:space="preserve"><value>Lire</value><comment>Content in AudioCdView.axaml</comment></data>
@@ -5024,7 +5013,6 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>Afficher la vidéo de l'artiste</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>Image</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>Afficher l'image de l'artiste</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Lire la suite</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>NAISSANCE</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>FORMATION</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>Source :</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

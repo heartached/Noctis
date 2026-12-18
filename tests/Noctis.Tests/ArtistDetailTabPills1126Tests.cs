@@ -114,20 +114,25 @@ public class ArtistDetailTabPills1126Tests
 
                 // No underline and no hairline under the strip any more.
                 Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("tab-underline"));
-                // One bubble holds every tab, and nothing else sits beside it.
-                var strip = tabs[0].GetVisualParent<StackPanel>()!;
+                // One bubble holds every tab; beside it on the row only the Video | Picture switch
+                // (owner 12-17), which shows only with an artist video.
+                var strip = tabs[0].GetVisualParent<Noctis.Controls.SlidingPillStrip>()!;
                 var bubble = strip.GetVisualParent<Border>()!;
                 Assert.Contains("tab-bubble", bubble.Classes);
                 Assert.All(tabs, t => Assert.Same(strip, t.GetVisualParent()));
-                var outer = bubble.GetVisualParent<StackPanel>()!;
-                Assert.Single(outer.Children);
+                var outer = bubble.GetVisualParent<Noctis.Controls.CentreEndPanel>()!;
+                Assert.Equal(2, outer.Children.Count);
+                Assert.False(outer.Children[1].IsVisible);
                 Assert.Equal(new CornerRadius(999), bubble.CornerRadius);
                 // It hugs its tabs: no wider than them plus its own padding.
                 Assert.Equal(strip.Bounds.Width + bubble.Padding.Left + bubble.Padding.Right, bubble.Bounds.Width, 0.5);
 
                 var selected = Assert.Single(tabs, t => t.Classes.Contains("selected"));
                 Assert.Equal("Overview", Avalonia.Automation.AutomationProperties.GetName(selected));
-                Assert.Equal(ink, Fill(selected));
+                // The fill is the strip's pill, under the selected tab; the tab paints none itself.
+                Assert.Equal(ink, AccentTestHarness.ColorOf(strip.IndicatorBrush));
+                Assert.Equal(selected.Bounds, strip.IndicatorRect);
+                Assert.Equal(0, Fill(selected).A);
                 Assert.NotEqual(ink, AccentTestHarness.ColorOf(selected.Foreground));
 
                 Assert.True(view.TryFindResource("ChipBackground", view.ActualThemeVariant, out var chipRes));
@@ -155,22 +160,23 @@ public class ArtistDetailTabPills1126Tests
                 win.MouseUp(at, Avalonia.Input.MouseButton.Left);
                 Pump(400);
                 Assert.Contains("selected", albums.Classes);
-                Assert.Equal(ink, Fill(albums));
+                Assert.Equal(albums.Bounds, strip.IndicatorRect);
+                Assert.Equal(0, Fill(albums).A);
                 win.MouseMove(new Point(2, 2));
                 Pump(400);
-                Assert.Equal(ink, Fill(albums));
+                Assert.Equal(albums.Bounds, strip.IndicatorRect);
                 // Back to Overview for the rest of the test.
                 selected.Command!.Execute(selected.CommandParameter);
                 Pump(400);
                 Assert.Equal(0, Fill(albums).A);
 
-                // Picking a tab moves the pill (after the 150 ms colour glide).
+                // Picking a tab moves the pill (a 220 ms slide, the colours crossing over meanwhile).
                 var songs = tabs.Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Songs");
                 songs.Command!.Execute(songs.CommandParameter);
                 Pump(400);
                 Assert.Contains("selected", songs.Classes);
                 Assert.DoesNotContain("selected", selected.Classes);
-                Assert.Equal(ink, Fill(songs));
+                Assert.Equal(songs.Bounds, strip.IndicatorRect);
                 Assert.Equal(0, Fill(selected).A);
                 Assert.True(vm.IsTabSongs);
             }
