@@ -54,7 +54,10 @@ public sealed class WindowKeyForwarder
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         // Don't steal Ctrl+A (etc.) while the user is editing text in a box.
-        if (e.Source is TextBox) return;
+        // Escape in an EMPTY box has nothing to undo there, so the page gets it (it puts a
+        // selection down); with text in the box, Escape stays the box's (clear / cancel rename).
+        if (e.Source is TextBox box
+            && !(e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && string.IsNullOrEmpty(box.Text))) return;
         // A tunnel handler added to the window after this one already took the key.
         if (e.Handled) return;
         // An overlay above the page owns the keyboard (the Settings sheet, or the queue panel

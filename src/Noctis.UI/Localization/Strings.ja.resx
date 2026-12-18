@@ -5739,10 +5739,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>削除</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>選択を解除</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
-  </data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve">
     <value>お気に入りに追加</value>
     <comment>Song list selection bar button (Songs, album and playlist pages)</comment>

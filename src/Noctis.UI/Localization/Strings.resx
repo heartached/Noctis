@@ -2250,7 +2250,6 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>Toggle favorite on the selected tracks</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Remove the selected tracks from this playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Remove</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Clear selection</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Add to Favorites</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Add the selected songs to Favorites</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Play the selected songs next</value><comment>Tooltip of the selection bar Play Next button</comment></data>

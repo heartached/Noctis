@@ -2244,7 +2244,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>افزودن یا برداشتن آهنگ‌های انتخاب‌شده از علاقه‌مندی‌ها</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>برداشتن آهنگ‌های انتخاب‌شده از این لیست پخش</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>برداشتن</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>لغو انتخاب</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>افزودن به علاقه‌مندی‌ها</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>افزودن آهنگ‌های انتخاب‌شده به علاقه‌مندی‌ها</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>پخش آهنگ‌های انتخاب‌شده به‌عنوان بعدی</value><comment>Tooltip of the selection bar Play Next button</comment></data>

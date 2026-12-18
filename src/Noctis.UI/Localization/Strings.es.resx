@@ -2236,7 +2236,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>Alternar favorito en las pistas seleccionadas</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Quitar las pistas seleccionadas de esta playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Quitar</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Limpiar selección</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Añadir a Favoritos</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Añadir las canciones seleccionadas a Favoritos</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Reproducir a continuación las canciones seleccionadas</value><comment>Tooltip of the selection bar Play Next button</comment></data>

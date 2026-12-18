@@ -2244,7 +2244,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>Добавить выбранные треки в избранное или убрать из него</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Удалить выбранные треки из этого плейлиста</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Удалить</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Снять выделение</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>В избранное</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Добавить выбранные треки в избранное</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Играть выбранные треки следующими</value><comment>Tooltip of the selection bar Play Next button</comment></data>

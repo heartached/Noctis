@@ -1736,11 +1736,17 @@
     <Style Selector="Button.album-tile:pointerover Button.tile-play, Button.album-tile:pointerover Button.tile-more">
         <Setter Property="Opacity" Value="1" />
     </Style>
+    <!-- The hovered fill is the shade of a mid-dark cover under the 30 % dim, where the disc
+         vanished (12-17, the Genres tiles' fault): a light ring keeps its edge on any cover. -->
     <Style Selector="Button.tile-play:pointerover /template/ ContentPresenter, Button.tile-more:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="#E6303032" />
+        <Setter Property="BorderBrush" Value="#59FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Button.tile-play:pressed /template/ ContentPresenter, Button.tile-more:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="#E6303032" />
+        <Setter Property="BorderBrush" Value="#59FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <!-- Glyphs sit in a centred Viewbox. Stretch=Uniform drops the geometry's origin
          offset (the 24-unit icon grid's padding); with Stretch=None the Path measures

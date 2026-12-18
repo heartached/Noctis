@@ -2236,7 +2236,6 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>Basculer le favori sur les titres sélectionnés</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Retirer les titres sélectionnés de cette playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Retirer</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Effacer la sélection</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Ajouter aux favoris</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Ajouter les morceaux sélectionnés aux favoris</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Lire ensuite les morceaux sélectionnés</value><comment>Tooltip of the selection bar Play Next button</comment></data>

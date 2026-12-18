@@ -2250,7 +2250,6 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>Favoriet aan- of uitzetten voor de geselecteerde nummers</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>De geselecteerde nummers uit deze afspeellijst verwijderen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Verwijderen</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Selectie wissen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Toevoegen aan favorieten</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>De geselecteerde nummers aan favorieten toevoegen</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>De geselecteerde nummers hierna afspelen</value><comment>Tooltip of the selection bar Play Next button</comment></data>

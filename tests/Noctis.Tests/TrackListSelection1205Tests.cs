@@ -442,6 +442,27 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
+    /// <summary>12-17: with the caret in an empty box (the search box after a search), Escape still
+    /// puts the selection down; with text in the box the key stays the box's.</summary>
+    [AvaloniaTheory]
+    [InlineData("", true)]
+    [InlineData("abc", false)]
+    public async Task Escape_WhileATextBoxHasFocus_ClearsTheSelectionOnlyWhenTheBoxIsEmpty(string text, bool clears)
+    {
+        var p = await Mount("songs");
+        ClickRow(p, 1);
+        ClickRow(p, 2, TestKeys.Primary);
+        var box = new TextBox { Text = text };
+        ((Panel)p.View.GetVisualDescendants().OfType<Grid>().First()).Children.Add(box);
+        Pump();
+        box.Focus();
+        Pump();
+        Key(p, Avalonia.Input.Key.Escape);
+        Pump();
+        Assert.Equal(clears ? 0 : 2, p.Selected.Count);
+        p.Win.Close();
+    }
+
     // ── Luwi point 2: undo / redo ──
 
     [AvaloniaFact]

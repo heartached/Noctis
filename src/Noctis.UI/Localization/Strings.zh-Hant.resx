@@ -5739,10 +5739,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>移除</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>清除選取</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
-  </data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve">
     <value>加入收藏</value>
     <comment>Song list selection bar button (Songs, album and playlist pages)</comment>

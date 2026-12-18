@@ -2239,7 +2239,6 @@ Speichern ersetzt sie durch den Songtext auf dem Bildschirm. Eine Songtextdatei,
   <data name="Playlist.ToggleFavoriteSelectedTracksTip" xml:space="preserve"><value>Favorit für die gewählten Titel umschalten</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RemoveSelectedTracksFromTip" xml:space="preserve"><value>Gewählte Titel aus dieser Playlist entfernen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Remove" xml:space="preserve"><value>Entfernen</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve"><value>Auswahl aufheben</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve"><value>Zu Favoriten hinzufügen</value><comment>Song list selection bar button (Songs, album and playlist pages)</comment></data>
   <data name="SelectionBar.AddToFavoritesTip" xml:space="preserve"><value>Ausgewählte Songs zu den Favoriten hinzufügen</value><comment>Tooltip of the selection bar button</comment></data>
   <data name="SelectionBar.PlayNextTip" xml:space="preserve"><value>Ausgewählte Songs als Nächstes abspielen</value><comment>Tooltip of the selection bar Play Next button</comment></data>
