@@ -252,11 +252,12 @@ public class HomeLanguageNarrowTests : IDisposable
                 var right = b.TranslatePoint(new Point(b.Bounds.Width, 0), view)!.Value.X;
                 Assert.True(right <= width, $"{b.Name} ends at {right}");
             }
-            var heading = view.FindControl<StackPanel>("MostPlayedPanel")!.Children.OfType<Grid>().First()
+            var heading = view.FindControl<StackPanel>("MostPlayedPanel")!.Children.OfType<Noctis.Controls.HeadingRow>().First()
                 .Children.OfType<TextBlock>().First();
             Assert.True(heading.Bounds.Width >= 60, $"{width}: heading {heading.Bounds.Width}");
             Assert.True(next.IsEnabled);
             next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await HomeFeedback1218Tests.Frames(() => false, 800); // the arrows glide (owner 12-18)
             win.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             var shelf = view.FindControl<ScrollViewer>("MostPlayedShelf")!;

@@ -533,6 +533,7 @@ public class HomeDesignETests
             Assert.True(next.IsVisible && next.IsEnabled);
             Assert.False(back.IsEnabled);
             next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await HomeFeedback1218Tests.Frames(() => false, 800); // the arrows glide (owner 12-18)
             win.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             var stride = r.Home.Shelf.ChartColumn + r.Home.Shelf.Gap;
@@ -575,6 +576,7 @@ public class HomeDesignETests
             Assert.False(back.IsEnabled);
 
             next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await HomeFeedback1218Tests.Frames(() => false, 800); // the arrows glide (owner 12-18)
             win.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             var shelf = view.FindControl<ScrollViewer>("LastPlayedShelf")!;
