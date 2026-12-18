@@ -481,7 +481,8 @@
         <Style Selector="Button.home-round:pointerover, Button.home-round:pressed">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <!-- Most Played's Show pill, the artist page's grey Sort pill: chip fill, no press zoom. -->
+        <!-- Most Played's Show pill, the artist page's grey Sort pill: chip fill, no hover or
+             press zoom (owner 12-18; the hover shows by the fill). -->
         <Style Selector="Button.home-count-pill">
             <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="BorderThickness" Value="0" />
@@ -495,7 +496,7 @@
         <Style Selector="Button.home-count-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
-        <Style Selector="Button.home-count-pill:pressed">
+        <Style Selector="Button.home-count-pill:pointerover, Button.home-count-pill:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
 
