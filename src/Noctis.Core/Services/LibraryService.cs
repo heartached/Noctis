@@ -3850,7 +3850,11 @@ public partial class LibraryService : ILibraryService
         await SaveAsync();
         if (changed.Count == 0) return 0;
         foreach (var t in changed) t.NotifyMetadataUpdated();
-        try { await _sqliteIndex.UpsertTracksAsync(changed, CancellationToken.None); }
+        // Off the caller's (UI) thread: Microsoft.Data.Sqlite's async calls run synchronously, and
+        // the 1,520 songs a regroup re-keyed in an 8,000-song library held the UI thread 39-52 ms
+        // right after the Settings switch's fold (SettingsGroupingFold1218Tests's probe). Each call
+        // opens its own connection; LibraryUpdated still goes out on the caller's thread, after it.
+        try { await Task.Run(() => _sqliteIndex.UpsertTracksAsync(changed, CancellationToken.None)); }
         catch (Exception ex) { DebugLog.Write("Library", $"Album grouping: index update failed: {ex.Message}"); }
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         return changed.Count;
