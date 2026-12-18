@@ -187,7 +187,7 @@ public class PlaylistPageShotsTests : IDisposable
             var a = v.TranslatePoint(new Point(0, 0), win)!.Value;
             return $"x {a.X:0.#}..{a.X + v.Bounds.Width:0.#} y {a.Y:0.#}..{a.Y + v.Bounds.Height:0.#}";
         }
-        yield return "hero cover " + R(view.FindControl<Border>("HeroCover"));
+        yield return "header row " + R(view.FindControl<Border>("HeaderBar")); // 12-17e: no cover tile in the header
         var list = view.FindControl<ListBox>("TrackList")!;
         var row = list.GetRealizedContainers().OfType<ListBoxItem>().FirstOrDefault(c => c.IsVisible);
         if (row is null) { yield return "no rows"; yield break; }

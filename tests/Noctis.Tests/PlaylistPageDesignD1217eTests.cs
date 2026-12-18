@@ -273,6 +273,23 @@ public class PlaylistPageDesignD1217eTests
         Assert.Contains(nameof(PlaylistViewModel.PinnedFacts), raised);
     }
 
+    [Fact]
+    public void PatchPage_ARemoveOrTwo_StepsRowByRow_ABigChange_FillsAnew()
+    {
+        var songs = Songs(60);
+        var page = new System.Collections.ObjectModel.ObservableCollection<Track>(songs.Take(50));
+        var events = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+        page.CollectionChanged += (_, e) => events.Add(e.Action);
+        // Song 3 removed: the page loses it and takes the next page's first song.
+        var slice = songs.Take(50 + 1).Where((_, i) => i != 3).ToList();
+        Assert.True(PlaylistViewModel.PatchPage(page, slice));
+        Assert.Equal(slice, page);
+        Assert.Equal([System.Collections.Specialized.NotifyCollectionChangedAction.Remove, System.Collections.Specialized.NotifyCollectionChangedAction.Add], events);
+        // A new sort: every row changes, the page is filled anew instead.
+        var sorted = Enumerable.Reverse(songs).Take(50).ToList();
+        Assert.False(PlaylistViewModel.PatchPage(page, sorted));
+    }
+
     internal static async Task PumpFor(int ms)
     {
         var until = Environment.TickCount64 + ms;

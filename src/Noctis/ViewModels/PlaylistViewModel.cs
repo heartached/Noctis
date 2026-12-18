@@ -398,10 +398,44 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         SyncPage();
     }
 
+    /// <summary>Most edits change a page by a few rows (a remove, the next page's first song moving
+    /// up, an undo): those rows are taken out or put in one by one, so the list keeps the rows it
+    /// has (a Reset rebuilt every one, and a click right after a remove found no row). False when
+    /// more than <see cref="PagePatchLimit"/> steps would be needed: then the page is filled anew.</summary>
+    internal static bool PatchPage(IList<Track> page, IReadOnlyList<Track> slice)
+    {
+        var steps = 0;
+        var i = 0;
+        for (; i < slice.Count; i++)
+        {
+            if (i < page.Count && ReferenceEquals(page[i], slice[i])) continue;
+            var later = -1;
+            for (var j = i + 1; j < page.Count; j++)
+                if (ReferenceEquals(page[j], slice[i])) { later = j; break; }
+            if (later > 0 && later - i + steps <= PagePatchLimit)
+            {
+                for (var k = i; k < later; k++) page.RemoveAt(i);
+                steps += later - i;
+            }
+            else if (++steps <= PagePatchLimit) page.Insert(i, slice[i]);
+            else return false;
+        }
+        while (page.Count > slice.Count)
+        {
+            if (++steps > PagePatchLimit) return false;
+            page.RemoveAt(page.Count - 1);
+        }
+        return true;
+    }
+
+    /// <summary>Row steps a page takes one by one before it is filled anew instead.</summary>
+    internal const int PagePatchLimit = 8;
+
     private void SyncPage()
     {
         var slice = Tracks.Skip(PageStart).Take(PageSize).ToList();
-        if (!PageTracks.SequenceEqual(slice, ReferenceEqualityComparer.Instance))
+        if (!PageTracks.SequenceEqual(slice, ReferenceEqualityComparer.Instance)
+            && !PatchPage(PageTracks, slice))
             PageTracks.ReplaceAll(slice);
         OnPropertyChanged(nameof(Page));
         OnPropertyChanged(nameof(PageStart));

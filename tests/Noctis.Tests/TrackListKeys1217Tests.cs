@@ -475,32 +475,39 @@ public class TrackListKeys1217Tests
     [InlineData("playlist")]
     public async Task PageDown_MovesAboutAScreen_AndTheRowStaysClearOfThePlaybackIsland(string kind)
     {
-        var p = await Mount(kind, count: 200);
+        // The playlist page (12-17e): one page of 50 (the keys stay on the page on show), scrolled by
+        // the page itself, with its folded header's row and column names pinned over the top.
+        var playlist = kind == "playlist";
+        var count = playlist ? 50 : 200;
+        var p = await Mount(kind, count: count);
         var list = p.Lists.Single();
-        var viewer = (ScrollViewer)list.Scroll!;
+        var view = p.View as PlaylistView;
+        var viewer = view?.FindControl<ScrollViewer>("PageScrollViewer") ?? (ScrollViewer)list.Scroll!;
+        double TopInset() => view?.PinnedHeight ?? 0;
         Key(p, Avalonia.Input.Key.Down);
         Key(p, Avalonia.Input.Key.PageDown);
         var at = p.Selected().Single();
         var rowHeight = p.RowAt(0)!.Bounds.Height;
-        var expected = (int)((viewer.Viewport.Height - TrackListKeys<Track>.BottomInset) / rowHeight) - 1;
+        var expected = (int)((viewer.Viewport.Height - TopInset() - TrackListKeys<Track>.BottomInset) / rowHeight) - 1;
         Assert.Equal(expected, at);
         foreach (var _ in Enumerable.Range(0, 5)) Key(p, Avalonia.Input.Key.PageDown);
-        AssertClear(p, viewer, p.Selected().Single());
+        AssertClear(p, viewer, p.Selected().Single(), TopInset());
         Key(p, Avalonia.Input.Key.End);
-        Assert.Equal(new[] { 199 }, p.Selected());
-        AssertClear(p, viewer, 199);
+        Assert.Equal(new[] { count - 1 }, p.Selected());
+        AssertClear(p, viewer, count - 1, TopInset());
         Key(p, Avalonia.Input.Key.PageUp);
         Key(p, Avalonia.Input.Key.PageUp);
-        AssertClear(p, viewer, p.Selected().Single());
+        AssertClear(p, viewer, p.Selected().Single(), TopInset());
         Key(p, Avalonia.Input.Key.Home);
-        Assert.Equal(0, viewer.Offset.Y, 0.5);
+        if (!playlist) Assert.Equal(0, viewer.Offset.Y, 0.5);
+        else AssertClear(p, viewer, 0, TopInset()); // the first row under the pinned names
         p.Win.Close();
 
-        static void AssertClear(Page p, ScrollViewer viewer, int index)
+        static void AssertClear(Page p, ScrollViewer viewer, int index, double topInset)
         {
             var row = p.RowAt(index)!;
             var top = row.TranslatePoint(default, (Visual)viewer.Content!)!.Value.Y - viewer.Offset.Y;
-            Assert.InRange(top, -0.5, viewer.Viewport.Height - TrackListKeys<Track>.BottomInset - row.Bounds.Height + 0.5);
+            Assert.InRange(top, topInset - 0.5, viewer.Viewport.Height - TrackListKeys<Track>.BottomInset - row.Bounds.Height + 0.5);
         }
     }
 
@@ -643,9 +650,11 @@ public class TrackListKeys1217Tests
     [InlineData("playlist")]
     public async Task Ring_ARecycledRow_ShowsItsOwnState(string kind)
     {
-        var p = await Mount(kind, count: 400);
+        // The playlist page shows 50 songs a page and scrolls as one (12-17e).
+        var count = kind == "playlist" ? 50 : 400;
+        var p = await Mount(kind, count: count);
         var list = p.Lists.Single();
-        var viewer = (ScrollViewer)list.Scroll!;
+        var viewer = (p.View as PlaylistView)?.FindControl<ScrollViewer>("PageScrollViewer") ?? (ScrollViewer)list.Scroll!;
         ClickRow(p, 2);
         ClickRow(p, 3, TestKeys.Primary);
 
@@ -678,10 +687,10 @@ public class TrackListKeys1217Tests
 
         // The keys: End selects the last row, its (recycled) container shows it alone.
         Key(p, Avalonia.Input.Key.End);
-        AssertRealizedRowsMatch(new[] { 399 }, 0);
-        Assert.Equal(new[] { 399 }, p.Selected());
+        AssertRealizedRowsMatch(new[] { count - 1 }, 0);
+        Assert.Equal(new[] { count - 1 }, p.Selected());
         Key(p, Avalonia.Input.Key.Up, RawInputModifiers.Shift);
-        AssertRealizedRowsMatch(new[] { 398, 399 }, 1.5);
+        AssertRealizedRowsMatch(new[] { count - 2, count - 1 }, 1.5);
         Key(p, Avalonia.Input.Key.Home);
         AssertRealizedRowsMatch(new[] { 0 }, 0);
         p.Win.Close();

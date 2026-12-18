@@ -516,8 +516,10 @@ public class BuiltInFeaturesTests : IDisposable
         for (var i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
     }
 
+    /// <summary>12-17e (design D): Featured Artists and Suggested are two strips after the list, so
+    /// the list has the page's whole width with or without them; hiding them takes the strips away.</summary>
     [AvaloniaFact]
-    public void Rail_Hidden_TheTrackListTakesItsWidth()
+    public void Rail_Hidden_TheStripsGo_TheTrackListKeepsTheWholeWidth()
     {
         EnsureAppStyles();
         var (vm, _) = PlaylistVm(showRail: true);
@@ -525,17 +527,17 @@ public class BuiltInFeaturesTests : IDisposable
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show(); Pump(6);
 
-        var rail = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PlaylistSideRail");
+        var strips = view.GetVisualDescendants().OfType<StackPanel>().Single(b => b.Name == "Strips");
         var list = view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "TrackListWrapper");
-        Assert.True(rail.IsVisible);
-        var withRail = list.Bounds.Width;
-        var railWidth = rail.Bounds.Width;
-        Assert.True(railWidth > 200);
+        Assert.True(strips.IsVisible);
+        var width = list.Bounds.Width;
+        // The page less its scroll bar's 16 (the header runs under it) less the side margins.
+        Assert.Equal(1400 - 16 - 2 * 40, width, 1);
 
         vm.ShowSideRail = false;
         Pump(6);
-        Assert.False(rail.IsVisible);
-        Assert.Equal(withRail + railWidth, list.Bounds.Width, 1);
+        Assert.False(strips.IsVisible);
+        Assert.Equal(width, list.Bounds.Width, 1);
         win.Close();
     }
 }
