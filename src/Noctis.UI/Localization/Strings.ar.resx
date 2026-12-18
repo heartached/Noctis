@@ -3221,6 +3221,22 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>على التكرار</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
+  <data name="Home.MorningRotation" xml:space="preserve">
+    <value>تشغيلات الصباح</value>
+    <comment>Home row title: songs you play around this time of day, in the morning (5:00-12:00)</comment>
+  </data>
+  <data name="Home.AfternoonRotation" xml:space="preserve">
+    <value>تشغيلات بعد الظهر</value>
+    <comment>Home row title: songs you play around this time of day, in the afternoon (12:00-17:00)</comment>
+  </data>
+  <data name="Home.EveningRotation" xml:space="preserve">
+    <value>تشغيلات المساء</value>
+    <comment>Home row title: songs you play around this time of day, in the evening (17:00-22:00)</comment>
+  </data>
+  <data name="Home.LateNightRotation" xml:space="preserve">
+    <value>تشغيلات آخر الليل</value>
+    <comment>Home row title: songs you play around this time of day, late at night (22:00-5:00)</comment>
+  </data>
   <data name="Home.RepeatThesePastTwo" xml:space="preserve">
     <value>على التكرار خلال الأسبوعين الماضيين</value>
     <comment>Text in HomeView.axaml</comment>

@@ -195,7 +195,7 @@ public partial class HomeViewModel
         {
             ClearLastFmRows();
             IsLastFmRefreshing = false;
-            LastFmStatus = string.Empty;
+            SetLastFmStatus(null);
             RaiseLastFmVisibility();
             UpdateEmptyLibraryState();
             return;
@@ -203,7 +203,7 @@ public partial class HomeViewModel
 
         var user = LastFmUser!.Trim();
         IsLastFmRefreshing = force || !HasLastFmMixes;
-        if (!HasLastFmMixes) LastFmStatus = Loc.T("Home.LastFm.Loading");
+        if (!HasLastFmMixes) SetLastFmStatus("Home.LastFm.Loading");
         try
         {
             var result = await _lastFmTaste!.GetAsync(user, forceRefresh: force);
@@ -229,20 +229,20 @@ public partial class HomeViewModel
                 ClearLastFmRows();
             }
 
-            LastFmStatus = result.Error switch
+            SetLastFmStatus(result.Error switch
             {
-                LastFmTasteError.UserNotFound => Loc.T("Home.LastFm.Error.UserNotFound"),
-                LastFmTasteError.Private => Loc.T("Home.LastFm.Error.Private"),
-                { } when snapshot != null => Loc.T("Home.LastFm.Error.ShowingSaved"),
-                { } => Loc.T("Home.LastFm.Error.Unreachable"),
-                null when snapshot != null && !HasLastFmMixes => Loc.T("Home.LastFm.NoMatches"),
-                _ => Loc.T("Home.LastFm.Subtitle"),
-            };
+                LastFmTasteError.UserNotFound => "Home.LastFm.Error.UserNotFound",
+                LastFmTasteError.Private => "Home.LastFm.Error.Private",
+                { } when snapshot != null => "Home.LastFm.Error.ShowingSaved",
+                { } => "Home.LastFm.Error.Unreachable",
+                null when snapshot != null && !HasLastFmMixes => "Home.LastFm.NoMatches",
+                _ => "Home.LastFm.Subtitle",
+            });
         }
         catch (Exception ex)
         {
             DebugLog.WriteOnce("Home", "lastfm-taste-failed:" + ex.GetType().FullName, $"Last.fm mixes failed: {ex}");
-            if (generation == _lastFmGeneration) LastFmStatus = Loc.T("Home.LastFm.Error.Unreachable");
+            if (generation == _lastFmGeneration) SetLastFmStatus("Home.LastFm.Error.Unreachable");
         }
         finally
         {
@@ -253,6 +253,25 @@ public partial class HomeViewModel
                 UpdateEmptyLibraryState();
             }
         }
+    }
+
+    /// <summary>The status line's string key (null: no line), kept so the line follows a live
+    /// language switch.</summary>
+    private string? _lastFmStatusKey;
+
+    private void SetLastFmStatus(string? key)
+    {
+        _lastFmStatusKey = key;
+        LastFmStatus = key == null ? string.Empty : Loc.T(key);
+    }
+
+    /// <summary>The language changed: the status line and the Discover rows' reasons are
+    /// re-worded from what the last build found (no Last.fm read, no new match).</summary>
+    private void RewordLastFm()
+    {
+        SetLastFmStatus(_lastFmStatusKey);
+        if (LastFmDiscover.Count > 0)
+            LastFmDiscover.ReplaceAll(LastFmDiscover.Select(r => new LastFmDiscoverRow(r.Item)).ToList());
     }
 
     private void ClearLastFmRows()

@@ -16,14 +16,14 @@ public class HomeRowsBuilderTests
     };
 
     [Theory]
-    [InlineData(8, "Morning rotation")]
-    [InlineData(14, "Afternoon rotation")]
-    [InlineData(19, "Evening rotation")]
-    [InlineData(23, "Late night rotation")]
-    [InlineData(2, "Late night rotation")]
-    public void DaypartLabel_MapsHours(int hour, string expected)
+    [InlineData(8, "Home.MorningRotation")]
+    [InlineData(14, "Home.AfternoonRotation")]
+    [InlineData(19, "Home.EveningRotation")]
+    [InlineData(23, "Home.LateNightRotation")]
+    [InlineData(2, "Home.LateNightRotation")]
+    public void DaypartKey_MapsHours(int hour, string expected)
     {
-        Assert.Equal(expected, HomeRowsBuilder.DaypartLabel(hour));
+        Assert.Equal(expected, HomeRowsBuilder.DaypartKey(hour));
     }
 
     [Fact]

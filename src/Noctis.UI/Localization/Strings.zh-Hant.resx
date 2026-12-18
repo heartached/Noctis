@@ -3221,6 +3221,22 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>重複播放中</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
+  <data name="Home.MorningRotation" xml:space="preserve">
+    <value>早晨常聽</value>
+    <comment>Home row title: songs you play around this time of day, in the morning (5:00-12:00)</comment>
+  </data>
+  <data name="Home.AfternoonRotation" xml:space="preserve">
+    <value>午後常聽</value>
+    <comment>Home row title: songs you play around this time of day, in the afternoon (12:00-17:00)</comment>
+  </data>
+  <data name="Home.EveningRotation" xml:space="preserve">
+    <value>晚間常聽</value>
+    <comment>Home row title: songs you play around this time of day, in the evening (17:00-22:00)</comment>
+  </data>
+  <data name="Home.LateNightRotation" xml:space="preserve">
+    <value>深夜常聽</value>
+    <comment>Home row title: songs you play around this time of day, late at night (22:00-5:00)</comment>
+  </data>
   <data name="Home.RepeatThesePastTwo" xml:space="preserve">
     <value>最近兩週反覆聆聽</value>
     <comment>Text in HomeView.axaml</comment>
