@@ -2032,7 +2032,8 @@
                     </WrapPanel>
                 </Border>
                 <Border Grid.Row="2" Classes="studio-card" Padding="8,6,0,12">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                    <!-- well-scroll: the bar stops clear of the card's rounded corners (ScrollBarCorner1216Tests). -->
+                    <ScrollViewer Classes="well-scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <ItemsControl x:Name="ResultsList" ItemsSource="{Binding Results}">
                             <!-- Rows scrolled off are kept and re-bound (the Songs page's panel, 12-17). -->
                             <ItemsControl.ItemsPanel>

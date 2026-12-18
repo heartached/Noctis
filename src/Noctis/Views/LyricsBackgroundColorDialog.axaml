@@ -168,7 +168,7 @@
                 </Grid>
             </Border>
 
-            <ScrollViewer x:Name="BodyScroller" Grid.Row="1"
+            <ScrollViewer x:Name="BodyScroller" Grid.Row="1" Classes="card-scroll"
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,20,28,24" Spacing="18">
