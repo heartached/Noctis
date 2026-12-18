@@ -225,11 +225,14 @@ public class HomeLanguageNarrowTests : IDisposable
                 Assert.Equal(home.Shelf.ChartColumn, row.Bounds.Width, 1.0);
                 var title = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("chart-title"));
                 var artist = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("chart-artist"));
-                // The title's cell (the title, and the heart beside it on a favourite).
+                // The title's cell (the title, and the heart beside it on a favourite): the rest of
+                // the row beside the count, which is never cut (12-18). With Inter (NOCTIS_TEST_SKIA=1)
+                // that keeps 100; the headless stub font is about twice as wide, so less there.
                 var titleCell = title.GetVisualParent<Grid>()!;
-                Assert.True(titleCell.Bounds.Width >= 100, $"{width}: title {titleCell.Bounds.Width}");
-                Assert.True(title.Bounds.Width >= 60, $"{width}: title text {title.Bounds.Width}");
-                Assert.True(artist.Bounds.Width >= 100, $"{width}: artist {artist.Bounds.Width}");
+                var (cellMin, textMin) = HeadlessTestApp.RealRendering ? (100, 60) : (60, 40);
+                Assert.True(titleCell.Bounds.Width >= cellMin, $"{width}: title {titleCell.Bounds.Width}");
+                Assert.True(title.Bounds.Width >= textMin, $"{width}: title text {title.Bounds.Width}");
+                Assert.True(artist.Bounds.Width >= cellMin, $"{width}: artist {artist.Bounds.Width}");
                 // The title and artist end inside their column (trimmed, not cut off by the
                 // next column). The fixed cells' own text depends on the font: the headless
                 // stub's glyphs are wider than Inter's, so they are left to the Skia renders.
@@ -240,6 +243,7 @@ public class HomeLanguageNarrowTests : IDisposable
                 }
                 var plays = row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("chart-plays"));
                 Assert.Equal(home.Shelf.ChartShowsPlays, plays.Any(t => t.IsEffectivelyVisible));
+                Assert.DoesNotContain(plays, t => t.IsEffectivelyVisible && t.TextLayout.TextLines.Any(l => l.HasCollapsed));
             }
 
             // The heading's Show pill, arrows and menu stay on the page, and the arrows page by whole columns.
@@ -279,6 +283,72 @@ public class HomeLanguageNarrowTests : IDisposable
         }
         finally
         {
+            win.Close();
+            home.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// 12-18: Russian at the minimum window cut "41 прослушиваний" with "…" in Most Played (its cell
+    /// was capped so the title kept 110) and under the Top Artists portraits (one line on a 110 px
+    /// tile). In every language, at the narrowest page and wider, no play count is cut: the Most
+    /// Played cell is as wide as its longest text and the title shortens instead; the portraits'
+    /// line takes a second line. (Under the headless stub font, wider than Inter, as a margin; the
+    /// Skia renders show the real font.)
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(404.0)]
+    [InlineData(544.0)]
+    [InlineData(1280.0)]
+    public async Task EveryLanguage_NoPlayCountIsCut(double width)
+    {
+        TestStyles.Ensure();
+        var (home, lib, log) = Build();
+        for (var i = 0; i < 12; i++)
+        {
+            var a = AddAlbum(lib, $"A rather long album title number {i:00}", DateTime.UtcNow.AddDays(-i), artist: $"Somebody With A Long Name {i:00}");
+            a.Tracks[0].PlayCount = i == 0 ? 41 : 1000 - i;
+            log.RecordPlay(a.Tracks[0]);
+        }
+        await home.RefreshAsync();
+        var view = new HomeView { DataContext = home };
+        var win = new Window { Width = width, Height = 2600, Content = view };
+        win.Show();
+        try
+        {
+            foreach (var culture in Loc.KnownCultures)
+            {
+                Loc.Instance.SetCulture(culture);
+                Dispatcher.UIThread.RunJobs();
+                win.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                var counts = view.FindControl<ItemsControl>("MostPlayedList")!.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.Classes.Contains("chart-plays") && t.IsEffectivelyVisible).ToList();
+                Assert.Equal(home.Shelf.ChartShowsPlays, counts.Count > 0);
+                var portraits = view.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.Classes.Contains("artist-plays") && t.IsEffectivelyVisible).ToList();
+                Assert.NotEmpty(portraits);
+                // The portraits' 110 px and the title's room are about the real font: under the
+                // headless stub (glyphs about twice Inter's) only with NOCTIS_TEST_SKIA=1.
+                foreach (var t in HeadlessTestApp.RealRendering ? counts.Concat(portraits) : counts)
+                {
+                    Assert.False(string.IsNullOrEmpty(t.Text), $"{culture} at {width}: an empty count");
+                    Assert.False(t.TextLayout.TextLines.Any(l => l.HasCollapsed),
+                        $"{culture} at {width}: \"{t.Text}\" cut to {t.Bounds.Width:0.#} px");
+                }
+                // Most Played keeps a title beside the count (it shortens with "…").
+                if (HeadlessTestApp.RealRendering)
+                    foreach (var row in view.FindControl<ItemsControl>("MostPlayedList")!.GetVisualDescendants().OfType<Button>()
+                                 .Where(b => b.Classes.Contains("home-chart-row")).Take(4))
+                    {
+                        var title = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("chart-title"));
+                        Assert.True(title.Bounds.Width >= 60, $"{culture} at {width}: title {title.Bounds.Width:0.#}");
+                    }
+            }
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
             win.Close();
             home.Dispose();
         }
