@@ -49,7 +49,8 @@ public sealed record HomeShelfMetrics(double PageWidth)
     /// 12 px either side.</summary>
     internal const double ChartFixedCells = 112;
 
-    /// <summary>The plays cell: 70 wide after a 12 px gap.</summary>
+    /// <summary>The plays cell: at least 70 wide after a 12 px gap (wider for a long word, "41
+    /// прослушиваний", never cut: the title shortens instead).</summary>
     internal const double ChartPlaysCell = 82;
 
     /// <summary>The narrowest the title and artist get before a cell steps out.</summary>
@@ -83,11 +84,6 @@ public sealed record HomeShelfMetrics(double PageWidth)
     public bool ChartShowsLength => ChartShowsPlays && ChartColumn - ChartFixedCells - ChartPlaysCell - 56 >= 200;
 
     public bool ChartShowsPlays => ChartColumn >= ChartMinColumn;
-
-    /// <summary>The widest the plays get (they grow past 70 for a long word, "41 Wiedergaben"):
-    /// whatever else the row shows, the title and artist keep 110.</summary>
-    public double ChartPlaysMaxWidth => Math.Max(58, ChartColumn - ChartFixedCells - 12 - 110
-        - (ChartShowsLength ? 56 : 0) - (ChartShowsAlbum ? 12 + ChartAlbumWidth : 0));
 
     /// <summary>The album column: 1 part to the title's 1.3 of what the fixed columns leave
     /// (rank 24, cover 44, length 44, plays 70, five 12 px gaps, 10 px padding a side).</summary>

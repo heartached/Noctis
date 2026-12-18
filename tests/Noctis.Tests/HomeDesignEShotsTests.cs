@@ -23,7 +23,8 @@ namespace Noctis.Tests;
 /// <summary>
 /// Explicit only: real Skia renders of Home design E (owner 12-18) with a seeded library, to
 /// compare with the mockup. Runs when NOCTIS_TEST_SKIA=1, NOCTIS_HOME_SHOTS_DIR names the
-/// output folder and NOCTIS_HOME_SHOTS_ART the mockup's img folder (its covers and portraits).
+/// output folder and NOCTIS_HOME_SHOTS_ART the mockup's img folder (its covers and portraits);
+/// NOCTIS_HOME_SHOTS_ONLY keeps the shots whose tag holds it.
 /// Drawn with the app's fonts (Inter, the bundled Vazirmatn for Persian and Arabic) and its
 /// TextBlock direction rule; also Liquid Glass in the main window on Ink, Persian and Arabic,
 /// and the page at the minimum window (780) with the sidebar open and as a rail.
@@ -195,9 +196,12 @@ public class HomeDesignEShotsTests
                          (404.0, 2900.0, "780-widest-sidebar-de", Noctis.App.ThemeGray, "de", ""),
                          (404.0, 2900.0, "780-widest-sidebar-ru", Noctis.App.ThemeGray, "ru", ""),
                          (404.0, 2900.0, "780-widest-sidebar-tr", Noctis.App.ThemeGray, "tr", ""),
+                         (404.0, 2900.0, "780-widest-sidebar-ar", Noctis.App.ThemeGray, "ar", ""),
                          (544.0, 2900.0, "780-sidebar-fa", Noctis.App.ThemeGray, "fa", ""),
                      })
             {
+                // NOCTIS_HOME_SHOTS_ONLY: only the shots whose tag holds it (e.g. "780-widest").
+                if (Environment.GetEnvironmentVariable("NOCTIS_HOME_SHOTS_ONLY") is { Length: > 0 } only && !tag.Contains(only)) continue;
                 app.SetTheme(variant);
                 Loc.Instance.SetCulture(culture);
                 var home = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib), playHistory: log);

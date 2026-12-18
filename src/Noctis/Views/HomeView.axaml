@@ -83,7 +83,9 @@
                             </Panel>
                         </Border>
                         <!-- At least 70 wide, as wide as the list's widest "41 plays" (the list
-                             is the size scope): "Wiedergaben" and "مرات تشغيل" were cut at 70. -->
+                             is the size scope): "Wiedergaben" and "مرات تشغيل" were cut at 70. Never
+                             capped (12-18: "41 прослушиваний" was cut at the minimum window): the title
+                             beside it shortens with "…" instead. -->
                         <Grid DockPanel.Dock="Right"
                               Margin="12,0,0,0"
                               VerticalAlignment="Center"
@@ -97,7 +99,6 @@
                                  the wrong way round in Persian and Arabic (word, then count). -->
                             <TextBlock Classes="chart-plays"
                                        HorizontalAlignment="Right"
-                                       MaxWidth="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).Shelf.ChartPlaysMaxWidth, FallbackValue=120}"
                                        TextTrimming="CharacterEllipsis"
                                        MaxLines="1"
                                        FontSize="13"
@@ -299,13 +300,17 @@
                                TextAlignment="Center"
                                TextTrimming="CharacterEllipsis"
                                MaxLines="1" />
-                    <TextBlock FontSize="13"
+                    <!-- Two lines where a tile is too narrow for the count and its word on one
+                         (12-18: "41 прослушиваний" was cut on the 110 px portraits). -->
+                    <TextBlock Classes="artist-plays"
+                               FontSize="13"
                                Opacity="0.62"
                                Margin="0,1,0,0"
                                HorizontalAlignment="Center"
                                TextAlignment="Center"
+                               TextWrapping="Wrap"
                                TextTrimming="CharacterEllipsis"
-                               MaxLines="1">
+                               MaxLines="2">
                         <TextBlock.Text>
                             <MultiBinding Converter="{x:Static conv:HomeArtistPlaysConverter.Instance}">
                                 <Binding />

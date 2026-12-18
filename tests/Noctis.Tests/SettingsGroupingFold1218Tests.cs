@@ -145,6 +145,71 @@ public class SettingsGroupingFold1218Tests
             };
         }).ToList();
 
+    /// <summary>Records whether each index write ran on the UI thread; the rest passes through.</summary>
+    private sealed class ThreadRecordingIndex(Noctis.Services.ISqliteLibraryIndexService inner) : Noctis.Services.ISqliteLibraryIndexService
+    {
+        public List<bool> UpsertsOnUiThread { get; } = new();
+        public Task UpsertTracksAsync(IEnumerable<Noctis.Models.Track> tracks, CancellationToken ct = default)
+        {
+            lock (UpsertsOnUiThread) UpsertsOnUiThread.Add(Dispatcher.UIThread.CheckAccess());
+            return inner.UpsertTracksAsync(tracks, ct);
+        }
+        public Task InitializeAsync(CancellationToken ct = default) => inner.InitializeAsync(ct);
+        public Task MigrateFromJsonIfEmptyAsync(IEnumerable<Noctis.Models.Track> tracks, CancellationToken ct = default) => inner.MigrateFromJsonIfEmptyAsync(tracks, ct);
+        public Task DeleteTracksAsync(IEnumerable<Guid> trackIds, CancellationToken ct = default) => inner.DeleteTracksAsync(trackIds, ct);
+        public Task ClearAsync(CancellationToken ct = default) => inner.ClearAsync(ct);
+        public Task ReplaceAllAsync(IEnumerable<Noctis.Models.Track> tracks, CancellationToken ct = default) => inner.ReplaceAllAsync(tracks, ct);
+        public Task<int> CountAsync(CancellationToken ct = default) => inner.CountAsync(ct);
+        public Task UpsertUserStateAsync(IEnumerable<Noctis.Models.Track> tracks, CancellationToken ct = default) => inner.UpsertUserStateAsync(tracks, ct);
+        public Task<Dictionary<Guid, Noctis.Services.TrackUserState>> LoadUserStateAsync(CancellationToken ct = default) => inner.LoadUserStateAsync(ct);
+        public Task SeedUserStateIfEmptyAsync(IEnumerable<Noctis.Models.Track> tracks, CancellationToken ct = default) => inner.SeedUserStateIfEmptyAsync(tracks, ct);
+        public Task ClearUserStateAsync(CancellationToken ct = default) => inner.ClearUserStateAsync(ct);
+    }
+
+    /// <summary>
+    /// 12-18: right after the fold, the regroup wrote the songs it re-keyed into the SQLite index on
+    /// the UI thread (Microsoft.Data.Sqlite's async calls run synchronously): 39-52 ms for the 1,520
+    /// songs of an 8,000-song probe library. The write runs on the pool now; the pages still hear
+    /// LibraryUpdated on the UI thread, after it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Regroup_WritesTheIndexOffTheUiThread_AndTellsThePagesOnIt()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-groupfold-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var persistence = new Noctis.Services.PersistenceService(Path.Combine(dir, "data"));
+            await persistence.SaveSettingsAsync(new Noctis.Models.AppSettings { AlbumGroupingOriginalsRead = true });
+            await persistence.SaveLibraryAsync(ProbeSongs(dir, 600, loose: true));
+            var index = new ThreadRecordingIndex(new Noctis.Services.SqliteLibraryIndexService(persistence));
+            var library = new Noctis.Services.LibraryService(new Noctis.Services.MetadataService(), persistence,
+                index, new NoctisAccountLibraryTests.NoOpAudit());
+            await library.LoadAsync();
+            await library.SetAlbumGroupingAsync(true);
+            var updatedOnUiThread = new List<bool>();
+            library.LibraryUpdated += (_, _) => updatedOnUiThread.Add(Dispatcher.UIThread.CheckAccess());
+            lock (index.UpsertsOnUiThread) index.UpsertsOnUiThread.Clear();
+
+            Assert.True(Dispatcher.UIThread.CheckAccess());
+            var moved = await library.SetAlbumGroupingAsync(false);
+
+            Assert.True(moved > 0);
+            lock (index.UpsertsOnUiThread)
+            {
+                Assert.NotEmpty(index.UpsertsOnUiThread);
+                Assert.DoesNotContain(true, index.UpsertsOnUiThread);
+            }
+            Assert.NotEmpty(updatedOnUiThread);
+            Assert.DoesNotContain(false, updatedOnUiThread);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
     /// <summary>Flips <paramref name="flip"/> and watches <paramref name="fold"/> for 60 frames:
     /// the UI thread's work per frame, the wall gap between frames, and what the whole process
     /// allocated and paused for GC while the glide was moving.</summary>
@@ -182,9 +247,12 @@ public class SettingsGroupingFold1218Tests
         var glide = reveal.FindIndex(1, r => r is < 0.001 or > 0.999);
         var gaps = stamps.Zip(stamps.Skip(1), (a, b) => b - a).Take(glide).ToList();
         var worst = frames.Take(glide + 1).Max();
+        // After the glide the regroup's continuations can also run while the loop awaits its 16 ms
+        // (the test's dispatcher runs them then), so the gap between frames is the measure there.
+        var gapsAfter = stamps.Zip(stamps.Skip(1), (a, b) => b - a).Skip(glide).ToList();
         _o.WriteLine($"{label}: glide {stamps[glide]:0} ms; in it worst UI frame {worst:0.0} ms, worst gap {gaps.DefaultIfEmpty(0).Max():0} ms, " +
                      $"GC pause {gcAtGlideEnd.Pause.TotalMilliseconds:0.0} ms, allocated {gcAtGlideEnd.Alloc / 1048576.0:0.0} MB; " +
-                     $"after it worst UI frame {frames.Skip(glide + 1).DefaultIfEmpty(0).Max():0.0} ms");
+                     $"after it worst UI frame {frames.Skip(glide + 1).DefaultIfEmpty(0).Max():0.0} ms, worst gap {gapsAfter.DefaultIfEmpty(0).Max():0} ms");
         _o.WriteLine($"   UI ms [{string.Join(" ", frames.Select(f => f.ToString("0")))}]");
         _o.WriteLine($"   at ms [{string.Join(" ", stamps.Select(f => f.ToString("0")))}]");
         _o.WriteLine($"   reveal [{string.Join(" ", reveal.Select(r => r.ToString("0.00")))}]");
@@ -199,6 +267,10 @@ public class SettingsGroupingFold1218Tests
         var loose = Environment.GetEnvironmentVariable("NOCTIS_GROUPING_FOLD_LOOSE") != "0";
         var dir = Path.Combine(Path.GetTempPath(), "noctis-groupfold-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
+        // The other pages' warm-up runs its slices in the same frames (one step 15-48 ms on a cold
+        // process); off, the frames hold the flip's and the regroup's work alone.
+        var keepWarmUp = SettingsView.WarmUpEnabled;
+        SettingsView.WarmUpEnabled = Environment.GetEnvironmentVariable("NOCTIS_GROUPING_FOLD_WARMUP") == "1";
         try
         {
             AddToPlaylistDialogTests.EnsureAppStyles();
@@ -250,6 +322,10 @@ public class SettingsGroupingFold1218Tests
             }
             finally { window.Close(); }
         }
-        finally { try { Directory.Delete(dir, true); } catch { } }
+        finally
+        {
+            SettingsView.WarmUpEnabled = keepWarmUp;
+            try { Directory.Delete(dir, true); } catch { }
+        }
     }
 }

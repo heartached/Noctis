@@ -1405,8 +1405,9 @@
         <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
     </Style>
 
-    <!-- Shared row accents: artist/album/genre links and the row 3-dot icon are
-         accent-coloured on normal rows. Declared as classes (not local values) so
+    <!-- Shared row accents: artist/album/genre links are accent-coloured on normal rows; the
+         row 3-dot icon takes the row's text colour (owner 12-18: accent dots read as red on
+         the Songs page). Declared as classes (not local values) so
          the now-playing overrides below can flip them to white on the tinted box —
          a local Foreground would always beat a style setter. Must stay ABOVE the
          now-playing styles: equal-origin styles resolve by declaration order. -->
@@ -1420,7 +1421,7 @@
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
     </Style>
     <Style Selector="PathIcon.row-dots-icon">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="ListBox.track-list controls|RatingStars">
         <Setter Property="Foreground" Value="{DynamicResource StarGoldBrush}" />
