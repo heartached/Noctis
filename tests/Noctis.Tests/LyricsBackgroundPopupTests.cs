@@ -648,6 +648,43 @@ public class LyricsBackgroundPopupTests : IDisposable
         finally { dialog.Close(); await Pump(250); }
     }
 
+    /// <summary>Owner 12-18: In Cover | Behind Lyrics is the artist page's switch: the white pill
+    /// slides to a click and follows the setting changed elsewhere (Settings › Music videos);
+    /// either side still sets it. The mode row takes the same pill colours on its own slide.</summary>
+    [AvaloniaFact]
+    public async Task MusicVideoPlace_TheSlidingPill_FollowsClicksAndTheSetting()
+    {
+        EnsureAppStyles();
+        var s = await MakeAsync();
+        s.Model.PickFile = () => Task.FromResult<string?>(null);
+        await s.Model.SelectModeCommand.ExecuteAsync("Video");
+        var dialog = new LyricsBackgroundColorDialog { DataContext = s.Model, Width = 1280, Height = 900, RequestedThemeVariant = ThemeVariant.Dark };
+        dialog.Show();
+        try
+        {
+            await Pump(400);
+            var inCover = Named<RadioButton>(dialog, "InCoverSegment");
+            var behind = Named<RadioButton>(dialog, "BehindLyricsSegment");
+            SegmentedPill.AssertSharedLook(inCover);
+            Assert.True(SegmentedPill.RestsOn(inCover));                       // in place on first show
+            SegmentedPill.AssertThemeColours(dialog, inCover);
+
+            SegmentedPill.AssertSlides(inCover, behind, () => SegmentedPill.Click(dialog, behind));
+            Assert.True(s.Settings.MusicVideoAsBackground);
+            SegmentedPill.AssertSlides(behind, inCover, () => s.Settings.MusicVideoAsBackground = false);
+            Assert.True(inCover.IsChecked);
+
+            // The mode row: the same pill and label colours.
+            Assert.True(dialog.TryFindResource("SystemControlForegroundBaseHighBrush", dialog.ActualThemeVariant, out var text));
+            Assert.Equal(((ISolidColorBrush)text!).Color, ((ISolidColorBrush)Named<Border>(dialog, "SegIndicator").Background!).Color);
+            Assert.Equal(((ISolidColorBrush)SegmentedPill.StripOf(inCover).IndicatorBrush!).Color,
+                ((ISolidColorBrush)Named<Border>(dialog, "SegIndicator").Background!).Color);
+            Assert.True(await Until(() => Named<RadioButton>(dialog, "VideoSegment").Foreground is ISolidColorBrush f
+                && inCover.Foreground is ISolidColorBrush g && f.Color == g.Color));
+        }
+        finally { dialog.Close(); await Pump(250); }
+    }
+
     /// <summary>The smallest window (780 x 500): the card stays inside it and its body scrolls.</summary>
     [AvaloniaFact]
     public async Task SmallestWindow_TheCardFits_AndScrolls()

@@ -24,10 +24,10 @@ namespace Noctis.Views;
 /// </summary>
 public partial class LyricsBackgroundColorDialog : Window
 {
-    // Switching modes: the shared pill slides to the chosen label and that mode's choices
-    // fade in, rising a few pixels. Ease-out-quint, as the queue toast settles.
+    // Switching modes: the shared pill slides to the chosen label as the artist page's tab pill
+    // does (SlidingPillStrip's time and ease, owner 12-18), and that mode's choices fade in,
+    // rising a few pixels. Ease-out-quint, as the queue toast settles.
     private static readonly Avalonia.Animation.Easings.Easing Settle = new CubicBezierEase(0.22, 1, 0.36, 1);
-    private static readonly TimeSpan SlideDuration = TimeSpan.FromMilliseconds(260);
     private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(200);
     private const double FadeRise = 8;
 
@@ -175,7 +175,7 @@ public partial class LyricsBackgroundColorDialog : Window
         SegIndicator.Width = cell.Width;
         SegIndicator.Height = cell.Height;
         SegIndicator.Transitions = animate
-            ? new Transitions { new TransformOperationsTransition { Property = RenderTransformProperty, Duration = SlideDuration, Easing = Settle } }
+            ? new Transitions { new TransformOperationsTransition { Property = RenderTransformProperty, Duration = Noctis.Controls.SlidingPillStrip.SlideDuration, Easing = Noctis.Controls.SlidingPillStrip.SlideEase } }
             : null;
         SegIndicator.RenderTransform = Translate(cell.X, cell.Y);
     }

@@ -282,6 +282,9 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12
             Assert.Equal(Loc.T("MusicVideo.ModeOff"), off.Content);
             Assert.True(chosen.IsEffectivelyVisible && chosen.IsChecked == true);
             Assert.False(auto.IsChecked == true || off.IsChecked == true);
+            // Owner 12-18: the artist page's switch, its white pill on the pick from the first show.
+            SegmentedPill.AssertSharedLook(chosen);
+            Assert.True(SegmentedPill.PumpUntil(() => SegmentedPill.RestsOn(chosen)));
             Assert.True(label.TranslatePoint(default, card)!.Value.Y > closeAt.Y + close.Bounds.Height);
             Assert.Equal(Loc.T("MusicVideo.ModeAutomaticTip", Loc.T("Settings.MusicVideoAutoFind")), ToolTip.GetTip(auto));
             foreach (var seg in new[] { auto, chosen, off }) Assert.NotNull(ToolTip.GetTip(seg));
@@ -307,8 +310,10 @@ RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12
             Assert.True(vm.IsResultsPage);
             Assert.False(link.IsEffectivelyVisible);
             Assert.True(seg2.TranslatePoint(default, card)!.Value.Y > off.TranslatePoint(default, card)!.Value.Y + off.Bounds.Height);
-            win.FindControl<RadioButton>("LinkPageSeg")!.IsChecked = true;
-            Dispatcher.UIThread.RunJobs();
+            var linkSeg = win.FindControl<RadioButton>("LinkPageSeg")!;
+            SegmentedPill.AssertSharedLook(linkSeg);
+            Assert.True(SegmentedPill.RestsOn(seg2));
+            SegmentedPill.AssertSlides(seg2, linkSeg, () => linkSeg.IsChecked = true);
             Assert.True(vm.IsLinkPage);
             Assert.True(link.IsEffectivelyVisible);
             Assert.True(seg2.TranslatePoint(default, card)!.Value.Y < link.TranslatePoint(default, card)!.Value.Y);

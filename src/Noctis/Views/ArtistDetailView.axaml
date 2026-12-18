@@ -78,58 +78,11 @@
         </Style>
         <!-- The Video | Picture switch (owner 12-07: "the same as the Overview/Albums/Singles"):
              the tab strip's bubble, the picked segment under the strip's sliding pill and the
-             other plain text, in the tabs' size and weight. Since 12-17 on the tab row, at its
-             trailing end (it lay over the hero's picture, on the page colour made opaque). -->
+             other plain text, in the tabs' size and weight (RadioButton.seg, SegmentedPillStyles).
+             Since 12-17 on the tab row, at its trailing end (it lay over the hero's picture, on
+             the page colour made opaque). -->
         <Style Selector="Border.video-switch">
             <Setter Property="Margin" Value="0,0,8,0" />
-        </Style>
-        <Style Selector="RadioButton.hero-seg">
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="MinWidth" Value="56" />
-            <Setter Property="Padding" Value="14,5" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <!-- The label's colour crosses over as the strip's pill slides (SlidingPillStrip). -->
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Foreground" Duration="0:0:0.22" Easing="CubicEaseOut" />
-                </Transitions>
-            </Setter>
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border x:Name="SegFill"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="999"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="PART_ContentPresenter"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          Foreground="{TemplateBinding Foreground}"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="RadioButton.hero-seg:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
-        </Style>
-        <!-- The picked one's fill is the strip's pill, which slides; the segment paints none. -->
-        <Style Selector="RadioButton.hero-seg:checked">
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
-        </Style>
-        <Style Selector="RadioButton.hero-seg:checked:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="RadioButton.hero-seg:focus-visible /template/ Border#SegFill">
-            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
         <!-- Screen readers read a sort pill as it shows, "Sort: Newest first" (its content
              alone reads as its type name, "Avalonia.Controls.StackPanel"). -->
@@ -1175,12 +1128,12 @@
                 <Border x:Name="HeroVideoSwitch" Classes="tab-bubble video-switch"
                         IsVisible="{Binding CanSwitchArtistVideo}">
                     <ctrl:SlidingPillStrip Spacing="2">
-                        <RadioButton x:Name="HeroVideoSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
+                        <RadioButton x:Name="HeroVideoSegment" Classes="seg" GroupName="HeroVideoOrPicture"
                                      Content="{loc:T ArtistDetail.HeroVideo}"
                                      ToolTip.Tip="{loc:T ArtistDetail.HeroVideoTip}"
                                      AutomationProperties.Name="{loc:T ArtistDetail.HeroVideoTip}"
                                      IsChecked="{Binding ShowsArtistVideo, Mode=TwoWay}" />
-                        <RadioButton x:Name="HeroPictureSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
+                        <RadioButton x:Name="HeroPictureSegment" Classes="seg" GroupName="HeroVideoOrPicture"
                                      Content="{loc:T ArtistDetail.HeroPicture}"
                                      ToolTip.Tip="{loc:T ArtistDetail.HeroPictureTip}"
                                      AutomationProperties.Name="{loc:T ArtistDetail.HeroPictureTip}"
