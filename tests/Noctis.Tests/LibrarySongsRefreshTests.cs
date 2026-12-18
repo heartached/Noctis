@@ -232,4 +232,113 @@ public class LibrarySongsRefreshTests
         vm.SortCommand.Execute("Title");
         Assert.True(vm.SortAscending);
     }
+
+    /// <summary>The top bar's search calls ApplyFilter, which sets SearchText, whose own
+    /// 250 ms debounce then applied the same query again: every search rebuilt and replaced
+    /// the whole list twice (every row re-created, see IsSearchCleared).</summary>
+    [AvaloniaFact]
+    public async Task ApplyFilter_FromTheTopBar_RebuildsOnce()
+    {
+        var (vm, lib) = CreateVm();
+        lib.TrackList.Add(Trk("Alpha"));
+        lib.TrackList.Add(Trk("Beta"));
+
+        vm.IsActive = true;
+        await PumpUntil(() => vm.FilteredTracks.Count == 2);
+        await PumpFor(100);
+
+        var rebuilds = 0;
+        vm.FilteredTracks.CollectionChanged += (_, _) => rebuilds++;
+        vm.ApplyFilter("alp");
+        await PumpUntil(() => vm.FilteredTracks.Count == 1);
+        await PumpFor(600); // past the 250 ms debounce
+
+        Assert.Equal("Alpha", Assert.Single(vm.FilteredTracks).Title);
+        Assert.Equal(1, rebuilds);
+    }
+
+    // ── The top bar summary ──
+
+    /// <summary>59 min 45 s rounded to "60 minutes" (the minutes branch ran for anything
+    /// under a full hour); a whole hour reads "1 hour".</summary>
+    [AvaloniaFact]
+    public async Task Summary_JustUnderAnHour_ReadsOneHour()
+    {
+        var (vm, lib) = CreateVm();
+        for (var i = 0; i < 3; i++)
+        {
+            var t = Trk($"Song {i}");
+            t.Duration = new TimeSpan(0, 19, 55);
+            lib.TrackList.Add(t);
+        }
+
+        vm.IsActive = true;
+        await PumpUntil(() => vm.FilteredTracks.Count == 3);
+
+        Assert.Equal($"{Noctis.Localization.Loc.Plural("LibrarySongs.SummarySongs", 3)} · {Noctis.Localization.Loc.T("LibrarySongs.SummaryHour")}",
+            vm.SummaryText);
+    }
+
+    // ── Only favorites follows favourite changes ──
+
+    /// <summary>With "Only favorites" on, a song taken out of Favorites (its row's heart, the
+    /// player's heart) stayed in the list, and the summary kept counting it, until the next
+    /// library change; a song favourited elsewhere never showed up either.</summary>
+    [AvaloniaFact]
+    public async Task OnlyFavorites_FollowsFavoriteChanges()
+    {
+        var (vm, lib) = CreateVm();
+        var kept = Trk("Kept");
+        kept.IsFavorite = true;
+        var dropped = Trk("Dropped");
+        dropped.IsFavorite = true;
+        var added = Trk("Added");
+        lib.TrackList.AddRange(new[] { kept, dropped, added });
+
+        vm.IsActive = true;
+        vm.SetShowOnlyFavoritesCommand.Execute(null);
+        await PumpUntil(() => vm.FilteredTracks.Count == 2);
+        Assert.Equal(2, vm.FilteredTracks.Count);
+
+        // The row's heart (ToggleFavoriteCommand) un-favourites it.
+        await vm.ToggleFavoriteCommand.ExecuteAsync(dropped);
+        await PumpUntil(() => !vm.FilteredTracks.Contains(dropped));
+        Assert.DoesNotContain(dropped, vm.FilteredTracks);
+
+        // Favourited somewhere else (the player's heart): the library says so.
+        added.IsFavorite = true;
+        lib.NotifyFavoritesChanged(new[] { added });
+        await PumpUntil(() => vm.FilteredTracks.Contains(added));
+
+        Assert.Equal(new[] { "Kept", "Added" }.OrderBy(t => t), vm.FilteredTracks.Select(t => t.Title).OrderBy(t => t));
+    }
+
+    /// <summary>While the page is hidden a favourite change waits for the next visit (one rebuild).</summary>
+    [AvaloniaFact]
+    public async Task OnlyFavorites_FavoriteChangeWhileHidden_CatchesUpOnActivation()
+    {
+        var (vm, lib) = CreateVm();
+        var song = Trk("Song");
+        song.IsFavorite = true;
+        lib.TrackList.Add(song);
+        lib.TrackList.Add(Trk("Other"));
+
+        // Let the first load land on its own: a reload superseded by the filter change
+        // re-marks the page dirty, which would hide the bug behind a catch-up rebuild.
+        vm.IsActive = true;
+        await PumpUntil(() => vm.FilteredTracks.Count == 2);
+        vm.SetShowOnlyFavoritesCommand.Execute(null);
+        await PumpUntil(() => vm.FilteredTracks.Count == 1);
+        Assert.Single(vm.FilteredTracks);
+
+        vm.IsActive = false;
+        song.IsFavorite = false;
+        lib.NotifyFavoritesChanged(new[] { song });
+        await PumpFor(200);
+        Assert.Single(vm.FilteredTracks); // hidden: no work
+
+        vm.IsActive = true;
+        await PumpUntil(() => vm.FilteredTracks.Count == 0);
+        Assert.Empty(vm.FilteredTracks);
+    }
 }

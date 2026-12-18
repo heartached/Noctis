@@ -38,6 +38,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
     private CancellationTokenSource? _lyricsRefreshCts;
     private DispatcherTimer? _searchDebounce;
     private EventHandler? _libraryUpdatedHandler;
+    private EventHandler? _favoritesChangedHandler;
     private EventHandler? _viewStateLoadedHandler;
     private bool _isDirty = true;
 
@@ -133,6 +134,19 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
 
+        // "Only favorites" follows the hearts (raised with no LibraryUpdated): a song taken
+        // out of Favorites stayed listed and counted until the next library change, and one
+        // favourited elsewhere never showed up. Same rule as the Favorites page.
+        _favoritesChangedHandler = (_, _) =>
+        {
+            if (!ShowOnlyFavorites) return;
+            if (_isActive)
+                Dispatcher.UIThread.Post(() => ApplyFilterAndSort());
+            else
+                _isDirty = true;
+        };
+        _library.FavoritesChanged += _favoritesChangedHandler;
+
         // A counted play raises no LibraryUpdated (see HomeViewModel.OnPlayCounted): the row's
         // Plays cell ticked up live but a Plays sort never re-ranked (Discord, Andre 10-28).
         _finishedPlays = new FinishedPlays(_player, ReRankFinished);
@@ -198,7 +212,10 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             _searchDebounce.Tick += (_, _) =>
             {
                 _searchDebounce.Stop();
-                ApplyFilter(SearchText);
+                // Already applied when ApplyFilter set it (the top bar's search): applying it
+                // again rebuilt and replaced the whole list a second time.
+                if (SearchText != _currentFilter)
+                    ApplyFilter(SearchText);
             };
         }
 
@@ -815,14 +832,15 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         // Was hard-coded English (seen in German, 11-04).
         var songs = count == 1 ? Loc.T("LibrarySongs.SummarySong") : Loc.Plural("LibrarySongs.SummarySongs", count);
         string time;
-        if (total.TotalHours >= 1)
+        var minutes = (int)Math.Round(total.TotalMinutes);
+        // Minutes that round up to 60 (59 min 30 s and over) read as an hour, not "60 minutes".
+        if (total.TotalHours >= 1 || minutes >= 60)
         {
             var hours = (int)Math.Round(total.TotalHours);
             time = hours == 1 ? Loc.T("LibrarySongs.SummaryHour") : Loc.Plural("LibrarySongs.SummaryHours", hours);
         }
         else
         {
-            var minutes = (int)Math.Round(total.TotalMinutes);
             time = minutes == 1 ? Loc.T("LibrarySongs.SummaryMinute") : Loc.Plural("LibrarySongs.SummaryMinutes", minutes);
         }
 
@@ -902,12 +920,19 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             "Artist" => sortAsc ? ordered.ThenBy(x => x.Track.Artist).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Artist).ThenBy(x => x.Track.Title),
             // Album Artist/Year ordering (Apple Music/MusicBee): albums grouped under
             // their album artist, chronological within the artist, tracks in album order.
+            // Tracks in album order means disc, then track: by track number alone a two-disc
+            // album ran 1-1, 2-1, 1-2, 2-2. Album and Year also part same-named albums
+            // ("Greatest Hits") by their album artist, or their songs interleaved.
             "Album Artist" => sortAsc
-                ? ordered.ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber)
-                : ordered.ThenByDescending(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber),
-            "Album" => sortAsc ? ordered.ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber) : ordered.ThenByDescending(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber),
+                ? ordered.ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber)
+                : ordered.ThenByDescending(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber),
+            "Album" => sortAsc
+                ? ordered.ThenBy(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber)
+                : ordered.ThenByDescending(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber),
             "Genre" => sortAsc ? ordered.ThenBy(x => x.Track.GenreDisplay).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.GenreDisplay).ThenBy(x => x.Track.Title),
-            "Year" => sortAsc ? ordered.ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber) : ordered.ThenByDescending(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber),
+            "Year" => sortAsc
+                ? ordered.ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber)
+                : ordered.ThenByDescending(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber),
             "Plays" => sortAsc ? ordered.ThenBy(x => x.Track.PlayCount) : ordered.ThenByDescending(x => x.Track.PlayCount),
             // First click (ascending) groups favorites at the top — that's what
             // clicking a "Favorites" header is for; the second click flips it.
@@ -962,6 +987,12 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         {
             _library.LibraryUpdated -= _libraryUpdatedHandler;
             _libraryUpdatedHandler = null;
+        }
+
+        if (_favoritesChangedHandler != null)
+        {
+            _library.FavoritesChanged -= _favoritesChangedHandler;
+            _favoritesChangedHandler = null;
         }
 
         if (_viewStateLoadedHandler != null && _settings != null)

@@ -132,6 +132,52 @@ public class LibrarySortTests
         Assert.Equal(new[] { "1", "2", "3", "4" }, result.Select(t => t.FilePath));
     }
 
+    // ── Songs: album order inside the album-grouping sorts ──
+
+    /// <summary>A two-disc album: the sorts that list an album's songs together listed
+    /// disc 1 track 1, disc 2 track 1, disc 1 track 2 … (track number only).</summary>
+    [Theory]
+    [InlineData("Album", true)]
+    [InlineData("Album", false)]
+    [InlineData("Year", true)]
+    [InlineData("Year", false)]
+    [InlineData("Album Artist", true)]
+    [InlineData("Album Artist", false)]
+    public void Songs_AlbumGroupingSorts_KeepDiscOrder(string sortCol, bool sortAsc)
+    {
+        Track T(string title, int disc, int track) => new()
+        {
+            Title = title, Artist = "X", AlbumArtist = "X", Album = "Double", Year = 2000,
+            DiscNumber = disc, TrackNumber = track,
+        };
+        var tracks = new List<Track> { T("2-1", 2, 1), T("1-2", 1, 2), T("1-1", 1, 1), T("2-2", 2, 2) };
+
+        var result = SortSongs(tracks, sortCol, sortAsc);
+
+        Assert.Equal(new[] { "1-1", "1-2", "2-1", "2-2" }, result.Select(t => t.Title));
+    }
+
+    /// <summary>Two albums with one name ("Greatest Hits") by two artists: their songs were
+    /// interleaved by track number under the Album and Year sorts.</summary>
+    [Theory]
+    [InlineData("Album", true)]
+    [InlineData("Album", false)]
+    [InlineData("Year", true)]
+    [InlineData("Year", false)]
+    public void Songs_AlbumGroupingSorts_KeepSameNamedAlbumsApart(string sortCol, bool sortAsc)
+    {
+        Track T(string artist, int track) => new()
+        {
+            Title = $"{artist} {track}", Artist = artist, AlbumArtist = artist, Album = "Greatest Hits",
+            Year = 2000, TrackNumber = track,
+        };
+        var tracks = new List<Track> { T("Queen", 1), T("ABBA", 1), T("Queen", 2), T("ABBA", 2) };
+
+        var result = SortSongs(tracks, sortCol, sortAsc);
+
+        Assert.Equal(new[] { "ABBA 1", "ABBA 2", "Queen 1", "Queen 2" }, result.Select(t => t.Title));
+    }
+
     // ── Songs: Date Modified (GitHub #89) ──
 
     private static List<Track> Modified() => new()
