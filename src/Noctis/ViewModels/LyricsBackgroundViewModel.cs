@@ -126,11 +126,11 @@ public partial class LyricsBackgroundViewModel : ViewModelBase, IDisposable
                 Refresh();
                 return;
             }
-            // No default clip yet: show the Video tab and ask for one. Cancelled, the page
-            // keeps what it shows and the tab offers Choose again.
+            // No default clip yet: the Video tab shows, offering Choose video, and the page keeps
+            // what it shows. The tab itself never opens the file picker (owner 12-18: a click on
+            // Video "automatically clicks and opens the Choose Video button"); only Choose does.
             _pendingVideo = true;
             Refresh();
-            await ChooseDefaultVideo();
             return;
         }
 

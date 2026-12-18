@@ -362,11 +362,13 @@ public class LyricsBackgroundPopupTests : IDisposable
         again.Model.Dispose();
     }
 
-    /// <summary>Video with no default clip yet: the Video tab shows (Choose) and the file picker
-    /// opens, while the page keeps showing what it showed, never a blank page. Cancelled, nothing
-    /// changes; chosen, Video is on. Removing the clip falls back the same way.</summary>
+    /// <summary>Video with no default clip yet: the Video tab shows (Choose video) while the page
+    /// keeps showing what it showed, never a blank page. The tab alone never opens the file
+    /// picker (owner 12-18: it "automatically clicks and opens the Choose Video button"); Choose
+    /// does. Cancelled, nothing changes; chosen, Video is on. Removing the clip falls back the
+    /// same way.</summary>
     [AvaloniaFact]
-    public async Task Video_WithoutAClip_AsksForOne_AndNeverLeavesTheBackgroundBlank()
+    public async Task Video_WithoutAClip_OffersChoose_AndNeverLeavesTheBackgroundBlank()
     {
         var s = await MakeAsync();
         var m = s.Model;
@@ -377,13 +379,18 @@ public class LyricsBackgroundPopupTests : IDisposable
         m.PickFile = () => { asked++; return Task.FromResult(answer); };
 
         await m.SelectModeCommand.ExecuteAsync("Video");
-        Assert.Equal(1, asked);
+        Assert.Equal(0, asked);                                        // the tab is not Choose
         Assert.True(m.IsShownVideo);                                   // the tab, to choose one
         Assert.False(m.HasDefaultVideo);
         Assert.Equal(LyricsBackgroundMode.Gradient, m.ActiveMode);     // what the page shows
         Assert.True(s.Lyrics.IsColorModeGradient);
         Assert.Equal(string.Empty, s.Player.LyricsBackgroundMediaPath);
         Assert.Equal(Loc.T("LyricsBg.ShowingNow", Choice("Lyrics.Gradient", Loc.T("LyricsBg.Auto"))), m.StatusTitle);
+
+        await m.ChooseDefaultVideoCommand.ExecuteAsync(null);          // Choose, cancelled
+        Assert.Equal(1, asked);
+        Assert.True(m.IsShownVideo);
+        Assert.Equal(LyricsBackgroundMode.Gradient, m.ActiveMode);
 
         answer = Clip("picked");
         await m.ChooseDefaultVideoCommand.ExecuteAsync(null);
@@ -648,6 +655,42 @@ public class LyricsBackgroundPopupTests : IDisposable
         finally { dialog.Close(); await Pump(250); }
     }
 
+    /// <summary>Owner 12-18: "when i click to the Video tab it automatically clicks and opens the
+    /// Choose Video button". A click on the Video tab (no default clip yet) only switches the
+    /// tab: Choose video is offered and the page keeps its colour mode; the file picker opens
+    /// from the Choose video button alone.</summary>
+    [AvaloniaFact]
+    public async Task VideoTab_Click_OnlySwitchesTheTab_ChooseOpensThePicker()
+    {
+        EnsureAppStyles();
+        var s = await MakeAsync();
+        s.Player.CurrentTrack = Song("Plain");
+        await s.Model.SelectModeCommand.ExecuteAsync("Gradient");
+        var dialog = new LyricsBackgroundColorDialog { DataContext = s.Model, Width = 1280, Height = 900 };
+        dialog.Show();
+        try
+        {
+            await Pump(400);
+            var asked = 0;
+            s.Model.PickFile = () => { asked++; return Task.FromResult<string?>(null); };
+
+            SegmentedPill.Click(dialog, Named<RadioButton>(dialog, "VideoSegment"));
+            Assert.True(await Until(() => Named<StackPanel>(dialog, "VideoPanel").IsEffectivelyVisible));
+            await Pump(300);
+            Assert.Equal(0, asked);
+            Assert.True(Named<RadioButton>(dialog, "VideoSegment").IsChecked);
+            Assert.True(Named<Button>(dialog, "ChooseDefaultVideoButton").IsEffectivelyVisible);
+            Assert.True(Named<TextBlock>(dialog, "NoDefaultVideoText").IsEffectivelyVisible);
+            Assert.Equal(LyricsBackgroundMode.Gradient, s.Model.ActiveMode);   // what the page shows
+            Assert.True(s.Lyrics.IsColorModeGradient);
+
+            SegmentedPill.Click(dialog, Named<Button>(dialog, "ChooseDefaultVideoButton"));
+            Assert.True(await Until(() => asked == 1));
+            Assert.True(Named<RadioButton>(dialog, "VideoSegment").IsChecked);  // cancelled: still on Video
+        }
+        finally { dialog.Close(); await Pump(250); }
+    }
+
     /// <summary>Owner 12-18: In Cover | Behind Lyrics is the artist page's switch: the white pill
     /// slides to a click and follows the setting changed elsewhere (Settings › Music videos);
     /// either side still sets it. The mode row takes the same pill colours on its own slide.</summary>
@@ -785,6 +828,7 @@ public class LyricsBackgroundPopupTests : IDisposable
                     break;
                 case "Video":
                     await s.Model.SelectModeCommand.ExecuteAsync("Video");
+                    await s.Model.ChooseDefaultVideoCommand.ExecuteAsync(null);
                     break;
                 case "MusicVideo":
                     s.Settings.MusicVideoAsBackground = true;
