@@ -325,6 +325,21 @@
         <Style Selector="Button.row-heart:pointerover controls|HeartIcon.faint-heart">
             <Setter Property="OffOpacity" Value="0.7" />
         </Style>
+        <!-- Heart on every song off (Discord 12-17, Luwi: "Favorite Symbols get shown in Albums,
+             but one can't edit them"): the heart shows on a favorite and on the row under the
+             pointer, and is the same button either way, as the rating stars beside it. -->
+        <Style Selector="Button.row-heart.quiet">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.row-heart.quiet.fav">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Border.row-body:pointerover Button.row-heart.quiet">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.row-heart.quiet:focus-visible">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
 
         <!-- Album artist credits: accent on the plain page. On a cover tint the accent is
              moved lighter or darker until it reads on the tint (4.5:1, TintLinkBrush) — with
@@ -1259,15 +1274,17 @@
                                 <!-- Settings › Album page › Heart on every song (Discord 11-24, sina):
                                      every row gets a clickable heart, faint until favorited, so
                                      favoriting doesn't take the "..." menu. The press skips row
-                                     selection (OnTrackRowPointerPressed). -->
+                                     selection (OnTrackRowPointerPressed). Setting off (quiet):
+                                     only on a favorite and under the pointer, still clickable. -->
                                 <Button Classes="row-heart"
+                                        Classes.quiet="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts, FallbackValue=True}"
+                                        Classes.fav="{Binding IsFavorite}"
                                         Background="Transparent" BorderThickness="0" Padding="0"
                                         Width="22" Height="28"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                         Cursor="Hand"
                                         ToolTip.Tip="{loc:T Playlist.Favorite}"
                                         AutomationProperties.Name="{loc:T Playlist.Favorite}"
-                                        IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts, FallbackValue=False}"
                                         Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).ToggleFavoriteSingleCommand}"
                                         CommandParameter="{Binding}">
                                     <controls:HeartIcon Classes="faint-heart" Size="14"
@@ -1275,11 +1292,6 @@
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         IsFavorite="{Binding IsFavorite}"/>
                                 </Button>
-                                <!-- Setting off: the old look, a heart on favorites only, not clickable. -->
-                                <controls:HeartIcon Size="14" ShowWhenOff="False"
-                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    IsVisible="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts, FallbackValue=True}"
-                                    IsFavorite="{Binding IsFavorite}"/>
                             </Panel>
                             <!-- Col 2: duration — fixed 52px, right-aligned for perfect column -->
                             <TextBlock Grid.Column="2"

@@ -169,6 +169,26 @@ public class AlbumSongHeartsTests : IDisposable
         Assert.True(vm.ToggleFavoriteSingleCommand.CanExecute(tracks[2]));
     }
 
+    // ── Setting off: still one clickable heart (Discord 12-17, Luwi) ──
+
+    [Fact]
+    public void SettingOff_TheRowHeartIsStillTheButton_ShownOnFavoritesAndUnderThePointer()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Noctis.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var axaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Noctis", "Views", "AlbumDetailView.axaml"));
+
+        // The button is not hidden by the setting any more; the setting only makes it quiet.
+        Assert.DoesNotContain("IsVisible=\"{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts", axaml);
+        Assert.DoesNotContain("IsVisible=\"{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts", axaml);
+        Assert.Contains("Classes.quiet=\"{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts", axaml);
+        Assert.Contains("Classes.fav=\"{Binding IsFavorite}\"", axaml);
+        Assert.Contains("<Style Selector=\"Button.row-heart.quiet\">", axaml);
+        Assert.Contains("<Style Selector=\"Button.row-heart.quiet.fav\">", axaml);
+        Assert.Contains("<Style Selector=\"Border.row-body:pointerover Button.row-heart.quiet\">", axaml);
+    }
+
     // ── Press on the heart leaves the row selection alone ──────────
 
     [AvaloniaFact]
