@@ -493,10 +493,12 @@
                                         <Separator />
                                         <!-- Direction is meaningless for "Default", which floats
                                              recent imports rather than ordering by one key. -->
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding AlbumSortCommand}" CommandParameter="ascending" IsEnabled="{Binding AlbumSortDirectionEnabled}">
+                                        <MenuItem Command="{Binding AlbumSortCommand}" CommandParameter="ascending" IsEnabled="{Binding AlbumSortDirectionEnabled}" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding AlbumSortCommand}" CommandParameter="descending" IsEnabled="{Binding AlbumSortDirectionEnabled}">
+                                        <MenuItem Command="{Binding AlbumSortCommand}" CommandParameter="descending" IsEnabled="{Binding AlbumSortDirectionEnabled}" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <!-- GitHub #106: each artist's releases newest first under Album Artist. Shown only
@@ -607,10 +609,12 @@
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter='Date Modified'}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding PageSortCommand}" CommandParameter="Ascending">
+                                        <MenuItem Command="{Binding PageSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding PageSortCommand}" CommandParameter="Descending">
+                                        <MenuItem Command="{Binding PageSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <!-- GitHub #156: shown exactly while the icon is accented, so that
@@ -838,10 +842,12 @@
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=genre}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator/>
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding ArtistSortCommand}" CommandParameter="Ascending">
+                                        <MenuItem Command="{Binding ArtistSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding ArtistSortCommand}" CommandParameter="Descending">
+                                        <MenuItem Command="{Binding ArtistSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
@@ -876,10 +882,12 @@
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=time}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator/>
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding GenreSortCommand}" CommandParameter="Ascending">
+                                        <MenuItem Command="{Binding GenreSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding GenreSortCommand}" CommandParameter="Descending">
+                                        <MenuItem Command="{Binding GenreSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>

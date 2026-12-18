@@ -292,6 +292,10 @@
     <StreamGeometry x:Key="MenuLineSearch">M10.5 17a6.5 6.5 0 1 0 0-13a6.5 6.5 0 0 0 0 13ZM15.3 15.3l5.2 5.2</StreamGeometry>
     <!-- Chevron down (drop-down pills, e.g. the playlist page's Sort), 24-unit grid -->
     <StreamGeometry x:Key="MenuLineChevronDown">M6.5 9.5l5.5 5.5l5.5-5.5</StreamGeometry>
+    <!-- Sort direction (sort menus' Ascending / Descending rows, Discord 12-17, Luwi): an arrow up
+         and an arrow down, after the word. Symmetric, so a right-to-left menu shows them the same. -->
+    <StreamGeometry x:Key="MenuLineArrowUp">M12 19V5M6.5 10.5L12 5l5.5 5.5</StreamGeometry>
+    <StreamGeometry x:Key="MenuLineArrowDown">M12 5v14M6.5 13.5L12 19l5.5-5.5</StreamGeometry>
     <!-- Import Playlist: arrow down onto a tray -->
     <StreamGeometry x:Key="MenuLineImport">M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14</StreamGeometry>
     <!-- New Smart Playlist: list with a four-point spark -->
