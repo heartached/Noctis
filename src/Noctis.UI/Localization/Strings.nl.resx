@@ -5194,8 +5194,8 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="LyricsStudio.LooksRightLast" xml:space="preserve"><value>Klopt</value><comment>Lyrics Studio step 2: Looks right on the last song still to check (opens step 3)</comment></data>
   <data name="LyricsStudio.PreviousSong" xml:space="preserve"><value>Vorig nummer</value><comment>Lyrics Studio step 2: arrow before the song strip</comment></data>
   <data name="LyricsStudio.NextSong" xml:space="preserve"><value>Volgend nummer</value><comment>Lyrics Studio step 2: arrow after the song strip</comment></data>
-  <data name="Genres.Rename" xml:space="preserve"><value>Naam wijzigen…</value><comment>Genre menu (Discord 12-17): rename the genre (a rule in Noctis, no tag write)</comment></data>
-  <data name="Genres.MergeInto" xml:space="preserve"><value>Samenvoegen met…</value><comment>Genre menu (Discord 12-17): merge the genre into another</comment></data>
+  <data name="Genres.Rename" xml:space="preserve"><value>Naam wijzigen</value><comment>Genre menu (Discord 12-17): rename the genre (a rule in Noctis, no tag write)</comment></data>
+  <data name="Genres.MergeInto" xml:space="preserve"><value>Samenvoegen met</value><comment>Genre menu (Discord 12-17): merge the genre into another</comment></data>
   <data name="Genres.UndoRule" xml:space="preserve"><value>{0} ongedaan maken</value><comment>Genre menu (Discord 12-17): undo the newest rename or merge into this genre; {0} = "Hip Hop → Hip-Hop"</comment></data>
   <data name="Genres.RenameTitle" xml:space="preserve"><value>“{0}” hernoemen</value><comment>Rename genre pop-up title; {0} = genre</comment></data>
   <data name="Genres.MergeTitle" xml:space="preserve"><value>“{0}” samenvoegen met</value><comment>Merge genre pop-up title; {0} = genre</comment></data>

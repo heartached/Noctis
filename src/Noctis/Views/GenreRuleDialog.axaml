@@ -49,7 +49,7 @@
         </Style>
     </Window.Styles>
 
-    <!-- Discord (Halil 12-17): Rename… / Merge Into… on a genre. The pill pop-up of Move to Album
+    <!-- Discord (Halil 12-17): Rename / Merge Into on a genre. The pill pop-up of Move to Album
          (PillDialogHost draws the backdrop and the card and animates it). The answer reaches the
          caller through the view model's Result, never through Close(result). -->
     <ctrl:PillDialogHost>
@@ -59,7 +59,10 @@
                 Padding="28,22,28,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*">
+            <!-- Owner 12-18 (Edit Info's header): no button row at the bottom; the check (Rename or
+                 Merge, grey until there is something to do) and the X (closes, nothing changes)
+                 sit at the top right. -->
+            <Grid ColumnDefinitions="56,16,*,12,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <Panel>
                         <ctrl:LineIcon Data="{StaticResource MenuLineEdit}" Width="22" Height="22" Opacity="0.6"
@@ -71,6 +74,26 @@
                 <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding TitleText}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding SubtitleText}" FontSize="13" Opacity="0.7" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="ConfirmButton"
+                            Classes="pill-primary pill-round pill-round-save"
+                            Command="{Binding ConfirmCommand}"
+                            ToolTip.Tip="{Binding ConfirmButtonText}"
+                            AutomationProperties.Name="{Binding ConfirmButtonText}">
+                        <Path x:Name="ConfirmGlyph" Classes="pill-glyph"
+                              Data="M2.5,8.2 L6.3,11.9 L13.5,4.1"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
+                    <Button x:Name="CloseButton"
+                            Classes="pill-secondary pill-round"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="{loc:T Common.Close}"
+                            AutomationProperties.Name="{loc:T Common.Close}">
+                        <Path x:Name="CloseGlyph" Classes="pill-glyph"
+                              Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                              Stroke="{Binding $parent[Button].Foreground}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -130,23 +153,10 @@
             </StackPanel>
         </Panel>
 
-        <!-- Footer: what the button does (a rename onto a genre that exists says it merges), then the buttons. -->
-        <Border Grid.Row="2"
-                Padding="28,14"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <StackPanel Spacing="12">
-                <TextBlock x:Name="ConfirmLine" Text="{Binding ConfirmText}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Classes="pill-secondary" MinWidth="108"
-                            Content="{loc:T AddToPlaylist.Cancel}"
-                            Command="{Binding CancelCommand}" />
-                    <Button x:Name="ConfirmButton" Classes="pill-primary" MinWidth="108"
-                            Content="{Binding ConfirmButtonText}"
-                            Command="{Binding ConfirmCommand}" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
+        <!-- What the check does (a rename onto a genre that exists says it merges), under the field
+             or the list; no footer since the buttons moved up. -->
+        <TextBlock x:Name="ConfirmLine" Grid.Row="2" Margin="28,0,28,22"
+                   Text="{Binding ConfirmText}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
     </Grid>
     </ctrl:PillDialogHost>
 </Window>

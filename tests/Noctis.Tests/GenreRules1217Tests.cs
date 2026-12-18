@@ -444,12 +444,13 @@ public class GenreRules1217Tests : IDisposable
         var resets = 0;
         vm.Rows.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset) resets++; };
 
-        // The right-click menu: Play, Shuffle, Rename…, Merge Into…; no Undo yet.
+        // The right-click menu: Play, Shuffle, Rename, Merge Into (no dots, owner 12-18); no Undo yet.
         var row = vm.Rows.First(r => r.Name == "Genre 060");
         view.OpenGenreMenu(list, row, vm);
         Assert.True(view.GenreMenu!.IsOpen);
         var items = view.GenreMenu.Items.OfType<MenuItem>().Where(i => i.IsVisible).Select(i => i.Header as string).ToList();
         Assert.Equal(new[] { "LibraryAlbums.Play", "LibraryAlbums.Shuffle", "Genres.Rename", "Genres.MergeInto" }.Select(k => Noctis.Localization.Loc.T(k)), items);
+        Assert.All(items, h => Assert.False(h!.EndsWith("…") || h.EndsWith("..."), h));
         view.GenreMenu.Close();
 
         await vm.RenameGenreCommand.ExecuteAsync(row);
@@ -489,7 +490,7 @@ public class GenreRules1217Tests : IDisposable
             vm.NewName = "Hip-Hop";
             Dispatcher.UIThread.RunJobs();
             Assert.True(confirm.IsEffectivelyEnabled);
-            Assert.Equal(Noctis.Localization.Loc.T("Genres.MergeButton"), confirm.Content);
+            Assert.Equal(Noctis.Localization.Loc.T("Genres.MergeButton"), Avalonia.Automation.AutomationProperties.GetName(confirm));
             Assert.Equal(vm.ConfirmText, win.FindControl<TextBlock>("ConfirmLine")!.Text);
             confirm.Command!.Execute(null);
             Assert.Equal("Hip-Hop", vm.Result);
