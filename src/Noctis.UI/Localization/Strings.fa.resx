@@ -2191,7 +2191,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Playlist.RenamePlaylistTip" xml:space="preserve"><value>تغییر نام لیست پخش</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Smart" xml:space="preserve"><value>هوشمند</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ViewPlaylistDescriptionTip" xml:space="preserve"><value>مشاهدهٔ توضیحات لیست پخش</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
-  <data name="Playlist.AddDescription" xml:space="preserve"><value>افزودن توضیحات…</value><comment>Text in PlaylistView.axaml</comment></data>
+  <data name="Playlist.AddDescription" xml:space="preserve"><value>افزودن توضیحات</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayTip" xml:space="preserve"><value>پخش</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.ShuffleTip" xml:space="preserve"><value>پخش تصادفی</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.OptionsTip" xml:space="preserve"><value>گزینه‌ها</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
@@ -2227,7 +2227,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Playlist.Favorite" xml:space="preserve"><value>علاقه‌مندی</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Time" xml:space="preserve"><value>زمان</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text4" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.Kicker" xml:space="preserve"><value>لیست پخش</value><comment>Hero kicker in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve"><value>پخش از اینجا</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.AddedLast7DaysTip" xml:space="preserve"><value>افزوده‌شده در 7 روز گذشته</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.NEW" xml:space="preserve"><value>جدید</value><comment>Text in PlaylistView.axaml</comment></data>

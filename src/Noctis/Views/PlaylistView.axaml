@@ -219,12 +219,11 @@
                     <Border x:Name="HeaderPageFade" Height="400" VerticalAlignment="Bottom" IsVisible="{Binding !IsHeaderNone}" />
                 </Panel>
 
-                <!-- Centred over the darker part: PLAYLIST, the name (click to rename), the facts, the description. -->
+                <!-- Centred over the darker part: the name (click to rename), the facts, the description.
+                     No "PLAYLIST" caption above the name (owner 12-18). -->
                 <StackPanel x:Name="HeaderText" Grid.Row="0" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                             Margin="40,24,56,4">
-                    <TextBlock Text="{loc:T Playlist.Kicker}" HorizontalAlignment="Center"
-                               FontSize="11" FontWeight="Bold" LetterSpacing="1.4" Opacity="0.75" />
-                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,2,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
                         <Panel>
                             <Button x:Name="NameButton"
                                     Classes="featured-header"

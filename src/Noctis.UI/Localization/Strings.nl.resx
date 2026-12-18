@@ -2197,7 +2197,7 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
   <data name="Playlist.RenamePlaylistTip" xml:space="preserve"><value>Afspeellijst hernoemen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Smart" xml:space="preserve"><value>Slim</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ViewPlaylistDescriptionTip" xml:space="preserve"><value>Beschrijving van afspeellijst bekijken</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
-  <data name="Playlist.AddDescription" xml:space="preserve"><value>Beschrijving toevoegen…</value><comment>Text in PlaylistView.axaml</comment></data>
+  <data name="Playlist.AddDescription" xml:space="preserve"><value>Beschrijving toevoegen</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayTip" xml:space="preserve"><value>Afspelen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.ShuffleTip" xml:space="preserve"><value>Shuffle</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.OptionsTip" xml:space="preserve"><value>Opties</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
@@ -2233,7 +2233,6 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
   <data name="Playlist.Favorite" xml:space="preserve"><value>Favoriet</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Time" xml:space="preserve"><value>Duur</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text4" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.Kicker" xml:space="preserve"><value>AFSPEELLIJST</value><comment>Hero kicker in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve"><value>Vanaf hier afspelen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.AddedLast7DaysTip" xml:space="preserve"><value>Toegevoegd in de afgelopen 7 dagen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.NEW" xml:space="preserve"><value>NIEUW</value><comment>Text in PlaylistView.axaml</comment></data>

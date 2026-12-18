@@ -2183,7 +2183,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Playlist.RenamePlaylistTip" xml:space="preserve"><value>Renommer la playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Smart" xml:space="preserve"><value>Intelligente</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ViewPlaylistDescriptionTip" xml:space="preserve"><value>Voir la description de la playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
-  <data name="Playlist.AddDescription" xml:space="preserve"><value>Ajouter une description…</value><comment>Text in PlaylistView.axaml</comment></data>
+  <data name="Playlist.AddDescription" xml:space="preserve"><value>Ajouter une description</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayTip" xml:space="preserve"><value>Lire</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.ShuffleTip" xml:space="preserve"><value>Aléatoire</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.OptionsTip" xml:space="preserve"><value>Options</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
@@ -2219,7 +2219,6 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Playlist.Favorite" xml:space="preserve"><value>Favori</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Time" xml:space="preserve"><value>Durée</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text4" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.Kicker" xml:space="preserve"><value>PLAYLIST</value><comment>Hero kicker in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve"><value>Lire à partir d'ici</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.AddedLast7DaysTip" xml:space="preserve"><value>Ajouté au cours des 7 derniers jours</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.NEW" xml:space="preserve"><value>NOUVEAU</value><comment>Text in PlaylistView.axaml</comment></data>
