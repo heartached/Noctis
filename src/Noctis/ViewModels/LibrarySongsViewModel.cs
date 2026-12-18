@@ -38,6 +38,7 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
     private CancellationTokenSource? _lyricsRefreshCts;
     private DispatcherTimer? _searchDebounce;
     private EventHandler? _libraryUpdatedHandler;
+    private EventHandler? _favoritesChangedHandler;
     private EventHandler? _viewStateLoadedHandler;
     private bool _isDirty = true;
 
@@ -132,6 +133,19 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
                 Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SongsRefresh", Refresh));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
+
+        // "Only favorites" follows the hearts (raised with no LibraryUpdated): a song taken
+        // out of Favorites stayed listed and counted until the next library change, and one
+        // favourited elsewhere never showed up. Same rule as the Favorites page.
+        _favoritesChangedHandler = (_, _) =>
+        {
+            if (!ShowOnlyFavorites) return;
+            if (_isActive)
+                Dispatcher.UIThread.Post(() => ApplyFilterAndSort());
+            else
+                _isDirty = true;
+        };
+        _library.FavoritesChanged += _favoritesChangedHandler;
 
         // A counted play raises no LibraryUpdated (see HomeViewModel.OnPlayCounted): the row's
         // Plays cell ticked up live but a Plays sort never re-ranked (Discord, Andre 10-28).
@@ -969,6 +983,12 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         {
             _library.LibraryUpdated -= _libraryUpdatedHandler;
             _libraryUpdatedHandler = null;
+        }
+
+        if (_favoritesChangedHandler != null)
+        {
+            _library.FavoritesChanged -= _favoritesChangedHandler;
+            _favoritesChangedHandler = null;
         }
 
         if (_viewStateLoadedHandler != null && _settings != null)
