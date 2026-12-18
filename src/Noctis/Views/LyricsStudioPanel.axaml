@@ -1254,10 +1254,11 @@
         </StackPanel>
 
         <!-- The footer, the same on every step (owner 12-17, design A): Back on the left, where you are in
-             the middle, Next on the right ("Next: Check the timing", "Next: Save", "Save 4 songs"). -->
+             the middle, Next on the right ("Next →", "Next →", "Save 4 songs"). Owner 12-18: both are the
+             accent pill; Back only shows where there is a step to go back to (step 1 has none). -->
         <Border DockPanel.Dock="Bottom" Classes="studio-footer" Margin="24,0,24,0">
             <Grid x:Name="StudioFooter" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                <Button x:Name="StudioBackButton" Classes="studio-btn pill-outline" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}"
+                <Button x:Name="StudioBackButton" Classes="studio-btn accent-btn" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}"
                         AutomationProperties.Name="{loc:T LyricsStudio.Back}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <controls:LineIcon Data="{StaticResource StudioArrowBack}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center" />
@@ -1279,12 +1280,11 @@
                     </TextBlock>
                 </DockPanel>
                 <Panel Grid.Column="2">
-                    <Button x:Name="StudioNextButton" Classes="studio-btn studio-next" Classes.accent-btn="{Binding NextIsAccent}" Classes.pill-outline="{Binding !NextIsAccent}"
+                    <Button x:Name="StudioNextButton" Classes="studio-btn studio-next accent-btn"
                             Classes.in-dialog="{Binding $parent[views:LyricsStudioPanel].ShowHeader}" Classes.save-done="{Binding SaveStepDone}"
-                            Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}" AutomationProperties.Name="{Binding NextText}">
+                            Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}"
+                            AutomationProperties.Name="{Binding NextName}" ToolTip.Tip="{Binding NextTip}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
-                                               IsVisible="{Binding !NextShowsArrow}" />
                             <TextBlock Text="{Binding NextText}" VerticalAlignment="Center" />
                             <controls:LineIcon Data="{StaticResource StudioArrowNext}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
                                                IsVisible="{Binding NextShowsArrow}" />

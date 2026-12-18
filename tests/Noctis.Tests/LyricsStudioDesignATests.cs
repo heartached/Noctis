@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -116,20 +117,22 @@ public class LyricsStudioDesignATests : IDisposable
         vm.Step = StudioStep.Pick;
         vm.TimeOnNext = false;
 
-        // Step 1: Back is off; Next goes to checking.
+        // Step 1: no Back; Next (owner 12-18: just "Next", the screen reader hears where) goes to checking.
         Assert.False(vm.CanGoBack);
-        Assert.Equal(L("LyricsStudio.NextStep", L("LyricsStudio.StepCheck")), vm.NextText);
+        Assert.Equal(L("LyricsStudio.Next"), vm.NextText);
+        Assert.Equal(L("LyricsStudio.NextStep", L("LyricsStudio.StepCheck")), vm.NextName);
+        Assert.Equal(vm.NextName, vm.NextTip);
         Assert.True(vm.CanGoNext);
-        Assert.True(vm.NextIsAccent);
         Assert.Equal(L("StudioPicker.SongCount", 3), vm.FooterLead);
         vm.NextCommand.Execute(null);
         Assert.Equal(StudioStep.Check, vm.Step);
         Assert.Same(vm.Queue[0], vm.Selected);
 
-        // Step 2: Back goes to step 1, Next to step 3 (grey while songs are left to check).
+        // Step 2: Back goes to step 1, Next to step 3 (on even with songs left to check).
         Assert.True(vm.CanGoBack);
-        Assert.Equal(L("LyricsStudio.NextStep", L("LyricsStudio.StepSave")), vm.NextText);
-        Assert.False(vm.NextIsAccent);
+        Assert.Equal(L("LyricsStudio.Next"), vm.NextText);
+        Assert.Equal(L("LyricsStudio.NextStep", L("LyricsStudio.StepSave")), vm.NextName);
+        Assert.True(vm.CanGoNext);
         Assert.Equal(L("LyricsStudio.StepOf", 2, 3), vm.FooterLead);
         Assert.Contains(L("LyricsStudio.CheckedOf", 0, 3), vm.FooterRest);
         Assert.Contains(L("LyricsStudio.ToGo", 3), vm.FooterRest);
@@ -142,6 +145,7 @@ public class LyricsStudioDesignATests : IDisposable
         Assert.Equal(StudioStep.Save, vm.Step);
         Assert.Equal(L("LyricsStudio.StepSave"), vm.NextText);
         Assert.False(vm.CanGoNext);
+        Assert.False(vm.NextShowsArrow);
         Assert.Equal(L("LyricsStudio.NothingChecked"), vm.ResultsTitle);
         vm.BackCommand.Execute(null);
         Assert.Equal(StudioStep.Check, vm.Step);
@@ -150,6 +154,8 @@ public class LyricsStudioDesignATests : IDisposable
         Assert.True(vm.ShowNotSavedYet);
         vm.GoToSaveCommand.Execute(null);
         Assert.Equal(L("LyricsStudio.SaveSongs", 2), vm.NextText);
+        Assert.Equal(vm.NextText, vm.NextName);
+        Assert.Null(vm.NextTip);
         Assert.False(vm.NextShowsArrow);
         Assert.True(vm.CanGoNext);
         Assert.False(vm.ShowNotSavedYet);
@@ -409,6 +415,9 @@ public class LyricsStudioDesignATests : IDisposable
     private static Button Named(Control root, string name) =>
         root.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
 
+    /// <summary>Owner 12-18: Next reads "Next" with the arrow after it (Back's arrow, the other way), the accent
+    /// pill on every step; Back is the accent pill too, but only where there is a step to go back to (step 1 has
+    /// none: no Back there). Step 3's Save is text only (no save icon). Same height, Back left, Next right.</summary>
     [AvaloniaFact]
     public void TheFooter_IsOneOnEveryStep_BackLeft_NextRight()
     {
@@ -419,20 +428,55 @@ public class LyricsStudioDesignATests : IDisposable
         var win = Show(panel, 1400, 900);
         try
         {
-            foreach (var step in new[] { StudioStep.Pick, StudioStep.Check, StudioStep.Save })
+            static List<LineIcon> Icons(Button b) => b.GetVisualDescendants().OfType<LineIcon>().Where(i => i.IsEffectivelyVisible).ToList();
+            static TextBlock Text(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible);
+            foreach (var (step, check) in new[] { (StudioStep.Pick, false), (StudioStep.Check, false), (StudioStep.Save, false), (StudioStep.Save, true) })
             {
+                if (check)
+                {
+                    vm.Step = StudioStep.Check;
+                    vm.Selected = vm.Queue[0];
+                    vm.AcceptAndNextCommand.Execute(null);
+                }
                 vm.Step = step;
                 Settle(win);
                 var back = Named(panel, "StudioBackButton");
                 var next = Named(panel, "StudioNextButton");
                 Assert.Same(vm.BackCommand, back.Command);
                 Assert.Same(vm.NextCommand, next.Command);
-                Assert.Equal(step != StudioStep.Pick, back.IsEnabled);
-                var b = back.TranslatePoint(default, panel)!.Value;
+                Assert.Equal(step != StudioStep.Pick, back.IsEffectivelyVisible);
+                Assert.Contains("accent-btn", next.Classes);
+                Assert.DoesNotContain("pill-outline", next.Classes);
+                Assert.Equal(vm.NextName, AutomationProperties.GetName(next));
+                Assert.Equal(vm.NextText, Text(next).Text);
                 var n = next.TranslatePoint(default, panel)!.Value;
-                Assert.True(b.X < 40 && n.X + next.Bounds.Width > panel.Bounds.Width - 40, $"{step}: back {b} next {n}");
+                Assert.True(n.X + next.Bounds.Width > panel.Bounds.Width - 40, $"{step}: next {n}");
+                if (step == StudioStep.Save)
+                {
+                    // "Save 1 song" (or the greyed "Save"): the words alone.
+                    Assert.Equal(check ? L("LyricsStudio.SaveOneSong") : L("LyricsStudio.StepSave"), Text(next).Text);
+                    Assert.Equal(check, next.IsEnabled);
+                    Assert.Empty(Icons(next));
+                }
+                else
+                {
+                    Assert.Equal(L("LyricsStudio.Next"), Text(next).Text);
+                    Assert.True(next.IsEnabled);
+                    // The arrow after the word, the same size and stroke as Back's.
+                    var arrow = Assert.Single(Icons(next));
+                    Assert.True(arrow.TranslatePoint(default, next)!.Value.X > Text(next).TranslatePoint(default, next)!.Value.X);
+                    Assert.Equal((15d, 15d, 2d), (arrow.Width, arrow.Height, arrow.StrokeThickness));
+                }
+                if (step == StudioStep.Pick) continue;
+                Assert.Contains("accent-btn", back.Classes);
+                Assert.DoesNotContain("pill-outline", back.Classes);
+                Assert.True(back.IsEnabled);
+                var backArrow = Assert.Single(Icons(back));
+                Assert.True(backArrow.TranslatePoint(default, back)!.Value.X < Text(back).TranslatePoint(default, back)!.Value.X);
+                var b = back.TranslatePoint(default, panel)!.Value;
+                Assert.True(b.X < 40, $"{step}: back {b}");
                 Assert.Equal(b.Y, n.Y, 1);
-                Assert.Equal(vm.NextText, next.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible).Text);
+                Assert.Equal(back.Bounds.Height, next.Bounds.Height, 1);
             }
         }
         finally { win.Close(); }
@@ -619,7 +663,9 @@ public class LyricsStudioDesignATests : IDisposable
                     var next = Named(panel, "StudioNextButton");
                     var text = panel.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "StudioFooterText");
                     var tx = text.TranslatePoint(default, panel)!.Value.X;
-                    Assert.True(back.TranslatePoint(default, panel)!.Value.X + back.Bounds.Width <= tx + 0.5, $"{culture} {step}: Back over the status");
+                    Assert.Equal(step != StudioStep.Pick, back.IsEffectivelyVisible);
+                    if (back.IsEffectivelyVisible)
+                        Assert.True(back.TranslatePoint(default, panel)!.Value.X + back.Bounds.Width <= tx + 0.5, $"{culture} {step}: Back over the status");
                     Assert.True(tx + text.Bounds.Width <= next.TranslatePoint(default, panel)!.Value.X + 0.5, $"{culture} {step}: the status under Next");
                 }
             }
@@ -811,6 +857,54 @@ public class LyricsStudioDesignATests : IDisposable
     }
 
     // ── Pictures ─────────────────────────────────────────────────────────
+
+    /// <summary>Owner 12-18: the footer on each step (Next →, the red Back from step 2, Save text only) in
+    /// English, German and Persian. NOCTIS_TEST_SKIA=1 + NOCTIS_STUDIO_FOOTER_SHOTS_DIR.</summary>
+    [AvaloniaFact]
+    public void Footer1218_SavePngs()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_STUDIO_FOOTER_SHOTS_DIR");
+        if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        foreach (var culture in new[] { "en", "de", "fa" })
+        {
+            Localization.Loc.Instance.SetCulture(culture);
+            try
+            {
+                foreach (var step in new[] { StudioStep.Pick, StudioStep.Check, StudioStep.Save })
+                {
+                    var vm = Studio(new[] { Song("GOOBA", Lrc(), artist: "6ix9ine"), Song("Bloody Blade", Lrc(), artist: "Juice WRLD"), Song("Ditto", artist: "NewJeans") });
+                    vm.UpdateLivePreview = (_, _) => { };
+                    AccentTestHarness.WithAccent("#E74856", ThemeVariant.Dark, () =>
+                    {
+                        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+                        var win = new Window
+                        {
+                            Width = 1000, Height = 640, Content = panel, RequestedThemeVariant = ThemeVariant.Dark,
+                            Background = new SolidColorBrush(Color.Parse("#141414")),
+                        };
+                        win.Show();
+                        try
+                        {
+                            Settle(win, 200);
+                            if (step != StudioStep.Pick)
+                            {
+                                vm.Step = StudioStep.Check;
+                                vm.Selected = vm.Queue[0];
+                                if (step == StudioStep.Save) vm.AcceptAndNextCommand.Execute(null);
+                            }
+                            vm.Step = step;
+                            Settle(win, 600);
+                            win.CaptureRenderedFrame()!.Save(Path.Combine(dir, $"footer-{culture}-{step.ToString().ToLowerInvariant()}.png"));
+                        }
+                        finally { win.Close(); }
+                    });
+                }
+            }
+            finally { Localization.Loc.Instance.SetCulture("en"); }
+        }
+    }
 
     [AvaloniaFact]
     public async Task DesignA_SavePngs()

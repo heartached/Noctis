@@ -563,7 +563,7 @@ public class LyricsStudioPickerDialogTests : IDisposable
         finally { win.Close(); }
     }
 
-    /// <summary>The Studio's neutral pills (Settings, Back, Skip song, the review's shift pill) are filled, with no 1.5px rim.</summary>
+    /// <summary>The Studio's neutral pills (Settings, Skip song, the review's shift pill) are filled, with no 1.5px rim.</summary>
     [AvaloniaFact]
     public void StudioNeutralPills_AreFilled_WithNoRim()
     {

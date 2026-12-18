@@ -10240,6 +10240,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}% 有同步歌詞</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
   <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>沒問題</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
   <data name="LyricsStudio.NextStep" xml:space="preserve"><value>下一步：{0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.Next" xml:space="preserve"><value>下一步</value><comment>Lyrics Studio footer: the Next button (an arrow follows); its screen-reader name is LyricsStudio.NextStep</comment></data>
   <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>儲存 {0} 首歌曲</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
   <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>儲存 1 首歌曲</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>第 {0} 步，共 {1} 步</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>

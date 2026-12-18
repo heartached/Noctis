@@ -145,8 +145,9 @@ public partial class LyricsStudioViewModel
         OnPropertyChanged(nameof(FooterRest));
         OnPropertyChanged(nameof(ShowNotSavedYet));
         OnPropertyChanged(nameof(NextText));
+        OnPropertyChanged(nameof(NextName));
+        OnPropertyChanged(nameof(NextTip));
         OnPropertyChanged(nameof(CanGoNext));
-        OnPropertyChanged(nameof(NextIsAccent));
         OnPropertyChanged(nameof(NextShowsArrow));
         OnPropertyChanged(nameof(SaveStepDone));
         OnPropertyChanged(nameof(ShowTimeOnNext));
@@ -261,14 +262,26 @@ public partial class LyricsStudioViewModel
     /// <summary>Checked songs are only drafts until step 3 writes them: the footer says so on steps 1 and 2.</summary>
     public bool ShowNotSavedYet => HasChecked && Step != StudioStep.Save;
 
-    /// <summary>"Next: Check the timing", "Next: Save", then "Save 4 songs" (or "Pick more songs" once saved).</summary>
+    /// <summary>"Next" on steps 1 and 2 (owner 12-18: the arrow after it, like Back's), then "Save 4 songs"
+    /// (or "Pick more songs" once saved).</summary>
     public string NextText => Step switch
     {
-        StudioStep.Pick => Loc("LyricsStudio.NextStep", Loc("LyricsStudio.StepCheck")),
-        StudioStep.Check => Loc("LyricsStudio.NextStep", Loc("LyricsStudio.StepSave")),
+        StudioStep.Pick or StudioStep.Check => Loc("LyricsStudio.Next"),
         _ => HasChecked ? (CheckedCount == 1 ? Loc("LyricsStudio.SaveOneSong") : Loc("LyricsStudio.SaveSongs", CheckedCount))
             : SavedInQueue > 0 ? Loc("LyricsStudio.PickMore") : Loc("LyricsStudio.StepSave"),
     };
+
+    /// <summary>Next's screen-reader name and tooltip: where it goes ("Next: Check the timing", "Next: Save"),
+    /// so the short "Next" is never ambiguous; on step 3 the button's own words.</summary>
+    public string NextName => Step switch
+    {
+        StudioStep.Pick => Loc("LyricsStudio.NextStep", Loc("LyricsStudio.StepCheck")),
+        StudioStep.Check => Loc("LyricsStudio.NextStep", Loc("LyricsStudio.StepSave")),
+        _ => NextText,
+    };
+
+    /// <summary>Next's tooltip: where it goes on steps 1 and 2; none on step 3, whose button says it all.</summary>
+    public string? NextTip => Step == StudioStep.Save ? null : NextName;
 
     public bool CanGoNext => Step switch
     {
@@ -276,12 +289,9 @@ public partial class LyricsStudioViewModel
         _ => HasSongs,
     };
 
-    /// <summary>The accent goes where the next move is: going on from step 1, step 2 once every song is
-    /// checked (or skipped), and step 3's Save.</summary>
-    public bool NextIsAccent => Step != StudioStep.Check || LeftCount == 0 && HasSongs;
-
-    /// <summary>An arrow on Next while it moves between steps; Save writes.</summary>
-    public bool NextShowsArrow => Step != StudioStep.Save || !HasChecked;
+    /// <summary>An arrow on Next while it moves between steps (Next, Pick more songs); Save writes, and the
+    /// greyed Save with nothing checked goes nowhere: no arrow, no icon (owner 12-18).</summary>
+    public bool NextShowsArrow => Step != StudioStep.Save || !HasChecked && SavedInQueue > 0;
 
     /// <summary>Step 3 with nothing checked: the per-song pop-up hides Pick more songs there; its round X closes it
     /// (owner 12-17 evening: no Done beside the X).</summary>
