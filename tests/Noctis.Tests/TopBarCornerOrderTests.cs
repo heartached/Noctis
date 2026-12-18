@@ -865,7 +865,7 @@ public class TopBarCornerOrderTests
             Assert.Equal(new[]
             {
                 "Title,Artist,Album,Album Artist,Genre",
-                "Time,Year,Bpm,Bitrate,SampleRate,ReplayGain",
+                "Time,Year,Bpm,Bitrate,SampleRate,ReplayGain,Format",
                 "Plays,IsFavorite,Rating",
                 "Date Added,Date Modified",
                 "Ascending,Descending",

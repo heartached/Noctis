@@ -53,6 +53,7 @@ public partial class SongsViewOptionsViewModel : ViewModelBase, IDisposable
         new SongSortOption("Bitrate", Loc.T("Main.Bitrate")),
         new SongSortOption("SampleRate", Loc.T("Main.SampleRate")),
         new SongSortOption("ReplayGain", Loc.T("LibrarySongs.ReplayGain")),
+        new SongSortOption("Format", Loc.T("LibrarySongs.Format")),
         new SongSortOption("Plays", Loc.T("Main.Plays")),
         new SongSortOption("IsFavorite", Loc.T("Main.Favorite")),
         new SongSortOption("Rating", Loc.T("Main.Rating")),
