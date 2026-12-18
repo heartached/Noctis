@@ -337,4 +337,47 @@
     <Style Selector="Button.grey-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
     </Style>
+    <!-- Joined pill (owner 12-17: "bind them together"): Sort on the leading side, the carousel
+         (Albums, Singles & EPs, Live Albums) or Shuffle (Songs) on the trailing side, a thin line
+         between; the grey pill's fill and size, each half lit under the pointer on its own, the
+         rounded ends from the pill's clip. No zoom (the app-wide Button:pointerover scale in
+         Styles.axaml grew both under the pointer). A right-to-left page mirrors it whole. -->
+    <Style Selector="Border.joined-pill">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half.icon-half">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half:pointerover, Border.joined-pill Button.joined-half:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half:pointerover /template/ ContentPresenter#PART_ContentPresenter, Border.joined-pill Button.joined-half:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
+    </Style>
+    <Style Selector="Border.joined-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Opacity" Value="0.18" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
 </Styles>

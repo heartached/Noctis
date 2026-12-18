@@ -160,11 +160,6 @@
         <Style Selector="Button.genre-link:pointerover TextBlock">
             <Setter Property="TextDecorations" Value="Underline" />
         </Style>
-        <!-- Sort pills: keep the hover zoom but drop the press shrink (user ask 10-05); pressed holds
-             the hover size, so the click that opens the flyout does not pulse the pill. -->
-        <Style Selector="Button.sort-pill:pressed">
-            <Setter Property="RenderTransform" Value="scale(1.045)" />
-        </Style>
         <!-- Screen readers read a sort pill as it shows, "Sort: Newest first" (its content
              alone reads as its type name, "Avalonia.Controls.StackPanel"). -->
         <Style Selector="Button.sort-pill" x:DataType="vm:ArtistDetailViewModel">
@@ -1650,53 +1645,44 @@
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
                     <TextBlock Text="{loc:T ArtistDetail.Albums}" Classes="section-title" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding AlbumCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
-                    <!-- Sort (GitHub #100): one order shared with Singles & EPs and every artist;
-                         a grey chip pill (no outline), the playlist Sort pill's size and flyout. -->
-                    <Button Classes="grey-pill sort-pill"
-                            Height="34"
-                            Padding="12,0"
-                            VerticalContentAlignment="Center"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Cursor="Hand">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                       FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
-                                <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
-                            </TextBlock>
-                            <!-- Vector chevron: the old Segoe Fluent glyph exists only on Windows (blank box on macOS/Linux). -->
-                            <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                      Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                    <!-- Sort (GitHub #100, one order shared by the release tabs and every artist) joined to the grid /
+                         carousel button (owner 12-17: "bind them together"): one pill, a line between, no zoom. -->
+                    <Border Classes="joined-pill">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="joined-half sort-pill">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
+                                    </TextBlock>
+                                    <!-- Vector chevron: the old Segoe Fluent glyph exists only on Windows (blank box on macOS/Linux). -->
+                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                              Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Border Classes="joined-divider" IsVisible="{Binding IsCarouselAvailable}" />
+                            <!-- Grid / carousel (GitHub #149): the icon shows the layout a click switches to. -->
+                            <Button Classes="joined-half icon-half"
+                                    ToolTip.Tip="{Binding AlbumsViewToggleLabel}"
+                                    AutomationProperties.Name="{Binding AlbumsViewToggleLabel}"
+                                    IsVisible="{Binding IsCarouselAvailable}"
+                                    Command="{Binding ToggleAlbumsViewCommand}">
+                                <Panel>
+                                    <PathIcon Data="{StaticResource AlbumCarouselIcon}" Width="16" Height="16"
+                                              IsVisible="{Binding !IsAlbumsCarousel}" />
+                                    <PathIcon Data="{StaticResource GridViewIcon}" Width="16" Height="16"
+                                              IsVisible="{Binding IsAlbumsCarousel}" />
+                                </Panel>
+                            </Button>
                         </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft"
-                                        helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                    <!-- Grid / carousel (GitHub #149): one choice for every artist; the icon
-                         shows the layout a click switches to. -->
-                    <Button Classes="grey-pill"
-                            Width="34" Height="34"
-                            Padding="0"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            VerticalAlignment="Center"
-                            Cursor="Hand"
-                            ToolTip.Tip="{Binding AlbumsViewToggleLabel}"
-                            AutomationProperties.Name="{Binding AlbumsViewToggleLabel}"
-                            IsVisible="{Binding IsCarouselAvailable}"
-                            Command="{Binding ToggleAlbumsViewCommand}">
-                        <Panel>
-                            <PathIcon Data="{StaticResource AlbumCarouselIcon}" Width="16" Height="16"
-                                      IsVisible="{Binding !IsAlbumsCarousel}" />
-                            <PathIcon Data="{StaticResource GridViewIcon}" Width="16" Height="16"
-                                      IsVisible="{Binding IsAlbumsCarousel}" />
-                        </Panel>
-                    </Button>
+                    </Border>
                 </StackPanel>
                 <ctrl:AlbumCarousel Height="440"
                                     FocusOnShow="False"
@@ -1740,51 +1726,44 @@
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
                     <TextBlock Text="{loc:T ArtistDetail.SinglesEPs}" Classes="section-title" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding SingleCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
-                    <!-- Sort (GitHub #100): the same shared order as the Albums tab. -->
-                    <Button Classes="grey-pill sort-pill"
-                            Height="34"
-                            Padding="12,0"
-                            VerticalContentAlignment="Center"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Cursor="Hand">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                       FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
-                                <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
-                            </TextBlock>
-                            <!-- Vector chevron: the old Segoe Fluent glyph exists only on Windows (blank box on macOS/Linux). -->
-                            <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                      Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                    <!-- Sort (GitHub #100, one order shared by the release tabs and every artist) joined to the grid /
+                         carousel button (owner 12-17: "bind them together"): one pill, a line between, no zoom. -->
+                    <Border Classes="joined-pill">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="joined-half sort-pill">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
+                                    </TextBlock>
+                                    <!-- Vector chevron: the old Segoe Fluent glyph exists only on Windows (blank box on macOS/Linux). -->
+                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                              Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Border Classes="joined-divider" IsVisible="{Binding IsCarouselAvailable}" />
+                            <!-- Grid / carousel (GitHub #149): the icon shows the layout a click switches to. -->
+                            <Button Classes="joined-half icon-half"
+                                    ToolTip.Tip="{Binding SinglesViewToggleLabel}"
+                                    AutomationProperties.Name="{Binding SinglesViewToggleLabel}"
+                                    IsVisible="{Binding IsCarouselAvailable}"
+                                    Command="{Binding ToggleSinglesViewCommand}">
+                                <Panel>
+                                    <PathIcon Data="{StaticResource AlbumCarouselIcon}" Width="16" Height="16"
+                                              IsVisible="{Binding !IsSinglesCarousel}" />
+                                    <PathIcon Data="{StaticResource GridViewIcon}" Width="16" Height="16"
+                                              IsVisible="{Binding IsSinglesCarousel}" />
+                                </Panel>
+                            </Button>
                         </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft"
-                                        helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                    <!-- Grid / carousel, like the Albums tab (Discord 11-24): this tab keeps its own choice. -->
-                    <Button Classes="grey-pill"
-                            Width="34" Height="34"
-                            Padding="0"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            VerticalAlignment="Center"
-                            Cursor="Hand"
-                            ToolTip.Tip="{Binding SinglesViewToggleLabel}"
-                            AutomationProperties.Name="{Binding SinglesViewToggleLabel}"
-                            IsVisible="{Binding IsCarouselAvailable}"
-                            Command="{Binding ToggleSinglesViewCommand}">
-                        <Panel>
-                            <PathIcon Data="{StaticResource AlbumCarouselIcon}" Width="16" Height="16"
-                                      IsVisible="{Binding !IsSinglesCarousel}" />
-                            <PathIcon Data="{StaticResource GridViewIcon}" Width="16" Height="16"
-                                      IsVisible="{Binding IsSinglesCarousel}" />
-                        </Panel>
-                    </Button>
+                    </Border>
                 </StackPanel>
                 <ctrl:AlbumCarousel Height="440"
                                     FocusOnShow="False"
@@ -1827,50 +1806,44 @@
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
                     <TextBlock Text="{loc:T ArtistDetail.LiveAlbums}" Classes="section-title" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding LiveCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
-                    <!-- Sort (GitHub #100): the same shared order as the Albums tab. -->
-                    <Button Classes="grey-pill sort-pill"
-                            Height="34"
-                            Padding="12,0"
-                            VerticalContentAlignment="Center"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Cursor="Hand">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                       FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
-                                <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
-                            </TextBlock>
-                            <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                      Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                    <!-- Sort (GitHub #100, one order shared by the release tabs and every artist) joined to the grid /
+                         carousel button (owner 12-17: "bind them together"): one pill, a line between, no zoom. -->
+                    <Border Classes="joined-pill">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="joined-half sort-pill">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
+                                    </TextBlock>
+                                    <!-- Vector chevron: the old Segoe Fluent glyph exists only on Windows (blank box on macOS/Linux). -->
+                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                              Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Border Classes="joined-divider" IsVisible="{Binding IsCarouselAvailable}" />
+                            <!-- Grid / carousel (GitHub #149): the icon shows the layout a click switches to. -->
+                            <Button Classes="joined-half icon-half"
+                                    ToolTip.Tip="{Binding LiveViewToggleLabel}"
+                                    AutomationProperties.Name="{Binding LiveViewToggleLabel}"
+                                    IsVisible="{Binding IsCarouselAvailable}"
+                                    Command="{Binding ToggleLiveViewCommand}">
+                                <Panel>
+                                    <PathIcon Data="{StaticResource AlbumCarouselIcon}" Width="16" Height="16"
+                                              IsVisible="{Binding !IsLiveCarousel}" />
+                                    <PathIcon Data="{StaticResource GridViewIcon}" Width="16" Height="16"
+                                              IsVisible="{Binding IsLiveCarousel}" />
+                                </Panel>
+                            </Button>
                         </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft"
-                                        helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                    <!-- Grid / carousel, like the Albums tab (Discord 11-24): this tab keeps its own choice. -->
-                    <Button Classes="grey-pill"
-                            Width="34" Height="34"
-                            Padding="0"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            VerticalAlignment="Center"
-                            Cursor="Hand"
-                            ToolTip.Tip="{Binding LiveViewToggleLabel}"
-                            AutomationProperties.Name="{Binding LiveViewToggleLabel}"
-                            IsVisible="{Binding IsCarouselAvailable}"
-                            Command="{Binding ToggleLiveViewCommand}">
-                        <Panel>
-                            <PathIcon Data="{StaticResource AlbumCarouselIcon}" Width="16" Height="16"
-                                      IsVisible="{Binding !IsLiveCarousel}" />
-                            <PathIcon Data="{StaticResource GridViewIcon}" Width="16" Height="16"
-                                      IsVisible="{Binding IsLiveCarousel}" />
-                        </Panel>
-                    </Button>
+                    </Border>
                 </StackPanel>
                 <ctrl:AlbumCarousel Height="440"
                                     FocusOnShow="False"
@@ -1913,31 +1886,30 @@
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
                     <TextBlock Text="{loc:T ArtistDetail.Compilations}" Classes="section-title" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding CompilationCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
-                    <!-- Sort (GitHub #100): the same shared order as the Albums tab. -->
-                    <Button Classes="grey-pill sort-pill"
-                            Height="34"
-                            Padding="12,0"
-                            VerticalContentAlignment="Center"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Cursor="Hand">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                       FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
-                                <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
-                            </TextBlock>
-                            <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                      Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                    <!-- Sort (GitHub #100, one order shared by the release tabs and every artist) joined to the grid /
+                         carousel button (owner 12-17: "bind them together"): one pill, a line between, no zoom. -->
+                    <Border Classes="joined-pill">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="joined-half sort-pill">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                        <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="ReleaseSortLabel" /></MultiBinding></TextBlock.Text>
+                                    </TextBlock>
+                                    <!-- Vector chevron: the old Segoe Fluent glyph exists only on Windows (blank box on macOS/Linux). -->
+                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                              Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
+                                        <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
                         </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft"
-                                        helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="newest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortOldest}" Command="{Binding SetReleaseSortCommand}" CommandParameter="oldest" />
-                                <MenuItem Header="{loc:T ArtistDetail.SortName}" Command="{Binding SetReleaseSortCommand}" CommandParameter="name" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
+                    </Border>
                 </StackPanel>
                 <ItemsControl ItemTemplate="{StaticResource AlbumTile}" IsVisible="{Binding HasCompilations}">
                     <ItemsControl.ItemsSource>
@@ -1971,16 +1943,11 @@
             <!-- ── Songs tab: Top Favorites, then everything ranked ─── -->
             <StackPanel x:Name="SongsPanel" Classes="tab-page" Margin="32,22,32,0" Spacing="8" IsVisible="{Binding IsTabSongs}">
                 <StackPanel Spacing="8" Margin="0,0,0,18" IsVisible="{Binding HasFavorites}">
-                    <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T ArtistDetail.TopFavorites}" Classes="section-title" VerticalAlignment="Center" />
-                            <ctrl:HeartIcon Size="15" IsFavorite="True" VerticalAlignment="Center" Margin="0,3,0,0" />
-                        </StackPanel>
-                        <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
-                            <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
-                                    Command="{Binding ShuffleFavoritesCommand}" VerticalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <!-- No Shuffle of its own (owner 12-17): the "…" menu has Shuffle Favorites. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,2">
+                        <TextBlock Text="{loc:T ArtistDetail.TopFavorites}" Classes="section-title" VerticalAlignment="Center" />
+                        <ctrl:HeartIcon Size="15" IsFavorite="True" VerticalAlignment="Center" Margin="0,3,0,0" />
+                    </StackPanel>
                     <ItemsControl x:Name="FavoritesSongList" ItemsSource="{Binding FavoriteSongs}" ItemTemplate="{StaticResource SongCell}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -1994,38 +1961,45 @@
                      while the list scrolls under it (code-behind, UpdateSongsToolbar). -->
                 <Border x:Name="SongsToolbar" ZIndex="2" Padding="0,6,0,4">
                     <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0,0,0">
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:T ArtistDetail.Songs}" Classes="section-title" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding SongCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
-                                <Button x:Name="SongSortPill" Classes="grey-pill sort-pill song-sort"
-                                        Height="34"
-                                        Padding="12,0"
-                                        VerticalContentAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Cursor="Hand">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
-                                            <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="SongSortLabel" /></MultiBinding></TextBlock.Text>
-                                        </TextBlock>
-                                        <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                                  Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <Button.Flyout>
-                                        <MenuFlyout Placement="BottomEdgeAlignedLeft"
-                                                    helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                            <MenuItem Header="{loc:T Main.MostPlayed}" Command="{Binding SetSongSortCommand}" CommandParameter="plays" />
-                                            <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetSongSortCommand}" CommandParameter="newest" />
-                                            <MenuItem Header="{loc:T Main.RecentlyAdded}" Command="{Binding SetSongSortCommand}" CommandParameter="added" />
-                                            <MenuItem Header="{loc:T Main.TitleZ}" Command="{Binding SetSongSortCommand}" CommandParameter="title" />
-                                            <MenuItem Header="{loc:T Main.Album}" Command="{Binding SetSongSortCommand}" CommandParameter="album" />
-                                        </MenuFlyout>
-                                    </Button.Flyout>
-                                </Button>
-                            </StackPanel>
-                            <Border Grid.Column="1" Width="240" Height="34" CornerRadius="17" ClipToBounds="True"
+                        <!-- Title, count, Sort | Shuffle (one pill, as the release tabs' Sort | carousel), then the
+                             filter: one group on the left (owner 12-17; Shuffle was a red pill at the far end). -->
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,0">
+                            <TextBlock Text="{loc:T ArtistDetail.Songs}" Classes="section-title" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SongCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                            <Border Classes="joined-pill">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="SongSortPill" Classes="joined-half sort-pill song-sort">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                                <TextBlock.Text><MultiBinding StringFormat="{}{0} {1}"><Binding Source="{x:Static loc:Loc.Instance}" Path="[Main.Sort]" /><Binding Path="SongSortLabel" /></MultiBinding></TextBlock.Text>
+                                            </TextBlock>
+                                            <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                                      Width="9" Height="9" Opacity="0.6" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                                        helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                                <MenuItem Header="{loc:T Main.MostPlayed}" Command="{Binding SetSongSortCommand}" CommandParameter="plays" />
+                                                <MenuItem Header="{loc:T ArtistDetail.SortNewest}" Command="{Binding SetSongSortCommand}" CommandParameter="newest" />
+                                                <MenuItem Header="{loc:T Main.RecentlyAdded}" Command="{Binding SetSongSortCommand}" CommandParameter="added" />
+                                                <MenuItem Header="{loc:T Main.TitleZ}" Command="{Binding SetSongSortCommand}" CommandParameter="title" />
+                                                <MenuItem Header="{loc:T Main.Album}" Command="{Binding SetSongSortCommand}" CommandParameter="album" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Border Classes="joined-divider" />
+                                    <!-- Every song by the artist, shuffled (the hero's Shuffle; it was the red pill at the row's far end). -->
+                                    <Button x:Name="SongsShuffleButton" Classes="joined-half icon-half"
+                                            Command="{Binding ShuffleAllCommand}"
+                                            AutomationProperties.Name="{loc:T ArtistDetail.Shuffle}"
+                                            ToolTip.Tip="{loc:T ArtistDetail.ShuffleEverythingByArtistTip}">
+                                        <PathIcon Data="{StaticResource ShuffleIcon}" Width="15" Height="15" />
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <Border Width="240" Height="34" CornerRadius="17" ClipToBounds="True"
                                     Background="{DynamicResource ChipBackground}"
-                                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,12,0">
+                                    VerticalAlignment="Center">
                                 <TextBox x:Name="SongFilterBox" Classes="search-box"
                                          Text="{Binding SongFilter, Mode=TwoWay}"
                                          PlaceholderText="{loc:T Main.FilterTip}"
@@ -2039,11 +2013,7 @@
                                     </TextBox.InnerLeftContent>
                                 </TextBox>
                             </Border>
-                            <Border Grid.Column="2" Classes="tab-bubble" VerticalAlignment="Center">
-                                <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
-                                        Command="{Binding ShuffleAllCommand}" VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
+                        </StackPanel>
                         <!-- SongTableRow's columns. -->
                         <Grid ColumnDefinitions="40,40,3*,2*,70,30,56,40">
                             <TextBlock Grid.Column="2" Text="{loc:T LibrarySongs.Title}" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="14,0,0,0" />

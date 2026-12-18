@@ -467,4 +467,121 @@ public class ArtistPageTidy1217eTests
         Assert.NotNull(strip);
         Assert.Contains(strip!.Children, c => c.Classes.Contains("page-tab"));
     }
+
+    // ── 5, 7, 8, 9. Sort joined to its neighbour, no zoom ──
+
+    private static Avalonia.Media.Color PresenterFill(Button b)
+        => AccentTestHarness.ColorOf(b.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First().Background);
+
+    [AvaloniaTheory]
+    [InlineData("albums", "AlbumsPanel")]
+    [InlineData("singles", "SinglesPanel")]
+    [InlineData("songs", "SongsPanel")]
+    public void SortAndItsNeighbour_AreOnePill_EachHalfWorks_NoZoom(string tab, string panelName)
+    {
+        var (view, win, vm) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            vm.SelectTabCommand.Execute(tab);
+            ArtistOverviewShotsTests.Pump(300);
+            var panel = view.FindControl<StackPanel>(panelName)!;
+            var pill = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("joined-pill") && b.IsEffectivelyVisible);
+            var halves = pill.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("joined-half")).ToList();
+            Assert.Equal(2, halves.Count);
+            var (sort, other) = (halves[0], halves[1]);
+            Assert.Contains("sort-pill", sort.Classes);
+            Assert.Single(pill.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("joined-divider") && b.IsVisible);
+            // One pill: the grey pill's fill, round ends, both halves its height, side by side.
+            Assert.Equal(34, pill.Bounds.Height, 0.5);
+            Assert.Equal(new CornerRadius(17), pill.CornerRadius);
+            Assert.True(pill.ClipToBounds);
+            Assert.True(view.TryFindResource("ChipBackground", win.ActualThemeVariant, out var chip));
+            Assert.Equal(AccentTestHarness.ColorOf(chip as Avalonia.Media.IBrush), AccentTestHarness.ColorOf(pill.Background));
+            Assert.All(halves, h => Assert.Equal(pill.Bounds.Height, h.Bounds.Height, 0.5));
+            Assert.True(sort.Bounds.Right <= other.Bounds.X);
+            Assert.False(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(other)));
+
+            // The Sort half opens its menu under itself; the other half runs its command.
+            var flyout = Assert.IsType<MenuFlyout>(sort.Flyout);
+            var at = sort.TranslatePoint(new Point(sort.Bounds.Width / 2, sort.Bounds.Height / 2), win)!.Value;
+            win.MouseDown(at, Avalonia.Input.MouseButton.Left);
+            win.MouseUp(at, Avalonia.Input.MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen);
+            Assert.Same(sort, flyout.Target);
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            if (tab == "songs") Assert.Same(vm.ShuffleAllCommand, other.Command);
+            else
+            {
+                var before = tab == "albums" ? vm.IsAlbumsCarousel : vm.IsSinglesCarousel;
+                other.Command!.Execute(other.CommandParameter);
+                Assert.NotEqual(before, tab == "albums" ? vm.IsAlbumsCarousel : vm.IsSinglesCarousel);
+            }
+
+            // Under the pointer: no zoom (the glide taken off so the style's value shows at once),
+            // and only the hovered half lights up.
+            foreach (var b in halves) b.Transitions = null;
+            Assert.True(view.TryFindResource("HomeCardHoverBackground", win.ActualThemeVariant, out var hover));
+            foreach (var (half, rest) in new[] { (sort, other), (other, sort) })
+            {
+                win.MouseMove(half.TranslatePoint(new Point(half.Bounds.Width / 2, half.Bounds.Height / 2), win)!.Value);
+                ArtistOverviewShotsTests.Pump(300);
+                Assert.True(half.IsPointerOver);
+                Assert.Equal(Matrix.Identity, half.RenderTransform!.Value);
+                Assert.Equal(AccentTestHarness.ColorOf(hover as Avalonia.Media.IBrush), PresenterFill(half));
+                Assert.Equal(0, PresenterFill(rest).A);
+            }
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void HoverZoomProbe_StillSeesTheHeroPlaysZoom()
+    {
+        var (view, win, _) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            var play = view.FindControl<Button>("HeroPlayButton")!;
+            play.Transitions = null;
+            win.MouseMove(play.TranslatePoint(new Point(play.Bounds.Width / 2, play.Bounds.Height / 2), win)!.Value);
+            ArtistOverviewShotsTests.Pump(200);
+            Assert.True(play.IsPointerOver);
+            Assert.NotEqual(Matrix.Identity, play.RenderTransform!.Value);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void SongsTab_NoRedShuffle_TopFavoritesHasNoButton_TheMenuShufflesFavorites()
+    {
+        var (view, win, vm) = Mount(albums: MakeAlbum("Phases", "Chase Atlantic", 2019, favourite: true));
+        try
+        {
+            vm.SelectTabCommand.Execute("songs");
+            ArtistOverviewShotsTests.Pump(300);
+            var songs = view.FindControl<StackPanel>("SongsPanel")!;
+            Assert.True(vm.HasFavorites);
+            Assert.DoesNotContain(songs.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("see-all-pill") || b.Classes.Contains("accent-btn"));
+            var favourites = view.FindControl<ItemsControl>("FavoritesSongList")!.GetVisualParent<StackPanel>()!;
+            var header = favourites.Children[0];
+            Assert.Empty(header.GetVisualDescendants().OfType<Button>());
+            // Sort | Shuffle, then the filter, one group at the row's start.
+            var shuffle = view.FindControl<Button>("SongsShuffleButton")!;
+            var sort = view.FindControl<Button>("SongSortPill")!;
+            var filter = view.FindControl<TextBox>("SongFilterBox")!;
+            Assert.Same(sort.GetVisualParent(), shuffle.GetVisualParent());
+            Assert.True(InWindow(shuffle, win).Right < InWindow(filter, win).X);
+            // The "…" menu's Shuffle Favorites is there for this artist.
+            var dots = view.FindControl<Button>("HeroOptionsButton")!;
+            var menu = Assert.IsType<MenuFlyout>(dots.Flyout);
+            menu.ShowAt(dots);
+            Dispatcher.UIThread.RunJobs();
+            var row = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header == Noctis.Localization.Loc.T("ArtistDetail.ShuffleFavorites"));
+            Assert.True(row.IsVisible);
+            Assert.Same(vm.ShuffleFavoritesCommand, row.Command);
+            menu.Hide();
+        }
+        finally { win.Close(); }
+    }
 }
