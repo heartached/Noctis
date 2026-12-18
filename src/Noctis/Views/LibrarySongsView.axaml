@@ -438,6 +438,7 @@
                                     Classes.is-favorite="{Binding IsFavorite}"
                                     Command="{Binding $parent[UserControl].((vm:LibrarySongsViewModel)DataContext).ToggleFavoriteCommand}"
                                     CommandParameter="{Binding}"
+                                    Click="OnRowHeartClick"
                                     ToolTip.Tip="{loc:T LibrarySongs.FavoriteTip}"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center">

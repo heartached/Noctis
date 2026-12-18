@@ -333,6 +333,15 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         }
     }
 
+    /// <summary>A row's heart (its Command runs after this): the live selection, as for the stars.
+    /// The view model's copy was the one taken when a menu last opened, so a heart clicked after
+    /// the selection moved favourited rows no longer selected.</summary>
+    private void OnRowHeartClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is LibrarySongsViewModel vm)
+            vm.CtrlSelectedTracks = SelectionInOrder();
+    }
+
     private void OnTrackContainerPrepared(object? sender, ContainerPreparedEventArgs e)
     {
         if (e.Container is ListBoxItem item)
