@@ -826,7 +826,7 @@
                       VerticalScrollBarVisibility="Auto">
             <!-- The sections, top to bottom in the order their ⌄ menus left them
                  (HomeViewModel.SectionOrder; the code-behind stacks them by Tag). -->
-            <StackPanel x:Name="SectionsPanel" Margin="0,14,0,115" Spacing="46">
+            <StackPanel x:Name="SectionsPanel" Margin="0,8,0,115" Spacing="46">
 
                 <!-- ── Highlights (Home design E): five tall cards. ── -->
                 <StackPanel x:Name="HighlightsSection" Tag="Highlights" IsVisible="{Binding HighlightsSection.IsShown}">

@@ -5,11 +5,11 @@
              x:Class="Noctis.Views.TopBarView"
              x:DataType="vm:TopBarViewModel"
              Focusable="True"
-             MinHeight="58">
+             MinHeight="48">
 
     <UserControl.Styles>
         <Style Selector="TextBlock.bar-title">
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -19,10 +19,12 @@
     </UserControl.Styles>
 
     <!-- The title in the middle of the bar, small (owner 12-18: "center/middle and small just like
-         apple music"): 13 px SemiBold, the Songs summary on a second line under it. It is centred
+         apple music", then "a tiny bit bigger"): 15 px SemiBold, the size of Apple's against
+         its own bar in the owner's screenshot, the Songs summary on a second line under it. The
+         bar is 48 px (58 before) with no line under it, so the page starts higher. It is centred
          on the whole bar, not on what the corner buttons leave: SideInset (set by the window) keeps
          the same room free on both sides, so a long title trims before it reaches the buttons. -->
-    <Border Padding="12,8"
+    <Border Padding="12,6"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             BorderThickness="0">
       <Grid x:Name="TitleArea">

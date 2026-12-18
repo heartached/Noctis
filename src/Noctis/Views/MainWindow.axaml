@@ -344,17 +344,6 @@
                 <!-- Keeps the former fixed 58px bar height while the lyrics page is
                      active (its layout predates the collapsing bar). -->
                 <Border Width="0" MinHeight="58" IsVisible="{Binding IsLyricsViewActive}" />
-                <!-- Full-width bottom separator line -->
-                <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom"
-                        Height="1" Background="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                        Opacity="0.08">
-                    <Border.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="!IsLyricsViewActive" />
-                            <Binding Path="TopBar.HasBarContent" />
-                        </MultiBinding>
-                    </Border.IsVisible>
-                </Border>
                 <!-- The page title, in the middle of the whole bar (12-18): it spans every column and
                      keeps the same room free at both ends (SideInset, MainWindow.TitleBar.cs), so a
                      long title trims before the corner buttons, which sit over it. -->

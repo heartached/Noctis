@@ -220,7 +220,7 @@ public class SidebarOpenCloseMotionTests
         Assert.Equal(new Rect(14, 693, 48, 48), r.InWindow(r.FirstPlaylist));
         Assert.Equal(new Rect(14, 745, 48, 48), r.InWindow(r.Member));
         Assert.Equal(76, r.Root.Margin.Left);
-        Assert.Equal(new Rect(76, 58, 1204, 742), r.InWindow(r.Page));
+        Assert.Equal(new Rect(76, 48, 1204, 752), r.InWindow(r.Page));
         Assert.False(r.PlaylistsHeader.IsEffectivelyVisible);
         AssertNothingLeftOver(r);
     }
@@ -234,7 +234,7 @@ public class SidebarOpenCloseMotionTests
         Assert.Equal(new Rect(14, 715, 208, 48), r.InWindow(r.FirstPlaylist));
         Assert.Equal(new Rect(14, 767, 208, 48), r.InWindow(r.Member));
         Assert.Equal(236, r.Root.Margin.Left);
-        Assert.Equal(new Rect(236, 58, 1044, 742), r.InWindow(r.Page));
+        Assert.Equal(new Rect(236, 48, 1044, 752), r.InWindow(r.Page));
         Assert.True(r.PlaylistsHeader.IsEffectivelyVisible);
         Assert.Equal(1, Rig.DrawnOpacity(r.HomeLabel));
         AssertNothingLeftOver(r);

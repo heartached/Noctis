@@ -12,7 +12,7 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// Owner 12-18: "make the top where it says Albums center/middle and small just like apple
-/// music". The top bar's title is 13 px SemiBold in the middle of the whole bar (it was 22 px
+/// music", then "a tiny bit bigger". The top bar's title is 15 px SemiBold in the middle of the whole bar (it was 22 px
 /// Bold at the left), with the same room kept free at both ends so it never runs under the
 /// corner buttons.
 /// </summary>
@@ -43,12 +43,16 @@ public class TopBarTitleCentre1218Tests
         var bar = b.Window.GetVisualDescendants().OfType<TopBarView>().First();
         var title = Title(bar);
         Assert.False(string.IsNullOrEmpty(title.Text));
-        Assert.Equal(13, title.FontSize);
+        Assert.Equal(15, title.FontSize);
         Assert.Equal(FontWeight.SemiBold, title.FontWeight);
 
         var rowBox = InWindow(row, b.Window);
         var titleBox = InWindow(title, b.Window);
         var cornerBox = InWindow(corner, b.Window);
+        // The bar: 48 px, and no line under it (owner 12-18: "remove the line and move the contents
+        // just a bit more higher").
+        Assert.Equal(48, rowBox.Height, 0.5);
+        Assert.DoesNotContain(row.Children.OfType<Border>(), x => x.Height == 1 && x.IsVisible);
         Assert.True(Math.Abs(titleBox.Center.X - rowBox.Center.X) <= 0.75,
             $"{page} at {width}: title middle {titleBox.Center.X:0.##}, bar middle {rowBox.Center.X:0.##}");
         Assert.True(titleBox.Right <= cornerBox.Left, $"{page} at {width}: title {titleBox} under the corner {cornerBox}");
