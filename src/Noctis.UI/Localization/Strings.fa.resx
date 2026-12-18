@@ -3071,7 +3071,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="LyricsStudioSettings.EmbedTagsHint" xml:space="preserve"><value>متن ساده را درون خود فایل صوتی هم ذخیره می‌کند.</value><comment>Toggle help</comment></data>
   <data name="LyricsStudioSettings.SaveTtml" xml:space="preserve"><value>ذخیره به‌صورت TTML هم</value><comment>Toggle title</comment></data>
   <data name="LyricsStudioSettings.SaveTtmlHint" xml:space="preserve"><value>یک فایل .ttml هم کنار آهنگ می‌نویسد، برای پخش‌کننده‌هایی که TTML را می‌خوانند اما زمان‌بندی کلمه‌ای ELRC را نه.</value><comment>Toggle help</comment></data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve"><value>فایل‌های متن آهنگ</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve"><value>ذخیره با زمان‌بندی کلمه‌ای کدام فایل‌ها را بنویسد. ELRC زمان‌بندی کلمه‌ها را نگه می‌دارد؛ LRC در پخش‌کننده‌هایی که ELRC را نمی‌خوانند کار می‌کند.</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesBoth" xml:space="preserve"><value>ELRC و LRC</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesElrc" xml:space="preserve"><value>فقط ELRC</value><comment>Lyrics Studio settings</comment></data>

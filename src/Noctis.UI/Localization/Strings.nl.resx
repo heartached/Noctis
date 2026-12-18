@@ -3077,7 +3077,6 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="LyricsStudioSettings.EmbedTagsHint" xml:space="preserve"><value>Slaat de gewone songtekst ook op in het audiobestand.</value><comment>Toggle help</comment></data>
   <data name="LyricsStudioSettings.SaveTtml" xml:space="preserve"><value>Ook opslaan als TTML</value><comment>Toggle title</comment></data>
   <data name="LyricsStudioSettings.SaveTtmlHint" xml:space="preserve"><value>Schrijft ook een .ttml-bestand naast het nummer, voor spelers die TTML lezen maar geen ELRC-woordtijden.</value><comment>Toggle help</comment></data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve"><value>Songtekstbestanden</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve"><value>Welke bestanden er worden geschreven bij opslaan met woordtijden. ELRC behoudt de woordtijden; LRC werkt in spelers die geen ELRC lezen.</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesBoth" xml:space="preserve"><value>ELRC en LRC</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesElrc" xml:space="preserve"><value>Alleen ELRC</value><comment>Lyrics Studio settings</comment></data>

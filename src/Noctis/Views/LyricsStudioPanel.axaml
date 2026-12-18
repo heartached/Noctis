@@ -1165,7 +1165,7 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <!-- Settings: the language and run options behind one popover (09-23). -->
+            <!-- Settings: the language and run options behind one popover (09-23); what a save writes is on step 3. -->
             <Button x:Name="StudioSettingsButton" Grid.Column="2" Classes="studio-btn studio-options" HorizontalAlignment="Right"
                     Margin="12,0,0,0" AutomationProperties.Name="{loc:T LyricsStudio.Settings}" ToolTip.Tip="{loc:T LyricsStudio.Settings}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -1190,21 +1190,8 @@
                                           ToolTip.Tip="{loc:T LyricsStudio.SkipAlreadyTimedTip}" />
                                 <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding OnlineLyrics}" Content="{loc:T LyricsStudio.OnlineLyrics}"
                                           ToolTip.Tip="{loc:T LyricsStudio.OnlineLyricsTip}" />
-                                <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding EmbedTags}" Content="{loc:T LyricsStudioSettings.EmbedTags}"
-                                          ToolTip.Tip="{loc:T LyricsStudioSettings.EmbedTagsHint}" />
-                                <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding SaveTtml}" Content="{loc:T LyricsStudioSettings.SaveTtml}"
-                                          ToolTip.Tip="{loc:T LyricsStudioSettings.SaveTtmlHint}" />
-                                <!-- Word-timed saves: .elrc and .lrc, or just one of them (owner 11-24). -->
-                                <StackPanel Spacing="6" IsEnabled="{Binding WordTimings}"
-                                            ToolTip.Tip="{loc:T LyricsStudioSettings.LyricsFilesHint}">
-                                    <TextBlock Classes="studio-pop-label" Text="{loc:T LyricsStudioSettings.LyricsFiles}" />
-                                    <ComboBox x:Name="StudioLyricsFilesBox" Classes="pill-field" SelectedIndex="{Binding LyricsFilesIndex}"
-                                              AutomationProperties.Name="{loc:T LyricsStudioSettings.LyricsFiles}">
-                                        <ComboBoxItem Content="{loc:T LyricsStudioSettings.LyricsFilesBoth}" />
-                                        <ComboBoxItem Content="{loc:T LyricsStudioSettings.LyricsFilesElrc}" />
-                                        <ComboBoxItem Content="{loc:T LyricsStudioSettings.LyricsFilesLrc}" />
-                                    </ComboBox>
-                                </StackPanel>
+                                <!-- What a save writes (the lyrics files, into the tags, TTML) lives on step 3's
+                                     "What gets written" row only (owner 12-18: no option in two places). -->
                                 <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding TranscribeOnly}" Content="{loc:T LyricsStudio.TranscribeOnly}"
                                           ToolTip.Tip="{loc:T LyricsStudio.TranscribeOnlyTip}" />
                                 <!-- Experimental GPU (Vulkan): only in builds made with -p:LyricsGpu=true. -->
