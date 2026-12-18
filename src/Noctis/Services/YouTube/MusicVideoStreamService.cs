@@ -227,10 +227,11 @@ public sealed class MusicVideoStreamService
         ct.ThrowIfCancellationRequested();
         var pageRead = new HashSet<string>(StringComparer.Ordinal);
         results = await FillChannelDataAsync(results, track, pageRead, ct).ConfigureAwait(false);
+        var resolving = new Dictionary<string, Task<string>>(StringComparer.Ordinal);
         while (true)
         {
             var open = unplayable.Count == 0 ? results : results.Where(r => !unplayable.Contains(r.Id)).ToList();
-            var best = await PickMovingAsync(open, track, pageRead, ct).ConfigureAwait(false);
+            var best = await PickMovingAsync(open, track, pageRead, resolving, ct).ConfigureAwait(false);
             // The user may have picked meanwhile (the dialog): theirs stays.
             if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return MusicVideoLookup.Nothing;
             if (best is null && unplayable.Count > 0)
@@ -246,7 +247,7 @@ public sealed class MusicVideoStreamService
             DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.AutoMatch",
                 best is null ? $"none of {open.Count}" : $"{best.Id} of {open.Count}");
             if (best is null) return MusicVideoLookup.Nothing;
-            var found = await StreamForAsync(best.Id, isUser: false, track, forget: true, ct).ConfigureAwait(false);
+            var found = await StreamForAsync(best.Id, isUser: false, track, forget: true, ct, resolving.GetValueOrDefault(best.Id)).ConfigureAwait(false);
             if (found.Failure != MusicVideoLookupFailure.Unplayable || unplayable.Count >= MaxUnplayablePicks) return found;
             // 12-16: an age-restricted (or removed) official video left the song with nothing; the
             // next candidate of the same search plays instead.
@@ -325,7 +326,14 @@ public sealed class MusicVideoStreamService
     /// a sheet that does not decode) takes the candidate as before. At most
     /// <see cref="MaxPictureChecks"/> are read; when those are all stills, there is no video.
     /// </summary>
-    private async Task<YouTubeVideoInfo?> PickMovingAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead, CancellationToken ct)
+    /// <remarks>
+    /// Discord 12-18 ("loading times are way slower now at first"): reading a candidate's picture
+    /// takes a page read of 4 to 5 s (measured, MusicVideoFirstLookupTimingProbe), and its stream
+    /// address another run as long. The address is asked for at the same time, in
+    /// <paramref name="resolving"/>, so a moving picture (nearly every one) has it ready.
+    /// </remarks>
+    private async Task<YouTubeVideoInfo?> PickMovingAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead,
+        IDictionary<string, Task<string>> resolving, CancellationToken ct)
     {
         var candidates = MusicVideoMatcher.Candidates(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
         for (var i = 0; i < candidates.Count; i++)
@@ -336,6 +344,7 @@ public sealed class MusicVideoStreamService
                 return null;
             }
             var c = candidates[i];
+            ResolveAhead(c.Id, resolving, ct);
             var reading = await ReadPictureAsync(c, pageRead, ct).ConfigureAwait(false);
             if (reading.Verdict != StillPictureVerdict.Still)
             {
@@ -345,6 +354,23 @@ public sealed class MusicVideoStreamService
             DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.StillPicture", $"{c.Id} {reading}");
         }
         return null;
+    }
+
+    /// <summary>Starts a candidate's stream address while its picture is read. Not while cooling
+    /// down, and not when the address is known already; a failure is seen by whoever awaits it
+    /// (<see cref="StreamForAsync"/>), or by no one when the candidate is passed over.</summary>
+    private void ResolveAhead(string videoId, IDictionary<string, Task<string>> resolving, CancellationToken ct)
+    {
+        if (resolving.ContainsKey(videoId) || IsCoolingDown) return;
+        lock (_cacheLock)
+        {
+            if (_urls.TryGetValue(CacheKey(videoId), out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin) return;
+        }
+        Task<string> run;
+        try { run = _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct); }
+        catch (Exception ex) { run = Task.FromException<string>(ex); }
+        _ = run.ContinueWith(static t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        resolving[videoId] = run;
     }
 
     /// <summary>The sheets read of a storyboard: all of a short one, else the first, the middle
@@ -526,7 +552,8 @@ public sealed class MusicVideoStreamService
         MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
     };
 
-    private async Task<MusicVideoLookup> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)
+    /// <param name="resolving">The address already asked for (<see cref="ResolveAhead"/>), else null.</param>
+    private async Task<MusicVideoLookup> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct, Task<string>? resolving = null)
     {
         lock (_cacheLock)
         {
@@ -537,7 +564,7 @@ public sealed class MusicVideoStreamService
         if (SkipForCoolDown("resolve")) return new MusicVideoLookup(null, MusicVideoLookupFailure.Access, LastProblem?.Message);
         try
         {
-            var url = await _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct).ConfigureAwait(false);
+            var url = await (resolving ?? _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct)).ConfigureAwait(false);
             NoteSuccess();
             return new MusicVideoLookup(new MusicVideoStream(videoId, url, Remember(CacheKey(videoId), url), isUser));
         }
