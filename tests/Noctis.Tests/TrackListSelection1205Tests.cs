@@ -645,6 +645,54 @@ public class TrackListSelection1205Tests
         p.Win.Close();
     }
 
+    /// <summary>Owner 12-17: the bar lost its X. Every song list still puts it down without it:
+    /// Esc and a click beside the rows (LibrarySongsView / AlbumDetailView / PlaylistView
+    /// OnViewKeyDown through WindowKeyForwarder, and their plain-background press), and in
+    /// checkbox mode Esc, Enter and the bar's Done.</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Lists))]
+    public async Task Bar_HasNoX_EscAClickBesideTheRowsDoneAndEnter_EachPutItDown(string kind)
+    {
+        var p = await Mount(kind);
+        var bar = p.View.GetVisualDescendants().OfType<TrackSelectionBar>().Single();
+        Assert.DoesNotContain(bar.GetVisualDescendants().OfType<Button>(), b => b.Name == "ClearButton");
+        void SelectTwo()
+        {
+            ClickRow(p, 1);
+            ClickRow(p, 2, TestKeys.Primary);
+            Assert.True(p.State.IsBarShown);
+        }
+
+        SelectTwo();
+        Key(p, Avalonia.Input.Key.Escape);
+        Assert.False(p.State.IsBarShown);
+        Assert.Empty(p.Selected);
+
+        SelectTwo();
+        var last = p.Row(p.Songs.Count - 1);
+        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 40), p.Win)!.Value);
+        Assert.False(p.State.IsBarShown);
+        Assert.Empty(p.Selected);
+
+        await StartCheckMode(p, 1);
+        Assert.True(p.State.IsBarShown);
+        Key(p, Avalonia.Input.Key.Escape);
+        Assert.False(p.State.IsBarShown);
+
+        await StartCheckMode(p, 1);
+        Key(p, Avalonia.Input.Key.Enter);
+        Assert.False(p.State.IsBarShown);
+
+        await StartCheckMode(p, 1);
+        var done = bar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DoneButton");
+        Assert.True(done.IsEffectivelyVisible);
+        done.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump();
+        Assert.False(p.State.IsBarShown);
+        Assert.Empty(p.Selected);
+        p.Win.Close();
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Lists))]
     public async Task CheckboxMode_BarPlayNext_QueuesTheCheckedSongsInListOrder_AndEndsTheMode(string kind)

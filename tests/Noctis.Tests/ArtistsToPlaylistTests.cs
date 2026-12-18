@@ -414,6 +414,43 @@ public class ArtistsToPlaylistTests : IDisposable
         finally { win.Close(); }
     }
 
+    /// <summary>Owner 12-17: the selection bar lost its X. The Artists page puts it down without it
+    /// in both looks: Esc (OnViewKeyDown) and a click beside the portraits or below the rows
+    /// (OnViewPointerPressed / OnListPointerPressed).</summary>
+    [AvaloniaTheory]
+    [InlineData("grid")]
+    [InlineData("list")]
+    public async Task SelectionBar_HasNoX_EscAndAClickBesideTheArtists_PutItDown(string viewMode)
+    {
+        var (vm, view, win, _) = await Mount(3, viewMode);
+        try
+        {
+            Assert.Null(view.SelectionBar.FindControl<Button>("ClearButton"));
+            Control Item(string name) => viewMode == "list"
+                ? view.ArtistTable.GetRealizedContainers().OfType<ListBoxItem>().Single(r => (r.DataContext as ArtistListRow)?.Name == name)
+                : Tile(view, name);
+            void SelectTwo()
+            {
+                Click(win, Centre(Item("Artist 000"), win), RawInputModifiers.Control);
+                Click(win, Centre(Item("Artist 001"), win), RawInputModifiers.Control);
+                Assert.True(vm.Selection.IsBarShown);
+            }
+
+            SelectTwo();
+            win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None); Pump(2);
+            Assert.False(vm.Selection.IsBarShown);
+            Assert.Empty(vm.SelectedArtists);
+
+            SelectTwo();
+            // Below the last of the three: empty page.
+            var last = Item("Artist 002");
+            Click(win, last.TranslatePoint(new Point(last.Bounds.Width / 2, last.Bounds.Height + 60), win)!.Value);
+            Assert.False(vm.Selection.IsBarShown);
+            Assert.Empty(vm.SelectedArtists);
+        }
+        finally { win.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task Grid_SelectionPaint_SurvivesAFavoriteToggleRebuild()
     {
