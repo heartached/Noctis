@@ -76,7 +76,7 @@
     <value>语言</value>
   </data>
   <data name="Settings.Language.Description" xml:space="preserve">
-    <value>更改应用的语言。翻译由社区提供。</value>
+    <value>更改应用的语言。</value>
   </data>
   <data name="Settings.Language.System" xml:space="preserve">
     <value>系统语言</value>
@@ -327,15 +327,15 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarStartPage" xml:space="preserve"><value>起始页</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SidebarStartPageHint" xml:space="preserve"><value>选择 Noctis 打开时显示的页面。如果该页面被隐藏，则打开主页。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SidebarStartPageHint" xml:space="preserve"><value>选择 Noctis 打开时显示的页面。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SidebarPages" xml:space="preserve"><value>页面</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SidebarPagesHint" xml:space="preserve"><value>显示、隐藏侧边栏页面并调整顺序。设置始终保留。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SidebarPagesHint" xml:space="preserve"><value>显示、隐藏侧边栏页面并调整顺序。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NewPlaylistPosition" xml:space="preserve"><value>新播放列表和文件夹的位置</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.NewPlaylistPositionHint" xml:space="preserve"><value>选择新播放列表和文件夹在侧边栏中出现的位置。</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.NewPlaylistPositionTop" xml:space="preserve"><value>顶部</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.NewPlaylistPositionBottom" xml:space="preserve"><value>底部</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.RemoveEmptyFolders" xml:space="preserve"><value>移除空文件夹</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
-  <data name="Settings.RemoveEmptyFoldersHint" xml:space="preserve"><value>播放列表文件夹中最后一个播放列表没有后，移除该文件夹。新建的空文件夹会保留。</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
+  <data name="Settings.RemoveEmptyFoldersHint" xml:space="preserve"><value>播放列表文件夹中最后一个播放列表没有后，移除该文件夹。</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.SidebarMoveUp" xml:space="preserve"><value>上移</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SidebarMoveDown" xml:space="preserve"><value>下移</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.CollapseAlbumEditions" xml:space="preserve">
@@ -343,13 +343,13 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowOneTilePer" xml:space="preserve">
-    <value>每张专辑只显示一次。其他版本显示在“其他版本”下。</value>
+    <value>每张专辑只显示一次，其他版本显示在“其他版本”下。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumGrouping" xml:space="preserve"><value>合并无标签专辑</value><comment>Text in SettingsView.axaml (GitHub #193)</comment></data>
-  <data name="Settings.AlbumGroupingHint" xml:space="preserve"><value>将没有专辑艺人、且在同一文件夹中专辑名相同的歌曲显示为一张专辑。</value><comment>Text in SettingsView.axaml (GitHub #193)</comment></data>
+  <data name="Settings.AlbumGroupingHint" xml:space="preserve"><value>将同一文件夹中专辑名相同的歌曲合并为一张专辑。</value><comment>Text in SettingsView.axaml (GitHub #193)</comment></data>
   <data name="Settings.AlbumGroupingWriteTags" xml:space="preserve"><value>将合并结果保存到文件</value><comment>Text in SettingsView.axaml (GitHub #190)</comment></data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve"><value>将合并结果写入文件，让其他播放器也显示为一张专辑。这会修改你的文件。</value><comment>Text in SettingsView.axaml (GitHub #190)</comment></data>
+  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve"><value>将合并结果写入文件，让其他播放器也能显示。</value><comment>Text in SettingsView.axaml (GitHub #190)</comment></data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve"><value>正在合并专辑…</value><comment>Settings status line (GitHub #193/#190)</comment></data>
   <data name="Settings.AlbumGroupingSplitting" xml:space="preserve"><value>正在拆分已合并的专辑…</value><comment>Settings status line (GitHub #193/#190)</comment></data>
   <data name="Settings.AlbumGroupingMoved" xml:space="preserve"><value>已将 {0:N0} 首歌曲移到其他专辑。</value><comment>Settings status line (GitHub #193/#190); {0} song count</comment></data>
@@ -360,7 +360,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.AlbumGroupingWrittenSome" xml:space="preserve"><value>已将专辑艺人保存到 {0:N0} 个文件；{1:N0} 个无法保存。</value><comment>Settings status line (GitHub #193/#190); {0} files written, {1} files not written</comment></data>
   <data name="Settings.AlbumGroupingNotWritten" xml:space="preserve"><value>{0} 个文件无法保存（文件缺失、只读或被其他应用打开）。它们在 Noctis 中仍保持合并；Noctis 会在下次启动时重试，你也可以使用“立即保存到文件”。</value><comment>{0} file count; list of file names follows (GitHub #190)</comment></data>
   <data name="Settings.AlbumGroupingSaveNow" xml:space="preserve"><value>立即保存到文件</value><comment>Button in SettingsView.axaml (GitHub #201)</comment></data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve"><value>将之前合并的专辑一次性写入其文件，让其他播放器也显示为一张专辑。</value><comment>Text in SettingsView.axaml (GitHub #201)</comment></data>
+  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve"><value>将之前合并的专辑写入其文件。</value><comment>Text in SettingsView.axaml (GitHub #201)</comment></data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve"><value>所有已合并的文件都已保存其专辑信息。</value><comment>Settings status line (GitHub #201)</comment></data>
   <data name="Settings.MergeFeaturedArtistsFrom" xml:space="preserve">
     <value>从标题中合并客串艺人</value>
@@ -371,13 +371,13 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve"><value>按标签原样显示艺人</value><comment>Text in SettingsView.axaml (GitHub #187)</comment></data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve"><value>完全按标签中的写法显示艺人，例如“Kraak &amp; Smaak”或“A feat. B”。</value><comment>Text in SettingsView.axaml (GitHub #187)</comment></data>
+  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve"><value>完全按标签中的写法显示艺人。</value><comment>Text in SettingsView.axaml (GitHub #187)</comment></data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
     <value>艺人分组依据</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WhichTagArtistsSection" xml:space="preserve">
-    <value>选择艺人页面使用的标签。“专辑艺人”会把合辑归在一起。</value>
+    <value>选择艺人页面使用的标签。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FirstCreditedArtistEachTip" xml:space="preserve">
@@ -409,7 +409,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>将一个艺人标签拆分为多个。删除某个分隔符可让“Simon &amp; Garfunkel”这类名称保持完整。</value>
+    <value>将一个艺人标签拆分为多个。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -437,7 +437,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Content in SettingsView.axaml</comment>
   </data>
   <data name="Settings.IgnoreLeadingWordsInArtistSort" xml:space="preserve"><value>艺人排序时忽略开头的词</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve"><value>将“The Beatles”排在 B 下。名称仍完整显示。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve"><value>将“The Beatles”排在 B 下。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemoveWordTip" xml:space="preserve"><value>移除词</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.AddWordEG" xml:space="preserve"><value>添加一个词，例如 A 或 Los</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.Noctis" xml:space="preserve">
@@ -465,8 +465,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AutoInstallUpdates" xml:space="preserve"><value>自动更新</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve"><value>在后台下载更新，并在下次打开 Noctis 时安装。</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve"><value>在后台下载更新。准备好后点击“安装并重启”。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve"><value>下载更新，并在下次打开 Noctis 时安装。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve"><value>在后台下载更新。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Postpone" xml:space="preserve"><value>稍后</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WhatsNew" xml:space="preserve"><value>新功能</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="WhatsNew.Title" xml:space="preserve"><value>{0} 新功能</value></data>
@@ -495,7 +495,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment>
   </data>
   <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve">
-    <value>将视频载入内存，避免慢速硬盘导致其与歌曲不同步。最多额外占用 256 MB 内存。</value>
+    <value>将视频载入内存，避免慢速硬盘导致其不同步。</value>
     <comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment>
   </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
@@ -544,7 +544,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.DownloadInstallAnyRelease" xml:space="preserve">
-    <value>从 GitHub 安装任意 Noctis 版本。安装时 Noctis 会关闭。</value>
+    <value>从 GitHub 安装任意 Noctis 版本。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoReleasesFound" xml:space="preserve">
@@ -663,7 +663,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
   <data name="Settings.Borders" xml:space="preserve"><value>边框</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
-  <data name="Settings.BordersHint" xml:space="preserve"><value>播放栏、侧边栏、弹窗和菜单周围轮廓的明显程度。</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>设置应用中轮廓的明显程度。</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
   <data name="Settings.BordersNone" xml:space="preserve"><value>无</value><comment>Borders picker option: no outlines</comment></data>
   <data name="Settings.BordersSubtle" xml:space="preserve"><value>淡</value><comment>Borders picker option: faint outlines</comment></data>
   <data name="Settings.BordersNormal" xml:space="preserve"><value>标准</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
@@ -723,7 +723,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HowCoverAppearsLyrics" xml:space="preserve">
-    <value>选择封面在歌词页面上的样式。播放音乐时光盘会旋转。</value>
+    <value>选择封面在歌词页面上的样式。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumCoverAsTip" xml:space="preserve">
@@ -800,11 +800,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HowMiniPlayerLooks" xml:space="preserve">
-    <value>选择迷你播放器的外观。经典样式随大小变化，胶囊和封套保持不变。</value>
+    <value>选择迷你播放器的外观。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>迷你播放器窗口</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
-  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>设置迷你播放器是置顶、像普通窗口一样，还是停留在桌面上。</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>设置迷你播放器窗口与其他窗口的层叠方式。</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>可调整大小的玻璃卡片：图标、条形、卡片、大图标和歌词形态</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -862,7 +862,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.1ButtonOpensSpeed" xml:space="preserve">
-    <value>添加一个菜单，以 0.75× 到 2× 的速度播放。Noctis 重启后会重置。</value>
+    <value>添加一个菜单，以 0.75× 到 2× 的速度播放。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimer" xml:space="preserve">
@@ -884,9 +884,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.EqualizerButton" xml:space="preserve"><value>均衡器</value><comment>Player Island Buttons row: EQ on/off button (GitHub #94)</comment></data>
   <data name="Settings.EqualizerButtonHint" xml:space="preserve"><value>添加一个开关均衡器的按钮。</value><comment>Player Island Buttons row hint</comment></data>
   <data name="Settings.PlaybackTime" xml:space="preserve"><value>播放时间</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PlaybackTimeInTrackBox" xml:space="preserve"><value>显示已播放时间和剩余时间。点击时间可显示总时长。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PlaybackTimeInTrackBox" xml:space="preserve"><value>显示已播放时间和剩余时间。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.InlineVolumeSlider" xml:space="preserve"><value>始终显示音量滑块</value><comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment></data>
-  <data name="Settings.InlineVolumeSliderHint" xml:space="preserve"><value>音量滑块保留在音量按钮旁边。点击按钮可静音。</value><comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment></data>
+  <data name="Settings.InlineVolumeSliderHint" xml:space="preserve"><value>让音量滑块保留在音量按钮旁边。</value><comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment></data>
   <data name="Settings.WaveformSeekBar" xml:space="preserve"><value>波形进度条</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WaveformSeekBarHint" xml:space="preserve"><value>在进度条中显示歌曲的波形。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TrackBoxOpacity" xml:space="preserve">
@@ -902,7 +902,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RepeatButtonNextToForward" xml:space="preserve">
-    <value>在“下一首”之后添加重复按钮。点击可在关闭、全部和单曲之间切换。</value>
+    <value>在“下一首”之后添加重复按钮。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FavoriteButton" xml:space="preserve">
@@ -916,23 +916,23 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.MiniPlayerButton" xml:space="preserve"><value>迷你播放器</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerButtonHint" xml:space="preserve"><value>添加一个切换到迷你播放器的按钮。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsButton" xml:space="preserve"><value>歌词按钮</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsButtonHint" xml:space="preserve"><value>添加一个打开歌词页面的按钮。不显示时，可使用快捷键或点击封面。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsButtonHint" xml:space="preserve"><value>添加一个打开歌词页面的按钮。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QuickPlaylistButton" xml:space="preserve"><value>快速添加到播放列表</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve"><value>添加一个按钮，将正在播放的歌曲加入你在下方选择的播放列表之一。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve"><value>添加一个按钮，将正在播放的歌曲加入你选择的播放列表。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QuickPlaylist1" xml:space="preserve"><value>快速播放列表 1</value><comment>Accessible name of the first quick playlist picker (GitHub #186, SettingsView.axaml)</comment></data>
   <data name="Settings.QuickPlaylist2" xml:space="preserve"><value>快速播放列表 2</value><comment>Accessible name of the second quick playlist picker (GitHub #186, SettingsView.axaml)</comment></data>
   <data name="Settings.QuickPlaylist3" xml:space="preserve"><value>快速播放列表 3</value><comment>Accessible name of the third quick playlist picker (GitHub #186, SettingsView.axaml)</comment></data>
   <data name="Settings.QuickPlaylistNone" xml:space="preserve"><value>无</value><comment>Empty quick playlist slot in the pickers (GitHub #186, SettingsViewModel)</comment></data>
   <data name="Settings.TrashButton" xml:space="preserve"><value>移到回收站</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve"><value>添加一个按钮，将正在播放的歌曲移到下方的回收文件夹，或系统回收站。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TrashButtonHint" xml:space="preserve"><value>添加一个按钮，将正在播放的歌曲移到回收文件夹。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ChaptersButton" xml:space="preserve"><value>章节</value><comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment></data>
-  <data name="Settings.ChaptersButtonHint" xml:space="preserve"><value>添加一个按钮，在播放带章节的有声书时打开章节列表。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ChaptersButtonHint" xml:space="preserve"><value>添加一个按钮，用于打开有声书的章节列表。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StopButton" xml:space="preserve"><value>停止按钮</value><comment>Text in SettingsView.axaml: the island Stop button toggle (Discord)</comment></data>
   <data name="Settings.StopButtonHint" xml:space="preserve"><value>在播放/暂停旁添加一个停止按钮。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StopOnlyInExclusive" xml:space="preserve"><value>仅在独占模式下</value><comment>Text in SettingsView.axaml: sub-toggle under the island Stop button</comment></data>
   <data name="Settings.StopOnlyInExclusiveHint" xml:space="preserve"><value>仅在独占模式开启时显示停止按钮，以节省空间。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TrashFolder" xml:space="preserve"><value>回收文件夹</value><comment>Text in SettingsView.axaml; also the folder picker title</comment></data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve"><value>请选择音乐文件夹以外的文件夹，否则下次扫描时会重新添加这些歌曲。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TrashFolderHint" xml:space="preserve"><value>请选择音乐文件夹以外的文件夹。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve"><value>未设置：使用回收站</value><comment>Watermark of the empty Trash folder box (SettingsView.axaml)</comment></data>
   <data name="Settings.TrashFolderMissing" xml:space="preserve"><value>该文件夹不存在，在它恢复之前，歌曲会被移到回收站。</value><comment>Shown when the Trash folder set is not on disk (SettingsView.axaml)</comment></data>
   <data name="Settings.ArtworkClick" xml:space="preserve"><value>点击封面</value><comment>Text in SettingsView.axaml</comment></data>
@@ -940,7 +940,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.ArtworkClick.MiniPlayer" xml:space="preserve"><value>迷你播放器</value><comment>Clicking the artwork choice (GitHub #183, SettingsViewModel)</comment></data>
   <data name="Settings.ArtworkClick.LyricsPage" xml:space="preserve"><value>歌词页面</value><comment>Clicking the artwork choice (GitHub #183, SettingsViewModel)</comment></data>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve"><value>全屏歌词</value><comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment></data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve"><value>歌词按钮已隐藏。选择“歌词页面”或“全屏歌词”即可从这里打开歌词。</value><comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment></data>
+  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve"><value>歌词按钮已隐藏，请选择“歌词页面”或“全屏歌词”。</value><comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment></data>
   <data name="Settings.IdleQueuePill" xml:space="preserve"><value>空闲时的队列胶囊</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.IdleQueuePillHint" xml:space="preserve"><value>未播放时显示一个小的队列胶囊。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlayerIslandWidth" xml:space="preserve">
@@ -948,7 +948,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HowWidePlayerIsland" xml:space="preserve">
-    <value>设置播放器的宽度。双击滑块可重置。</value>
+    <value>设置播放器的宽度。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetPlayerIslandWidth" xml:space="preserve"><value>重置播放岛宽度</value><comment>Accessible name of the Reset button beside the Player Island Width slider (SettingsView.axaml)</comment></data>
@@ -965,7 +965,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowHowFarAlong" xml:space="preserve">
-    <value>在任务栏按钮上显示歌曲进度。暂停时变为琥珀色。</value>
+    <value>在任务栏按钮上显示歌曲进度。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaControlsTaskbar" xml:space="preserve">
@@ -982,7 +982,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   </data>
   <data name="Settings.AlbumCoverSize" xml:space="preserve"><value>专辑封面大小</value><comment>Accessible name of the cover size slider (Smaller / Larger) in SettingsView.axaml</comment></data>
   <data name="Settings.FiveCoversPerRow" xml:space="preserve">
-    <value>每行放五个封面。关闭后可自选大小。</value>
+    <value>每行放五个封面。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumGridMasonry" xml:space="preserve"><value>瀑布流专辑网格</value><comment>Settings toggle (GitHub #213)</comment></data>
@@ -1022,7 +1022,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TintBarsCurrentCover" xml:space="preserve">
-    <value>按封面颜色为频谱柱着色。关闭后显示为白色。</value>
+    <value>按封面颜色为频谱柱着色。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>全频谱</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
@@ -1056,7 +1056,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Lyrics Studio card in LyricsStudioView.axaml</comment>
   </data>
   <data name="Settings.MusicVideosHint" xml:space="preserve">
-    <value>用与歌曲同名的视频替代封面，视频可放在歌曲所在文件夹或视频文件夹中。</value>
+    <value>用与歌曲同名的视频替代封面。</value>
     <comment>Lyrics Studio card hint</comment>
   </data>
   <data name="Settings.MusicVideoRounded" xml:space="preserve">
@@ -1072,7 +1072,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Options menu toggle in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.MusicVideoAudio" xml:space="preserve"><value>使用音乐视频的音频</value><comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment></data>
-  <data name="Settings.MusicVideoAudioHint" xml:space="preserve"><value>播放视频自带的声音而不是歌曲文件，从下一首歌曲开始生效。</value><comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment></data>
+  <data name="Settings.MusicVideoAudioHint" xml:space="preserve"><value>播放视频自带的声音而不是歌曲文件。</value><comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment></data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve"><value>观看音乐视频</value><comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment></data>
   <data name="MusicVideo.OffsetMenu" xml:space="preserve"><value>视频偏移</value><comment>Options menu submenu in PlaybackBarView.axaml, under Watch music video: shifts the song's YouTube video against the song</comment></data>
   <data name="MusicVideo.OffsetTip" xml:space="preserve"><value>将此音乐视频相对歌曲前后移动，例如跳过片头。仅对此视频保存。</value><comment>Tooltip of the Video offset submenu (PlaybackBarView.axaml)</comment></data>
@@ -1112,7 +1112,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
   <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>无。没有自己视频的歌曲会显示模糊的封面。</value>
+    <value>无，因此没有自己视频的歌曲会显示模糊的封面。</value>
     <comment>Picker: no default clip</comment>
   </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
@@ -1136,7 +1136,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Picker: empty state</comment>
   </data>
   <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>在上方搜索，为任意歌曲或专辑选择视频。其他内容都播放默认视频。</value>
+    <value>在上方搜索，为任意歌曲或专辑选择视频。</value>
     <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
@@ -1214,11 +1214,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsFullScreenHideIslandHint" xml:space="preserve">
-    <value>全屏时只显示进度条。键盘控制仍然可用。</value>
+    <value>全屏时只显示进度条。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>全屏时隐藏鼠标指针</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
-  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>在歌词页面和 Cover Flow 中，指针静止 3 秒后隐藏。</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>在歌词页面和 Cover Flow 中，指针静止时隐藏。</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve">
     <value>最低行不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1244,7 +1244,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsRenderer" xml:space="preserve"><value>歌词渲染器</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsRendererHint" xml:space="preserve"><value>由插件绘制歌词行。滚动和时间同步不变。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsRendererHint" xml:space="preserve"><value>让插件绘制歌词行。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsRendererBuiltIn" xml:space="preserve"><value>Noctis</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsRendererOff" xml:space="preserve"><value>{0}（插件已关闭）</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsCenterWhenNoLyrics" xml:space="preserve">
@@ -1264,11 +1264,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Lyrics Page toggle hint in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>保持歌词面板打开</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
-  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>浏览时让歌词面板在右侧保持打开，重启后也是如此。</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>浏览时让歌词面板在右侧保持打开。</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>背景延伸到侧边栏后方</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>让歌词背景延伸到侧边栏后方。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>简洁的歌词面板背景</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
-  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>在歌词面板后方使用纯主题颜色。这样可以减轻显卡负担。</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>在歌词面板后方使用纯主题颜色。</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>波形进度条</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>在进度条中显示歌曲的波形。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>显示翻译</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1286,14 +1286,14 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.BackgroundBlur" xml:space="preserve"><value>背景模糊</value><comment>Settings slider title: blur of the app behind pop-ups and Settings</comment></data>
-  <data name="Settings.BackgroundBlurHint" xml:space="preserve"><value>设置弹出窗口和设置后方应用界面的模糊程度。拖到最左侧即可关闭。</value><comment>Settings slider description (Background Blur)</comment></data>
+  <data name="Settings.BackgroundBlurHint" xml:space="preserve"><value>设置弹出窗口和设置后方应用界面的模糊程度。</value><comment>Settings slider description (Background Blur)</comment></data>
   <data name="Settings.BackgroundBlurOff" xml:space="preserve"><value>关</value><comment>Background Blur slider readout at 0 (blur turned off)</comment></data>
   <data name="Settings.UiScale" xml:space="preserve"><value>界面大小</value><comment>Settings heading (Appearance): scale of the whole interface, GitHub #145</comment></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>放大或缩小文字、按钮和图标。</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0}%</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}%（默认）</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar" xml:space="preserve"><value>标题栏</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
-  <data name="Settings.TitleBarHint" xml:space="preserve"><value>“默认”保留系统标题栏。其他选项会将其融入窗口，并使用 Windows 或 Mac 风格的按钮。</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>保留系统标题栏，或将其融入窗口。</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
   <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>“默认”保留标准标题栏。“Mac 按钮”会将其融入窗口，按钮显示在页面上方。</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
   <data name="Settings.TitleBar.Default" xml:space="preserve"><value>默认</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>Windows 按钮</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
@@ -1307,10 +1307,10 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>磨砂背景</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>Windows 透明效果已关闭，因此桌面不会模糊。请在 Windows 设置 &gt; 个性化 &gt; 颜色中开启，或提高迷你播放器不透明度以保持文字清晰可读。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>请开启 Windows 透明效果，以便在此模糊桌面。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>模糊迷你播放器后方的桌面。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>控件随窗口大小缩放</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
-  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>在完整封面和歌词模式下，让标题、按钮和进度条随迷你播放器一起放大。</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>让标题、按钮和进度条随迷你播放器一起放大。</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>播放</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1320,7 +1320,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve">
-    <value>让一首歌曲衔接到下一首。同一专辑的歌曲按原样播放。</value>
+    <value>让一首歌曲衔接到下一首。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnavailableWhileExclusiveMode" xml:space="preserve">
@@ -1395,20 +1395,20 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>保持随机播放</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>开始播放专辑、播放列表或歌曲时保持随机播放开启，并随机播放新的音乐。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>开始播放新的音乐时保持随机播放开启。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>上一首从头播放当前歌曲</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>播放超过 3 秒后按上一首，会从头播放当前歌曲。关闭后，上一首总是回到前一首歌。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>播放超过 3 秒后按上一首，会从头播放当前歌曲。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>跳过静音</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>跳过歌曲开头和结尾的静音。不会修改你的文件。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>跳过歌曲开头和结尾的静音。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>静音电平</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SilenceLevelHint" xml:space="preserve"><value>低于此音量的声音视为静音。调高还会剪掉底噪和环境噪音。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SilenceLevelHint" xml:space="preserve"><value>低于此音量的声音视为静音。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="PlaybackBar.PlayingFrom" xml:space="preserve"><value>播放来源：{0}</value><comment>Queue drawer link and island title tooltip (Discord 11-24). {0} = album, playlist, artist or page name</comment></data>
   <data name="Settings.ShowPlaySource" xml:space="preserve"><value>显示音乐的播放来源</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ShowPlaySourceHint" xml:space="preserve"><value>显示队列中的音乐从哪里开始播放。点击即可回到那里。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ShowPlaySourceHint" xml:space="preserve"><value>显示队列中的音乐从哪里开始播放。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TitleOpensPlaySource" xml:space="preserve"><value>点击歌曲标题打开播放来源</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TitleOpensPlaySourceHint" xml:space="preserve"><value>点击歌曲标题会打开它的播放来源页面，而不是专辑。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MissingSongs" xml:space="preserve"><value>缺失的歌曲</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MissingSongsHint" xml:space="preserve"><value>选择如何处理文件已不存在的队列歌曲。Noctis 总会跳过它。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MissingSongsHint" xml:space="preserve"><value>选择如何处理文件已不存在的队列歌曲。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MissingSongsMark" xml:space="preserve"><value>标记为缺失</value><comment>Missing Songs picker option: keep the song in the queue, dimmed and marked</comment></data>
   <data name="Settings.MissingSongsRemove" xml:space="preserve"><value>从队列中移除</value><comment>Missing Songs picker option: take the song off the queue</comment></data>
   <data name="Queue.MissingBadge" xml:space="preserve"><value>缺失</value><comment>Badge on a queue row whose file can't be found</comment></data>
@@ -1437,7 +1437,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AllowExplicitSongsWhen" xml:space="preserve">
-    <value>播放儿童不宜的歌曲。关闭后会跳过它们，除非你自己播放。</value>
+    <value>播放儿童不宜的歌曲。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OutputDevice" xml:space="preserve">
@@ -1465,7 +1465,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
   </data>
   <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>所选设备当前未连接。在它重新连接之前，播放将使用系统默认设备。</value>
+    <value>此设备未连接，因此 Noctis 使用系统默认设备。</value>
     <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
@@ -1473,7 +1473,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.BitPerfectOutputBypasses" xml:space="preserve">
-    <value>将未经处理的声音直接发送到设备。其他应用会静音，过渡效果会关闭。</value>
+    <value>将未经处理的声音直接发送到设备。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnalyzeTempoKey" xml:space="preserve">
@@ -1489,7 +1489,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WriteBPMKeyInto" xml:space="preserve">
-    <value>将节奏和调性保存到歌曲文件中。这会修改你的文件。</value>
+    <value>将节奏和调性保存到歌曲文件中。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Equalizer" xml:space="preserve">
@@ -1556,7 +1556,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UsedByAudioConverter" xml:space="preserve">
-    <value>用于转换器、频谱图和歌词工作室。留空则自动查找。</value>
+    <value>用于转换器、频谱图和歌词工作室。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AutoDetect" xml:space="preserve">
@@ -1572,7 +1572,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RightClickSongOpen" xml:space="preserve">
-    <value>通过右键菜单用此程序打开歌曲文件。留空则每次选择。</value>
+    <value>通过右键菜单用此程序打开歌曲文件。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NotSet" xml:space="preserve">
@@ -1612,7 +1612,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve">
-    <value>让你用手机浏览器控制 Noctis。请只在可信的 Wi-Fi 上使用。</value>
+    <value>让你用手机浏览器控制 Noctis。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve">
@@ -1636,7 +1636,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>正在等待手机。点按二维码即可放大。</value>
+    <value>正在等待手机扫描二维码。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1713,7 +1713,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
   </data>
   <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
-    <value>歌曲播放到这个程度后才会发送到 Last.fm 和 ListenBrainz。</value>
+    <value>歌曲播放到这个程度后才会发送。</value>
     <comment>Caption under Scrobble after</comment>
   </data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
@@ -1729,7 +1729,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment>
   </data>
   <data name="Settings.ScrobbleNowPlayingHint" xml:space="preserve">
-    <value>在 Last.fm 和 ListenBrainz 上显示正在播放的歌曲。无论开关与否，播放完成的记录都会发送。</value>
+    <value>在 Last.fm 和 ListenBrainz 上显示正在播放的歌曲。</value>
     <comment>Caption under Show Now Playing</comment>
   </data>
   <data name="Settings.NotScrobbled" xml:space="preserve">
@@ -1808,7 +1808,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve">
-    <value>从 Jellyfin、Navidrome、Airsonic、Gonic 或任意 Subsonic 服务器串流播放你的音乐。</value>
+    <value>从 Jellyfin 或任意 Subsonic 服务器串流播放你的音乐。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TYPE" xml:space="preserve">
@@ -1880,20 +1880,20 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Musixmatch" xml:space="preserve"><value>Musixmatch</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.MusixmatchHint" xml:space="preserve"><value>查找逐字同步的歌词。可能会要求你证明自己不是机器人。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MusixmatchHint" xml:space="preserve"><value>查找逐字同步的歌词。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Kugou" xml:space="preserve"><value>酷狗</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.KugouHint" xml:space="preserve"><value>查找逐字同步的歌词。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>查找逐字同步的歌词，支持对唱。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>查找 Better Lyrics 社区分享的歌词。 Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>通过 Unison (unison.boidu.dev) 获取 Better Lyrics 社区的歌词。</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.LrcMuxHint" xml:space="preserve"><value>在其他来源之后，一次性查询 Deezer、酷狗、YouTube Music 和 Musixmatch。</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
+  <data name="Settings.LrcMuxHint" xml:space="preserve"><value>一次性查询 Deezer、酷狗、YouTube Music 和 Musixmatch。</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.GeniusHint" xml:space="preserve"><value>查找其他来源没有的纯文本歌词。你可以在 Lyrics Studio 中同步它们。</value><comment>Text in SettingsView.axaml (GitHub #265)</comment></data>
+  <data name="Settings.GeniusHint" xml:space="preserve"><value>查找其他来源没有的纯文本歌词。</value><comment>Text in SettingsView.axaml (GitHub #265)</comment></data>
   <data name="Settings.YouTubeMusicLyrics" xml:space="preserve"><value>YouTube Music</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve"><value>查找同步歌词，但搜索较慢。</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>在此关闭的来源仍可通过歌词页面上的“选择来源”使用。</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
+  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>在此关闭的来源仍可在歌词页面上选择。</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
   <data name="Settings.METADATA" xml:space="preserve">
     <value>元数据</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1927,16 +1927,16 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HiddenFolders" xml:space="preserve"><value>隐藏的文件夹</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.HiddenFoldersHint" xml:space="preserve"><value>除“文件夹”页面外，在所有地方隐藏这些文件夹。不会删除任何内容。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HiddenFoldersHint" xml:space="preserve"><value>除“文件夹”页面外，在所有地方隐藏这些文件夹。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowHiddenFolder" xml:space="preserve"><value>显示</value><comment>Button in SettingsView.axaml (Hidden Folders list)</comment></data>
   <data name="Settings.AddFolder" xml:space="preserve">
     <value>添加文件夹</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>导入拖入的文件</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>将拖到 Noctis 上的文件移入其导入文件夹。关闭后，文件保留在原位置。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>将拖到 Noctis 上的文件移入其导入文件夹。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>跳过已有的歌曲</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>资料库中已有同一发行版本的歌曲时，不会添加它的新文件。不会移动或删除任何文件。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>已有同一发行版本的歌曲时，跳过它的新文件。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>已跳过 {0:N0} 首你已有的歌曲。</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>播放列表页面</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>专辑标题</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1949,7 +1949,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.PlaylistFavoriteColumnHint" xml:space="preserve"><value>在每一行显示爱心。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Section.AlbumPage" xml:space="preserve"><value>专辑页面</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AlbumSongHearts" xml:space="preserve"><value>每首歌曲显示爱心</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AlbumSongHeartsHint" xml:space="preserve"><value>在每首歌曲上显示爱心，一键即可收藏。关闭后，只有已收藏的歌曲显示爱心。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.AlbumSongHeartsHint" xml:space="preserve"><value>在每首歌曲上显示爱心，一键即可收藏。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryScan" xml:space="preserve">
     <value>资料库扫描</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2023,9 +2023,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>隐藏已断开驱动器上的歌曲</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
-  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>未连接的 SD 卡、USB 驱动器或网络文件夹中的歌曲会离开资料库，直到重新连接。不会删除任何内容。</value><comment>Settings › Library switch hint</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>隐藏未连接驱动器上的歌曲，直到重新连接。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>新音乐收件箱</value><comment>Settings › Library switch</comment></data>
-  <data name="Settings.InboxHint" xml:space="preserve"><value>将新歌曲保留在收件箱中，直到你添加或删除它们。关闭后，它们会直接进入资料库。</value><comment>Settings › Library switch hint</comment></data>
+  <data name="Settings.InboxHint" xml:space="preserve"><value>将新歌曲保留在收件箱中，直到你添加或删除它们。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
     <value>使用内嵌封面</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2055,7 +2055,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve">
-    <value>这些歌曲已移出资料库，但文件仍在磁盘上。“恢复”可将其重新加入。</value>
+    <value>这些歌曲已移出资料库，但文件仍在磁盘上。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve">
@@ -2132,11 +2132,11 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.DeleteCachedArtworkWill" xml:space="preserve">
-    <value>删除已保存的封面和艺人照片。文件中的封面会恢复，照片会重新下载。</value>
+    <value>删除已保存的封面和艺人照片。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoteRemovesAllArtwork" xml:space="preserve">
-    <value>注意：你选择的艺人照片以及仅存在于 Noctis 中的封面将会丢失。</value>
+    <value>你选择的艺人照片以及仅存在于 Noctis 中的封面将会丢失。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ClearCache" xml:space="preserve">
@@ -2148,7 +2148,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>点击按键即可更改。Esc 取消，Backspace 清除。</value>
+    <value>点击按键即可更改。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetAll" xml:space="preserve">
@@ -3131,7 +3131,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
   <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>选择现有文件夹，或输入新名称，在侧边栏中给播放列表分组。</value>
+    <value>选择文件夹或输入新名称，在侧边栏中给播放列表分组。</value>
     <comment>Text in EditPlaylistDialog.axaml</comment>
   </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
@@ -3304,7 +3304,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
   </data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>你的资料库是空的</value><comment>Home empty-library state title</comment></data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>Noctis 播放这台电脑上文件夹中的音乐。添加一个文件夹即可开始。</value><comment>Home empty-library state body</comment></data>
+  <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>添加这台电脑上的音乐文件夹即可开始。</value><comment>Home empty-library state body</comment></data>
   <data name="Home.AddMusicFolder" xml:space="preserve"><value>添加音乐文件夹</value><comment>Home empty-library state primary button</comment></data>
   <data name="Home.OpenSettings" xml:space="preserve"><value>打开设置</value><comment>Home empty-library state link to Settings › Library</comment></data>
   <data name="Home.Scanning" xml:space="preserve"><value>正在扫描你的音乐…</value><comment>Home state while the first library scan runs</comment></data>
@@ -3441,14 +3441,14 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="LibraryFolders.ShowInLibrary" xml:space="preserve"><value>在资料库中显示</value><comment>Folder context menu in the Folders view (FolderContextMenuBuilder)</comment></data>
   <data name="LibraryFolders.HiddenTag" xml:space="preserve"><value>已隐藏</value><comment>Tag after a hidden folder's name in LibraryFoldersView.axaml</comment></data>
   <data name="LibraryFolders.HiddenFolderNote" xml:space="preserve"><value>已从资料库中隐藏</value><comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment></data>
-  <data name="Inbox.Subtitle" xml:space="preserve"><value>在音乐文件夹中发现的新歌曲。检查后将其添加到资料库或删除。</value><comment>InboxView.axaml header</comment></data>
+  <data name="Inbox.Subtitle" xml:space="preserve"><value>在音乐文件夹中发现的新歌曲在此等待处理。</value><comment>InboxView.axaml header</comment></data>
   <data name="Inbox.SongCountOne" xml:space="preserve"><value>1 首歌曲</value><comment>InboxView.axaml header count</comment></data>
   <data name="Inbox.SongCount" xml:space="preserve"><value>{0} 首歌曲</value><comment>InboxView.axaml header count, {0} = number of songs</comment></data>
   <data name="Inbox.AddSelected" xml:space="preserve"><value>添加到资料库</value><comment>InboxView.axaml button, row button and menu item: the selected songs</comment></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>全部添加</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>删除…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
-  <data name="Inbox.Empty" xml:space="preserve"><value>暂无待处理项目。在音乐文件夹中发现的新歌曲会显示在这里。</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>你想入手的专辑、单曲、EP 和歌曲。一键复制名称即可搜索。</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Inbox.Empty" xml:space="preserve"><value>在音乐文件夹中发现的新歌曲会显示在这里。</value><comment>InboxView.axaml empty state</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>你想入手的专辑、单曲、EP 和歌曲。</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} 个发行</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>专辑</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>单曲和 EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -3460,7 +3460,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Wishlist.CopyName" xml:space="preserve"><value>复制名称</value><comment>WishlistView.axaml row menu</comment></data>
   <data name="Wishlist.GoToArtist" xml:space="preserve"><value>前往艺人</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
   <data name="Wishlist.Remove" xml:space="preserve"><value>从心愿单中移除</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
-  <data name="Wishlist.Empty" xml:space="preserve"><value>这里还没有内容。在艺人页面打开“不在资料库中”，在想要的发行上选择“添加到心愿单”。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>从艺人页面的“不在资料库中”将发行添加到这里。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
     <value>播放</value>
@@ -4095,7 +4095,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Main.QuickPlaylist" xml:space="preserve"><value>按流派或艺人创建播放列表</value><comment>Playlists page New menu</comment></data>
   <data name="Main.QuickPlaylistSub" xml:space="preserve"><value>包含其所有歌曲，或从资料库生成混合歌单</value><comment>Playlists page New menu</comment></data>
   <data name="QuickPlaylist.Title" xml:space="preserve"><value>按流派或艺人创建播放列表</value></data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve"><value>包含其所有歌曲，或从资料库中挑选相似歌曲组成混合歌单。在本机生成，不会发送任何数据。</value></data>
+  <data name="QuickPlaylist.Subtitle" xml:space="preserve"><value>包含其所有歌曲，或从资料库中挑选相似歌曲组成混合歌单。</value></data>
   <data name="QuickPlaylist.Genres" xml:space="preserve"><value>流派</value></data>
   <data name="QuickPlaylist.Artists" xml:space="preserve"><value>艺人</value></data>
   <data name="QuickPlaylist.SearchGenres" xml:space="preserve"><value>搜索流派</value></data>
@@ -4247,7 +4247,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Title in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>修复缺失或错误的标签。应用前请先检查。</value>
+    <value>检查后修复缺失或错误的标签。</value>
     <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
@@ -4677,7 +4677,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>其他标签页未涵盖的标签显示在这里。添加自定义键值对可存储任何元数据。</value>
+    <value>其他标签页未涵盖的标签，以及你添加的标签。</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Artwork" xml:space="preserve">
@@ -4828,7 +4828,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>还没有同步歌词。用“搜索歌词”来添加。</value>
+    <value>还没有同步歌词，用“搜索歌词”来添加。</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
@@ -4868,7 +4868,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>还没有同步歌词。在“同步歌词”标签页用“搜索歌词”来添加。</value>
+    <value>还没有同步歌词，请在“同步歌词”标签页添加。</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
@@ -5923,7 +5923,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in ServerView.axaml</comment>
   </data>
   <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>在“设置 → 集成”中连接 Jellyfin 或兼容 Subsonic 的服务器（Navidrome、Airsonic、Gonic…），即可在这里串流它的音乐。</value>
+    <value>在“设置 → 集成”中添加 Jellyfin 或 Subsonic 服务器。</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
   <data name="Server.Loading" xml:space="preserve">
@@ -6689,7 +6689,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>还没有安装插件。</value>
   </data>
   <data name="Plugins.CommunityTitle" xml:space="preserve"><value>社区插件</value></data>
-  <data name="Plugins.CommunityLine" xml:space="preserve"><value>允许运行他人制作的插件。官方插件不受此影响。</value></data>
+  <data name="Plugins.CommunityLine" xml:space="preserve"><value>允许运行他人制作的插件。</value></data>
   <data name="Plugins.CustomTitle" xml:space="preserve"><value>自定义类别</value></data>
   <data name="Plugins.CustomNone" xml:space="preserve"><value>从文件添加的插件会显示在这里。</value></data>
   <data name="Plugins.InstallFromFile" xml:space="preserve"><value>从文件安装</value></data>
@@ -6702,9 +6702,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Plugins.NoPermissions" xml:space="preserve"><value>除查看正在播放的内容外无其他权限</value></data>
   <data name="Plugins.Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Plugins.LegacyBadge" xml:space="preserve"><value>旧版</value></data>
-  <data name="Plugins.LegacyNote" xml:space="preserve"><value>这个旧版插件没有 plugin.json，在作者添加之前，较新的功能不会启用。</value></data>
+  <data name="Plugins.LegacyNote" xml:space="preserve"><value>这个旧版插件没有 plugin.json，因此较新的功能不会启用。</value></data>
   <data name="Plugins.ContentBadge" xml:space="preserve"><value>内容包</value></data>
-  <data name="Plugins.ContentNote" xml:space="preserve"><value>此插件只添加主题、预设或翻译。它不运行任何代码，因此无需批准。</value></data>
+  <data name="Plugins.ContentNote" xml:space="preserve"><value>此插件不运行任何代码，因此无需批准。</value></data>
   <data name="Plugins.ByPack" xml:space="preserve"><value>作者：{0}</value></data>
   <data name="Plugins.Content.Theme" xml:space="preserve"><value>1 个主题</value></data>
   <data name="Plugins.Content.Themes" xml:space="preserve"><value>{0} 个主题</value></data>
@@ -6714,7 +6714,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Plugins.Content.Languages" xml:space="preserve"><value>{0} 种语言</value></data>
   <data name="Plugins.InstalledContent" xml:space="preserve"><value>已安装 {0} {1}。其主题和预设现已可用。</value></data>
   <data name="Settings.LyricsPresets.Title" xml:space="preserve"><value>样式预设</value></data>
-  <data name="Settings.LyricsPresets.Description" xml:space="preserve"><value>为歌词页面应用现成的外观。之后仍可调整每项设置。</value></data>
+  <data name="Settings.LyricsPresets.Description" xml:space="preserve"><value>为歌词页面应用现成的外观。</value></data>
   <data name="Settings.LyricsPresets.Apply" xml:space="preserve"><value>应用</value></data>
   <data name="Settings.LyricsPresets.Applied" xml:space="preserve"><value>已应用 {0}。</value></data>
   <data name="Plugins.Status.Running" xml:space="preserve"><value>运行中</value></data>
@@ -6783,9 +6783,9 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Plugins.Get.By" xml:space="preserve"><value>作者：{0}</value></data>
   <data name="Plugins.Submit" xml:space="preserve"><value>提交插件</value></data>
   <data name="Plugins.Make.Title" xml:space="preserve"><value>制作你自己的插件</value></data>
-  <data name="Plugins.Make.Line" xml:space="preserve"><value>开发插件并分享。通过审核后，它会显示在“社区”下。</value></data>
+  <data name="Plugins.Make.Line" xml:space="preserve"><value>开发插件并在“社区”下分享。</value></data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve"><value>开发</value></data>
-  <data name="Plugins.Make.Step1" xml:space="preserve"><value>按照指南操作。你需要免费的 .NET SDK 和一个代码编辑器。</value></data>
+  <data name="Plugins.Make.Step1" xml:space="preserve"><value>使用免费的 .NET SDK 和代码编辑器，按照指南操作。</value></data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve"><value>提交</value></data>
   <data name="Plugins.Make.Step2" xml:space="preserve"><value>将其发布到 GitHub，然后通过表单把链接发给我们。</value></data>
   <data name="Plugins.Make.Step3Title" xml:space="preserve"><value>上架</value></data>
@@ -6821,7 +6821,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Plugins.Detail.Enabled" xml:space="preserve"><value>已启用</value></data>
   <data name="Plugins.Detail.EnableLine" xml:space="preserve"><value>关闭后插件将停止运行，但不会被移除。</value></data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve"><value>开启社区插件后才能使用。</value></data>
-  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>此副本未经验证，社区插件关闭时它会保持关闭。替换为官方版即可使用。</value></data>
+  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>此副本未经验证，社区插件关闭时它会保持关闭。</value></data>
   <data name="Plugins.Detail.Files" xml:space="preserve"><value>插件文件</value></data>
   <data name="Plugins.Detail.FilesLine" xml:space="preserve"><value>移除后会保留其设置和数据，除非你另行选择。</value></data>
   <data name="Plugins.Detail.More" xml:space="preserve"><value>更多</value></data>
@@ -6923,7 +6923,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>API 密钥归属</value>
   </data>
   <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>请立即复制。之后将无法再次查看。</value>
+    <value>请立即复制，之后将无法再次查看。</value>
   </data>
   <data name="Server.Done" xml:space="preserve">
     <value>完成</value>
@@ -6993,7 +6993,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="LibrarySongs.SummaryMinute" xml:space="preserve"><value>1 分钟</value><comment>Songs page top bar summary</comment></data>
   <data name="LibrarySongs.SummaryMinutes" xml:space="preserve"><value>{0} 分钟</value><comment>Songs page top bar summary</comment></data>
   <data name="Settings.PlayCountImport.Title" xml:space="preserve"><value>导入播放次数</value><comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment></data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve"><value>将你的收听历史导入 Noctis 的播放次数。不会回传任何数据。</value><comment>Settings › Integrations: what Import Play Counts does</comment></data>
+  <data name="Settings.PlayCountImport.Line" xml:space="preserve"><value>将你的收听历史导入 Noctis 的播放次数。</value><comment>Settings › Integrations: what Import Play Counts does</comment></data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve"><value>导入</value><comment>Settings › Integrations: starts the play count import</comment></data>
   <data name="Settings.PlayCountImport.Cancel" xml:space="preserve"><value>取消</value><comment>Settings › Integrations: stops a running play count import</comment></data>
   <data name="Settings.PlayCountImport.ModeName" xml:space="preserve"><value>次数不一致时</value><comment>Screen-reader name of the play count import mode list</comment></data>
@@ -7014,7 +7014,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Settings.PlayCountImport.Sync.Line" xml:space="preserve"><value>Noctis 启动时在后台导入新的播放记录。</value><comment>Settings › Integrations: what Keep Play Counts in Sync does</comment></data>
   <data name="Settings.PlayCountImport.Synced" xml:space="preserve"><value>已同步。{0} 次新播放 · 已更新 {1} 首歌曲</value><comment>Background play count sync summary; {0} = new plays read since the last sync, {1} = songs changed</comment></data>
   <data name="Features.Section" xml:space="preserve"><value>内置功能</value><comment>Plugins page: section title above the switches for features that ship with Noctis</comment></data>
-  <data name="Features.SectionLine" xml:space="preserve"><value>这些功能随 Noctis 提供。不需要的可以关闭。</value><comment>Plugins page: line under the Built-in Features title</comment></data>
+  <data name="Features.SectionLine" xml:space="preserve"><value>不需要的内置功能都可以关闭。</value><comment>Plugins page: line under the Built-in Features title</comment></data>
   <data name="Features.TurnedOffHint" xml:space="preserve"><value>此功能已在插件的“内置功能”中关闭。</value><comment>Settings: line under a setting whose feature is switched off in Plugins › Built-in Features</comment></data>
   <data name="Features.MiniPlayer.Title" xml:space="preserve"><value>迷你播放器</value><comment>Settings › Plugins › Built-in Features</comment></data>
   <data name="Features.MiniPlayer.Line" xml:space="preserve"><value>添加始终置顶的小型播放器，以及它的按钮和快捷键。</value><comment>Settings › Plugins › Built-in Features</comment></data>
@@ -7154,7 +7154,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="BulkLyrics.HasPlain" xml:space="preserve"><value>纯文本歌词</value><comment>Row status in the bulk lyrics dialog: the song has plain lyrics only (GitHub #216)</comment></data>
   <data name="BulkLyrics.HasNone" xml:space="preserve"><value>无歌词</value><comment>Row status in the bulk lyrics dialog: the song has no lyrics (GitHub #216)</comment></data>
   <data name="BulkArtwork.Title" xml:space="preserve"><value>动态封面</value><comment>Dialog title (window)</comment></data>
-  <data name="BulkArtwork.Subtitle" xml:space="preserve"><value>添加来自 Apple Music 的动态封面。只保存明确匹配的结果。</value></data>
+  <data name="BulkArtwork.Subtitle" xml:space="preserve"><value>添加来自 Apple Music 的动态封面。</value></data>
   <data name="BulkArtwork.Recheck" xml:space="preserve"><value>重新检查之前未找到结果的专辑</value><comment>Checkbox</comment></data>
   <data name="BulkArtwork.Find" xml:space="preserve"><value>查找</value><comment>Button: starts the run</comment></data>
   <data name="Settings.FindLibraryLyrics" xml:space="preserve"><value>查找歌词</value><comment>Settings Tools row</comment></data>
@@ -7210,7 +7210,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Upmix mode hint</comment>
   </data>
   <data name="Upmix.Note" xml:space="preserve">
-    <value>仅适用于内置音频引擎。独占模式会保留文件本身的扬声器布局。</value>
+    <value>仅适用于内置音频引擎。</value>
     <comment>Upmix footnote</comment>
   </data>
   <data name="Settings.HeadphoneSurround" xml:space="preserve">
@@ -7218,7 +7218,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>让 5.1 和 7.1 文件在耳机中听起来像环绕声。立体声歌曲保持不变。</value>
+    <value>让 5.1 和 7.1 文件在耳机中听起来像环绕声。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
@@ -7226,7 +7226,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MultichannelOutput" xml:space="preserve"><value>多声道输出</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MultichannelOutputDesc" xml:space="preserve"><value>在所有扬声器上播放 5.1 和 7.1 声道文件。开启“耳机环绕声”时此项会关闭。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MultichannelOutputDesc" xml:space="preserve"><value>在所有扬声器上播放 5.1 和 7.1 声道文件。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MultichannelOutputRestart" xml:space="preserve"><value>重启 Noctis 以应用此更改。</value><comment>Shown under Multichannel Output after a change, in SettingsView.axaml</comment></data>
   <data name="Server.AccountsMoved" xml:space="preserve">
     <value>账户和设备同步在“账户与同步”中管理。</value>
@@ -7245,7 +7245,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>No-account state title</comment>
   </data>
   <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>你的手机用这个账户登录。密码不会离开这台电脑。</value>
+    <value>你的手机用这个账户登录。</value>
     <comment>No-account state help</comment>
   </data>
   <data name="AccountSync.Name" xml:space="preserve">
@@ -7319,7 +7319,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Sync card title</comment>
   </data>
   <data name="Sync.Description" xml:space="preserve">
-    <value>收藏、评分、播放次数和播放列表在手机和电脑上保持一致。</value>
+    <value>让收藏、评分、播放次数和播放列表与手机保持一致。</value>
     <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
@@ -7429,7 +7429,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>歌词工作室</value>
     <comment>Dialog title</comment>
   </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve"><value>让歌词与录音对齐计时。没有歌词的歌曲可粘贴歌词。</value><comment>Dialog subtitle</comment></data>
+  <data name="LyricsStudio.Subtitle" xml:space="preserve"><value>让歌词与录音对齐计时。</value><comment>Dialog subtitle</comment></data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>模型</value>
     <comment>Footer label</comment>
@@ -7478,7 +7478,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Footer button</comment>
   </data>
   <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>解码音频需要 ffmpeg。请在“设置 › 高级 › 辅助程序”中设置其路径。</value>
+    <value>请在“设置 › 高级 › 辅助程序”中设置 ffmpeg 路径。</value>
     <comment>Banner</comment>
   </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
@@ -7538,7 +7538,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Picker empty state</comment>
   </data>
   <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>所有本地歌曲都已是此格式。添加专辑会加入其中的每首歌；歌曲上的标签显示其当前状态。</value>
+    <value>所有本地歌曲都已是此格式。</value>
     <comment>Picker empty state (also shown when nothing is missing)</comment>
   </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
@@ -7578,7 +7578,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="LyricsStudio.LoadingLyrics" xml:space="preserve"><value>正在读取歌曲的歌词…</value></data>
   <data name="LyricsStudio.TagWriteFailed" xml:space="preserve"><value>无法将歌词写入“{0}”的标签。</value></data>
   <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>在列表中选择一首歌曲。按“开始”后，有歌词的歌曲会被计时；没有歌词的歌曲会打开一个文本框供你粘贴歌词。</value>
+    <value>在列表中选择一首歌曲，然后按“开始”。</value>
     <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
@@ -7649,7 +7649,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LyricsStudio.MusicVideoBehindLyrics" xml:space="preserve"><value>置于歌词后方</value><comment>Music videos card: play the clip behind the lyrics toggle label</comment></data>
   <data name="LyricsStudio.ComposeEmpty" xml:space="preserve"><value>还没有歌词。请粘贴歌词或聆听这首曲目。</value><comment>Lyrics box empty state</comment></data>
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve"><value>检查下方歌词，每行对应一句演唱，然后按“对齐歌词”。</value><comment>Lyrics box hint when text is present</comment></data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve"><value>实验性转录。演唱的人声常常转录不准，请先修正下方的文字，再按“对齐歌词”进行计时。</value><comment>Lyrics box banner after a transcription</comment></data>
+  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve"><value>实验性转录，请修正下方的文字，再按“对齐歌词”。</value><comment>Lyrics box banner after a transcription</comment></data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve"><value>在此粘贴歌词，每行对应一句演唱…</value><comment>Lyrics box watermark</comment></data>
   <data name="LyricsStudio.LyricsBox" xml:space="preserve"><value>歌词</value><comment>Accessible name of the lyrics box (its watermark disappears once text is in)</comment></data>
   <data name="LyricsStudio.ImportFile" xml:space="preserve"><value>导入文件…</value><comment>Lyrics box button</comment></data>
@@ -7797,7 +7797,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Settings page description</comment>
   </data>
   <data name="Settings.Desc.Shortcuts" xml:space="preserve">
-    <value>点击快捷键即可更改。Backspace 可清除。</value>
+    <value>点击快捷键即可更改。</value>
     <comment>Settings page description</comment>
   </data>
   <data name="Settings.Desc.Audio" xml:space="preserve">
@@ -7905,13 +7905,13 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.LyricsSaveTarget.Embedded" xml:space="preserve"><value>音频文件内</value><comment>Save lyrics to choice: the audio file's own tags (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsSaveTarget.Both" xml:space="preserve"><value>两者</value><comment>Save lyrics to choice: files and the audio file's tags (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsAutoDownload" xml:space="preserve"><value>自动下载歌词</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>为没有歌词的歌曲保存歌词。从不替换已有歌词。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>为没有歌词的歌曲保存歌词。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredType" xml:space="preserve"><value>首选歌词类型</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredTypeHint" xml:space="preserve"><value>选择 Noctis 为你查找歌词时优先使用的类型。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>升级纯文本歌词</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>歌曲只有纯文本歌词时查找同步歌词。找不到则保留纯文本歌词。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>歌曲只有纯文本歌词时查找同步歌词。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve"><value>为新歌曲查找歌词</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>为你添加的歌曲查找歌词。已有同步歌词的歌曲会跳过。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>为你添加的歌曲查找歌词。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>为整个资料库查找歌词</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>为所有没有同步歌词的歌曲查找歌词。</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>将在几分钟后开始。</value></data>
@@ -8055,7 +8055,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Profile avatar X tooltip</comment>
   </data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>选择三种颜色。预览会实时更新。</value>
+    <value>选择三种颜色并实时预览。</value>
     <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">
@@ -8152,7 +8152,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
   <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>任何扫描此代码的人都能登录你的账户。只给你自己的手机看。</value>
+    <value>任何扫描此代码的人都能登录你的账户。</value>
     <comment>Under the sign-in QR code: who can use it and for how long</comment>
   </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
@@ -8204,7 +8204,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
   <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>暂时无法显示二维码。请先在上方创建账户，或使用“手动输入”。</value>
+    <value>暂时无法显示二维码。</value>
     <comment>Connect a phone, QR way, when no code can be shown</comment>
   </data>
   <data name="Phone.AdvancedDesc" xml:space="preserve">
@@ -8230,7 +8230,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.LocalApiRegenerate" xml:space="preserve"><value>重新生成令牌</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve"><value>生成新令牌。使用旧令牌的应用将无法继续使用。</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>任何持有此令牌的应用都能控制 Noctis。请只分享给你信任的应用。</value>
+    <value>任何持有此令牌的应用都能控制 Noctis。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
@@ -8259,7 +8259,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   </data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>其他电脑</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>与另一台电脑同步</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>让收藏、评分、播放记录和播放列表在两台电脑上保持一致。音乐文件不会被复制。</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>让收藏、评分、播放记录和播放列表在两台电脑上保持一致。</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>在另一台电脑上开启“{0}”和“{1}”，然后在此输入 {2} › {3} 中显示的地址和你的账户。</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>另一台电脑上显示的地址</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>电子邮件或用户名</value><comment>Email or username box watermark</comment></data>
@@ -8281,7 +8281,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>无法同步：{0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>另一台电脑已将此电脑退出登录。请重新登录以继续同步。</value><comment>The other computer removed this one</comment></data>
   <data name="PcSync.AccountTitle" xml:space="preserve"><value>已以 {0} 登录</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
-  <data name="PcSync.AccountHelp" xml:space="preserve"><value>你的账户在 {0} 上，此电脑与它同步。请在那台电脑上更改账户。</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>你的账户在 {0} 上，此电脑与它同步。</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>请先在上方创建账户。</value>
     <comment>Phone app card, shown when there is no account</comment>
@@ -8604,7 +8604,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
   <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>选择正确的艺人。图片、粉丝数和简介将随之更新。</value>
+    <value>为图片、粉丝数和简介选择正确的艺人。</value>
     <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
   </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
@@ -8664,7 +8664,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Title of the App Icon card in Settings &gt; Appearance (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.AppIconDesc" xml:space="preserve">
-    <value>更改标题栏、任务栏和托盘中的图标，桌面快捷方式不变。</value>
+    <value>更改标题栏、任务栏和托盘中的图标。</value>
     <comment>Subtitle of the App Icon card in Settings &gt; Appearance: the pick applies live to windows/taskbar/tray; the exe icon cannot change</comment>
   </data>
   <data name="Settings.AppIcon.Classic" xml:space="preserve">
@@ -8709,7 +8709,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.BalanceLeftFormat" xml:space="preserve"><value>左 {0}</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BalanceRightFormat" xml:space="preserve"><value>右 {0}</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve"><value>开启独占模式时不可用，独占模式会以比特级精确方式播放文件。</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve"><value>当前音频输出不支持此功能。重启 Noctis 可恢复。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve"><value>重启 Noctis 之前，此音频输出不支持此功能。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve"><value>睡眠定时淡出</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SleepTimerFadeOutDesc" xml:space="preserve"><value>在睡眠定时结束时让音乐逐渐淡出。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SleepFadeOff" xml:space="preserve"><value>关</value><comment>Text in SettingsView.axaml</comment></data>
@@ -8726,7 +8726,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.QueueSecondLineExtra" xml:space="preserve"><value>第二行，附加字段</value><comment>Accessible name of a picker in SettingsView.axaml</comment></data>
   <data name="Settings.QueueRightSide" xml:space="preserve"><value>右侧</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QueueWidth" xml:space="preserve"><value>队列宽度</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.QueueWidthHint" xml:space="preserve"><value>设置队列打开时的宽度。双击滑块可重置。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.QueueWidthHint" xml:space="preserve"><value>设置队列打开时的宽度。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QueueField.None" xml:space="preserve"><value>无</value><comment>Queue row field choice (SettingsViewModel)</comment></data>
   <data name="Settings.QueueField.Title" xml:space="preserve"><value>标题</value><comment>Queue row field choice (SettingsViewModel)</comment></data>
   <data name="Settings.QueueField.Artist" xml:space="preserve"><value>艺人</value><comment>Queue row field choice (SettingsViewModel)</comment></data>
@@ -8780,7 +8780,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnimArtCacheSizeDesc" xml:space="preserve">
-    <value>设置动态封面和艺人视频可占用的空间。存满后会先删除最旧的内容。</value>
+    <value>设置动态封面和艺人视频可占用的空间。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnimArtCacheUsedOf" xml:space="preserve">
@@ -8788,11 +8788,11 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnimArtQuality" xml:space="preserve"><value>动态封面画质</value><comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment></data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve"><value>设置动态封面的清晰度。2160p 效果最好，但占用空间约为三倍。</value><comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment></data>
+  <data name="Settings.AnimArtQualityDesc" xml:space="preserve"><value>设置动态封面的清晰度。</value><comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment></data>
   <data name="Settings.AnimArtQuality2160" xml:space="preserve"><value>2160p（最高）</value><comment>Animated Artwork Quality option</comment></data>
   <data name="Metadata.CancelDownload" xml:space="preserve"><value>取消下载</value><comment>Edit Info artwork chooser: the download bar's Cancel button (accessible name and tooltip)</comment></data>
   <data name="Settings.DataFolder" xml:space="preserve"><value>数据文件夹</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
-  <data name="Settings.DataFolderHint" xml:space="preserve"><value>存放你的资料库数据、封面和已保存的文件。移到其他磁盘可节省空间。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
+  <data name="Settings.DataFolderHint" xml:space="preserve"><value>存放你的资料库数据、封面和已保存的文件。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderChange" xml:space="preserve"><value>更改文件夹</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderUseDefault" xml:space="preserve"><value>使用默认位置</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderPickTitle" xml:space="preserve"><value>选择 Noctis 存放数据的位置</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
@@ -8807,7 +8807,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>数据已从 {0} 移动到此处。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>无法移动数据，未做任何更改：{0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>设置文件</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>将设置保存到文件，或从文件载入。不包含音乐文件夹和账户。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>将设置保存到文件，或从文件载入。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>导出</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>导入</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>导出设置</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
@@ -9577,7 +9577,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="BulkLyrics.SumFailed" xml:space="preserve"><value>{0:N0} 首失败</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SumKeptOwnFile" xml:space="preserve"><value>{0:N0} 首保留了你自己的歌词文件</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SumBusy" xml:space="preserve"><value>{0} 繁忙，请稍后再试</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve"><value>用其他艺人名称搜索。不会更改你的标签。</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
+  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve"><value>用其他艺人名称搜索。</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve"><value>将 {0} 搜索为</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SearchAsTooMany" xml:space="preserve"><value>所选内容最多包含 {0} 位艺人时，才可用其他艺人名称搜索。</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SumStillBusy" xml:space="preserve"><value>{0} 首未查找，来源繁忙：下次运行时会再次查询</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
@@ -9596,9 +9596,9 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LibraryArtists.AllArtistsHidden" xml:space="preserve"><value>筛选隐藏了所有艺人</value><comment>Artists page empty state when Hide Small Artists hides everyone</comment></data>
   <data name="LibraryArtists.AllArtistsHiddenHint" xml:space="preserve"><value>在筛选菜单中选择“全部艺人”，或搜索名称</value><comment>Artists page empty state hint when Hide Small Artists hides everyone</comment></data>
   <data name="Settings.HideSmallArtists" xml:space="preserve"><value>隐藏小众艺人</value><comment>Settings > Library > Artists toggle (GitHub #233)</comment></data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve"><value>在艺人页面中隐藏歌曲很少的艺人。搜索仍能找到他们。</value><comment>Description under Hide small artists</comment></data>
+  <data name="Settings.HideSmallArtistsHint" xml:space="preserve"><value>在艺人页面中隐藏歌曲很少的艺人。</value><comment>Description under Hide small artists</comment></data>
   <data name="Settings.ShowStarRatings" xml:space="preserve"><value>显示星级评分</value><comment>Settings > Library toggle (Discord 11-24)</comment></data>
-  <data name="Settings.ShowStarRatingsHint" xml:space="preserve"><value>显示星星以便为歌曲评分。关闭后星星会隐藏，但你的评分会保留。</value><comment>Description under Show star ratings</comment></data>
+  <data name="Settings.ShowStarRatingsHint" xml:space="preserve"><value>显示星星以便为歌曲评分。</value><comment>Description under Show star ratings</comment></data>
   <data name="Settings.HideArtistsFewerThan" xml:space="preserve"><value>隐藏歌曲少于以下数量的艺人</value><comment>Label before the song-count picker ("3 songs")</comment></data>
   <data name="Settings.HideSidebarUntilHover" xml:space="preserve"><value>悬停前隐藏侧边栏</value><comment>Settings > General > Sidebar toggle (GitHub #233)</comment></data>
   <data name="Settings.HideSidebarUntilHoverHint" xml:space="preserve"><value>隐藏侧边栏，直到你将指针移到左边缘。</value><comment>Description under Hide sidebar until hover</comment></data>
@@ -9620,7 +9620,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.FileTypesFailed" xml:space="preserve"><value>无法更新文件类型：{0}</value><comment>Settings status line</comment></data>
   <data name="Settings.RegroupingArtists" xml:space="preserve"><value>正在重新分组艺人…</value><comment>Settings status line</comment></data>
   <data name="Settings.GenreTagSeparators" xml:space="preserve"><value>流派标签分隔符</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.GenreTagSeparatorsHint" xml:space="preserve"><value>将一个流派标签拆分为多个，让“Rock, Pop”同时出现在两个流派下。不会更改你的文件。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.GenreTagSeparatorsHint" xml:space="preserve"><value>将一个流派标签拆分为多个。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AddGenreSeparatorEG" xml:space="preserve"><value>添加分隔符，例如 /</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.RegroupingGenres" xml:space="preserve"><value>正在重新分组流派…</value><comment>Settings status line</comment></data>
   <data name="Settings.RestoringArtistCredits" xml:space="preserve"><value>正在恢复原始艺人信息…</value><comment>Settings status line</comment></data>
@@ -9666,7 +9666,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.FolderContainsExisting" xml:space="preserve"><value>“{0}”位于该文件夹内 — 请先将其移除。</value><comment>Settings status line</comment></data>
   <data name="Settings.RemoveFolderTitle" xml:space="preserve"><value>要移除此音乐文件夹吗？</value><comment>Settings › Library: confirm title for a media folder's ✕</comment></data>
   <data name="Settings.RemoveFolderBody" xml:space="preserve"><value>你的资料库将失去来自“{1}”的 {0}。文件会保留在原位置。</value><comment>Remove-folder confirm. {0} = song count (Count.Songs), {1} = folder</comment></data>
-  <data name="Settings.RemoveFolderNote" xml:space="preserve"><value>重新添加该文件夹即可恢复这些歌曲，包括其播放次数、评分和收藏。</value><comment>Remove-folder confirm note</comment></data>
+  <data name="Settings.RemoveFolderNote" xml:space="preserve"><value>重新添加该文件夹即可恢复其播放次数、评分和收藏。</value><comment>Remove-folder confirm note</comment></data>
   <data name="Settings.ScanningLibrary" xml:space="preserve"><value>正在扫描资料库</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>正在扫描资料库 {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>正在重建资料库索引</value><comment>Settings status line</comment></data>
@@ -9798,7 +9798,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Home.LastFm.AlbumYouPlay" xml:space="preserve"><value>{0} · 在你的 Last.fm 热门专辑中</value><comment>Discover album entry detail; {0} = the album's artist</comment></data>
   <data name="Home.LastFm.ArtistYouPlay" xml:space="preserve"><value>在你的 Last.fm 热门艺人中</value><comment>Discover artist entry detail: a top artist with no songs in the library</comment></data>
   <data name="Settings.LastFmTaste.Title" xml:space="preserve"><value>混合歌单与推荐</value><comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment></data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve"><value>根据你的 Last.fm 在主页上显示混合歌单和可发现的艺人。不会回传任何数据。</value><comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment></data>
+  <data name="Settings.LastFmTaste.Line" xml:space="preserve"><value>根据你的 Last.fm 在主页上显示混合歌单和可发现的艺人。</value><comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment></data>
   <data name="Mobile.LastFm.Title" xml:space="preserve"><value>来自你的 Last.fm</value></data>
   <data name="Mobile.LastFm.TopSongs" xml:space="preserve"><value>你的 Last.fm 热门歌曲</value></data>
   <data name="Mobile.LastFm.Loved" xml:space="preserve"><value>Last.fm 上喜爱的歌曲</value></data>
@@ -9896,7 +9896,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="MoveToAlbum.CurrentAlbum" xml:space="preserve"><value>当前专辑</value><comment>Row note: the songs are on this album already</comment></data>
   <data name="MoveToAlbum.AlbumName" xml:space="preserve"><value>专辑名称</value><comment>Field label</comment></data>
   <data name="MoveToAlbum.AlbumArtist" xml:space="preserve"><value>专辑艺人</value><comment>Field label</comment></data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve"><value>专辑来自歌曲的标签，因此新专辑由你移入的歌曲组成。</value><comment>Hint under the new album fields</comment></data>
+  <data name="MoveToAlbum.NewExplain" xml:space="preserve"><value>新专辑由你移入的歌曲组成。</value><comment>Hint under the new album fields</comment></data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve"><value>选择一张专辑，或新建一张。</value><comment>Footer line before an album is picked</comment></data>
   <data name="MoveToAlbum.NewHint" xml:space="preserve"><value>为新专辑命名。</value><comment>Footer line while the new album has no name</comment></data>
   <data name="MoveToAlbum.ConfirmExisting" xml:space="preserve"><value>{2}将移到“{1}”。文件的专辑标签（专辑、专辑艺人、曲目号和碟号、年份）会被更改。</value><comment>{0} song count, {1} album name</comment></data>
@@ -9906,7 +9906,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="AddToPlaylist.Add" xml:space="preserve"><value>添加</value><comment>Footer button in AddToPlaylistDialog: adds the songs to the ticked playlist</comment></data>
   <data name="AddToPlaylist.AddToCount" xml:space="preserve"><value>添加到 {0:N0} 个播放列表</value><comment>Footer button in AddToPlaylistDialog when several playlists are ticked; {0} = how many (2 or more)</comment></data>
   <data name="AddToPlaylist.AddedToPlaylists" xml:space="preserve"><value>已添加到 {0:N0} 个播放列表</value><comment>Confirmation pill above the playback island after Add to Playlist put songs in several playlists; {0} = how many (2 or more)</comment></data>
-  <data name="Settings.PlaylistNewBadgeHintDays" xml:space="preserve"><value>标记最近添加到播放列表的歌曲。可选择标记保留的时长。</value><comment>Hint under Settings › Playlist page › NEW badge; the duration picker sits beside it</comment></data>
+  <data name="Settings.PlaylistNewBadgeHintDays" xml:space="preserve"><value>标记最近添加到播放列表的歌曲。</value><comment>Hint under Settings › Playlist page › NEW badge; the duration picker sits beside it</comment></data>
   <data name="Settings.PlaylistNewBadgeDuration" xml:space="preserve"><value>“新”标记的保留时长</value><comment>Screen-reader name of the NEW badge duration picker in Settings › Playlist page</comment></data>
   <data name="Settings.NewBadgeDays1" xml:space="preserve"><value>1 天</value><comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment></data>
   <data name="Settings.NewBadgeDays3" xml:space="preserve"><value>3 天</value><comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment></data>
@@ -9929,7 +9929,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.TrashFolderMissingMac" xml:space="preserve"><value>该文件夹不存在，在它恢复之前，歌曲会被移到 macOS 废纸篓。</value><comment>macOS wording of Settings.TrashFolderMissing (Loc.Platform)</comment></data>
   <data name="Settings.RightClickSongOpenMac" xml:space="preserve"><value>通过右键菜单用此应用打开歌曲文件。留空则隐藏该菜单项。</value><comment>macOS wording of Settings.RightClickSongOpen (Loc.Platform)</comment></data>
   <data name="Settings.ClickKeyChangePressMac" xml:space="preserve"><value>点击按键即可更改。Esc 取消，Delete 清除。</value><comment>macOS wording of Settings.ClickKeyChangePress (Loc.Platform)</comment></data>
-  <data name="Settings.Desc.ShortcutsMac" xml:space="preserve"><value>点击快捷键即可更改。Delete 可清除。</value><comment>macOS wording of Settings.Desc.Shortcuts (Loc.Platform)</comment></data>
+  <data name="Settings.Desc.ShortcutsMac" xml:space="preserve"><value>点击快捷键即可更改。</value><comment>macOS wording of Settings.Desc.Shortcuts (Loc.Platform)</comment></data>
   <data name="Settings.AppIconDescMac" xml:space="preserve"><value>更改菜单栏中的图标，程序坞中的图标不变。</value><comment>macOS wording of Settings.AppIconDesc (Loc.Platform)</comment></data>
   <data name="GroupAlbums.SelectHintMac" xml:space="preserve"><value>没有其他专辑使用此名称。请在“专辑”网格中按住 ⌘ 点击属于同一张专辑的各项，然后右键点击其中一个。</value><comment>GroupAlbums.SelectHint on macOS, where Ctrl-click is a right-click and ⌘-click adds to the selection</comment></data>
   <data name="Metadata.SavingInBackground" xml:space="preserve"><value>正在保存更改…</value><comment>Notice pill while an Edit Info save still writes its files after the window closed</comment></data>
@@ -9973,7 +9973,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="DiscogsGenres.Attribution" xml:space="preserve"><value>数据由 Discogs 提供。</value><comment>Required by the Discogs API terms, shown under the results</comment></data>
   <data name="DiscogsGenres.Menu" xml:space="preserve"><value>从 Discogs 获取流派</value><comment>Album / song menu (Tools) and album page menu: GitHub #267</comment></data>
   <data name="Settings.DiscogsGenres" xml:space="preserve"><value>从 Discogs 获取流派</value></data>
-  <data name="Settings.DiscogsGenresSub" xml:space="preserve"><value>根据 Discogs 上的风格设置专辑流派。你会先检查每一项更改。</value></data>
+  <data name="Settings.DiscogsGenresSub" xml:space="preserve"><value>根据 Discogs 上的风格设置专辑流派。</value></data>
   <data name="Palette.DiscogsGenres" xml:space="preserve"><value>从 Discogs 获取流派…</value><comment>Command palette (Ctrl+K)</comment></data>
   <data name="Palette.DiscogsGenresSub" xml:space="preserve"><value>用 Discogs 风格标记专辑流派</value><comment>Command palette (Ctrl+K)</comment></data>
   <data name="Settings.Server.Add" xml:space="preserve"><value>添加服务器</value><comment>Music Server (GitHub #268)</comment></data>
@@ -9981,10 +9981,10 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.Server.UseServer" xml:space="preserve"><value>使用此服务器</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.NameLabel" xml:space="preserve"><value>名称（可选）</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.NameWatermark" xml:space="preserve"><value>家里的服务器</value><comment>Music Server (GitHub #268)</comment></data>
-  <data name="Settings.Server.AmpacheHint" xml:space="preserve"><value>对于 Ampache，请使用 Subsonic 密码或 API 密钥登录，而不是登录密码。</value><comment>Music Server (GitHub #268)</comment></data>
+  <data name="Settings.Server.AmpacheHint" xml:space="preserve"><value>对于 Ampache，请使用 Subsonic 密码或 API 密钥。</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Section.MusicVideos" xml:space="preserve"><value>音乐视频</value><comment>Settings section label (Lyrics tab)</comment></data>
   <data name="Settings.MusicVideoAutoFind" xml:space="preserve"><value>自动查找音乐视频</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (Discord 11-25)</comment></data>
-  <data name="Settings.MusicVideoAutoFindHint" xml:space="preserve"><value>在歌词后方静音播放 YouTube 视频。艺人和标题会发送给 YouTube。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoAutoFindHint" xml:space="preserve"><value>在歌词后方静音播放按艺人和标题找到的 YouTube 视频。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoToolNeeded" xml:space="preserve"><value>在 YouTube 上查找视频需要 yt-dlp。</value><comment>Shown when yt-dlp is missing for music video search/streaming</comment></data>
   <data name="YtDlp.BotCheck" xml:space="preserve"><value>YouTube 要求确认你不是机器人。请开启“使用我浏览器的 YouTube 登录”，或稍后再试。</value><comment>Music video lookup refused by YouTube's bot check, no browser sign-in in use</comment></data>
   <data name="YtDlp.BotCheckSignedIn" xml:space="preserve"><value>YouTube 仍要求确认你不是机器人。请确认你已在 {0} 中登录 YouTube，或稍后再试。</value><comment>Bot check even with the browser sign-in; {0} = browser name (Firefox, Chrome…)</comment></data>
@@ -9993,7 +9993,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="YtDlp.CookiesFailed" xml:space="preserve"><value>无法使用 {0} 中的 YouTube 登录：{1}</value><comment>yt-dlp could not use the browser sign-in, in a wording Noctis does not know; {0} = browser name, {1} = yt-dlp's own error line</comment></data>
   <data name="MusicVideo.LastLookupFailed" xml:space="preserve"><value>上次查找音乐视频失败：{0}</value><comment>Settings ▸ Lyrics ▸ Music videos note: the last lookup failed for a reason Noctis has no message for; {0} = yt-dlp's own error line</comment></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>使用我浏览器的 YouTube 登录</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
-  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>借助浏览器的登录信息通过 YouTube 的机器人检查。Firefox 最可靠，Chrome、Edge 或 Brave 必须完全关闭。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>借助浏览器的登录信息通过 YouTube 的机器人检查。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>浏览器</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>现在只播放已保存的视频。保存此视频即可观看。</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
   <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>保存到电脑</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
@@ -10006,11 +10006,11 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.MusicVideoSavedNone" xml:space="preserve"><value>还没有已保存的视频。</value><comment>Settings ▸ Lyrics ▸ Music videos: no saved videos yet</comment></data>
   <data name="Settings.MusicVideoSavedCount" xml:space="preserve"><value>已保存的视频：{0} 个（{1}）</value><comment>Settings ▸ Lyrics ▸ Music videos: {0} = number of saved videos, {1} = their size ("412 MB")</comment></data>
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>视频画质</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
-  <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>设置音乐视频的清晰度。越高效果越好，但会占用更多处理器和内存。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
+  <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>设置音乐视频的清晰度。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis 在后台时暂停</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>使用其他应用时暂停视频，即使 Noctis 仍在屏幕上可见。关闭时，只有在 Noctis 最小化时才会暂停。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>使用其他应用时暂停视频。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>配置文件夹</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
-  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>仅在浏览器不在列表中时需要。请选择 Chromium 并填写其配置文件夹。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
+  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>仅在浏览器不在列表中时需要。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} 加密登录信息的方式让 Windows 上的 yt-dlp 无法读取，关闭浏览器也没用。请改选 Firefox。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>
   <data name="MusicVideo.Title" xml:space="preserve"><value>来自 YouTube 的音乐视频</value><comment>Music Video from YouTube dialog title</comment></data>
   <data name="MusicVideo.PasteLink" xml:space="preserve"><value>粘贴 YouTube 链接</value><comment>Music video dialog: label of the link box</comment></data>
@@ -10057,28 +10057,28 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Lyrics.WrongVideo" xml:space="preserve"><value>视频不对？</value><comment>Lyrics page button next to the Audio / Video switch while a YouTube video streams</comment></data>
   <data name="Lyrics.WrongVideoTip" xml:space="preserve"><value>选择其他视频、粘贴链接，或关闭这首歌的视频</value><comment>Tooltip of Wrong video?</comment></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>艺人视频</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>在艺人页面背后播放其 Apple Music 视频。打开艺人时 Noctis 会查找视频。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>在艺人页面背后播放其 Apple Music 视频。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>艺人视频画质</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>设置艺人视频的清晰度 (1080p, 2160p / 4K)。2160p 约占用 1 GB 内存，并消耗更多处理器性能。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>设置艺人视频的清晰度。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistLogos" xml:space="preserve"><value>艺人标志</value><comment>Settings › Appearance › Artwork › artist page options: title of the Artist Logos row</comment></data>
-  <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>在艺人页面上用艺人自己的标志字样代替名字，并在 Apple Music 没有时显示宽幅页眉图片。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
+  <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>在艺人页面上显示艺人自己的标志字样和宽幅页眉。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
   <data name="Settings.ArtistLogoSource" xml:space="preserve"><value>主来源</value><comment>Settings › Appearance › Artwork › artist page options: main source picker</comment></data>
   <data name="Settings.ArtistLogoSourceDesc" xml:space="preserve"><value>最先从哪里获取标志。</value><comment>Settings › Appearance › Artwork › artist page options: main source hint</comment></data>
   <data name="Settings.ArtistLogoFallback" xml:space="preserve"><value>备用来源</value><comment>Settings › Appearance › Artwork › artist page options: fallback source picker</comment></data>
-  <data name="Settings.ArtistLogoFallbackDesc" xml:space="preserve"><value>仅在主来源没有该艺人的内容时使用。</value><comment>Settings › Appearance › Artwork › artist page options: fallback hint</comment></data>
+  <data name="Settings.ArtistLogoFallbackDesc" xml:space="preserve"><value>在主来源没有该艺人的内容时使用。</value><comment>Settings › Appearance › Artwork › artist page options: fallback hint</comment></data>
   <data name="Settings.ArtistLogoSourceOff" xml:space="preserve"><value>关闭</value><comment>Settings › Appearance › Artwork › artist page options: main source choice that turns logos off</comment></data>
   <data name="Settings.ArtistLogoFallbackNone" xml:space="preserve"><value>无</value><comment>Settings › Appearance › Artwork › artist page options: fallback choice for no fallback</comment></data>
   <data name="Settings.FanartApiKey" xml:space="preserve"><value>fanart.tv API 密钥</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key box (name of the service stays as is)</comment></data>
-  <data name="Settings.FanartApiKeyDesc" xml:space="preserve"><value>fanart.tv 需要密钥。登录 fanart.tv，在 fanart.tv/get-an-api-key 创建免费的个人密钥并粘贴到这里。其标志由 fanart.tv 用户制作。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint (address stays as is)</comment></data>
-  <data name="Settings.FanartApiKeyOptionalDesc" xml:space="preserve"><value>可选：Noctis 自带 fanart.tv 密钥。你也可以添加在 fanart.tv/get-an-api-key 创建的个人密钥。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint when the build carries its own key (address stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyDesc" xml:space="preserve"><value>fanart.tv 需要在 fanart.tv/get-an-api-key 创建的免费个人密钥。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint (address stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyOptionalDesc" xml:space="preserve"><value>可选，因为 Noctis 自带 fanart.tv 密钥。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint when the build carries its own key (address stays as is)</comment></data>
   <data name="Settings.TheAudioDbApiKey" xml:space="preserve"><value>TheAudioDB API 密钥</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key box (name of the service stays as is)</comment></data>
-  <data name="Settings.TheAudioDbApiKeyDesc" xml:space="preserve"><value>TheAudioDB 需要你付费账户的密钥（其免费密钥仅供开发应用使用）。可在你的 theaudiodb.com 个人资料中找到。</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key hint</comment></data>
+  <data name="Settings.TheAudioDbApiKeyDesc" xml:space="preserve"><value>TheAudioDB 需要你付费账户的密钥。</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key hint</comment></data>
   <data name="Settings.ArtistPicture" xml:space="preserve"><value>艺人图片</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture picker</comment></data>
-  <data name="Settings.ArtistPictureDesc" xml:space="preserve"><value>像 Apple Music 一样显示为圆形，或在艺人没有宽幅图片时铺满整个页眉。较小的图片保持圆形，以免模糊。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture hint</comment></data>
+  <data name="Settings.ArtistPictureDesc" xml:space="preserve"><value>将艺人图片显示为圆形，或铺满整个页眉。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture hint</comment></data>
   <data name="Settings.ArtistPictureCircle" xml:space="preserve"><value>圆形</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, the round picture</comment></data>
   <data name="Settings.ArtistPictureFullWidth" xml:space="preserve"><value>全宽</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, across the whole header</comment></data>
   <data name="Settings.ArtistPageColour" xml:space="preserve"><value>艺人页面颜色</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour switch</comment></data>
-  <data name="Settings.ArtistPageColourDesc" xml:space="preserve"><value>像 Apple Music 一样，用图片的颜色为艺人页面稍加着色。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour hint</comment></data>
+  <data name="Settings.ArtistPageColourDesc" xml:space="preserve"><value>用图片的颜色为艺人页面稍加着色。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour hint</comment></data>
   <data name="ArtistDetail.ArtFrom" xml:space="preserve"><value>来自 {0}</value><comment>Tooltip on the artist page's logo or wide picture from another service: {0} is the service (fanart.tv, TheAudioDB)</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>标准</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>移除艺人视频</value><comment>Header in ArtistDetailView.axaml</comment></data>
@@ -10108,7 +10108,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LyricsVideo.InStep" xml:space="preserve"><value>与歌曲同步</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
   <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>视频跟随歌曲的位置、暂停和速度。关闭后独立循环播放。</value><comment>Tooltip of In step with the song</comment></data>
   <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>歌词背景</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
-  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>选择歌词后方显示的内容，例如模糊封面、纯色或渐变。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>选择歌词后方显示的内容。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
   <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>歌词背景设置</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
   <data name="Metadata.SegAnimated" xml:space="preserve"><value>动态</value><comment>Edit Info artwork page switch: the animated cover (beside Artwork)</comment></data>
   <data name="Metadata.SegPlain" xml:space="preserve"><value>普通</value><comment>Edit Info lyrics page switch: plain (untimed) lyrics</comment></data>
@@ -10117,7 +10117,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Metadata.Search" xml:space="preserve"><value>搜索</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
   <data name="Settings.Section.Guests" xml:space="preserve"><value>访客</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
   <data name="Guests.Title" xml:space="preserve"><value>访客账户</value><comment>Guests card title</comment></data>
-  <data name="Guests.Description" xml:space="preserve"><value>让朋友通过自己的 Noctis 或任何 Subsonic 应用收听你的资料库。访客可以浏览和播放你的音乐，但不能更改任何内容。</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>让朋友通过自己的应用收听你的资料库。</value><comment>Guests card subtitle</comment></data>
   <data name="Guests.Add" xml:space="preserve"><value>添加访客</value><comment>Guests card button: opens the add form</comment></data>
   <data name="Guests.Name" xml:space="preserve"><value>访客名称</value><comment>Guest name box watermark</comment></data>
   <data name="Guests.Password" xml:space="preserve"><value>密码（8+ 个字符）</value><comment>Guest password box watermark</comment></data>
@@ -10135,7 +10135,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="AccountSync.AccountGone" xml:space="preserve"><value>该账户已不存在。</value><comment>Account card error: the account was removed meanwhile (change password, new API key)</comment></data>
   <data name="Guests.NameTooLong" xml:space="preserve"><value>该名称太长（最多 {0} 个字符）。</value><comment>Add guest form error; {0} = most characters (64)</comment></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>公开地址</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
-  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>可选。如果你在这台电脑前运行了自己的 HTTPS 反向代理，请输入它的地址。这样二维码在外面也能使用。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>你的 HTTPS 反向代理地址，让二维码在外面也能使用。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>请输入 https 域名，例如 music.example.com。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
   <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>在 Discord 上显示已暂停的歌曲</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>歌曲暂停时仍保留在你的 Discord 卡片上。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
@@ -10146,11 +10146,11 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>重置为默认值</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.System" xml:space="preserve"><value>跟随系统</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
   <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>深色模式主题</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
-  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>电脑处于深色模式时使用的主题。浅色模式使用浅色。</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>电脑处于深色模式时使用的主题。</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
   <data name="Settings.SpreadControls" xml:space="preserve"><value>展开控件</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>播放岛加宽后，按钮移到两端，曲目框填满中间的空间。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>播放岛加宽后，按钮会移到两端。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocation" xml:space="preserve"><value>歌词位置</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>新歌词文件的保存位置。磁盘上已有的歌词无论在哪里，仍然可以找到。</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>新歌词文件的保存位置。</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>歌曲旁边</value><comment>Lyrics location option</comment></data>
   <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>每首歌曲所在文件夹中的子文件夹</value><comment>Lyrics location option</comment></data>
   <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>一个文件夹，按我的音乐文件夹整理</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
@@ -10187,13 +10187,13 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>全部添加到心愿单</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
   <data name="Wishlist.Songs" xml:space="preserve"><value>歌曲</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>不在资料库中的歌曲</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
-  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>在只有部分歌曲的专辑下方列出其余歌曲，方便添加到心愿单。打开专辑时在 Deezer 上查找；在元数据来源中关闭 Deezer 时从不查找。</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>在 Deezer 上查找并列出专辑中你没有的歌曲。</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
   <data name="LyricsStudio.StepPick" xml:space="preserve"><value>选择歌曲</value><comment>Lyrics Studio step bar: step 1</comment></data>
   <data name="LyricsStudio.StepCheck" xml:space="preserve"><value>检查时间轴</value><comment>Lyrics Studio step bar: step 2; also step 1's main button when nothing waits to be timed</comment></data>
   <data name="LyricsStudio.StepSave" xml:space="preserve"><value>保存</value><comment>Lyrics Studio step bar: step 3</comment></data>
   <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>待计时的歌曲</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
   <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>列表中还没有歌曲</value><comment>Lyrics Studio step 1: empty list title</comment></data>
-  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>选择要计时的歌曲或整张专辑。缺少所选格式的歌曲会优先推荐。</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
+  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>选择要计时的歌曲或整张专辑。</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
   <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>为 {0} 首歌计时</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
   <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>为 1 首歌计时</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
   <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby 会逐首为等待中的歌曲计时，你不在时也会继续。每首完成后检查即可；检查之前不会保存任何内容。</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
@@ -10293,9 +10293,9 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.AddSlashGenreSeparator" xml:space="preserve"><value>添加“/”</value><comment>Settings &gt; Library &gt; Genre Tag Separators: one-click add of "/" (Discord 12-17)</comment></data>
   <data name="Settings.AddSlashGenreSeparatorTip" xml:space="preserve"><value>将“Hip-Hop/Rap”拆分为 Hip-Hop 和 Rap。“Singer/Songwriter”仍为一个流派。</value><comment>Tooltip of the one-click "/" genre separator</comment></data>
   <data name="Settings.MergeGenreSpellings" xml:space="preserve"><value>忽略流派中的连字符和空格</value><comment>Settings &gt; Library switch (Discord 12-17): genres that differ only in hyphens, spaces and case are one</comment></data>
-  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop、Hip Hop 和 hip hop 显示为同一流派，采用大多数歌曲使用的写法。文件不会被更改。</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
+  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>将 Hip-Hop、Hip Hop 和 hip hop 显示为同一流派。</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
   <data name="Settings.GenreAliases" xml:space="preserve"><value>流派重命名与合并</value><comment>Settings &gt; Library (Discord 12-17): the list of genre renames and merges</comment></data>
-  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>在“流派”页面右键点击流派即可创建。仅在 Noctis 中生效：文件的流派标签保持不变。</value><comment>Hint under Genre Renames and Merges</comment></data>
+  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>在“流派”页面右键点击流派即可创建。</value><comment>Hint under Genre Renames and Merges</comment></data>
   <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>暂无。</value><comment>Genre Renames and Merges when there is none</comment></data>
   <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>删除此重命名</value><comment>Tooltip of the x on a genre rename chip</comment></data>
   <data name="LyricsBg.Title" xml:space="preserve"><value>歌词背景</value><comment>Lyrics Background pop-up title, the island ⋯ menu row and the Settings › Lyrics row (Discord 12-17)</comment></data>
@@ -10319,7 +10319,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LyricsBg.BehindLyrics" xml:space="preserve"><value>歌词后方</value><comment>Lyrics Background pop-up: a song's music video plays behind the lyrics (segment)</comment></data>
   <data name="LyricsBg.PutInCoverTip" xml:space="preserve"><value>改为在封面中播放音乐视频</value><comment>Lyrics Background pop-up top line: tooltip of In Cover (the Behind lyrics setting off)</comment></data>
   <data name="LyricsBg.DefaultVideoHint" xml:space="preserve"><value>在所有没有专属视频的歌曲后方播放。</value><comment>Lyrics Background pop-up, Video: under the default video's name</comment></data>
-  <data name="LyricsBg.NoDefaultVideo" xml:space="preserve"><value>尚未选择视频。选择一个，在每首歌后方播放。</value><comment>Lyrics Background pop-up, Video: no default video yet (the page keeps its current background meanwhile)</comment></data>
+  <data name="LyricsBg.NoDefaultVideo" xml:space="preserve"><value>选择一个视频，在每首歌后方播放。</value><comment>Lyrics Background pop-up, Video: no default video yet (the page keeps its current background meanwhile)</comment></data>
   <data name="LyricsBg.MusicVideos" xml:space="preserve"><value>音乐视频</value><comment>Lyrics Background pop-up, Video: row title, where a song's music video plays</comment></data>
   <data name="LyricsBg.MusicVideosHint" xml:space="preserve"><value>歌曲音乐视频的播放位置。</value><comment>Lyrics Background pop-up, Video: under Music Videos (same setting as Settings › Music videos › Behind lyrics)</comment></data>
   <data name="LyricsBg.OwnVideos" xml:space="preserve"><value>有专属视频的歌曲和专辑</value><comment>Lyrics Background pop-up, Video: row that opens the picker of songs and albums with their own video</comment></data>

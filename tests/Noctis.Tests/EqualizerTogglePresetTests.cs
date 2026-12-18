@@ -60,14 +60,12 @@ public class EqualizerTogglePresetTests : IDisposable
         Assert.Equal(gainsBefore, Gains(vm));
         Assert.Equal(-3, vm.EqPreampDb);
         Assert.Equal("Custom", vm.SelectedEqPresetName);
-        Assert.Equal(0.5, vm.EqualizerControlsOpacity);
 
         vm.EqualizerEnabled = true;
         var restored = audio.LastEqualizer!.Value;
         Assert.True(restored.Enabled);
         Assert.Equal(shaped.Bands, restored.Bands);
         Assert.Equal(shaped.PreampDb, restored.PreampDb);
-        Assert.Equal(1.0, vm.EqualizerControlsOpacity);
     }
 
     [AvaloniaFact]

@@ -535,6 +535,65 @@ public class TopBarCornerOrderTests
             });
     }
 
+    /// <summary>
+    /// Owner 12-17: the Songs layout (the View button and its Songs tile) showed a single note
+    /// with a flag, the sidebar's Songs a double note with a beam. A page's own view now wears
+    /// the very icon the sidebar draws for that page: the same PNG mask instance from the same
+    /// converter, by the sidebar's own key (Home, Favorites and Playlists alike); a view with no
+    /// sidebar mask (Albums grid) keeps its geometry.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Songs", "songs")]
+    [InlineData("Home", "home")]
+    [InlineData("Favorites", "favorites")]
+    [InlineData("Playlists", "playlists")]
+    public void PageView_WearsTheSidebarsOwnIcon_InTheButtonAndItsTile(string page, string section)
+    {
+        // The sidebar's key for the page, and the bitmap its rail draws for it (SidebarView: a
+        // MaskIcon fed by IconKeyToGeometry where IconKeyConverter.IsBitmap says so).
+        var sidebarKey = section == "favorites" ? "FavoritesIcon" : SidebarViewModel.PageIcon(section);
+        Assert.Equal(sidebarKey, TopBarViewModel.SectionIconKey(section));
+        Assert.True(Noctis.Converters.IconKeyToGeometryConverter.HasKey(sidebarKey));
+        var sidebarMask = new Noctis.Converters.IconKeyToGeometryConverter()
+            .Convert(sidebarKey, typeof(object), null, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.NotNull(sidebarMask);
+
+        var (window, corner) = Mount(vm =>
+        {
+            Pages.Single(p => p.Page == page).Setup(vm);
+            vm.ViewSection = section;
+        });
+        try
+        {
+            var button = corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton");
+            void AssertSidebarIcon(Control host)
+            {
+                var mask = host.GetVisualDescendants().OfType<Noctis.Controls.MaskIcon>().Single();
+                Assert.True(mask.IsEffectivelyVisible);
+                Assert.Same(sidebarMask, mask.Source);
+                Assert.True(mask.Bounds.Width > 0 && mask.Bounds.Height > 0);
+                Assert.DoesNotContain(host.GetVisualDescendants().OfType<PathIcon>(), p => p.IsEffectivelyVisible);
+            }
+            AssertSidebarIcon(button);
+
+            var (flyout, card) = OpenViewMenu(corner);
+            var tile = Tiles(card).Single(t => (string)t.CommandParameter! == "page");
+            AssertSidebarIcon(tile);
+            flyout.Hide();
+        }
+        finally { window.Close(); }
+
+        // A view with no sidebar mask keeps its geometry.
+        (window, corner) = Mount(Pages.Single(p => p.Page == "Albums").Setup);
+        try
+        {
+            var button = corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton");
+            Assert.False(button.GetVisualDescendants().OfType<Noctis.Controls.MaskIcon>().Single().IsVisible);
+            Assert.True(button.GetVisualDescendants().OfType<PathIcon>().Single().IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

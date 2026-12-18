@@ -1423,7 +1423,7 @@ public class ComputerLinkServiceTests : IAsyncLifetime
         Assert.True(vm.IsLinkedAccountVisible);
         Assert.Contains(nameof(vm.IsCreateAccountVisible), changed);
         Assert.Equal("Signed in as alice", vm.ComputerLinkAccountTitle);
-        Assert.Equal($"Your account is on {NameOf(vm.ComputerLink!)}, and this computer syncs with it. Change the account there.", vm.ComputerLinkAccountHelp);
+        Assert.Equal($"Your account is on {NameOf(vm.ComputerLink!)}, and this computer syncs with it.", vm.ComputerLinkAccountHelp);
         Assert.StartsWith("Synced with ", vm.ComputerLinkStatus);
 
         await vm.SignOutComputerLinkCommand.ExecuteAsync(null);
