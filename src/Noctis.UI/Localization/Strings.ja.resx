@@ -2583,6 +2583,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>お気に入りをシャッフル</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.SongsPageRange" xml:space="preserve"><value>{2} 曲中 {0}–{1}</value><comment>Songs tab pager; {0}–{1} = the songs on the page, {2} = all songs (e.g. 51–100 of 228)</comment></data>
+  <data name="ArtistDetail.PreviousPage" xml:space="preserve"><value>前のページ</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
+  <data name="ArtistDetail.NextPage" xml:space="preserve"><value>次のページ</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
   <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>すべてのリリースを表示</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
   <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>表示するリリースを減らす</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve">

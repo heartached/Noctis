@@ -514,6 +514,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     public void RefreshLocalizedTexts()
     {
         if (_totalLength is { } length) TotalLengthDisplay = Localization.DurationText.HoursMinutes(length);
+        OnPropertyChanged(nameof(SongsPageText));
     }
     public bool HasMostPlayed => MostPlayedTitle.Length > 0;
     public bool HasInLibrarySince => InLibrarySince.Length > 0;
@@ -1098,7 +1099,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     partial void OnSongSortModeChanged(string value)
     {
         if (_settings != null) _settings.ArtistSongSortMode = value;
+        _songsPage = 0;
         if (IsTabSongs) FillAllSongs();
+        else NotifySongsPage();
     }
 
     [RelayCommand]
@@ -1108,7 +1111,12 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
     /// <summary>The Songs tab's own filter box; narrows the list on top of the page's search.</summary>
     [ObservableProperty] private string _songFilter = string.Empty;
-    partial void OnSongFilterChanged(string value) { if (IsTabSongs) FillAllSongs(); }
+    partial void OnSongFilterChanged(string value)
+    {
+        _songsPage = 0;
+        if (IsTabSongs) FillAllSongs();
+        else NotifySongsPage();
+    }
 
     private List<TopSongRow> SongRows()
     {
@@ -1165,24 +1173,82 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>The ranking the Songs list was last filled from (null once cleared).</summary>
     private List<TopSongRow>? _allSongsRanking;
 
-    /// <summary>Songs tab: the full ranking, streamed in slices (first slice synchronous).
-    /// Skipped when the ranking is the one already filled or in flight: a heart (FavoritesChanged)
-    /// or a play-count save (LibraryUpdated) used to reset every row of the list each time,
-    /// which stalled the page and tore down the row under the pointer or under an open menu.</summary>
+    /// <summary>Songs tab: the full ranking (sorted and filtered), of which <see cref="AllSongs"/>
+    /// holds the page on show. Skipped when the ranking is the one already filled or in flight: a
+    /// heart (FavoritesChanged) or a play-count save (LibraryUpdated) used to reset every row of
+    /// the list each time, which stalled the page and tore down the row under the pointer or under
+    /// an open menu. A sort, a filter or a search starts at the first page (their handlers reset
+    /// it); a library change keeps the page, as far as there still is one.</summary>
     private void FillAllSongs()
     {
         var rows = SongRows();
-        if (_allSongsRanking != null && SameRows(_allSongsRanking, rows)) return;
-        // Same songs in the same order, the stream finished: new objects swap in place (#223).
-        if (_allSongsRanking != null && InPlaceUpdate.TryReplace(AllSongs, rows, RowKey))
+        if (_allSongsRanking == null || !SameRows(_allSongsRanking, rows)) _allSongsRanking = rows;
+        ShowSongsPage();
+    }
+
+    // ── Songs tab: pages of SongsPageSize (owner 12-17: "like 50 per tab") ──
+
+    /// <summary>Songs on one page of the Songs tab.</summary>
+    public const int SongsPageSize = 50;
+
+    /// <summary>The page on show, from 0.</summary>
+    private int _songsPage;
+
+    public int SongsPage => _songsPage;
+    /// <summary>Songs in the sorted, filtered list (every page).</summary>
+    public int SongsTotal => _allSongsRanking?.Count ?? 0;
+    public int SongsPageCount => Math.Max(1, (SongsTotal + SongsPageSize - 1) / SongsPageSize);
+    /// <summary>The pager shows only when there is more than one page.</summary>
+    public bool HasSongsPages => SongsTotal > SongsPageSize;
+    public bool CanShowPreviousSongsPage => _songsPage > 0;
+    public bool CanShowNextSongsPage => _songsPage < SongsPageCount - 1;
+    /// <summary>"51–100 of 228".</summary>
+    public string SongsPageText => SongsTotal == 0
+        ? string.Empty
+        : Loc.T("ArtistDetail.SongsPageRange",
+            (_songsPage * SongsPageSize + 1).ToString("N0", Loc.Instance.Culture),
+            Math.Min(SongsTotal, (_songsPage + 1) * SongsPageSize).ToString("N0", Loc.Instance.Culture),
+            SongsTotal.ToString("N0", Loc.Instance.Culture));
+
+    /// <summary>Another page came up (not a refill of the same one): the view brings the list's top
+    /// into view.</summary>
+    public event EventHandler? SongsPageChanged;
+
+    [RelayCommand(CanExecute = nameof(CanShowPreviousSongsPage))]
+    private void PreviousSongsPage() => ShowSongsPage(_songsPage - 1);
+
+    [RelayCommand(CanExecute = nameof(CanShowNextSongsPage))]
+    private void NextSongsPage() => ShowSongsPage(_songsPage + 1);
+
+    /// <summary>Puts page <paramref name="page"/> (default: the current one, kept in range) of the
+    /// ranking into <see cref="AllSongs"/>. Rows keep their place in the whole list as their number.</summary>
+    internal void ShowSongsPage(int? page = null)
+    {
+        var rows = _allSongsRanking ?? new List<TopSongRow>();
+        var before = _songsPage;
+        _songsPage = Math.Clamp(page ?? _songsPage, 0, Math.Max(0, (rows.Count + SongsPageSize - 1) / SongsPageSize - 1));
+        var slice = rows.Skip(_songsPage * SongsPageSize).Take(SongsPageSize).ToList();
+        if (!SameRows(AllSongs, slice) && !InPlaceUpdate.TryReplace(AllSongs, slice, RowKey))
         {
-            _allSongsRanking = rows;
-            return;
+            var generation = ++_songsGeneration;
+            StreamingFill.Into(AllSongs, slice, generation, () => _songsGeneration, first: 30, chunk: 40);
         }
-        _allSongsRanking = rows;
-        var generation = ++_songsGeneration;
-        StreamingFill.Into(AllSongs, rows, generation, () => _songsGeneration, first: 30, chunk: 40);
         OnPropertyChanged(nameof(HasAllSongs));
+        NotifySongsPage();
+        if (page != null && _songsPage != before) SongsPageChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void NotifySongsPage()
+    {
+        OnPropertyChanged(nameof(SongsPage));
+        OnPropertyChanged(nameof(SongsTotal));
+        OnPropertyChanged(nameof(SongsPageCount));
+        OnPropertyChanged(nameof(HasSongsPages));
+        OnPropertyChanged(nameof(SongsPageText));
+        OnPropertyChanged(nameof(CanShowPreviousSongsPage));
+        OnPropertyChanged(nameof(CanShowNextSongsPage));
+        PreviousSongsPageCommand.NotifyCanExecuteChanged();
+        NextSongsPageCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Tiles per slice for the tab grids: one row with the switch, two rows per idle turn.</summary>
@@ -1539,7 +1605,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
     public void ApplyFilter(string query)
     {
-        _query = query ?? string.Empty;
+        var next = query ?? string.Empty;
+        if (next != _query) _songsPage = 0; // a new search starts the Songs list at its first page
+        _query = next;
         ApplyLists();
     }
 

@@ -997,6 +997,9 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.OptionsTip" xml:space="preserve"><value>Параметры</value><comment>ToolTip.Tip in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShufflePopular" xml:space="preserve"><value>Перемешать лучшие песни</value><comment>Header in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.ShuffleFavorites" xml:space="preserve"><value>Перемешать избранное</value><comment>Header in ArtistDetailView.axaml</comment></data>
+  <data name="ArtistDetail.SongsPageRange" xml:space="preserve"><value>{0}–{1} из {2}</value><comment>Songs tab pager; {0}–{1} = the songs on the page, {2} = all songs (e.g. 51–100 of 228)</comment></data>
+  <data name="ArtistDetail.PreviousPage" xml:space="preserve"><value>Предыдущая страница</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
+  <data name="ArtistDetail.NextPage" xml:space="preserve"><value>Следующая страница</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
   <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>Показать все релизы</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
   <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>Показать меньше релизов</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve"><value>Выбрать фото из файла</value><comment>Header in ArtistDetailView.axaml</comment></data>

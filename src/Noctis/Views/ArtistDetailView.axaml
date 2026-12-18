@@ -2028,15 +2028,41 @@
                      viewport, so it works nested in the page. As a plain StackPanel every
                      song was a live row: a 175-song artist realized all 175 on the tab
                      switch (~0.7 MB and ~7 ms each in the headless probe), a multi-second
-                     stall and hundreds of MB of garbage for the GC (ArtistPageStreamingTests). -->
+                     stall and hundreds of MB of garbage for the GC (ArtistPageStreamingTests).
+                     Retaining (owner 12-17, "lagging real bad"): Avalonia's own panel built every
+                     row that scrolled in from its template and styled it anew, ~7 ms a row and
+                     a stutter on each wheel step (ArtistSongsTabLag1217eTests); a kept row is
+                     only re-bound, as on the Songs and genre pages. -->
                 <ItemsControl x:Name="AllSongsList" ItemsSource="{Binding AllSongs}" ItemTemplate="{StaticResource SongTableRow}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
+                            <ctrl:RetainingVirtualizingStackPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
                 <TextBlock Text="{loc:T ArtistDetail.NoSongsMatch}" FontSize="13" Opacity="0.5" Margin="2,4,0,0" IsVisible="{Binding !HasAllSongs}" />
+                <!-- Pages of 50 (owner 12-17, ArtistDetailViewModel.SongsPageSize): ‹ 51–100 of 228 ›, only
+                     when there is more than one page. Sort, the filter and a search start again at
+                     the first; a new page brings the list's top into view (code-behind). -->
+                <StackPanel x:Name="SongsPager" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center"
+                            Margin="0,14,0,0" IsVisible="{Binding HasSongsPages}">
+                    <Button x:Name="SongsPagePrevious" Classes="pager-btn"
+                            Command="{Binding PreviousSongsPageCommand}"
+                            AutomationProperties.Name="{loc:T ArtistDetail.PreviousPage}"
+                            ToolTip.Tip="{loc:T ArtistDetail.PreviousPage}">
+                        <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="16" Height="16" />
+                    </Button>
+                    <Border Classes="pager-range">
+                        <TextBlock x:Name="SongsPageRange" Text="{Binding SongsPageText}" FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <Button x:Name="SongsPageNext" Classes="pager-btn"
+                            Command="{Binding NextSongsPageCommand}"
+                            AutomationProperties.Name="{loc:T ArtistDetail.NextPage}"
+                            ToolTip.Tip="{loc:T ArtistDetail.NextPage}">
+                        <PathIcon Data="{StaticResource ChevronRightIcon}" Width="16" Height="16" />
+                    </Button>
+                </StackPanel>
             </StackPanel>
 
             <!-- ── Similar Artists tab ──────────────────────────────── -->

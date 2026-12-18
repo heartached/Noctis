@@ -2583,6 +2583,9 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>즐겨찾기 셔플</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
+  <data name="ArtistDetail.SongsPageRange" xml:space="preserve"><value>{2}곡 중 {0}–{1}</value><comment>Songs tab pager; {0}–{1} = the songs on the page, {2} = all songs (e.g. 51–100 of 228)</comment></data>
+  <data name="ArtistDetail.PreviousPage" xml:space="preserve"><value>이전 페이지</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
+  <data name="ArtistDetail.NextPage" xml:space="preserve"><value>다음 페이지</value><comment>Songs tab pager button (screen reader name and tooltip)</comment></data>
   <data name="ArtistDetail.ShowAllReleases" xml:space="preserve"><value>모든 발매작 보기</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: the Overview shows every release</comment></data>
   <data name="ArtistDetail.ShowFewerReleases" xml:space="preserve"><value>발매작 적게 보기</value><comment>Artist page ⋯ menu in ArtistDetailView.axaml: back to one row of each kind</comment></data>
   <data name="ArtistDetail.ChoosePictureFromFile" xml:space="preserve">

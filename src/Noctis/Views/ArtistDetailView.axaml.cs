@@ -678,6 +678,7 @@ public partial class ArtistDetailView : UserControl
         if (_trackedVm != null)
         {
             _trackedVm.TabChanged -= OnTabChanged;
+            _trackedVm.SongsPageChanged -= OnSongsPageChanged;
             _trackedVm.PropertyChanged -= OnTrackedVmPropertyChanged;
             _trackedVm.BeforeArtistVideoPark = null;
         }
@@ -685,6 +686,7 @@ public partial class ArtistDetailView : UserControl
         if (_trackedVm != null)
         {
             _trackedVm.TabChanged += OnTabChanged;
+            _trackedVm.SongsPageChanged += OnSongsPageChanged;
             _trackedVm.PropertyChanged += OnTrackedVmPropertyChanged;
             _trackedVm.BeforeArtistVideoPark = TakeHeroStill;
             _trackedVm.HeroSurfaceColor = _heroSurface;
@@ -706,6 +708,16 @@ public partial class ArtistDetailView : UserControl
         var sv = PageScrollViewer;
         var target = Math.Min(sv.Offset.Y, Math.Max(0, Hero.Bounds.Height + 8));
         sv.Offset = new Vector(0, target);
+    }
+
+    /// <summary>Another page of the Songs tab: when the list's top has scrolled away, the page goes
+    /// back up to it (the toolbar at the top, the first row of the new page under it).</summary>
+    internal void OnSongsPageChanged(object? sender, EventArgs e)
+    {
+        CancelPendingScrollRestore();
+        if (PageScrollViewer.Content is not Visual content) return;
+        if (SongsPanel.TranslatePoint(new Point(0, SongsToolbar.Bounds.Y), content) is not { } place) return;
+        if (PageScrollViewer.Offset.Y > place.Y) PageScrollViewer.Offset = new Vector(0, Math.Max(0, place.Y));
     }
 
     private void TryRestoreScroll()
@@ -949,7 +961,9 @@ public partial class ArtistDetailView : UserControl
 
         _trackMenuBuilder.Bind(
             row.Track,
-            playCommand: vm.PlaySongCommand,
+            // The row in its own list, as a double click plays it (the Songs tab: the whole sorted,
+            // filtered list from this song, not just its page).
+            playCommand: new CommunityToolkit.Mvvm.Input.RelayCommand(() => vm.PlayRowCommand.Execute(row)),
             shuffleCommand: vm.ShufflePopularCommand,
             playNextCommand: albumsVm.PlayNextTrackCommand,
             addToQueueCommand: albumsVm.AddTrackToQueueCommand,
