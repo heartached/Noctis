@@ -6435,10 +6435,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>テーマエディター</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>キャンセル</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>保存</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -6491,6 +6487,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>ボタン、スライダー、選択中のページ</value>
     <comment>Hint under Accent</comment>
   </data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>リセット</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>3つの色を元に戻します。</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve">
     <value>新しいカスタムテーマ</value>
     <comment>Dialog title, new theme</comment>
@@ -6513,10 +6511,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>プレイリスト</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>プレビュー</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8063,7 +8057,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Profile avatar X tooltip</comment>
   </data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>3色を選択してください。プレビューはライブで更新されます。</value>
+    <value>3つの色を選んでプレビューで確認します。</value>
     <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">

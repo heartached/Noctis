@@ -6435,10 +6435,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>محرر السمات</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>إلغاء</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>حفظ</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -6491,6 +6487,8 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>الأزرار وأشرطة التمرير والصفحة المحددة</value>
     <comment>Hint under Accent</comment>
   </data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>إعادة تعيين</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>يعيد الألوان الثلاثة كما كانت.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve">
     <value>سمة مخصصة جديدة</value>
     <comment>Dialog title, new theme</comment>
@@ -6513,10 +6511,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>قوائم التشغيل</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>معاينة</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8063,7 +8057,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <comment>Profile avatar X tooltip</comment>
   </data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>اختر ثلاثة ألوان. تتحدّث المعاينة مباشرة.</value>
+    <value>اختر ثلاثة ألوان وشاهد المعاينة.</value>
     <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">

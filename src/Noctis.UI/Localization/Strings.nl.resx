@@ -2560,7 +2560,6 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
 
   <!-- ThemeEditorDialog.axaml (auto-migrated) -->
   <data name="ThemeEditor.ThemeEditor" xml:space="preserve"><value>Thema-editor</value><comment>Title in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve"><value>Annuleren</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Save" xml:space="preserve"><value>Opslaan</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Name" xml:space="preserve"><value>Naam</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MyTheme" xml:space="preserve"><value>Mijn thema</value><comment>Watermark in ThemeEditorDialog.axaml</comment></data>
@@ -2574,13 +2573,14 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Pagina's, zijbalk en speler</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menu's, kaarten en zijpanelen</value><comment>Hint under Menus and cards</comment></data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Knoppen, schuifregelaars en de geselecteerde pagina</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>Herstellen</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>Zet de drie kleuren terug.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Nieuw aangepast thema</value><comment>Dialog title, new theme</comment></data>
   <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Aangepast thema bewerken</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Accentkleur</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Start</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Bibliotheek</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Playlists" xml:space="preserve"><value>Afspeellijsten</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Preview" xml:space="preserve"><value>Voorbeeld</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Play" xml:space="preserve"><value>Afspelen</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Shuffle" xml:space="preserve"><value>Shuffle</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.TrackTitle" xml:space="preserve"><value>Nummertitel</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
@@ -3403,7 +3403,7 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Wachtwoord</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Luisteren</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Afbeelding verwijderen</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Kies drie kleuren. Het voorbeeld werkt direct bij.</value><comment>Dialog subtitle</comment></data>
+  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Kies drie kleuren en bekijk het voorbeeld.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>Algemeen</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Weergave</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Player" xml:space="preserve"><value>Speler</value><comment>Settings rail</comment></data>

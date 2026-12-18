@@ -6435,10 +6435,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>主题编辑器</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>取消</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>保存</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -6491,6 +6487,8 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>按钮、滑块和选中的页面</value>
     <comment>Hint under Accent</comment>
   </data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>重置</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>将三种颜色恢复原样。</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve">
     <value>新建自定义主题</value>
     <comment>Dialog title, new theme</comment>
@@ -6513,10 +6511,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>播放列表</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>预览</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8063,7 +8057,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
     <comment>Profile avatar X tooltip</comment>
   </data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>选择三种颜色。预览会实时更新。</value>
+    <value>选择三种颜色并查看预览。</value>
     <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">

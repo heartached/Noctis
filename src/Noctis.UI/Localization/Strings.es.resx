@@ -2546,7 +2546,6 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
 
   <!-- ThemeEditorDialog.axaml (auto-migrated) -->
   <data name="ThemeEditor.ThemeEditor" xml:space="preserve"><value>Editor de temas</value><comment>Title in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve"><value>Cancelar</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Save" xml:space="preserve"><value>Guardar</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Name" xml:space="preserve"><value>Nombre</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MyTheme" xml:space="preserve"><value>Mi tema</value><comment>Watermark in ThemeEditorDialog.axaml</comment></data>
@@ -2560,13 +2559,14 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Páginas, barra lateral y reproductor</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menús, tarjetas y paneles laterales</value><comment>Hint under Menus and cards</comment></data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Botones, controles y la página seleccionada</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>Restablecer</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>Restablece los tres colores.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Nuevo tema personalizado</value><comment>Dialog title, new theme</comment></data>
   <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Editar tema personalizado</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Acento</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Inicio</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Biblioteca</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Playlists" xml:space="preserve"><value>Playlists</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Preview" xml:space="preserve"><value>Vista previa</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Play" xml:space="preserve"><value>Reproducir</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Shuffle" xml:space="preserve"><value>Aleatorio</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.TrackTitle" xml:space="preserve"><value>Título de la pista</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
@@ -3376,7 +3376,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Contraseña</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Escucha</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Quitar imagen</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Escoge tres colores. La vista previa se actualiza en vivo.</value><comment>Dialog subtitle</comment></data>
+  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Escoge tres colores y mira la vista previa.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>General</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Apariencia</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Player" xml:space="preserve"><value>Reproductor</value><comment>Settings rail</comment></data>
