@@ -11,7 +11,8 @@ namespace Noctis.ViewModels;
 /// <summary>
 /// The sizes of Home's shelves for a page <see cref="PageWidth"/> wide (Home design E's CSS):
 /// the margin, the gap, how many covers a shelf shows before the one that runs off the edge,
-/// the tall cards, and the Most Played columns (three to a view, four songs each).
+/// the tall cards, and the Most Played columns (three to a view, fewer on a narrow page; four
+/// songs each).
 /// </summary>
 public sealed record HomeShelfMetrics(double PageWidth)
 {
@@ -44,13 +45,49 @@ public sealed record HomeShelfMetrics(double PageWidth)
 
     public double CardLineSize => IsWide ? 14 : 13.5;
 
-    /// <summary>A Most Played column: three to a view.</summary>
-    public double ChartColumn => Math.Max(280, Math.Floor((Content - 2 * Gap) / 3));
+    /// <summary>A Most Played row's fixed cells: 10 px padding a side, rank 24, cover 44 with
+    /// 12 px either side.</summary>
+    internal const double ChartFixedCells = 112;
 
-    /// <summary>The album column shows from 1700 px, the length from 1500 px.</summary>
-    public bool ChartShowsAlbum => PageWidth >= 1700;
+    /// <summary>The plays cell: 70 wide after a 12 px gap.</summary>
+    internal const double ChartPlaysCell = 82;
 
-    public bool ChartShowsLength => PageWidth >= 1500;
+    /// <summary>The narrowest the title and artist get before a cell steps out.</summary>
+    internal const double ChartTitleMin = 140;
+
+    /// <summary>The narrowest column that still shows the plays beside a readable title.</summary>
+    internal const double ChartMinColumn = ChartFixedCells + ChartPlaysCell + ChartTitleMin;
+
+    /// <summary>Most Played columns in view: three, or fewer on a narrow page so a column never
+    /// gets narrower than <see cref="ChartMinColumn"/> (one column takes the whole page).</summary>
+    public int ChartColumnsInView
+    {
+        get
+        {
+            for (var n = 3; n > 1; n--)
+                if ((Content - (n - 1) * Gap) / n >= ChartMinColumn) return n;
+            return 1;
+        }
+    }
+
+    /// <summary>A Most Played column: <see cref="ChartColumnsInView"/> fill the page between its margins.</summary>
+    public double ChartColumn => Math.Max(1, Math.Floor((Content - (ChartColumnsInView - 1) * Gap) / ChartColumnsInView));
+
+    /// <summary>The cells step out as the column narrows, album first, then the length, then the
+    /// plays, so the title keeps its room. The album shows while the title's 1.3 parts of what
+    /// is left are 150 or more (from 1700 px with three columns, as the mockup).</summary>
+    public bool ChartShowsAlbum => ChartShowsLength && (ChartColumn - 262) * 1.3 / 2.3 >= 150;
+
+    /// <summary>The length shows while the title keeps 200 beside it and the plays (from about
+    /// 1500 px with three columns, as the mockup; also the one wide column of a narrow page).</summary>
+    public bool ChartShowsLength => ChartShowsPlays && ChartColumn - ChartFixedCells - ChartPlaysCell - 56 >= 200;
+
+    public bool ChartShowsPlays => ChartColumn >= ChartMinColumn;
+
+    /// <summary>The widest the plays get (they grow past 70 for a long word, "41 Wiedergaben"):
+    /// whatever else the row shows, the title and artist keep 110.</summary>
+    public double ChartPlaysMaxWidth => Math.Max(58, ChartColumn - ChartFixedCells - 12 - 110
+        - (ChartShowsLength ? 56 : 0) - (ChartShowsAlbum ? 12 + ChartAlbumWidth : 0));
 
     /// <summary>The album column: 1 part to the title's 1.3 of what the fixed columns leave
     /// (rank 24, cover 44, length 44, plays 70, five 12 px gaps, 10 px padding a side).</summary>

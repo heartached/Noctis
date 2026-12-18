@@ -26,12 +26,13 @@ public class PlayCountWordTests
     {
         var root = Path.GetDirectoryName(typeof(PlayCountWordTests).Assembly.Location)!;
         while (!File.Exists(Path.Combine(root, "Noctis.sln")) && Directory.GetParent(root) is { } parent) root = parent.FullName;
-        foreach (var view in new[] { "HomeView.axaml", "LibraryAlbumsView.axaml" })
-        {
-            var xaml = File.ReadAllText(Path.Combine(root, "src", "Noctis", "Views", view));
-            Assert.Contains("{loc:T Common.Play}", xaml);
-            Assert.Contains("PlayCountConverters.IsOne", xaml);
-            Assert.Contains("PlayCountConverters.IsNotOne", xaml);
-        }
+        var albums = File.ReadAllText(Path.Combine(root, "src", "Noctis", "Views", "LibraryAlbumsView.axaml"));
+        Assert.Contains("{loc:T Common.Play}", albums);
+        Assert.Contains("PlayCountConverters.IsOne", albums);
+        Assert.Contains("PlayCountConverters.IsNotOne", albums);
+        // Home's Most Played writes the count and its word as one line in the language's form
+        // (12-18: two controls read word-then-count in Persian and Arabic).
+        var home = File.ReadAllText(Path.Combine(root, "src", "Noctis", "Views", "HomeView.axaml"));
+        Assert.Contains("ConverterParameter=\"Home.PlaysCount\"", home);
     }
 }
