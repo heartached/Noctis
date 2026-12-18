@@ -243,10 +243,6 @@
         <Setter Property="Opacity" Value="0.1" />
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
-    <!-- The rows' "…" in the text colour (design A). Before .playing, which recolours it. -->
-    <Style Selector="Button.song-row PathIcon.row-dots-icon">
-        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-    </Style>
     <!-- The playing row SNAPS to the accent: the global Button brush transition and the
          presenter's hover tween both lerp ARGB from the translucent grey (#28FFFFFF) to
          the opaque accent, and the mid values are a bright pale pink - the row flickered
