@@ -157,31 +157,8 @@ public partial class HomeViewModel
 
     // ── Card 1: Continue listening ──
 
-    /// <summary>The card's "1:52 of 3:40" and line: only for the loaded song, which Resume
-    /// carries on from that place.</summary>
-    [ObservableProperty] private bool _hasContinueProgress;
-    [ObservableProperty] private double _continueProgress;
-    [ObservableProperty] private string _continueTimeText = string.Empty;
     [ObservableProperty] private IBrush _continueBackground = CardFallbackBrush;
     [ObservableProperty] private IBrush _continueScrim = ScrimBrush(CardFallbackColor);
-
-    private void UpdateContinueProgress()
-    {
-        var track = ContinueTrack;
-        if (track != null && ReferenceEquals(_player.CurrentTrack, track)
-            && _player.Duration > TimeSpan.Zero && _player.Position > TimeSpan.Zero)
-        {
-            ContinueProgress = Math.Clamp(_player.PositionFraction, 0, 1);
-            ContinueTimeText = string.Format(Loc.Instance.Culture, Loc.T("Home.TimeOf"), _player.PositionText, _player.DurationText);
-            HasContinueProgress = true;
-        }
-        else
-        {
-            HasContinueProgress = false;
-            ContinueProgress = 0;
-            ContinueTimeText = string.Empty;
-        }
-    }
 
     private int _continueColorGeneration;
 
@@ -386,8 +363,6 @@ public partial class HomeViewModel
             ? JoinLine(Loc.Plural("Count.Songs", _favoriteTracks.Count),
                 _newestFavoriteTitle is { } title ? string.Format(Loc.Instance.Culture, Loc.T("Home.NewestFavorite"), title) : null)
             : string.Empty;
-
-        if (ContinueTrack != null) UpdateContinueProgress();
     }
 
     private static string JoinLine(params string?[] parts) =>

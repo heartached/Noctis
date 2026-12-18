@@ -1291,7 +1291,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Home.AddedOn" xml:space="preserve"><value>добавлено {0}</value><comment>Home Recently added card line, a week or more ago. {0} = date ("Dec 2")</comment></data>
   <data name="Home.YourTopArtist" xml:space="preserve"><value>Ваш главный исполнитель</value><comment>Home card caption: the artist played most</comment></data>
   <data name="Home.NewestFavorite" xml:space="preserve"><value>последний: {0}</value><comment>Home Favorites card line: the song favourited last. {0} = title</comment></data>
-  <data name="Home.TimeOf" xml:space="preserve"><value>{0} из {1}</value><comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment></data>
   <data name="Home.HideSection" xml:space="preserve"><value>Скрыть «{0}»</value><comment>Home section menu item. {0} = the section title</comment></data>
   <data name="Home.SectionOptions" xml:space="preserve"><value>Параметры «{0}»</value><comment>Screen-reader name / tooltip of a Home section's menu button. {0} = the section title</comment></data>
   <data name="Home.SongCountTip" xml:space="preserve"><value>Сколько песен показывает этот список</value><comment>Tooltip / screen-reader name of Most Played's Show pill</comment></data>

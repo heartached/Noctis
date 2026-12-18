@@ -14,7 +14,6 @@
     <UserControl.Resources>
         <!-- The Show pill menu marks the count in use (accent pill, like a Settings drop-down). -->
         <conv:IntEqualsConverter x:Key="IntEquals" />
-        <conv:FractionOfWidthConverter x:Key="FractionOfWidth" />
 
         <!-- The Highlights cards' scrim: black rising from the bottom (Home design E). -->
         <LinearGradientBrush x:Key="HomeCardScrim" StartPoint="0%,0%" EndPoint="0%,100%">
@@ -838,7 +837,7 @@
 
                             <!-- 1 · Continue listening: the song you left off on, its cover filling
                                  the card. Cover and title open its album; Resume carries on from
-                                 the saved place; the line under it is how far in. -->
+                                 the saved place. -->
                             <Panel x:Name="ContinueCard" Classes="hl-card"
                                    Width="{Binding Shelf.CardWidth}" Height="{Binding Shelf.CardHeight}"
                                    IsVisible="{Binding ContinueTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -900,7 +899,6 @@
                                                         Classes.playing="{Binding IsContinuePlaying}"
                                                         Background="{DynamicResource AccentButtonBackground}"
                                                         BorderThickness="0"
-                                                        ToolTip.Tip="{Binding ContinueTimeText}"
                                                         Command="{Binding ResumeContinueCommand}">
                                                     <!-- Same glyphs as the player bar's play/pause, and the same
                                                          state: Pause while this track is playing, Resume otherwise. -->
@@ -933,25 +931,7 @@
                                                     <TextBlock Text="{loc:T Home.PlayAlbum}" FontSize="14" FontWeight="SemiBold" Foreground="White" />
                                                 </Button>
                                             </WrapPanel>
-                                            <TextBlock Margin="0,12,0,0"
-                                                       FontSize="12"
-                                                       Foreground="#B3FFFFFF"
-                                                       Text="{Binding ContinueTimeText}"
-                                                       IsVisible="{Binding HasContinueProgress}" />
                                         </StackPanel>
-                                        <!-- How far into the song: a thin white line along the bottom. -->
-                                        <Panel x:Name="ContinueLine" Height="4" VerticalAlignment="Bottom"
-                                               Background="#2EFFFFFF" IsHitTestVisible="False"
-                                               IsVisible="{Binding HasContinueProgress}">
-                                            <Border HorizontalAlignment="Left" Background="White">
-                                                <Border.Width>
-                                                    <MultiBinding Converter="{StaticResource FractionOfWidth}">
-                                                        <Binding Path="ContinueProgress" />
-                                                        <Binding Path="#ContinueLine.Bounds.Width" />
-                                                    </MultiBinding>
-                                                </Border.Width>
-                                            </Border>
-                                        </Panel>
                                     </Panel>
                                 </Border>
                                 <Border Classes="hl-stroke" />

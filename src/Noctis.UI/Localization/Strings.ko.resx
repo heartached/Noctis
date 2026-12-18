@@ -3301,10 +3301,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>최신: {0}</value>
     <comment>Home Favorites card line: the song favourited last. {0} = title</comment>
   </data>
-  <data name="Home.TimeOf" xml:space="preserve">
-    <value>{0} / {1}</value>
-    <comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment>
-  </data>
   <data name="Home.HideSection" xml:space="preserve">
     <value>{0} 숨기기</value>
     <comment>Home section menu item. {0} = the section title</comment>

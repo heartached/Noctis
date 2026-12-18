@@ -155,34 +155,60 @@ public class HomeDesignETests
 
     // ── Highlights cards ──
 
+    /// <summary>Owner 12-18: the card shows no time line ("1:37 of 4:02") and no progress line;
+    /// Resume still carries on from the saved place (the player bar's own toggle, no restart).</summary>
     [AvaloniaFact]
-    public async Task ContinueCard_ShowsHowFarIn_OnlyForTheLoadedSong()
+    public async Task ContinueCard_HasNoTimeline_AndResumeCarriesOnFromTheSavedPlace()
     {
-        var r = Build();
-        var album = AddAlbum(r.Lib, "Respuesta - Single", DateTime.UtcNow);
+        TestStyles.Ensure();
+        var audio = new FakeAudioPlayer();
+        var lib = new FakeLibraryService();
+        var persistence = new TestPersistenceService();
+        var player = new PlayerViewModel(audio, lib, persistence, new FakeAnimatedCoverService());
+        var log = new FakeHistoryLog();
+        var home = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib), playHistory: log);
+        var album = AddAlbum(lib, "Respuesta - Single", DateTime.UtcNow);
         var song = album.Tracks[0];
         song.Duration = TimeSpan.FromSeconds(220);
-        r.Log.RecordPlay(song);
-        await r.Home.RefreshAsync();
+        log.RecordPlay(song);
+        await home.RefreshAsync();
 
-        Assert.Same(song, r.Home.ContinueTrack);
-        Assert.False(r.Home.HasContinueProgress); // not loaded: no saved place to show
-
-        r.Player.Duration = TimeSpan.FromSeconds(220);
-        r.Player.Position = TimeSpan.FromSeconds(112);
-        r.Player.PositionFraction = 112.0 / 220;
-        r.Player.PositionText = "1:52";
-        r.Player.DurationText = "3:40";
-        r.Player.CurrentTrack = song;
+        // Loaded and paused 1:52 in, as after a restart.
+        player.Duration = TimeSpan.FromSeconds(220);
+        player.Position = TimeSpan.FromSeconds(112);
+        player.PositionFraction = 112.0 / 220;
+        player.PositionText = "1:52";
+        player.DurationText = "3:40";
+        player.CurrentTrack = song;
+        player.State = PlaybackState.Paused;
         Dispatcher.UIThread.RunJobs();
+        Assert.Same(song, home.ContinueTrack);
 
-        Assert.True(r.Home.HasContinueProgress);
-        Assert.Equal("1:52 of 3:40", r.Home.ContinueTimeText);
-        Assert.Equal(112.0 / 220, r.Home.ContinueProgress, 3);
+        var view = new HomeView { DataContext = home };
+        var win = new Window { Width = 1600, Height = 1000, Content = view };
+        win.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var card = view.FindControl<Panel>("ContinueCard")!;
+            Assert.True(card.IsEffectivelyVisible);
+            Assert.Null(view.FindControl<Panel>("ContinueLine"));
+            var texts = card.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToList();
+            Assert.DoesNotContain(texts, t => t.Contains("1:52") || t.Contains("3:40"));
+            var resume = card.GetVisualDescendants().OfType<Button>().Single(b => b.Command == home.ResumeContinueCommand);
+            Assert.Null(ToolTip.GetTip(resume));
 
-        r.Player.PositionText = "1:53";
-        r.Player.Position = TimeSpan.FromSeconds(113);
-        Assert.Equal("1:53 of 3:40", r.Home.ContinueTimeText);
+            home.ResumeContinueCommand.Execute(null);
+            Assert.Equal(PlaybackState.Playing, audio.State); // resumed where it was ...
+            Assert.Empty(audio.PlayedPaths);                  // ... not reloaded from the start
+            Assert.Empty(audio.Seeks);
+            Assert.True(home.IsContinuePlaying);
+        }
+        finally
+        {
+            win.Close();
+            home.Dispose();
+        }
     }
 
     [AvaloniaFact]

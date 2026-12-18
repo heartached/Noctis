@@ -68,9 +68,9 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
 
     // ── Continue listening hero ──
     //
-    // The first thing on the page (09-13 Home design 1): the track you left off on, its
-    // album, and how much of it is left. The player's loaded track wins because it is
-    // what Resume acts on; otherwise the newest history entry.
+    // The first thing on the page (09-13 Home design 1): the track you left off on and its
+    // album. The player's loaded track wins because it is what Resume acts on (it carries
+    // on from the saved place); otherwise the newest history entry.
     [ObservableProperty] private Track? _continueTrack;
     [ObservableProperty] private Album? _continueAlbum;
     /// <summary>" · Album · Year" after the accent-coloured artist name ("" when neither is known).</summary>
@@ -87,14 +87,12 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             ContinueAlbum = null;
             ContinueDetail = string.Empty;
             IsContinuePlaying = false;
-            UpdateContinueProgress();
             return;
         }
 
         ContinueAlbum = track.AlbumId != Guid.Empty ? _library.GetAlbumById(track.AlbumId) : null;
         ContinueDetail = BuildContinueDetail(track);
         IsContinuePlaying = ReferenceEquals(_player.CurrentTrack, track) && _player.State == PlaybackState.Playing;
-        UpdateContinueProgress();
     }
 
     /// <summary>" · Album · Year" — the part after the artist name. Album and year are each
@@ -112,10 +110,6 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.State))
             UpdateContinue();
-        // The card's "1:52 of 3:40" and its line: PositionText moves once a second, not every
-        // frame, so the card is redrawn at most that often.
-        else if (e.PropertyName is nameof(PlayerViewModel.PositionText) or nameof(PlayerViewModel.Duration))
-            UpdateContinueProgress();
     }
 
     /// <summary>Hero button. For the loaded track it is the same toggle as the player bar's
