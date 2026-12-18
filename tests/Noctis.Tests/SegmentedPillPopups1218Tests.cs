@@ -264,4 +264,61 @@ public class SegmentedPillPopups1218Tests
         var axaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Noctis", "Views", "SegmentedPillStyles.axaml"));
         Assert.DoesNotContain("BrushTransition Property=\"Foreground\"", axaml);
     }
+    // Owner 12-18: "when i hover over it on the selected one, you cant see the text anymore". The
+    // theme's RadioButton sets a hover colour on PART_ContentPresenter, which beat the template's
+    // own binding: the picked label went back to the unpicked colour, white on the white pill.
+    [AvaloniaTheory]
+    [InlineData("SegmentedPillStyles", "seg")]
+    [InlineData("LyricsBackgroundColorDialog", "lc-seg")]
+    [InlineData("LyricsStudioPanel", "studio-seg")]
+    [InlineData("SongsViewOptionsDialog", "vo-seg")]
+    [InlineData("StatisticsView", "stats-seg")]
+    [InlineData("WrapDialog", "wr-seg")]
+    [InlineData("CreateSmartPlaylistDialog", "sp-seg")]
+    [InlineData("LyricsStudioPickerDialog", "lsp-seg")]
+    public void EverySegmentedSwitch_KeepsItsLabelColourUnderThePointer(string view, string segClass)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Noctis.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var axaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Noctis", "Views", view + ".axaml"));
+        Assert.Contains($"RadioButton.{segClass}:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.{segClass}:pressed /template/ ContentPresenter#PART_ContentPresenter", axaml);
+    }
+
+    [AvaloniaFact]
+    public void ThePickedSegment_UnderThePointer_ShowsItsOwnLabelColour()
+    {
+        var picked = new RadioButton { Content = "Artwork", IsChecked = true };
+        picked.Classes.Add("seg");
+        var other = new RadioButton { Content = "Animated" };
+        other.Classes.Add("seg");
+        var strip = new SlidingPillStrip { Spacing = 2 };
+        strip.Children.Add(picked);
+        strip.Children.Add(other);
+        var track = new Border { Child = strip, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+        track.Classes.Add("seg-track");
+        var window = new Window { Width = 400, Height = 200, Content = track };
+        window.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis/Views/SegmentedPillStyles.axaml") });
+        window.Show();
+        try
+        {
+            SegmentedPill.Pump(60);
+            var label = picked.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Single(c => c.Name == "PART_ContentPresenter");
+            var own = Assert.IsAssignableFrom<ISolidColorBrush>(picked.Foreground).Color;
+            var unpicked = Assert.IsAssignableFrom<ISolidColorBrush>(other.Foreground).Color;
+            Assert.NotEqual(unpicked, own);
+
+            var at = picked.TranslatePoint(new Point(picked.Bounds.Width / 2, picked.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(at);
+            SegmentedPill.Pump(120);
+            Assert.True(picked.IsPointerOver);
+            Assert.Equal(own, Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
+
+            window.MouseDown(at, MouseButton.Left);
+            SegmentedPill.Pump(60);
+            Assert.Equal(own, Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
+            window.MouseUp(at, MouseButton.Left);
+        }
+        finally { window.Close(); }
+    }
 }

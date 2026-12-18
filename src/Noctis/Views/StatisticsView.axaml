@@ -47,6 +47,12 @@
         <Style Selector="RadioButton.stats-seg:pointerover">
             <Setter Property="Opacity" Value="0.85" />
         </Style>
+        <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+             sets its hover / pressed colour on this template part, which turned the picked label
+             into the unpicked colour, white on the white pill (owner 12-18). -->
+        <Style Selector="RadioButton.stats-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.stats-seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+        </Style>
         <Style Selector="RadioButton.stats-seg:checked">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />

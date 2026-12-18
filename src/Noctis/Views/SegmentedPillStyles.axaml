@@ -57,6 +57,12 @@
         <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
     </Style>
     <!-- The picked one's fill is the strip's pill, which slides; the segment paints none. -->
+    <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+         sets its hover / pressed colour on this template part, which turned the picked label
+         into the unpicked colour, white on the white pill (owner 12-18). -->
+    <Style Selector="RadioButton.seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+    </Style>
     <Style Selector="RadioButton.seg:checked">
         <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
     </Style>
