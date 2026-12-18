@@ -47,6 +47,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     private bool _dragActive;
     private Track? _dragTrack;
     private int _dragSourceIndex = -1;
+    /// <summary>The page rows a drag from a multi-selection carries (ascending, the grabbed one
+    /// among them), lifted out together as the queue's are (LiquidReorder.SourceRows); null for
+    /// a one-row drag.</summary>
+    private int[]? _dragBlock;
     private double _dragRowOffsetY;
     /// <summary>A plain press landed on a row of the multi-selection: selecting that row alone
     /// (what a plain click does) waits for the release, so a drag from that press carries the
@@ -1243,7 +1247,31 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var cardTop = e.GetPosition(TrackListWrapper).Y - _dragRowOffsetY;
         liquid.MoveCardTo(cardTop);
         var target = LiquidReorder.NearestSlot(TrackList, TrackListWrapper, cardTop + liquid.Pitch / 2, RowBodySlot);
-        if (target >= 0) liquid.TargetIndex = target;
+        if (target >= 0) liquid.TargetIndex = PlaylistDropIndex(target);
+    }
+
+    /// <summary>The page rows a drag from <paramref name="source"/> carries (ascending): the
+    /// selection when the grabbed row is one of several selected rows (the selection is per page),
+    /// else null (its row alone).</summary>
+    private int[]? PlaylistDragBlock(PlaylistViewModel vm, int source)
+    {
+        if (_selectedRows.Count < 2 || vm.PageRowAt(source) is not { } dragged || !_selectedRows.Contains(dragged))
+            return null;
+        var start = vm.PageStart;
+        var rows = vm.PlacesOf(_selectedRows).Select(p => p.Index - start)
+            .Where(i => i >= 0 && i < vm.PageTracks.Count).ToArray();
+        return rows.Length > 1 && Array.IndexOf(rows, source) >= 0 ? rows : null;
+    }
+
+    /// <summary>The drop index for the card over page row <paramref name="slot"/>: that row, or for
+    /// a carried block where its first row lands so the grabbed row sits under the card (the
+    /// queue's rule, in the list without the block).</summary>
+    private int PlaylistDropIndex(int slot)
+    {
+        if (_dragBlock is not { } block) return slot;
+        var rank = Math.Max(0, Array.IndexOf(block, _dragSourceIndex));
+        var count = (DataContext as PlaylistViewModel)?.PageTracks.Count ?? 0;
+        return Math.Clamp(slot - rank, 0, Math.Max(0, count - block.Length));
     }
 
     private void OnTrackRowPointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -1288,9 +1316,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         var preview = this.FindControl<Border>("PlaylistDragPreview");
         if (preview == null || _dragTrack == null) return;
         preview.DataContext = _dragTrack;
-        // Same rule BeginPlaylistSettle uses to move the block.
-        var dragged = (DataContext as PlaylistViewModel)?.PageRowAt(_dragSourceIndex);
-        var carried = dragged != null && _selectedRows.Count > 1 && _selectedRows.Contains(dragged) ? _selectedRows.Count : 1;
+        // GitHub #74: a row of a multi-selection carries the selection; the rows are lifted out
+        // together (all their slots empty) and the others close up around one gap the block's size.
+        _dragBlock = DataContext is PlaylistViewModel vm ? PlaylistDragBlock(vm, _dragSourceIndex) : null;
+        var carried = _dragBlock?.Length ?? 1;
         PlaylistDragCount.IsVisible = carried > 1;
         PlaylistDragCountText.Text = carried > 1 ? Noctis.Localization.Loc.Plural("Playlist.DragCount", carried) : null;
 
@@ -1298,7 +1327,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // The card is the row lifted: exactly the row's height (its cells are the row's).
         preview.Height = body.Height;
         liquid.Pitch = RowPitch(rowItem);
-        liquid.SourceIndex = liquid.TargetIndex = _dragSourceIndex;
+        liquid.SourceIndex = _dragSourceIndex;
+        liquid.SourceRows = _dragBlock;
+        // Before the first move the block keeps its place (contiguous rows don't shift).
+        liquid.TargetIndex = PlaylistDropIndex(_dragSourceIndex);
         // Start exactly over the grabbed row's body so the lift reads as the row rising.
         var rowTop = rowItem.TranslatePoint(new Point(0, body.Y), TrackListWrapper)?.Y
                      ?? e.GetPosition(TrackListWrapper).Y - _dragRowOffsetY;
@@ -1323,24 +1355,38 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             ResetPlaylistDragState();
             return;
         }
-        var to = Math.Clamp(liquid.TargetIndex, 0, Math.Max(0, vm.PageTracks.Count - 1));
-        liquid.SourceIndex = from;
-        liquid.TargetIndex = to;
-
-        // GitHub #74: a row dragged out of a multi-selection carries the whole selection, by
-        // place. MoveRows takes an INSERTION index: past the source, the slot the card took
-        // is one further down once the block is lifted out.
-        var dragged = vm.PageRowAt(from);
-        List<int>? block = dragged != null && _selectedRows.Count > 1 && _selectedRows.Contains(dragged)
-            ? vm.PlacesOf(_selectedRows).Select(p => p.Index).ToList()
-            : null;
         var start = vm.PageStart;
-        var insertIndex = start + (to > from ? to + 1 : to);
+        int to, insertIndex, landingRow;
+        List<int>? block = null;
+        if (_dragBlock is { } rows)
+        {
+            // GitHub #74: the carried selection, by place. TargetIndex is where its first row lands
+            // in the list without it; MoveRows takes an INSERTION index in the current rows, so it
+            // is mapped back (the queue's MoveQueueRows contract).
+            var blockAt = Math.Clamp(liquid.TargetIndex, 0, Math.Max(0, vm.PageTracks.Count - rows.Length));
+            liquid.SourceRows = rows;
+            liquid.TargetIndex = blockAt;
+            insertIndex = start + LiquidReorder.InsertIndexFor(rows, blockAt);
+            // The card is the grabbed row: it lands at its own place in the block.
+            landingRow = blockAt + Math.Max(0, Array.IndexOf(rows, from));
+            to = blockAt;
+            block = rows.Select(i => start + i).ToList();
+        }
+        else
+        {
+            to = Math.Clamp(liquid.TargetIndex, 0, Math.Max(0, vm.PageTracks.Count - 1));
+            liquid.SourceRows = null;
+            liquid.TargetIndex = to;
+            insertIndex = start + to;
+            landingRow = to;
+        }
+        liquid.SourceIndex = from;
 
-        var landing = LiquidReorder.SlotTop(TrackList, to, TrackListWrapper, RowBodySlot) ?? liquid.CardY;
+        var landing = LiquidReorder.SlotTop(TrackList, landingRow, TrackListWrapper, RowBodySlot) ?? liquid.CardY;
         _dragActive = false;
         _dragTrack = null;
         _dragSourceIndex = -1;
+        _dragBlock = null;
         liquid.Settle(landing, () => _ = CommitPlaylistMoveAsync(vm, track, start + from, start + to, block, insertIndex));
     }
 
@@ -1382,6 +1428,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _dragActive = false;
         _dragTrack = null;
         _dragSourceIndex = -1;
+        _dragBlock = null;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

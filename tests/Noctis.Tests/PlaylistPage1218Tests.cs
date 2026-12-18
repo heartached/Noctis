@@ -232,6 +232,90 @@ public class PlaylistPage1218Tests
         finally { win.Close(); }
     }
 
+    /// <summary>Lets the drop's glide land and the card's hide timer fire (headless timers fire
+    /// only across awaits).</summary>
+    private static async Task Land(Border card, Func<bool> moved)
+    {
+        for (var i = 0; i < 60 && !moved(); i++) Frame();
+        for (var i = 0; i < 40 && card.IsVisible; i++)
+        {
+            await Task.Delay(16);
+            Frame();
+        }
+    }
+
+    /// <summary>Rows 1, 3 and 5 selected, row 3 held and moved down over row 8: all three are
+    /// lifted out at once (as the queue's selection is), the others close up around one gap three
+    /// rows tall, and the drop lands them together, in order, with the held row under the card.</summary>
+    [AvaloniaFact]
+    public async Task ASelectionDrag_LiftsEverySelectedRow_AndLandsThemTogetherInOrder()
+    {
+        var page = await Mount();
+        var (win, list, vm) = (page.Win, page.List, page.Vm);
+        try
+        {
+            var card = page.View.FindControl<Border>("PlaylistDragPreview")!;
+            // The header folded, so rows 0-11 are all on screen.
+            page.View.FindControl<ScrollViewer>("PageScrollViewer")!.Offset = new Vector(0, page.View.FoldTravel);
+            Frame(3);
+            void Click(int row, RawInputModifiers mods)
+            {
+                var p = Grip(win, Row(list, row));
+                win.MouseMove(p, mods);
+                win.MouseDown(p, MouseButton.Left, mods);
+                Frame();
+                win.MouseUp(p, MouseButton.Left, mods);
+                Frame();
+            }
+            Click(1, RawInputModifiers.None);
+            Click(3, RawInputModifiers.Control);
+            Click(5, RawInputModifiers.Control);
+            var pitch = Row(list, 2).Bounds.Height;
+
+            var start = Grip(win, Row(list, 3));
+            var end = Grip(win, Row(list, 8));
+            win.MouseMove(start, RawInputModifiers.None);
+            win.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Frame();
+            for (var i = 1; i <= 12; i++)
+            {
+                win.MouseMove(start + (end - start) * (i / 12.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+            }
+            Frame(25); // held still
+
+            Assert.True(card.IsVisible);
+            Assert.True(page.View.FindControl<Border>("PlaylistDragCount")!.IsVisible);
+            // Every selected row is lifted, not only the held one.
+            Assert.Equal(0, Row(list, 1).Opacity);
+            Assert.Equal(0, Row(list, 3).Opacity);
+            Assert.Equal(0, Row(list, 5).Opacity);
+            Assert.Equal(1, Row(list, 2).Opacity);
+            // The block lands at 7 (in the list without it), so the held row sits at 8 under the card:
+            // rows 2, 4 close up over the holes, 6-9 move up by the three rows, 10 and on stay.
+            Assert.Equal(0, Offset(Row(list, 0)));
+            Assert.Equal(-pitch, Offset(Row(list, 2)), 1);
+            Assert.Equal(-2 * pitch, Offset(Row(list, 4)), 1);
+            Assert.Equal(-3 * pitch, Offset(Row(list, 6)), 1);
+            Assert.Equal(-3 * pitch, Offset(Row(list, 9)), 1);
+            Assert.Equal(0, Offset(Row(list, 10)));
+
+            win.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            await Land(card, () => Order(vm) != "t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11");
+
+            Assert.Equal("t0,t2,t4,t6,t7,t8,t9,t1,t3,t5,t10,t11", Order(vm));
+            Assert.Equal(vm.Tracks.Select(t => t.Id), page.Playlist.TrackIds);
+            Assert.True(page.Persistence.PlaylistSaves > 0);
+            Assert.False(card.IsVisible);
+            Assert.All(list.GetRealizedContainers(), c =>
+            {
+                Assert.Equal(1, c.Opacity);
+                Assert.Equal(0, Offset(c));
+            });
+        }
+        finally { win.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task APlainClick_OrANonManualSort_OrAFilter_DoesNotLiftTheRow()
     {
