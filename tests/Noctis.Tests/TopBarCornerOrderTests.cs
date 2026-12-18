@@ -89,7 +89,7 @@ public class TopBarCornerOrderTests
 
     /// <summary>Mounts the real corner panel (with MainWindow's corner styles) for one page.</summary>
     private static (Window Window, StackPanel Corner) Mount(Action<TopBarViewModel> setup, string? label = null,
-        double width = 560, double height = 56)
+        double width = 560, double height = 56, double scaling = 1)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         // As App does at startup: icon buttons take their accessible name from the tooltip.
@@ -125,6 +125,8 @@ public class TopBarCornerOrderTests
                 ? bg as IBrush : null,
         };
         window.Styles.AddRange(styles);
+        // Before Show, as a window opened on a 125% / 150% monitor (Avalonia.Headless).
+        if (Math.Abs(scaling - 1) > 1e-9) window.SetRenderScaling(scaling);
         window.Show();
         Pump();
         window.UpdateLayout();
@@ -590,6 +592,61 @@ public class TopBarCornerOrderTests
             var button = corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton");
             Assert.False(button.GetVisualDescendants().OfType<Noctis.Controls.MaskIcon>().Single().IsVisible);
             Assert.True(button.GetVisualDescendants().OfType<PathIcon>().Single().IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 12-18: the Favorites heart was not dead centre in its round View button. The disc is
+    /// 34 px and the page's PNG mask was drawn in a 17 px box: an odd box in an even disc cannot
+    /// sit on whole pixels in its middle, so layout rounding put it half a pixel up and to the
+    /// left (the owner's screenshot: the heart's ink box (-0.5,-0.5) px off the disc's middle).
+    /// The heart's own ink is centred in the PNG (rows 5-42, columns 2-45 of 48). On device
+    /// pixels at 100%, 125% and 150%: the box drawn is whole, and its middle is the disc's.
+    /// With NOCTIS_TEST_SKIA=1 the drawn heart's pixels too.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Favorites", "favorites", 1.0)]
+    [InlineData("Favorites", "favorites", 1.25)]
+    [InlineData("Favorites", "favorites", 1.5)]
+    [InlineData("Favorites", "favorites", 2.0)]
+    [InlineData("Home", "home", 1.0)]
+    [InlineData("Songs", "songs", 1.5)]
+    [InlineData("Playlists", "playlists", 1.0)]
+    public void ViewButton_PageIcon_SitsDeadCentreInTheDisc(string page, string section, double scale)
+    {
+        var (window, corner) = Mount(vm =>
+        {
+            Pages.Single(p => p.Page == page).Setup(vm);
+            vm.ViewSection = section;
+        }, scaling: scale);
+        try
+        {
+            Assert.Equal(scale, window.RenderScaling);
+            var button = corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton");
+            var mask = button.GetVisualDescendants().OfType<Noctis.Controls.MaskIcon>().Single();
+            Assert.True(mask.IsEffectivelyVisible);
+
+            // The disc, and the square MaskIcon.Render draws (centred, snapped to device pixels), in device pixels.
+            var disc = new Rect(button.TranslatePoint(default, window)!.Value, button.Bounds.Size) * scale;
+            var origin = mask.TranslatePoint(default, window)!.Value * scale;
+            var side = Math.Min(mask.Bounds.Width, mask.Bounds.Height);
+            var n = Math.Max(1, (int)Math.Round(side * scale));
+            var x = Math.Round(origin.X + (mask.Bounds.Width - side) / 2 * scale);
+            var y = Math.Round(origin.Y + (mask.Bounds.Height - side) / 2 * scale);
+            var dx = x + n / 2.0 - disc.Center.X;
+            var dy = y + n / 2.0 - disc.Center.Y;
+            _o.WriteLine($"{page} at {scale:P0}: disc {disc}, icon {n} px at ({x},{y}), off ({dx:+0.##;-0.##;0},{dy:+0.##;-0.##;0}) px");
+            Assert.True(Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01,
+                $"{page} at {scale:P0}: the {n} px icon's middle is ({dx:+0.##;-0.##},{dy:+0.##;-0.##}) px off the {disc.Width:0.#} px disc's");
+
+            if (HeadlessTestApp.RealRendering && Math.Abs(scale - 1) < 1e-9 && window.CaptureRenderedFrame() is { } frame)
+            {
+                var (px, py) = RoundGlyphCentring1212Tests.ContentOffset(frame, button.TranslatePoint(default, window)!.Value, button.Bounds.Size, inset: 6);
+                _o.WriteLine($"   drawn ink off ({px:+0.##;-0.##;0},{py:+0.##;-0.##;0}) px");
+                if (page == "Favorites")
+                    Assert.True(Math.Abs(px) <= 0.01 && Math.Abs(py) <= 0.01, $"drawn heart off the middle by ({px},{py}) px");
+            }
         }
         finally { window.Close(); }
     }

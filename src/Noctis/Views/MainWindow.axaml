@@ -65,7 +65,10 @@
             <Setter Property="Opacity" Value="1"/>
         </Style>
         <!-- The View button's icon: the geometry or the sidebar's PNG mask (a PNG mask carries its
-             own inset, so it is drawn 2 px larger for the same ink, as in the command palette). -->
+             own inset, so it is drawn larger for the same ink, as in the command palette). The mask
+             box is 18, not 17 (owner 12-18, the Favorites heart): an odd box in the 34 px disc
+             cannot sit on whole pixels in its middle, and layout rounding put it half a pixel up
+             and left; 18 lands dead centre at 100%, 125% and 150% (TopBarCornerOrderTests). -->
         <Style Selector="Button.corner-icon > Panel.view-icon">
             <Setter Property="Opacity" Value="0.85"/>
         </Style>
@@ -77,8 +80,8 @@
             <Setter Property="Height" Value="15"/>
         </Style>
         <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon">
-            <Setter Property="Width" Value="17"/>
-            <Setter Property="Height" Value="17"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
         </Style>
         <Style Selector="Button.corner-icon:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
