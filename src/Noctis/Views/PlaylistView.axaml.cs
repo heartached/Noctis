@@ -52,6 +52,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     /// a one-row drag.</summary>
     private int[]? _dragBlock;
     private double _dragRowOffsetY;
+    /// <summary>Last pointer during a drag, in the page scroller's coordinates (they don't scroll).</summary>
+    private Point _dragPointer;
+    private bool _dragFrameQueued;
+    private long _dragLastFrameTicks;
+    /// <summary>The edge zone of the queue's drag scroll (MainWindow.QueueBandEdge).</summary>
+    private const double PlaylistDragEdge = 28.0;
     /// <summary>A plain press landed on a row of the multi-selection: selecting that row alone
     /// (what a plain click does) waits for the release, so a drag from that press carries the
     /// selection.</summary>
@@ -99,6 +105,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
 
         TrackList.DoubleTapped += OnTrackDoubleTapped;
         TrackList.AddHandler(PointerPressedEvent, OnTrackPointerPressed, RoutingStrategies.Tunnel);
+        // A drag's moves and release once the list holds the capture (StartPlaylistDrag).
+        TrackList.AddHandler(PointerMovedEvent, OnTrackListDragMoved, RoutingStrategies.Tunnel);
+        TrackList.AddHandler(PointerReleasedEvent, OnTrackListDragReleased, RoutingStrategies.Tunnel);
+        TrackList.AddHandler(PointerCaptureLostEvent, OnTrackListCaptureLost);
         // A click beside the rows (below the last one, the page margins) clears the selection,
         // as on the Songs page (GitHub #209).
         AddHandler(PointerPressedEvent, OnViewPointerPressed, RoutingStrategies.Tunnel);
@@ -329,8 +339,6 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         item.AddHandler(PointerMovedEvent, OnTrackRowPointerMoved, RoutingStrategies.Tunnel);
         item.RemoveHandler(PointerReleasedEvent, OnTrackRowPointerReleased);
         item.AddHandler(PointerReleasedEvent, OnTrackRowPointerReleased, RoutingStrategies.Tunnel);
-        item.RemoveHandler(PointerCaptureLostEvent, OnTrackRowPointerCaptureLost);
-        item.AddHandler(PointerCaptureLostEvent, OnTrackRowPointerCaptureLost, RoutingStrategies.Tunnel);
     }
 
     private PlaylistViewModel? _observedVm;
@@ -1060,7 +1068,6 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             item.RemoveHandler(PointerPressedEvent, OnTrackRowPointerPressed);
             item.RemoveHandler(PointerMovedEvent, OnTrackRowPointerMoved);
             item.RemoveHandler(PointerReleasedEvent, OnTrackRowPointerReleased);
-            item.RemoveHandler(PointerCaptureLostEvent, OnTrackRowPointerCaptureLost);
         }
     }
 
@@ -1228,26 +1235,117 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _dragActive = false;
     }
 
+    /// <summary>Moves on the pressed row until the drag starts; from then on the list holds the
+    /// capture and its moves go to <see cref="OnTrackListDragMoved"/>.</summary>
     private void OnTrackRowPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (_dragTrack == null || Liquid is not { IsSettling: false } liquid) return;
+        if (_dragActive || _dragTrack == null || Liquid is not { IsSettling: false } liquid) return;
         if (sender is not ListBoxItem item) return;
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
         var pos = e.GetPosition(this);
-        if (!_dragActive)
-        {
-            if (Math.Abs(pos.X - _dragStartPos.X) < PlaylistDragThreshold &&
-                Math.Abs(pos.Y - _dragStartPos.Y) < PlaylistDragThreshold)
-                return;
+        if (Math.Abs(pos.X - _dragStartPos.X) < PlaylistDragThreshold &&
+            Math.Abs(pos.Y - _dragStartPos.Y) < PlaylistDragThreshold)
+            return;
 
-            StartPlaylistDrag(item, e, liquid);
-        }
+        StartPlaylistDrag(item, e, liquid);
+        PlaylistDragMoved(e, liquid);
+    }
 
-        var cardTop = e.GetPosition(TrackListWrapper).Y - _dragRowOffsetY;
+    /// <summary>Moves while the drag runs. The list holds the capture (StartPlaylistDrag), as the
+    /// queue's does, so they keep coming when the pointer leaves the row, or the row its container
+    /// (the edge scroll recycles the rows).</summary>
+    private void OnTrackListDragMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_dragActive || _dragTrack == null || Liquid is not { IsDragging: true } liquid) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        PlaylistDragMoved(e, liquid);
+    }
+
+    private void PlaylistDragMoved(PointerEventArgs e, LiquidReorder liquid)
+    {
+        _dragPointer = e.GetPosition(PageScrollViewer);
+        UpdatePlaylistDragTarget(liquid);
+        PlaylistDragFrameRequest();
+    }
+
+    /// <summary>The card under the pointer and the drop index from the rows as laid out now; re-read
+    /// on every move and edge-scroll step (the page moved the rows under a pointer held still).</summary>
+    private void UpdatePlaylistDragTarget(LiquidReorder liquid)
+    {
+        if (PageScrollViewer.TranslatePoint(_dragPointer, TrackListWrapper) is not { } pointer) return;
+        var cardTop = pointer.Y - _dragRowOffsetY;
         liquid.MoveCardTo(cardTop);
         var target = LiquidReorder.NearestSlot(TrackList, TrackListWrapper, cardTop + liquid.Pitch / 2, RowBodySlot);
         if (target >= 0) liquid.TargetIndex = PlaylistDropIndex(target);
+    }
+
+    private void OnTrackListDragReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!_dragActive) return;
+        _selectOnRelease = null;
+        BeginPlaylistSettle();
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    private void OnTrackListCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, sender) || !_dragActive) return;
+        // Releasing the capture on drop raises this too; the glide owns cleanup then.
+        if (Liquid is { IsSettling: true }) return;
+        // Otherwise lost capture is a cancel: restore visuals without performing the move.
+        ResetPlaylistDragState();
+    }
+
+    private void PlaylistDragFrameRequest()
+    {
+        if (!_dragActive || _dragFrameQueued || TopLevel.GetTopLevel(this) is not { } top) return;
+        _dragFrameQueued = true;
+        _dragLastFrameTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+        top.RequestAnimationFrame(PlaylistDragFrame);
+    }
+
+    /// <summary>
+    /// The queue's edge scroll (QueueBandAutoScroll: faster the deeper the pointer is; it stops with
+    /// the drag), on the page's scroller: while the card is held near the top of the rows on show
+    /// (under the pinned row and the column names) or their bottom (over the playback island). It
+    /// scrolls only over the list (not up into the header nor down past the page's last row), the
+    /// card moves with the page so it stays under the pointer, and the drop index is re-read off the
+    /// rows at the new offset (a row scrolled in may be a recycled container; LiquidReorder hides
+    /// and moves the rows by index every frame).
+    /// </summary>
+    private void PlaylistDragFrame(TimeSpan _)
+    {
+        _dragFrameQueued = false;
+        if (!_dragActive || _liquid is not { IsDragging: true } liquid || TopLevel.GetTopLevel(this) is not { } top) return;
+
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        // Real elapsed time, clamped so a stalled UI thread can't produce one giant jump.
+        var dt = Math.Min((now - _dragLastFrameTicks) / (double)System.Diagnostics.Stopwatch.Frequency, 0.1);
+        _dragLastFrameTicks = now;
+        var viewer = PageScrollViewer;
+        var rowsTop = PinnedHeight;
+        var rowsBottom = viewer.Viewport.Height - TrackListKeys<PlaylistRow>.BottomInset;
+        var delta = QueueBandAutoScroll.Step(_dragPointer.Y - rowsTop, Math.Max(0, rowsBottom - rowsTop), PlaylistDragEdge, dt);
+        if (delta != 0 && TrackListWrapper.TranslatePoint(default, PageContent) is { } listAt)
+        {
+            var offset = viewer.Offset.Y;
+            var least = Math.Min(offset, listAt.Y - rowsTop);
+            var most = Math.Max(offset, Math.Min(listAt.Y + TrackListWrapper.Bounds.Height - rowsBottom,
+                viewer.Extent.Height - viewer.Viewport.Height));
+            var next = Math.Clamp(offset + delta, least, most);
+            if (Math.Abs(next - offset) > 0.01)
+            {
+                viewer.Offset = viewer.Offset.WithY(next);
+                // Realize/arrange the rows at the new offset before measuring off them.
+                TrackList.UpdateLayout();
+                liquid.ShiftCard(viewer.Offset.Y - offset);
+                UpdatePlaylistDragTarget(liquid);
+            }
+        }
+        _dragFrameQueued = true;
+        top.RequestAnimationFrame(PlaylistDragFrame);
     }
 
     /// <summary>The page rows a drag from <paramref name="source"/> carries (ascending): the
@@ -1300,18 +1398,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
     }
 
-    private void OnTrackRowPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
-    {
-        // Releasing the capture on drop raises this too; the glide owns cleanup then.
-        if (Liquid is { IsSettling: true }) return;
-        // Otherwise lost capture is a cancel: restore visuals without performing the move.
-        ResetPlaylistDragState();
-    }
-
     private void StartPlaylistDrag(ListBoxItem rowItem, PointerEventArgs e, LiquidReorder liquid)
     {
         _dragActive = true;
-        e.Pointer.Capture(rowItem);
+        // The list, not the row: the edge scroll parks and re-binds rows, the grabbed one too.
+        e.Pointer.Capture(TrackList);
 
         var preview = this.FindControl<Border>("PlaylistDragPreview");
         if (preview == null || _dragTrack == null) return;

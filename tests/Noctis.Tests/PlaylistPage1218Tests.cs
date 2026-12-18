@@ -84,7 +84,8 @@ public class PlaylistPage1218Tests
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show();
         var list = view.FindControl<ListBox>("TrackList")!;
-        for (var i = 0; i < 300 && list.GetRealizedContainers().Count() < count; i++)
+        // A long list realizes only the rows on show (the first dozen fit).
+        for (var i = 0; i < 300 && list.GetRealizedContainers().Count() < Math.Min(count, 12); i++)
         {
             Frame();
             await Task.Delay(1);
@@ -304,6 +305,101 @@ public class PlaylistPage1218Tests
             await Land(card, () => Order(vm) != "t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11");
 
             Assert.Equal("t0,t2,t4,t6,t7,t8,t9,t1,t3,t5,t10,t11", Order(vm));
+            Assert.Equal(vm.Tracks.Select(t => t.Id), page.Playlist.TrackIds);
+            Assert.True(page.Persistence.PlaylistSaves > 0);
+            Assert.False(card.IsVisible);
+            Assert.All(list.GetRealizedContainers(), c =>
+            {
+                Assert.Equal(1, c.Opacity);
+                Assert.Equal(0, Offset(c));
+            });
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Fifty songs, row 2 held and moved down to the bottom of the rows on show (over the
+    /// playback island's room) and held still: the page scrolls, as the queue's list does; the card
+    /// stays under the pointer, only the held song's row is empty however the rows are recycled,
+    /// and nothing scrolls once the pointer is back in the middle. Dropped over a row that came
+    /// into view only by the scroll, the song lands there and the order is saved.</summary>
+    [AvaloniaFact]
+    public async Task ADragHeldAtTheBottomEdge_ScrollsTheList_AndDropsOnTheSongUnderThePointer()
+    {
+        var page = await Mount(50);
+        var (win, list, vm) = (page.Win, page.List, page.Vm);
+        try
+        {
+            var card = page.View.FindControl<Border>("PlaylistDragPreview")!;
+            var wrapper = page.View.FindControl<Grid>("TrackListWrapper")!;
+            var scroller = page.View.FindControl<ScrollViewer>("PageScrollViewer")!;
+            var before = vm.Tracks.ToList();
+            var rowHeight = Row(list, 2).Bounds.Height;
+            var grab = rowHeight - 20 - Body(Row(list, 2)).TranslatePoint(default, Row(list, 2))!.Value.Y;
+            var start = Grip(win, Row(list, 2));
+            var edgeY = scroller.TranslatePoint(new Point(0, scroller.Viewport.Height - TrackListKeys<PlaylistRow>.BottomInset - 10), win)!.Value.Y;
+            var edge = new Point(start.X, edgeY);
+            double CardTopOnScreen() => wrapper.TranslatePoint(
+                new Point(0, ((TransformGroup)card.RenderTransform!).Children.OfType<TranslateTransform>().First().Y), win)!.Value.Y;
+
+            win.MouseMove(start, RawInputModifiers.None);
+            win.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Frame();
+            for (var i = 1; i <= 12; i++)
+            {
+                win.MouseMove(start + (edge - start) * (i / 12.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+            }
+            var offset0 = scroller.Offset.Y;
+            var otherHidden = 0;
+            // Held still: the page scrolls on its own, recycling rows (a row scrolled off the top is
+            // handed the next song in at the bottom).
+            var recycled = 0;
+            var indexOf = new Dictionary<Control, int>();
+            for (var i = 0; i < 120 && scroller.Offset.Y < offset0 + 700; i++)
+            {
+                Frame();
+                foreach (var c in list.GetRealizedContainers())
+                {
+                    var index = list.IndexFromContainer(c);
+                    if (indexOf.TryGetValue(c, out var was) && was != index) recycled++;
+                    indexOf[c] = index;
+                    if (c.IsVisible && c.Opacity == 0 && index != 2) otherHidden++;
+                }
+            }
+            Frame(10);
+
+            Assert.True(card.IsVisible);
+            Assert.True(scroller.Offset.Y > offset0 + 500, $"scrolled {scroller.Offset.Y - offset0}");
+            Assert.True(recycled > 0);
+            Assert.Equal(0, otherHidden);
+            // The card is still under the pointer (it moved with the page).
+            Assert.InRange(CardTopOnScreen(), edgeY - grab - 4, edgeY - grab + 4);
+
+            // Back over the middle of the rows on show: the scroll stops, the drop goes to the row there.
+            var middle = scroller.TranslatePoint(new Point(0, scroller.Viewport.Height / 2), win)!.Value.Y;
+            var k = Enumerable.Range(0, vm.PageTracks.Count)
+                .Where(i => LiquidReorder.SlotTop(list, i, win) is not null)
+                .OrderBy(i => Math.Abs(LiquidReorder.SlotTop(list, i, win)!.Value + rowHeight / 2 - middle))
+                .First();
+            Assert.True(k > 12, $"row {k} under the middle");
+            var over = new Point(start.X, LiquidReorder.SlotTop(list, k, win)!.Value + rowHeight - 20);
+            for (var i = 1; i <= 6; i++)
+            {
+                win.MouseMove(edge + (over - edge) * (i / 6.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+            }
+            var held = scroller.Offset.Y;
+            Frame(25);
+            Assert.Equal(held, scroller.Offset.Y);
+            Assert.Equal(1, Row(list, k).Opacity);
+
+            win.MouseUp(over, MouseButton.Left, RawInputModifiers.None);
+            await Land(card, () => !ReferenceEquals(vm.Tracks[2], before[2]));
+
+            var expected = before.ToList();
+            expected.RemoveAt(2);
+            expected.Insert(k, before[2]);
+            Assert.Equal(string.Join(",", expected.Select(t => t.Title)), Order(vm));
             Assert.Equal(vm.Tracks.Select(t => t.Id), page.Playlist.TrackIds);
             Assert.True(page.Persistence.PlaylistSaves > 0);
             Assert.False(card.IsVisible);
