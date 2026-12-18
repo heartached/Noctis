@@ -496,9 +496,11 @@
                                         <MenuItem Header="{loc:T Main.Descending}" Command="{Binding AlbumSortCommand}" CommandParameter="descending" IsEnabled="{Binding AlbumSortDirectionEnabled}">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <Separator />
-                                        <!-- GitHub #106: each artist's releases newest first under Album Artist. -->
-                                        <MenuItem Header="{loc:T Main.NewestAlbumsFirst}" Command="{Binding AlbumSortCommand}" CommandParameter="newestfirst" IsEnabled="{Binding AlbumSortNewestFirstEnabled}">
+                                        <!-- GitHub #106: each artist's releases newest first under Album Artist. Shown only
+                                             under that sort (Discord 12-17, Luwi: greyed under another sort it read as
+                                             a label saying the order is newest first, against Ascending above it). -->
+                                        <Separator IsVisible="{Binding AlbumSortNewestFirstEnabled}" />
+                                        <MenuItem Header="{loc:T Main.NewestAlbumsFirst}" Command="{Binding AlbumSortCommand}" CommandParameter="newestfirst" IsVisible="{Binding AlbumSortNewestFirstEnabled}">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortNewestFirst}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
