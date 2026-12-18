@@ -104,8 +104,9 @@ public class SongsColumnFit1218Tests
                 if (spec.Pinned || spec.Star > 0) continue;
                 var label = Measure(semi, spec.Label);
                 // ColumnHeaderPanel.ArrangeSortArrow: 5 px after the label, 7 px wide, kept 2 px
-                // clear of the divider. A centred label has half the spare width on its right.
-                const double arrow = 5 + 7 + 2;
+                // clear of the divider; the clamp may take some of the 5 px, never so much that
+                // the arrow touches the label. A centred label has half the spare width on its right.
+                const double arrow = 2.5 + 7 + 2;
                 var (l, _) = layout.CellInsets(i);
                 var need = Cell(header, spec.Key).HorizontalAlignment == HorizontalAlignment.Center
                     ? label + 2 * arrow

@@ -19,8 +19,8 @@ public static class LibraryColumns
     /// values; sort keys are LibrarySongsViewModel.BuildFilteredAndSortedTracks keys. Widths
     /// and the Title/Artist/Album stars are the header grid's from before #151; a fixed column
     /// holds its widest everyday value ("18432 kbps", "352.8 kHz") and, centred, room for the
-    /// sort arrow 5 px right of its label (12-18: "2492 kbps" read "2492 kbp", the ReplayGain
-    /// arrow touched its label). SongsColumnFit1218Tests measures both in Inter.
+    /// sort arrow clear of its label (12-18: "2492 kbps" read "2492 kbp", the ReplayGain arrow
+    /// touched its label). SongsColumnFit1218Tests measures both in Inter.
     /// </summary>
     public static ColumnLayout CreateSongs() => new(FitLabels(new[]
     {
@@ -29,9 +29,9 @@ public static class LibraryColumns
         new ColumnSpec { Key = "Artist", Label = Loc.T("LibrarySongs.Artist"), Star = 1, MinWidth = 80, SortKey = "Artist" },
         new ColumnSpec { Key = "Album", Label = Loc.T("LibrarySongs.Album"), Star = 1, MinWidth = 80, SortKey = "Album" },
         new ColumnSpec { Key = "Genre", Label = Loc.T("LibrarySongs.Genre"), Width = 110, MinWidth = 60, SortKey = "Genre" },
-        new ColumnSpec { Key = "Favorite", Label = Loc.T("LibrarySongs.Favorites"), Width = 84, MinWidth = 40, SortKey = "IsFavorite" },
+        new ColumnSpec { Key = "Favorite", Label = Loc.T("LibrarySongs.Favorites"), Width = 80, MinWidth = 40, SortKey = "IsFavorite" },
         new ColumnSpec { Key = "Rating", Label = Loc.T("LibrarySongs.Rating"), Width = 84, MinWidth = 72, SortKey = "Rating" },
-        new ColumnSpec { Key = "Plays", Label = Loc.T("LibrarySongs.Plays"), Width = 60, MinWidth = 40, SortKey = "Plays" },
+        new ColumnSpec { Key = "Plays", Label = Loc.T("LibrarySongs.Plays"), Width = 55, MinWidth = 40, SortKey = "Plays" },
         new ColumnSpec { Key = "Bpm", Label = Loc.T("LibrarySongs.BPM"), Width = 56, MinWidth = 40, DefaultVisible = false, SortKey = "Bpm" },
         new ColumnSpec { Key = "Bitrate", Label = Loc.T("LibrarySongs.Bitrate"), Width = 82, MinWidth = 50, DefaultVisible = false, SortKey = "Bitrate" },
         new ColumnSpec { Key = "SampleRate", Label = Loc.T("LibrarySongs.Sample"), Width = 74, MinWidth = 50, DefaultVisible = false, SortKey = "SampleRate" },
@@ -40,7 +40,7 @@ public static class LibraryColumns
         new ColumnSpec { Key = "Composer", Label = Loc.T("LibrarySongs.Composer"), Width = 140, MinWidth = 80, DefaultVisible = false },
         new ColumnSpec { Key = "Format", Label = Loc.T("LibrarySongs.Format"), Width = 70, MinWidth = 44, DefaultVisible = false, SortKey = "Format" },
         new ColumnSpec { Key = "ReplayGain", Label = Loc.T("LibrarySongs.ReplayGain"), Width = 94, MinWidth = 56, DefaultVisible = false, SortKey = "ReplayGain" },
-        new ColumnSpec { Key = "DateAdded", Label = Loc.T("Main.DateAdded"), Width = 98, MinWidth = 70, DefaultVisible = false, SortKey = "Date Added" },
+        new ColumnSpec { Key = "DateAdded", Label = Loc.T("Main.DateAdded"), Width = 96, MinWidth = 70, DefaultVisible = false, SortKey = "Date Added" },
         new ColumnSpec { Key = More, Width = 42, Pinned = true },
     }));
 
