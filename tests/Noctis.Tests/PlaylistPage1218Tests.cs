@@ -412,6 +412,200 @@ public class PlaylistPage1218Tests
         finally { win.Close(); }
     }
 
+    /// <summary>The page's drag motion (private to the view): where the rows are headed.</summary>
+    private static LiquidReorder? Motion(PlaylistView view) =>
+        (LiquidReorder?)typeof(PlaylistView).GetField("_liquid", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view);
+
+    /// <summary>Fifty songs, the header folded and the page scrolled down, row held and moved up to
+    /// just under the pinned row and the column names, held still: the page scrolls up and stops
+    /// with the first song right under the column names (the header stays folded), the card stays
+    /// under the pointer, and the drop lands on the song under the pointer (the first) and is saved.</summary>
+    [AvaloniaFact]
+    public async Task ADragHeldAtTheTopEdge_ScrollsUpToTheFirstSong_NotIntoTheHeader_AndDropsThere()
+    {
+        var page = await Mount(50);
+        var (win, list, vm) = (page.Win, page.List, page.Vm);
+        try
+        {
+            var card = page.View.FindControl<Border>("PlaylistDragPreview")!;
+            var wrapper = page.View.FindControl<Grid>("TrackListWrapper")!;
+            var scroller = page.View.FindControl<ScrollViewer>("PageScrollViewer")!;
+            var content = (Visual)scroller.Content!;
+            var rowHeight = Row(list, 2).Bounds.Height;
+            // Folded, with the first song about twenty rows above the column names.
+            var listTop = wrapper.TranslatePoint(default, content)!.Value.Y;
+            scroller.Offset = new Vector(0, listTop - page.View.PinnedHeight + 20 * rowHeight);
+            for (var i = 0; i < 10; i++) Frame();
+            Assert.True(page.View.IsFolded);
+            var before = vm.Tracks.ToList();
+
+            // The row on show nearest the middle of the page.
+            var middle = scroller.TranslatePoint(new Point(0, scroller.Viewport.Height / 2), win)!.Value.Y;
+            var source = Enumerable.Range(0, vm.PageTracks.Count)
+                .Where(i => list.ContainerFromIndex(i) is { IsVisible: true })
+                .OrderBy(i => Math.Abs(LiquidReorder.SlotTop(list, i, win)!.Value + rowHeight / 2 - middle))
+                .First();
+            Assert.InRange(source, 21, 40);
+            var grab = rowHeight - 20 - Body(Row(list, source)).TranslatePoint(default, Row(list, source))!.Value.Y;
+            var start = Grip(win, Row(list, source));
+            // Just under the column names: inside the top edge zone of the rows on show.
+            var edgeY = scroller.TranslatePoint(new Point(0, page.View.PinnedHeight + 8), win)!.Value.Y;
+            var edge = new Point(start.X, edgeY);
+            double CardTopOnScreen() => wrapper.TranslatePoint(
+                new Point(0, ((TransformGroup)card.RenderTransform!).Children.OfType<TranslateTransform>().First().Y), win)!.Value.Y;
+
+            win.MouseMove(start, RawInputModifiers.None);
+            win.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Frame();
+            for (var i = 1; i <= 12; i++)
+            {
+                win.MouseMove(start + (edge - start) * (i / 12.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+            }
+            var offset0 = scroller.Offset.Y;
+            // Held still until the page stops scrolling.
+            var last = double.NaN;
+            var still = 0;
+            for (var i = 0; i < 300 && still < 8; i++)
+            {
+                Frame();
+                still = Math.Abs(scroller.Offset.Y - last) < 0.01 ? still + 1 : 0;
+                last = scroller.Offset.Y;
+            }
+            Frame(10);
+
+            Assert.True(card.IsVisible);
+            Assert.True(scroller.Offset.Y < offset0 - 10 * rowHeight, $"scrolled {offset0 - scroller.Offset.Y}");
+            // Stopped with the first song right under the column names; the header did not open.
+            Assert.Equal(listTop - page.View.PinnedHeight, scroller.Offset.Y, 1);
+            Assert.True(page.View.IsFolded);
+            Assert.Equal(page.View.PinnedHeight, LiquidReorder.SlotTop(list, 0, scroller)!.Value, 1);
+            // The card is still under the pointer.
+            Assert.InRange(CardTopOnScreen(), edgeY - grab - 4, edgeY - grab + 4);
+            // The pointer is over the first song: the gap opened there.
+            Assert.Equal(0, Motion(page.View)!.TargetIndex);
+            Assert.Equal(rowHeight, Offset(Row(list, 0)), 1);
+
+            win.MouseUp(edge, MouseButton.Left, RawInputModifiers.None);
+            await Land(card, () => !ReferenceEquals(vm.Tracks[0], before[0]));
+
+            var expected = before.ToList();
+            expected.RemoveAt(source);
+            expected.Insert(0, before[source]);
+            Assert.Equal(string.Join(",", expected.Select(t => t.Title)), Order(vm));
+            Assert.Equal(vm.Tracks.Select(t => t.Id), page.Playlist.TrackIds);
+            Assert.True(page.Persistence.PlaylistSaves > 0);
+            Assert.False(card.IsVisible);
+            Assert.All(list.GetRealizedContainers(), c =>
+            {
+                Assert.Equal(1, c.Opacity);
+                Assert.Equal(0, Offset(c));
+            });
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Fifty songs scrolled to the end, a row near the bottom held and moved to the top edge
+    /// until the page has scrolled well up (the held row far below), then to the bottom edge: the page
+    /// scrolls back down, and the rows that come in at the bottom lie between the pointer and the
+    /// held row, so they stand one row lower for the drag. Each row that comes into view (a new
+    /// container, or a recycled one handed another song) shows at its place from its first frame:
+    /// shifted when it must be, not unshifted and sliding over; only the held song's row is empty.
+    /// The drop then lands where the gap is.</summary>
+    [AvaloniaFact]
+    public async Task RowsScrolledInMidDrag_TakeTheirPlaceAtOnce()
+    {
+        var page = await Mount(50);
+        var (win, list, vm) = (page.Win, page.List, page.Vm);
+        try
+        {
+            var card = page.View.FindControl<Border>("PlaylistDragPreview")!;
+            var scroller = page.View.FindControl<ScrollViewer>("PageScrollViewer")!;
+            scroller.Offset = new Vector(0, scroller.Extent.Height - scroller.Viewport.Height);
+            for (var i = 0; i < 10; i++) Frame();
+            var before = vm.Tracks.ToList();
+            var rowHeight = Row(list, 45).Bounds.Height;
+            // A row low on the page (above the playback island's room).
+            var rowsBottom = scroller.Viewport.Height - TrackListKeys<PlaylistRow>.BottomInset;
+            var low = scroller.TranslatePoint(new Point(0, rowsBottom - rowHeight), win)!.Value.Y;
+            var source = Enumerable.Range(0, vm.PageTracks.Count)
+                .Where(i => list.ContainerFromIndex(i) is { IsVisible: true })
+                .OrderBy(i => Math.Abs(LiquidReorder.SlotTop(list, i, win)!.Value + rowHeight / 2 - low))
+                .First();
+            Assert.InRange(source, 40, 49);
+            var start = Grip(win, Row(list, source));
+            var top = new Point(start.X, scroller.TranslatePoint(new Point(0, page.View.PinnedHeight + 8), win)!.Value.Y);
+            var bottom = new Point(start.X, scroller.TranslatePoint(new Point(0, rowsBottom - 8), win)!.Value.Y);
+
+            win.MouseMove(start, RawInputModifiers.None);
+            win.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Frame();
+            for (var i = 1; i <= 12; i++)
+            {
+                win.MouseMove(start + (top - start) * (i / 12.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+            }
+            // Up: the held row ends far below the rows on show.
+            var offset0 = scroller.Offset.Y;
+            for (var i = 0; i < 300 && offset0 - scroller.Offset.Y < 22 * rowHeight; i++) Frame();
+            Assert.True(offset0 - scroller.Offset.Y >= 22 * rowHeight, $"scrolled up {offset0 - scroller.Offset.Y}");
+            Assert.Null(list.ContainerFromIndex(source) is { IsVisible: true } held
+                && LiquidReorder.SlotTop(list, source, scroller) is < 1000 ? held : null);
+
+            // Then down: the rows between the pointer and the held row scroll in at the bottom.
+            for (var i = 1; i <= 6; i++)
+            {
+                win.MouseMove(top + (bottom - top) * (i / 6.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+            }
+            var motion = Motion(page.View)!;
+            var seen = new Dictionary<Control, int>();
+            foreach (var c in list.GetRealizedContainers().Where(c => c.IsVisible)) seen[c] = list.IndexFromContainer(c);
+            var scrolledIn = 0;
+            var shiftedIn = 0;
+            var misplaced = new List<string>();
+            var offset1 = scroller.Offset.Y;
+            for (var i = 0; i < 300 && scroller.Offset.Y - offset1 < 10 * rowHeight; i++)
+            {
+                Frame();
+                foreach (var c in list.GetRealizedContainers())
+                {
+                    if (!c.IsVisible) continue;
+                    var index = list.IndexFromContainer(c);
+                    var isNew = !seen.TryGetValue(c, out var was) || was != index;
+                    seen[c] = index;
+                    if (!isNew || index < 0) continue;
+                    scrolledIn++;
+                    var goal = LiquidReorder.GapOffset(index, motion.SourceIndex, motion.TargetIndex, motion.Pitch);
+                    if (goal != 0) shiftedIn++;
+                    var shown = Offset(c);
+                    if (Math.Abs(shown - goal) > 0.5 || (c.Opacity == 0) != (index == source))
+                        misplaced.Add($"row {index}: at {shown:0.#} (its place {goal:0.#}), opacity {c.Opacity}");
+                }
+            }
+
+            Assert.True(card.IsVisible);
+            Assert.True(scroller.Offset.Y - offset1 >= 10 * rowHeight, $"scrolled down {scroller.Offset.Y - offset1}");
+            Assert.True(shiftedIn >= 5, $"{scrolledIn} rows scrolled in, {shiftedIn} of them shifted");
+            Assert.Empty(misplaced);
+
+            var target = motion.TargetIndex;
+            Assert.InRange(target, 1, source - 1);
+            win.MouseUp(bottom, MouseButton.Left, RawInputModifiers.None);
+            await Land(card, () => !ReferenceEquals(vm.Tracks[source], before[source]));
+            var expected = before.ToList();
+            expected.RemoveAt(source);
+            expected.Insert(target, before[source]);
+            Assert.Equal(string.Join(",", expected.Select(t => t.Title)), Order(vm));
+            Assert.All(list.GetRealizedContainers(), c =>
+            {
+                Assert.Equal(1, c.Opacity);
+                Assert.Equal(0, Offset(c));
+            });
+        }
+        finally { win.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task APlainClick_OrANonManualSort_OrAFilter_DoesNotLiftTheRow()
     {
