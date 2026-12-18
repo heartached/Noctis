@@ -644,6 +644,13 @@ public class AlbumGroupingSettings193Tests : IDisposable
         }
     }
 
+    /// <summary>Past the Group Untagged Albums switch's fold, which the regroup waits for.</summary>
+    private static async Task SettleAfterFoldAsync()
+    {
+        await Task.Delay(Noctis.ViewModels.SettingsViewModel.AlbumGroupingFoldWait(opening: true));
+        await SettleAsync();
+    }
+
     [Fact]
     public void Defaults_GroupingOn_WritingOff()
     {
@@ -665,6 +672,9 @@ public class AlbumGroupingSettings193Tests : IDisposable
 
         vm.AlbumGroupingEnabled = false;
         await SettleAsync();
+        // Owner 12-18: the regroup waits for the switch's fold to play out (SettingsGroupingFold1218Tests).
+        Assert.Empty(library.AlbumGroupingCalls);
+        await SettleAfterFoldAsync();
 
         Assert.Equal(new[] { false }, library.AlbumGroupingCalls);
         Assert.Equal(Noctis.Localization.Loc.T("Settings.AlbumGroupingMoved", 3), vm.ScanStatusText);
@@ -677,7 +687,7 @@ public class AlbumGroupingSettings193Tests : IDisposable
         Assert.Empty(reloadedLibrary.AlbumGroupingCalls);
 
         reloaded.ResetSettingsToDefaults(new AppSettings());
-        await SettleAsync();
+        await SettleAfterFoldAsync();
         Assert.True(reloaded.AlbumGroupingEnabled);
         Assert.Equal(new[] { true }, reloadedLibrary.AlbumGroupingCalls);
     }

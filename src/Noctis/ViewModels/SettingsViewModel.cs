@@ -6668,12 +6668,27 @@ public partial class SettingsViewModel : ViewModelBase
     // Guards the status line against a superseded flip finishing after a newer one.
     private int _albumGroupingApplyGeneration;
 
+    /// <summary>
+    /// Owner 12-18: the switch folds "Save Grouping to Files" in or out (CollapsibleContent's
+    /// Glide), and the regroup waits for that fold to play out. Started with the flip, the
+    /// library's rebuild allocated 3-21 MB on a 4,333-song library while the fold moved, with
+    /// 5-40 ms of GC pauses in it (SettingsGroupingFold1218Tests's probe; Hide Small Artists'
+    /// fold: 0.3 MB, none), so this one fold stuttered where every other glides.
+    /// </summary>
+    internal static TimeSpan AlbumGroupingFoldWait(bool opening) =>
+        (opening ? Noctis.Controls.CollapsibleContent.GlideOpenDuration : Noctis.Controls.CollapsibleContent.GlideCloseDuration)
+        + TimeSpan.FromMilliseconds(40);
+
     /// <summary>GitHub #193: regroups or splits the indexed library right away (a rescan reuses
-    /// unchanged files, so it never would) and says how many songs moved.</summary>
+    /// unchanged files, so it never would) and says how many songs moved. Right after the
+    /// switch's fold (<see cref="AlbumGroupingFoldWait"/>); flipped again meanwhile, only the
+    /// last flip runs.</summary>
     private async Task ApplyAlbumGroupingAsync(bool value)
     {
         var generation = ++_albumGroupingApplyGeneration;
         SetScanStatus(Loc.T(value ? "Settings.AlbumGroupingGrouping" : "Settings.AlbumGroupingSplitting"));
+        await Task.Delay(AlbumGroupingFoldWait(opening: value));
+        if (generation != _albumGroupingApplyGeneration) return;
         int changed;
         try
         {

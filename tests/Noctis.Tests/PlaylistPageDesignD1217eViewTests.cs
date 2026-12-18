@@ -317,6 +317,38 @@ public sealed class PlaylistPageDesignD1217eViewTests : IDisposable
         Assert.Contains(row.GetVisualDescendants().OfType<PathIcon>(), i => i.Classes.Contains("row-dots-icon"));
     }
 
+    /// <summary>12-18 (owner): a row's "..." takes the row's text colour (white on a dark theme, the
+    /// theme's text on a light one), not the accent; on the playing row the row's own foreground.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Table_RowDots_TakeTheRowTextColour_NotTheAccent(bool light)
+    {
+        using var m = await Mount(Songs(6, albums: 2), light: light);
+        Color Res(string key)
+        {
+            Assert.True(m.View.TryFindResource(key, m.View.ActualThemeVariant, out var r));
+            return r is ISolidColorBrush b ? b.Color : (Color)r!;
+        }
+        var row = m.C<ListBox>("TrackList").GetRealizedContainers().OfType<ListBoxItem>().First();
+        var body = row.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("row-body"));
+        var dots = row.GetVisualDescendants().OfType<PathIcon>().Single(i => i.Classes.Contains("row-dots-icon"));
+        var text = Res("SystemControlForegroundBaseHighBrush");
+        Assert.Equal(text, ((ISolidColorBrush)dots.Foreground!).Color);
+        Assert.NotEqual(Res("AccentTextExactBrush"), ((ISolidColorBrush)dots.Foreground!).Color);
+
+        body.Classes.Add("now-playing");
+        Pump(2);
+        Assert.Equal(Res("NowPlayingRowForegroundBrush"), ((ISolidColorBrush)dots.Foreground!).Color);
+        body.Classes.Remove("now-playing");
+        Pump(2);
+        Assert.Equal(text, ((ISolidColorBrush)dots.Foreground!).Color);
+
+        // The lifted drag card's "..." too.
+        var dragDots = m.C<Grid>("PlaylistDragRow").Children.OfType<PathIcon>().Single();
+        Assert.Equal(text, ((ISolidColorBrush)dragDots.Foreground!).Color);
+    }
+
     // ── The pager ──
 
     [AvaloniaFact]

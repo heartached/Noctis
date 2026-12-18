@@ -779,6 +779,15 @@
                                 </Setter>
                                 <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
                             </Style>
+                            <!-- 12-18 (owner): the row's "..." in the row's text colour, not the accent
+                                 (Styles.axaml's shared row-dots-icon); the album and artist pages' rule. At view
+                                 scope this outranks the app's now-playing style too, so that one is repeated after it. -->
+                            <Style Selector="PathIcon.row-dots-icon">
+                                <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                            </Style>
+                            <Style Selector="Border.row-body.now-playing PathIcon.row-dots-icon">
+                                <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
+                            </Style>
 
                             <!-- # column: the row number fades into a grip hint on hover, but only
                                  when reorder is actually possible (manual playlist + manual sort + no filter) -->
@@ -1166,6 +1175,10 @@
                             <Style Selector="Border.narrow TextBlock.added-cell">
                                 <Setter Property="Width" Value="0" />
                                 <Setter Property="Opacity" Value="0" />
+                            </Style>
+                            <!-- The row's "..." in the row's text colour, as in the list. -->
+                            <Style Selector="PathIcon.row-dots-icon">
+                                <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
                             </Style>
                         </Border.Styles>
                         <Border.RenderTransform>
