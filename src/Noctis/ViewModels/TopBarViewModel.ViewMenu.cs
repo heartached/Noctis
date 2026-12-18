@@ -63,6 +63,11 @@ public partial class TopBarViewModel
     [ObservableProperty] private bool _showCarouselOptions;
     /// <summary>Options of the view in use: Cover Flow's Show and Layout rows.</summary>
     public bool ShowCoverFlowOptions => IsCoverFlowMode;
+    /// <summary>Options of the view in use: the Songs list's count and its View Options (owner
+    /// 12-18: both left the bar for this menu).</summary>
+    [ObservableProperty] private bool _showSongsOptions;
+    /// <summary>The page is the Songs list with its View Options dialog.</summary>
+    private bool HasSongsViewOptions => HasSongsFilters && PageViewOptionsCommand != null;
 
     /// <summary>What Cover Flow shows ("UpNext" / "Albums"), mirrored by the main window.</summary>
     [ObservableProperty]
@@ -80,6 +85,7 @@ public partial class TopBarViewModel
         nameof(IsCoverFlowMode), nameof(HasViewModeToggle), nameof(ViewSection),
         nameof(HasReleaseTypeChips), nameof(AlbumCarouselAvailable), nameof(IsAlbumCarouselView),
         nameof(HasArtistSort), nameof(IsArtistListView), nameof(HasGenreSort), nameof(IsGenreListView),
+        nameof(HasSongsFilters), nameof(PageViewOptionsCommand),
     };
 
     private void OnViewMenuInputChanged(object? sender, PropertyChangedEventArgs e)
@@ -97,7 +103,8 @@ public partial class TopBarViewModel
         if (HasReleaseTypeChips) return "albums";
         if (HasArtistSort) return "artists";
         if (HasGenreSort) return "genres";
-        return HasViewModeToggle ? "page" : string.Empty;
+        // The Songs list keeps its menu without Cover Flow: its View Options live there.
+        return HasViewModeToggle || HasSongsViewOptions ? "page" : string.Empty;
     }
 
     /// <summary>The page tile's icon: the section's own glyph (Icons.axaml), else the View glyph.
@@ -133,8 +140,12 @@ public partial class TopBarViewModel
                 tiles.Add(new ViewTile("list", Loc.T("Main.ViewList"), "ListViewIcon"));
                 break;
             case "page":
-                tiles.Add(new ViewTile("page", SectionTitle(ViewSection), SectionIconKey(ViewSection)));
+            {
+                // Without Cover Flow nothing names the section: the Songs list names itself.
+                var section = ViewSection.Length == 0 && !HasViewModeToggle && HasSongsViewOptions ? "songs" : ViewSection;
+                tiles.Add(new ViewTile("page", SectionTitle(section), SectionIconKey(section)));
                 break;
+            }
         }
         if (HasViewModeToggle && kind.Length > 0)
             tiles.Add(new ViewTile("coverflow", Loc.T("TopBar.CoverFlow"), "CoverFlowIcon"));
@@ -164,7 +175,8 @@ public partial class TopBarViewModel
         on ??= ViewTiles.Count > 0 ? ViewTiles[0] : null;
         ViewIconKey = on?.IconKey ?? "ViewIcon";
         ViewLabel = on?.Label ?? string.Empty;
-        HasViewMenu = ViewTiles.Count > 1;
+        ShowSongsOptions = !IsCoverFlowMode && kind == "page" && HasSongsViewOptions;
+        HasViewMenu = ViewTiles.Count > 1 || ShowSongsOptions;
         ShowGridOptions = !IsCoverFlowMode && kind == "albums" && current == "grid";
         ShowCarouselOptions = !IsCoverFlowMode && kind == "albums" && current == "carousel";
         OnPropertyChanged(nameof(ShowCoverFlowOptions));

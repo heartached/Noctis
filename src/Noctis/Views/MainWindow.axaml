@@ -101,6 +101,13 @@
         <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon.house">
             <Setter Property="Margin" Value="0,0,0,1.6"/>
         </Style>
+        <!-- Songs the same way, sideways (owner 12-18: "same thing with the songs icon"): the two
+             notes' box was dead centre (0.0 px), but their weight lies 2.7 of the PNG's 48
+             columns to the right of the box's middle (the stems and the beam; 1.0 px in the
+             owner's screenshot), so it sits one device pixel to the left. -->
+        <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon.notes">
+            <Setter Property="Margin" Value="0,0,1.6,0"/>
+        </Style>
         <Style Selector="Button.corner-icon:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
         </Style>
@@ -515,11 +522,11 @@
                                         <!-- Direction is meaningless for "Default", which floats
                                              recent imports rather than ordering by one key. -->
                                         <MenuItem Command="{Binding AlbumSortCommand}" CommandParameter="ascending" IsEnabled="{Binding AlbumSortDirectionEnabled}" AutomationProperties.Name="{loc:T Main.Ascending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Command="{Binding AlbumSortCommand}" CommandParameter="descending" IsEnabled="{Binding AlbumSortDirectionEnabled}" AutomationProperties.Name="{loc:T Main.Descending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <!-- GitHub #106: each artist's releases newest first under Album Artist. Shown only
@@ -536,8 +543,11 @@
 
                     </StackPanel>
 
-                    <!-- Songs (and any page with page actions): filter · sort · view options ·
-                         Shuffle. The quality items only appear on the Songs page itself. -->
+                    <!-- Songs (and any page with page actions): filter · sort · Shuffle. The quality
+                         items only appear on the Songs page itself. View Options and the song count
+                         are in the View menu at the corner's end (owner 12-18: "cleaner, less and
+                         more organized"; the dialog repeats the sort and the filter, so its button
+                         stood beside two menus that already did most of what it does). -->
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                                 IsVisible="{Binding PageActionsVisible}">
                         <Panel VerticalAlignment="Center">
@@ -580,6 +590,8 @@
                                                 helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                         <!-- Checkmarks compare each item's key against PageSortColumn,
                                              so a sort chosen from a column header shows here too. -->
+                                        <!-- Grouped by lines (owner 12-18): names · what the file is · how it was
+                                             played · dates; then the direction, then the way back. -->
                                         <MenuItem Header="{loc:T Main.Title}" Command="{Binding PageSortCommand}" CommandParameter="Title">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Title}"/></MenuItem.Icon>
                                         </MenuItem>
@@ -595,18 +607,9 @@
                                         <MenuItem Header="{loc:T Main.Genre}" Command="{Binding PageSortCommand}" CommandParameter="Genre">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Genre}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.Time}" Command="{Binding PageSortCommand}" CommandParameter="Time">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Time}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Plays}" Command="{Binding PageSortCommand}" CommandParameter="Plays">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Plays}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Favorite}" Command="{Binding PageSortCommand}" CommandParameter="IsFavorite">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=IsFavorite}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Rating}" Command="{Binding PageSortCommand}" CommandParameter="Rating"
-                                                  IsVisible="{Binding ShowStarRatings}">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Rating}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="{loc:T Main.Year}" Command="{Binding PageSortCommand}" CommandParameter="Year">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Year}"/></MenuItem.Icon>
@@ -623,6 +626,18 @@
                                         <MenuItem Header="{loc:T LibrarySongs.ReplayGain}" Command="{Binding PageSortCommand}" CommandParameter="ReplayGain">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=ReplayGain}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="{loc:T Main.Plays}" Command="{Binding PageSortCommand}" CommandParameter="Plays">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Plays}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Favorite}" Command="{Binding PageSortCommand}" CommandParameter="IsFavorite">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=IsFavorite}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Rating}" Command="{Binding PageSortCommand}" CommandParameter="Rating"
+                                                  IsVisible="{Binding ShowStarRatings}">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Rating}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.DateAdded}" Command="{Binding PageSortCommand}" CommandParameter="Date Added">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter='Date Added'}"/></MenuItem.Icon>
                                         </MenuItem>
@@ -631,11 +646,11 @@
                                         </MenuItem>
                                         <Separator />
                                         <MenuItem Command="{Binding PageSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Command="{Binding PageSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <!-- GitHub #156: shown exactly while the icon is accented, so that
@@ -649,15 +664,6 @@
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-
-                        <Button Classes="corner-icon"
-                                Command="{Binding PageViewOptionsCommand}"
-                                AutomationProperties.Name="{loc:T Main.ShowViewOptions}"
-                                ToolTip.Tip="{loc:T Main.ShowViewOptions}">
-                            <!-- Its own glyph (Discord 12-01): it opens the sort / filter / columns
-                                 dialog, not a layout menu like the View glyph elsewhere. -->
-                            <PathIcon Data="{StaticResource ViewOptionsIcon}"/>
-                        </Button>
 
                         <!-- Plugin buttons (API 1.7 library commands on the Songs page), e.g. Album Roulette. -->
                         <ItemsControl ItemsSource="{Binding PagePluginButtons}" VerticalAlignment="Center"
@@ -864,11 +870,11 @@
                                         </MenuItem>
                                         <Separator/>
                                         <MenuItem Command="{Binding ArtistSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Command="{Binding ArtistSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
@@ -904,11 +910,11 @@
                                         </MenuItem>
                                         <Separator/>
                                         <MenuItem Command="{Binding GenreSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Command="{Binding GenreSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
-                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
@@ -1014,6 +1020,7 @@
                                       IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsGeometry}}"/>
                             <controls:MaskIcon Source="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Bitmap}}"
                                                Classes.house="{Binding ViewIconKey, Converter={StaticResource StringEquals}, ConverterParameter=HomeIcon}"
+                                               Classes.notes="{Binding ViewIconKey, Converter={StaticResource StringEquals}, ConverterParameter=SongsIcon}"
                                                IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsBitmap}}"/>
                         </Panel>
                         <Button.Flyout>
@@ -1051,6 +1058,27 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+
+                                        <!-- Songs (12-18): the list's count beside the view's name (it stood under the
+                                             page title), and View Options (it was a corner button). -->
+                                        <StackPanel x:Name="SongsViewSection" IsVisible="{Binding ShowSongsOptions}" Margin="0,6,0,0">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="view-menu-head" Text="{Binding ViewLabel}"/>
+                                                <TextBlock x:Name="SongsSummaryLine" Grid.Column="1"
+                                                           Classes="view-menu-head" Margin="12,4,2,6"
+                                                           HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding SongsSummaryText}"/>
+                                            </Grid>
+                                            <Button x:Name="SongsViewOptionsRow" Classes="view-row"
+                                                    AutomationProperties.Name="{loc:T SongsViewOptions.ViewOptions}"
+                                                    Command="{Binding PageViewOptionsCommand}"
+                                                    Click="OnSongsViewOptionsRowClick">
+                                                <DockPanel>
+                                                    <PathIcon DockPanel.Dock="Right" Data="{StaticResource ViewOptionsIcon}" Width="14" Height="14" Opacity="0.7"/>
+                                                    <TextBlock Text="{loc:T SongsViewOptions.ViewOptions}" FontSize="13" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Button>
+                                        </StackPanel>
 
                                         <!-- Albums grid: Masonry and Wider Spacing, two independent switches
                                              (GitHub #213; Settings › Appearance has them too). -->

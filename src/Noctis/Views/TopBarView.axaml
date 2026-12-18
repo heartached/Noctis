@@ -20,7 +20,8 @@
 
     <!-- The title in the middle of the bar, small (owner 12-18: "center/middle and small just like
          apple music", then "a tiny bit bigger"): 15 px SemiBold, the size of Apple's against
-         its own bar in the owner's screenshot, the Songs summary on a second line under it. The
+         its own bar in the owner's screenshot, one line on every page (the Songs count moved into the View
+         menu, 12-18). The
          bar is 48 px (58 before) with no line under it, so the page starts higher. It is centred
          on the whole bar, not on what the corner buttons leave: SideInset (set by the window) keeps
          the same room free on both sides, so a long title trims before it reaches the buttons. -->
@@ -46,15 +47,6 @@
             <TextBlock x:Name="PageTitle"
                        Classes="bar-title"
                        Text="{Binding PageTitleDisplay}" />
-
-            <!-- Songs page: "2,144 songs · 138 hours" under the title -->
-            <TextBlock Text="{Binding SongsSummaryText}"
-                       IsVisible="{Binding SongsFiltersVisible}"
-                       FontSize="11"
-                       Opacity="0.55"
-                       HorizontalAlignment="Center"
-                       TextTrimming="CharacterEllipsis"
-                       MaxLines="1" />
 
         </StackPanel>
 

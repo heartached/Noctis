@@ -155,9 +155,9 @@ public class TopBarCornerOrderTests
     // icon of the view in use (a page with one view of its own: the View glyph).
     [AvaloniaTheory]
     [InlineData("Home", "View")]
-    // Discord 12-01 (Halil): View Options wears its own glyph, not the View glyph of the
-    // menus that switch a layout.
-    [InlineData("Songs", "Filter|Sort|ViewOptions|Pill:Shuffle|View")]
+    // Owner 12-18 ("cleaner, less and more organized"): View Options left the corner for the
+    // View menu (SongsViewMenu_HoldsTheCountAndViewOptions), four controls where five stood.
+    [InlineData("Songs", "Filter|Sort|Pill:Shuffle|View")]
     [InlineData("Albums", "Filter|Sort|GridView")]
     [InlineData("Artists", "Filter|Sort|GridView")]
     [InlineData("Genres", "Sort|GridView")]
@@ -278,7 +278,6 @@ public class TopBarCornerOrderTests
     /// layout that is on.
     /// </summary>
     [AvaloniaTheory]
-    [InlineData("Songs", "ViewOptionsIcon", "Main.ShowViewOptions", null)]
     [InlineData("Albums", "GridViewIcon", "Main.Layout", "Main.AlbumGrid")]
     [InlineData("Artists", "GridViewIcon", "Main.Layout", "Main.AlbumGrid")]
     [InlineData("Genres", "GridViewIcon", "Main.Layout", "Main.AlbumGrid")]
@@ -645,6 +644,8 @@ public class TopBarCornerOrderTests
     [InlineData("Favorites", "favorites", 2.0)]
     [InlineData("Home", "home", 1.0)]
     [InlineData("Home", "home", 1.25)]
+    [InlineData("Songs", "songs", 1.0)]
+    [InlineData("Songs", "songs", 1.25)]
     [InlineData("Songs", "songs", 1.5)]
     [InlineData("Playlists", "playlists", 1.0)]
     [InlineData("Playlists", "playlists", 1.25)]
@@ -677,7 +678,10 @@ public class TopBarCornerOrderTests
             Assert.Equal(30, button.Bounds.Width, 0.5);
             Assert.Equal(14, mask.Bounds.Width, 0.5);
             var lift = page == "Home" ? -1 : 0; // the house, one device pixel up
-            Assert.True(Math.Abs(dx) < 0.01 && Math.Abs(dy - lift) < 0.01,
+            // The two notes, one device pixel left (owner 12-18: "same thing with the songs icon";
+            // their weight lies 2.7 of the PNG's 48 columns right of the box's middle).
+            var shift = page == "Songs" ? -1 : 0;
+            Assert.True(Math.Abs(dx - shift) < 0.01 && Math.Abs(dy - lift) < 0.01,
                 $"{page} at {scale:P0}: the {n} px icon's middle is ({dx:+0.##;-0.##},{dy:+0.##;-0.##}) px off the {disc.Width:0.#} px disc's");
 
             if (HeadlessTestApp.RealRendering && Math.Abs(scale - 1) < 1e-9 && window.CaptureRenderedFrame() is { } frame)
@@ -759,6 +763,119 @@ public class TopBarCornerOrderTests
                 Assert.True(Math.Abs(px) < 0.01 && Math.Abs(py) < 0.01, line);
             }
             Assert.True(checkedIcons > 0, $"{page}: no plain corner icon");
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 12-18 (Songs): "decide if we should leave or move the songs and hours count ... like
+    /// inside of an option on the top right" and "buttons on the top right ... cleaner, less and
+    /// more organized". The count and View Options are the Songs view's own section of the View
+    /// menu: the view's name with the count beside it, then a View Options row that closes the
+    /// menu and runs the dialog's command.
+    /// </summary>
+    [AvaloniaFact]
+    public void SongsViewMenu_HoldsTheCountAndViewOptions()
+    {
+        var opened = 0;
+        var (window, corner) = Mount(vm =>
+        {
+            vm.ViewSection = "songs";
+            vm.ShowPageActions(Noop, Noop, false, true, "Date Added", Noop, Noop, Noop, new RelayCommand(() => opened++));
+            vm.ShowSongsFilters("4,333 songs \u00B7 263 hours", "All", Noop);
+        });
+        try
+        {
+            var (flyout, card) = OpenViewMenu(corner);
+            var section = card.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "SongsViewSection");
+            Assert.True(section.IsEffectivelyVisible);
+            var heads = section.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("view-menu-head")).ToList();
+            var top = (TopBarViewModel)corner.DataContext!;
+            Assert.False(string.IsNullOrEmpty(top.ViewLabel));
+            Assert.Contains(heads, t => t.Text == top.ViewLabel && t.Name != "SongsSummaryLine");
+            var count = heads.Single(t => t.Name == "SongsSummaryLine");
+            Assert.Equal("4,333 songs \u00B7 263 hours", count.Text);
+            Assert.True(count.IsEffectivelyVisible && count.Bounds.Width > 0);
+
+            var row = section.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SongsViewOptionsRow");
+            Assert.Equal(Noctis.Localization.Loc.T("SongsViewOptions.ViewOptions"), Name(row));
+            // A click: the Click handlers run (the menu closes), then the button's command.
+            row.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            row.Command!.Execute(row.CommandParameter);
+            Pump(400);
+            Assert.Equal(1, opened);
+            Assert.False(flyout.IsOpen);
+
+            // No other page's menu has the section.
+            top.HideSongsFilters();
+            Pump(50);
+            Assert.False(top.ShowSongsOptions);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>With Cover Flow switched off (Built-in Features) the Songs page still has its View
+    /// button: View Options live in its menu.</summary>
+    [AvaloniaFact]
+    public void SongsViewButton_Stays_WithoutCoverFlow()
+    {
+        var (window, corner) = Mount(vm =>
+        {
+            vm.HideViewModeToggle();
+            vm.ShowPageActions(Noop, Noop, false, true, "Date Added", Noop, Noop, Noop, Noop);
+            vm.ShowSongsFilters("67 songs", "All", Noop);
+        });
+        try
+        {
+            var vm = (TopBarViewModel)corner.DataContext!;
+            Assert.True(vm.HasViewMenu);
+            Assert.True(vm.ShowSongsOptions);
+            Assert.Equal("SongsIcon", vm.ViewIconKey);
+            Assert.Equal(new[] { "page" }, vm.ViewTiles.Select(t => t.Key));
+            var button = corner.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ViewMenuButton");
+            Assert.True(button.IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 12-18: "organize the filters with the lines as well" (the Songs Sort menu was one run
+    /// of sixteen fields). Four groups divided by lines: names, what the file is, how it was
+    /// played, dates; then the direction, then the way back. The View Options dialog lists the
+    /// fields in the same order.
+    /// </summary>
+    [AvaloniaFact]
+    public void SongsSortMenu_IsGroupedByLines()
+    {
+        var (window, corner) = Mount(vm =>
+        {
+            Pages.Single(p => p.Page == "Songs").Setup(vm);
+            vm.ShowStarRatings = true;
+        });
+        try
+        {
+            var sort = ButtonWith(corner, "SortIcon");
+            var menu = Assert.IsType<MenuFlyout>(sort.Flyout);
+            var groups = new List<List<string>> { new() };
+            foreach (var item in menu.Items)
+            {
+                if (item is Separator) { groups.Add(new()); continue; }
+                if (item is MenuItem { CommandParameter: string key }) groups[^1].Add(key);
+            }
+            Assert.Equal(new[]
+            {
+                "Title,Artist,Album,Album Artist,Genre",
+                "Time,Year,Bpm,Bitrate,SampleRate,ReplayGain",
+                "Plays,IsFavorite,Rating",
+                "Date Added,Date Modified",
+                "Ascending,Descending",
+                "Reset",
+            }, groups.Select(g => string.Join(",", g)));
+
+            // The dialog's "Sort by" list, the same order.
+            var (songsVm, settings) = SongsViewOptionsDialogTests.Shell();
+            using var options = new SongsViewOptionsViewModel(songsVm, settings);
+            Assert.Equal(groups.Take(4).SelectMany(g => g), options.SortOptions.Select(o => o.Key));
         }
         finally { window.Close(); }
     }

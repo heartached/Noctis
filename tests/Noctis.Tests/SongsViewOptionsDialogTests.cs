@@ -66,7 +66,7 @@ public class SongsViewOptionsDialogTests
         host.Card is { } card && card.Opacity > 0.999 && host.BackdropLayer!.Opacity > 0.999;
 
     /// <summary>The Songs and Settings view models as MainWindowViewModel wires them.</summary>
-    private static (LibrarySongsViewModel songs, SettingsViewModel settings) Shell(IPersistenceService? persistence = null)
+    internal static (LibrarySongsViewModel songs, SettingsViewModel settings) Shell(IPersistenceService? persistence = null)
     {
         var lib = new FakeLibraryService();
         var testPersistence = new TestPersistenceService();

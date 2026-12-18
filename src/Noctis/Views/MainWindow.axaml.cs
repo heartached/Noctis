@@ -4101,4 +4101,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     {
         if (DataContext is MainWindowViewModel vm) vm.CloseArtistAboutCommand.Execute(null);
     }
+
+    /// <summary>The View menu's "View Options" row (Songs): the menu closes before the row's
+    /// command opens the dialog, or it would stay open behind it.</summary>
+    private void OnSongsViewOptionsRowClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (this.FindControl<Button>("ViewMenuButton")?.Flyout is { } flyout) flyout.Hide();
+    }
 }

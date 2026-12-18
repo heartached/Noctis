@@ -59,16 +59,8 @@ public class TopBarTitleCentre1218Tests
         // The room kept at each end is what the corner takes (the system title bar: nothing at the left).
         Assert.Equal(corner.Bounds.Width + corner.Margin.Right, bar.SideInset, 0.5);
 
-        // Songs: its summary sits under the title, centred with it.
-        if (page == "songs")
-        {
-            var summary = bar.GetVisualDescendants().OfType<TextBlock>()
-                .First(t => !t.Classes.Contains("bar-title") && t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text));
-            var summaryBox = InWindow(summary, b.Window);
-            Assert.True(summaryBox.Top >= titleBox.Bottom - 0.5);
-            Assert.True(Math.Abs(summaryBox.Center.X - rowBox.Center.X) <= 0.75);
-            Assert.True(summaryBox.Right <= cornerBox.Left);
-        }
+        // One line on every page: the Songs count is in the View menu now (12-18), not under the title.
+        Assert.Single(bar.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text));
     }
 
     /// <summary>A title too long for the room between the two ends trims; it does not slide
