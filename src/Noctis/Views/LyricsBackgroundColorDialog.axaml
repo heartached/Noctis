@@ -269,9 +269,10 @@
                     </Panel>
                 </Border>
 
-                <!-- 3. Only the chosen mode's options. Artwork, Solid and Gradient share one
-                     height, so the card doesn't jump while switching between them. -->
-                <Panel MinHeight="190">
+                <!-- 3. Only the chosen mode's options, as tall as they need (owner 12-18: no empty
+                     room under Artwork's one row); the height glides to the next mode's
+                     (code-behind, GlideModeBody). -->
+                <Panel x:Name="ModeBody">
 
                     <!-- Artwork: the blurred cover, still or moving, and the motion's knobs
                          (moved here from Settings › Lyrics: they only ever acted on Artwork). -->

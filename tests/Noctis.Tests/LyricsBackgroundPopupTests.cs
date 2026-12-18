@@ -728,6 +728,57 @@ public class LyricsBackgroundPopupTests : IDisposable
         finally { dialog.Close(); await Pump(250); }
     }
 
+    /// <summary>Owner 12-18: "on the artwork tab remove that empty space at the bottom and
+    /// instead add a clean/smooth animation that opens and closes it when swapping tabs". The
+    /// body is as tall as the mode's choices; on a switch its height glides through the heights
+    /// between, with no scroll bar on the way, and ends at the new mode's own height.</summary>
+    [AvaloniaFact]
+    public async Task SwitchingModes_TheBodyGlidesToTheModesOwnHeight()
+    {
+        EnsureAppStyles();
+        var s = await MakeAsync();
+        s.Model.PickFile = () => Task.FromResult<string?>(null);
+        var dialog = new LyricsBackgroundColorDialog { DataContext = s.Model, Width = 1280, Height = 900 };
+        dialog.Show();
+        try
+        {
+            await Pump(400);
+            var body = Named<Panel>(dialog, "ModeBody");
+            var artwork = Named<StackPanel>(dialog, "ArtworkPanel");
+            var video = Named<StackPanel>(dialog, "VideoPanel");
+            var scroller = Named<ScrollViewer>(dialog, "BodyScroller");
+            Assert.True(artwork.IsEffectivelyVisible);
+            // No room kept for a taller mode under Artwork's one row.
+            Assert.Equal(artwork.Bounds.Height, body.Bounds.Height, 1);
+            Assert.True(body.Bounds.Height < 120, $"Artwork's body is {body.Bounds.Height} tall");
+
+            async Task Glide(string mode, StackPanel panel)
+            {
+                var from = body.Bounds.Height;
+                var heights = new List<double>();
+                var bar = false;
+                await s.Model.SelectModeCommand.ExecuteAsync(mode);
+                Assert.True(await Until(() =>
+                {
+                    heights.Add(body.Bounds.Height);
+                    bar |= scroller.Extent.Height > scroller.Viewport.Height + 0.5;
+                    return panel.IsEffectivelyVisible && double.IsNaN(body.Height) && Math.Abs(body.Bounds.Height - panel.Bounds.Height) < 0.5;
+                }), $"{mode}: the body ended {body.Bounds.Height} tall, its choices {panel.Bounds.Height}");
+                var to = body.Bounds.Height;
+                _o.WriteLine($"{mode}: {from:0.#} -> {to:0.#} via {string.Join(", ", heights.Distinct().Select(h => h.ToString("0.#")))}");
+                Assert.True(heights.Any(h => h > Math.Min(from, to) + 1 && h < Math.Max(from, to) - 1),
+                    $"{mode}: the height jumped from {from} to {to}");
+                Assert.False(bar, $"{mode}: a scroll bar showed during the glide");
+                Assert.False(body.ClipToBounds);                                // settled: nothing clipped
+            }
+
+            await Glide("Video", video);
+            await Glide("Artwork", artwork);
+            Assert.True(body.Bounds.Height < 120);
+        }
+        finally { dialog.Close(); await Pump(250); }
+    }
+
     /// <summary>The smallest window (780 x 500): the card stays inside it and its body scrolls.</summary>
     [AvaloniaFact]
     public async Task SmallestWindow_TheCardFits_AndScrolls()
