@@ -50,9 +50,11 @@ public class HomeRoundGlyphs1218Tests
             var album = new Noctis.Models.Album { Id = Guid.NewGuid(), Name = $"M{i:00}", Artist = "A", Year = 2020 };
             var t = new Noctis.Models.Track
             {
-                Id = Guid.NewGuid(), Title = $"M{i:00} 1", Artist = "A", AlbumArtist = "A", Album = album.Name, AlbumId = album.Id,
+                // Every second song explicit; the last one played has a title too long for its tile.
+                Id = Guid.NewGuid(), Title = i == 29 ? "A Title That Is Much Too Long For A Last Played Tile To Show In Full On One Line" : $"M{i:00} 1",
+                Artist = "A", AlbumArtist = "A", Album = album.Name, AlbumId = album.Id,
                 TrackNumber = 1, Duration = TimeSpan.FromSeconds(180), FilePath = $"C:/m/{album.Name}/1.mp3",
-                DateAdded = DateTime.UtcNow, PlayCount = 100 - i,
+                DateAdded = DateTime.UtcNow, PlayCount = 100 - i, IsExplicit = i % 2 == 1,
             };
             album.Tracks.Add(t);
             lib.TrackList.Add(t);
@@ -110,6 +112,48 @@ public class HomeRoundGlyphs1218Tests
             Assert.Empty(pill.GetVisualDescendants().OfType<PathIcon>());
             var arrow = pill.GetVisualDescendants().OfType<LineIcon>().Single();
             Assert.InRange(arrow.StrokeThickness * arrow.Bounds.Width / LineIcon.Grid, 1.75, 2.3);
+        }
+        finally { window.Close(); home.Dispose(); }
+    }
+
+    /// <summary>Owner 12-18: Last Played's E badge sits right beside the title (6 px, as in the
+    /// Most Played rows), not at the tile's right end; a long title trims before it.</summary>
+    [AvaloniaFact]
+    public async Task LastPlayedTile_ExplicitBadge_SitsBesideTheTitle()
+    {
+        var (view, window, home) = await Mount();
+        try
+        {
+            var tiles = view.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.Classes.Contains("home-lp-tile") && ((Noctis.Models.TopSongRow)b.DataContext!).Track.IsExplicit).ToList();
+            Assert.True(tiles.Count >= 2, $"{tiles.Count} explicit tiles");
+            var sawLong = false;
+            foreach (var tile in tiles)
+            {
+                var track = ((Noctis.Models.TopSongRow)tile.DataContext!).Track;
+                var title = tile.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == track.Title);
+                var badge = tile.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("explicit-badge"));
+                Assert.True(badge.IsEffectivelyVisible);
+                // The tile's content column (the tile itself has padding around it).
+                var column = tile.GetVisualDescendants().OfType<StackPanel>().First();
+                var titleAt = title.TranslatePoint(default, column)!.Value;
+                var badgeAt = badge.TranslatePoint(default, column)!.Value;
+                Assert.Equal(0, titleAt.X, 0.6);
+                Assert.Equal(titleAt.X + title.Bounds.Width + 6, badgeAt.X, 0.6);
+                Assert.True(badgeAt.X + badge.Bounds.Width <= column.Bounds.Width + 0.5, $"{track.Title}: badge past the tile");
+                if (track.Title.Length > 40)
+                {
+                    sawLong = true;
+                    // Trimmed: the title takes what the badge leaves and the badge follows the
+                    // ellipsis, at most a letter or two short of the line's end.
+                    Assert.InRange(badgeAt.X + badge.Bounds.Width, column.Bounds.Width - 30, column.Bounds.Width + 0.5);
+                }
+                else
+                {
+                    Assert.True(badgeAt.X + badge.Bounds.Width < column.Bounds.Width - 40, $"{track.Title}: badge still at the right end");
+                }
+            }
+            Assert.True(sawLong, "no long title among the explicit tiles");
         }
         finally { window.Close(); home.Dispose(); }
     }

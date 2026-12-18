@@ -179,8 +179,9 @@
             </Button>
         </DataTemplate>
 
-        <!-- Last Played: a big square cover, the title with its explicit badge at the line's right
-             end, the artist under it (Home design E). Double-click plays from the shelf, the round
+        <!-- Last Played: a big square cover, the title with its explicit badge right beside it
+             (owner 12-18; it sat at the line's right end), the artist under it (Home design E).
+             Double-click plays from the shelf, the round
              button on the cover plays or pauses it, right-click is the track menu. -->
         <DataTemplate x:Key="LastPlayedTileTemplate" x:DataType="m:TopSongRow">
             <Button Classes="browse-item home-lp-tile"
@@ -224,7 +225,9 @@
                             </Panel>
                         </Button>
                     </Panel>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                    <!-- Left-aligned grid: the badge hugs the title (6 px, as in the Most Played
+                         rows); a long title still trims before it. -->
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0" HorizontalAlignment="Left">
                         <TextBlock Grid.Column="0"
                                    Text="{Binding Track.Title}"
                                    FontSize="14"
@@ -233,7 +236,7 @@
                                    MaxLines="1" />
                         <Border Grid.Column="1"
                                 Classes="explicit-badge compact"
-                                Margin="8,0,0,0"
+                                Margin="6,0,0,0"
                                 IsVisible="{Binding Track.IsExplicit}"
                                 ToolTip.Tip="{loc:T Home.ExplicitTip}">
                             <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
