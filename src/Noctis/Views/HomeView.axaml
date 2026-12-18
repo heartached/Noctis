@@ -14,7 +14,6 @@
     <UserControl.Resources>
         <!-- The Show pill menu marks the count in use (accent pill, like a Settings drop-down). -->
         <conv:IntEqualsConverter x:Key="IntEquals" />
-        <conv:FractionOfWidthConverter x:Key="FractionOfWidth" />
 
         <!-- The Highlights cards' scrim: black rising from the bottom (Home design E). -->
         <LinearGradientBrush x:Key="HomeCardScrim" StartPoint="0%,0%" EndPoint="0%,100%">
@@ -482,7 +481,8 @@
         <Style Selector="Button.home-round:pointerover, Button.home-round:pressed">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
-        <!-- Most Played's Show pill, the artist page's grey Sort pill: chip fill, no press zoom. -->
+        <!-- Most Played's Show pill, the artist page's grey Sort pill: chip fill, no hover or
+             press zoom (owner 12-18; the hover shows by the fill). -->
         <Style Selector="Button.home-count-pill">
             <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
             <Setter Property="BorderThickness" Value="0" />
@@ -496,7 +496,7 @@
         <Style Selector="Button.home-count-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
-        <Style Selector="Button.home-count-pill:pressed">
+        <Style Selector="Button.home-count-pill:pointerover, Button.home-count-pill:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
 
@@ -804,9 +804,9 @@
 
                 <!-- ── Highlights (Home design E): five tall cards. ── -->
                 <StackPanel x:Name="HighlightsSection" Tag="Highlights" IsVisible="{Binding HighlightsSection.IsShown}">
-                    <Grid ColumnDefinitions="*,Auto" MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
+                    <controls:HeadingRow MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
                         <TextBlock Classes="home-section-title" Text="{loc:T Home.Highlights}" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="HighlightsBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
                                 <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
@@ -830,7 +830,7 @@
                                 </Button>
                             </Panel>
                         </StackPanel>
-                    </Grid>
+                    </controls:HeadingRow>
                     <ScrollViewer x:Name="HighlightsShelf"
                                   HorizontalScrollBarVisibility="Hidden"
                                   VerticalScrollBarVisibility="Disabled">
@@ -838,7 +838,7 @@
 
                             <!-- 1 · Continue listening: the song you left off on, its cover filling
                                  the card. Cover and title open its album; Resume carries on from
-                                 the saved place; the line under it is how far in. -->
+                                 the saved place. -->
                             <Panel x:Name="ContinueCard" Classes="hl-card"
                                    Width="{Binding Shelf.CardWidth}" Height="{Binding Shelf.CardHeight}"
                                    IsVisible="{Binding ContinueTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -900,7 +900,6 @@
                                                         Classes.playing="{Binding IsContinuePlaying}"
                                                         Background="{DynamicResource AccentButtonBackground}"
                                                         BorderThickness="0"
-                                                        ToolTip.Tip="{Binding ContinueTimeText}"
                                                         Command="{Binding ResumeContinueCommand}">
                                                     <!-- Same glyphs as the player bar's play/pause, and the same
                                                          state: Pause while this track is playing, Resume otherwise. -->
@@ -933,25 +932,7 @@
                                                     <TextBlock Text="{loc:T Home.PlayAlbum}" FontSize="14" FontWeight="SemiBold" Foreground="White" />
                                                 </Button>
                                             </WrapPanel>
-                                            <TextBlock Margin="0,12,0,0"
-                                                       FontSize="12"
-                                                       Foreground="#B3FFFFFF"
-                                                       Text="{Binding ContinueTimeText}"
-                                                       IsVisible="{Binding HasContinueProgress}" />
                                         </StackPanel>
-                                        <!-- How far into the song: a thin white line along the bottom. -->
-                                        <Panel x:Name="ContinueLine" Height="4" VerticalAlignment="Bottom"
-                                               Background="#2EFFFFFF" IsHitTestVisible="False"
-                                               IsVisible="{Binding HasContinueProgress}">
-                                            <Border HorizontalAlignment="Left" Background="White">
-                                                <Border.Width>
-                                                    <MultiBinding Converter="{StaticResource FractionOfWidth}">
-                                                        <Binding Path="ContinueProgress" />
-                                                        <Binding Path="#ContinueLine.Bounds.Width" />
-                                                    </MultiBinding>
-                                                </Border.Width>
-                                            </Border>
-                                        </Panel>
                                     </Panel>
                                 </Border>
                                 <Border Classes="hl-stroke" />
@@ -1061,7 +1042,11 @@
                                 <Border Classes="hl-stroke" />
                             </Panel>
 
-                            <!-- 4 · Your top artist: their round portrait, the next two smaller beside it. -->
+                            <!-- 4 · Your top artist: their round portrait, the next two smaller beside it.
+                                 One 300 x 400 drawing scaled to the card (3 : 4), so the gaps scale
+                                 with it: centres (111,111) r 90, (229.5,199.5) r 49.5 and
+                                 (118.5,250.5) r 40.5 leave at least 8 between each pair (the second
+                                 sat 4.6 inside the first and the third touched it, owner 12-18). -->
                             <Panel x:Name="TopArtistCard" Classes="hl-card"
                                    Width="{Binding Shelf.CardWidth}" Height="{Binding Shelf.CardHeight}"
                                    IsVisible="{Binding TopArtist, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -1074,7 +1059,7 @@
                                             <Panel>
                                                 <Viewbox Stretch="Uniform" VerticalAlignment="Top">
                                                     <Canvas Width="300" Height="400">
-                                                        <Border Canvas.Left="21" Canvas.Top="21" Width="180" Height="180"
+                                                        <Border x:Name="TopArtistPortrait" Canvas.Left="21" Canvas.Top="21" Width="180" Height="180"
                                                                 CornerRadius="999" ClipToBounds="True" Background="#33000000">
                                                             <Panel>
                                                                 <PathIcon Data="{StaticResource ArtistsIcon}" Width="64" Height="64" Opacity="0.3" Foreground="White" />
@@ -1083,7 +1068,7 @@
                                                                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
                                                             </Panel>
                                                         </Border>
-                                                        <Border Canvas.Left="180" Canvas.Top="126" Width="99" Height="99"
+                                                        <Border x:Name="TopArtistSecondPortrait" Canvas.Left="180" Canvas.Top="150" Width="99" Height="99"
                                                                 CornerRadius="999" ClipToBounds="True" Background="#33000000"
                                                                 IsVisible="{Binding TopArtistSecond, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                             <Panel>
@@ -1093,7 +1078,7 @@
                                                                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
                                                             </Panel>
                                                         </Border>
-                                                        <Border Canvas.Left="78" Canvas.Top="201" Width="81" Height="81"
+                                                        <Border x:Name="TopArtistThirdPortrait" Canvas.Left="78" Canvas.Top="210" Width="81" Height="81"
                                                                 CornerRadius="999" ClipToBounds="True" Background="#33000000"
                                                                 IsVisible="{Binding TopArtistThird, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                             <Panel>
@@ -1186,9 +1171,9 @@
 
                 <!-- ── Last Played: big square covers running off the right edge. ── -->
                 <StackPanel x:Name="LastPlayedPanel" Tag="LastPlayed" IsVisible="{Binding LastPlayedSection.IsShown}">
-                    <Grid ColumnDefinitions="*,Auto" MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
+                    <controls:HeadingRow MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
                         <TextBlock Classes="home-section-title" Text="{loc:T Home.LastPlayed}" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="LastPlayedBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
                                 <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
@@ -1212,7 +1197,7 @@
                                 </Button>
                             </Panel>
                         </StackPanel>
-                    </Grid>
+                    </controls:HeadingRow>
                     <ScrollViewer x:Name="LastPlayedShelf"
                                   HorizontalScrollBarVisibility="Hidden"
                                   VerticalScrollBarVisibility="Disabled">
@@ -1232,35 +1217,35 @@
                 <!-- ── Most Played: the numbered list, four rows to a column, the columns paging
                      sideways; Show 12 / 24. ── -->
                 <StackPanel x:Name="MostPlayedPanel" Tag="MostPlayed" IsVisible="{Binding MostPlayedSection.IsShown}">
-                    <Grid ColumnDefinitions="*,Auto" MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
+                    <controls:HeadingRow MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
                         <TextBlock Classes="home-section-title" Text="{loc:T Home.MostPlayed}" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="MostPlayedCountPill" Classes="home-count-pill"
-                                    AutomationProperties.Name="{loc:T Home.SongCountTip}"
-                                    ToolTip.Tip="{loc:T Home.SongCountTip}">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
-                                        <Run Text="{loc:T Home.ShowCount}" /><Run Text=" " /><Run Text="{Binding MostPlayedCount}" />
-                                    </TextBlock>
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                              Width="9" Height="9" Opacity="0.7" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                        <MenuItem Classes.current="{Binding MostPlayedCount, Converter={StaticResource IntEquals}, ConverterParameter=12}" Command="{Binding SetMostPlayedCountCommand}" CommandParameter="12">
-                                            <MenuItem.Header>
-                                                <TextBlock><Run Text="{loc:T Home.ShowCount}" /><Run Text=" 12" /></TextBlock>
-                                            </MenuItem.Header>
-                                        </MenuItem>
-                                        <MenuItem Classes.current="{Binding MostPlayedCount, Converter={StaticResource IntEquals}, ConverterParameter=24}" Command="{Binding SetMostPlayedCountCommand}" CommandParameter="24">
-                                            <MenuItem.Header>
-                                                <TextBlock><Run Text="{loc:T Home.ShowCount}" /><Run Text=" 24" /></TextBlock>
-                                            </MenuItem.Header>
-                                        </MenuItem>
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
+                        <Button x:Name="MostPlayedCountPill" Classes="home-count-pill"
+                                AutomationProperties.Name="{loc:T Home.SongCountTip}"
+                                ToolTip.Tip="{loc:T Home.SongCountTip}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
+                                    <Run Text="{loc:T Home.ShowCount}" /><Run Text=" " /><Run Text="{Binding MostPlayedCount}" />
+                                </TextBlock>
+                                <PathIcon Data="{StaticResource ChevronDownThinIcon}"
+                                          Width="9" Height="9" Opacity="0.7" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                    <MenuItem Classes.current="{Binding MostPlayedCount, Converter={StaticResource IntEquals}, ConverterParameter=12}" Command="{Binding SetMostPlayedCountCommand}" CommandParameter="12">
+                                        <MenuItem.Header>
+                                            <TextBlock><Run Text="{loc:T Home.ShowCount}" /><Run Text=" 12" /></TextBlock>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem Classes.current="{Binding MostPlayedCount, Converter={StaticResource IntEquals}, ConverterParameter=24}" Command="{Binding SetMostPlayedCountCommand}" CommandParameter="24">
+                                        <MenuItem.Header>
+                                            <TextBlock><Run Text="{loc:T Home.ShowCount}" /><Run Text=" 24" /></TextBlock>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="MostPlayedBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
                                 <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
@@ -1284,7 +1269,7 @@
                                 </Button>
                             </Panel>
                         </StackPanel>
-                    </Grid>
+                    </controls:HeadingRow>
                     <ScrollViewer x:Name="MostPlayedShelf"
                                   HorizontalScrollBarVisibility="Hidden"
                                   VerticalScrollBarVisibility="Disabled">
@@ -1309,9 +1294,9 @@
 
                 <!-- ── Top Artists: round portraits running off the right edge. ── -->
                 <StackPanel x:Name="TopArtistsPanel" Tag="TopArtists" IsVisible="{Binding TopArtistsSection.IsShown}">
-                    <Grid ColumnDefinitions="*,Auto" MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
+                    <controls:HeadingRow MinHeight="34" Margin="{Binding Shelf.HeadingMargin}">
                         <TextBlock Classes="home-section-title" Text="{loc:T Home.TopArtists}" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="TopArtistsBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
                                 <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
@@ -1335,7 +1320,7 @@
                                 </Button>
                             </Panel>
                         </StackPanel>
-                    </Grid>
+                    </controls:HeadingRow>
                     <ScrollViewer x:Name="TopArtistsShelf"
                                   HorizontalScrollBarVisibility="Hidden"
                                   VerticalScrollBarVisibility="Disabled">

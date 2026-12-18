@@ -19,20 +19,20 @@ public partial class HomeView : UserControl
 {
     private EventHandler? _pendingScrollRestore;
 
-    /// <summary>Each sideways shelf with its heading's two arrows.</summary>
-    private readonly List<(ScrollViewer Shelf, Button Back, Button Next)> _shelves;
+    /// <summary>Each sideways shelf with its heading's two arrows and the glide they drive.</summary>
+    private readonly List<(ScrollViewer Shelf, Button Back, Button Next, ShelfGlide Glide)> _shelves;
 
     public HomeView()
     {
         InitializeComponent();
         _shelves = new()
         {
-            (HighlightsShelf, HighlightsBack, HighlightsNext),
-            (LastPlayedShelf, LastPlayedBack, LastPlayedNext),
-            (MostPlayedShelf, MostPlayedBack, MostPlayedNext),
-            (TopArtistsShelf, TopArtistsBack, TopArtistsNext),
+            (HighlightsShelf, HighlightsBack, HighlightsNext, new ShelfGlide(HighlightsShelf)),
+            (LastPlayedShelf, LastPlayedBack, LastPlayedNext, new ShelfGlide(LastPlayedShelf)),
+            (MostPlayedShelf, MostPlayedBack, MostPlayedNext, new ShelfGlide(MostPlayedShelf)),
+            (TopArtistsShelf, TopArtistsBack, TopArtistsNext, new ShelfGlide(TopArtistsShelf)),
         };
-        foreach (var (shelf, back, next) in _shelves)
+        foreach (var (shelf, back, next, _) in _shelves)
         {
             back.Tag = shelf;
             next.Tag = shelf;
@@ -93,26 +93,30 @@ public partial class HomeView : UserControl
         next.IsEnabled = shelf.Offset.X < max - 2;
     }
 
+    /// <summary>An arrow glides the shelf a page on (owner 12-18: no jump). A click during a
+    /// glide pages on from where that glide is heading, so quick clicks add up.</summary>
     private void OnShelfArrowClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: ScrollViewer shelf } button) return;
-        var forward = _shelves.Any(s => ReferenceEquals(s.Next, button));
-        shelf.Offset = new Vector(PageTarget(shelf, forward), shelf.Offset.Y);
+        var entry = _shelves.First(s => ReferenceEquals(s.Shelf, shelf));
+        var forward = ReferenceEquals(entry.Next, button);
+        entry.Glide.GlideTo(PageTarget(shelf, entry.Glide.Target, forward));
         e.Handled = true;
     }
 
     /// <summary>
-    /// Where an arrow takes a shelf: a viewport of whole items on, landing on an item's left
-    /// edge (the stride is the first item's width plus the panel's gap), clamped to the ends.
+    /// Where an arrow takes a shelf from <paramref name="from"/>: a viewport of whole items on,
+    /// landing on an item's left edge (the stride is the first item's width plus the panel's
+    /// gap), clamped to the ends.
     /// </summary>
-    private static double PageTarget(ScrollViewer shelf, bool forward)
+    private static double PageTarget(ScrollViewer shelf, double from, bool forward)
     {
         var max = Math.Max(0, shelf.Extent.Width - shelf.Viewport.Width);
         var stride = ItemStride(shelf);
         var page = stride > 0
             ? Math.Max(1, Math.Floor((shelf.Viewport.Width + 1) / stride)) * stride
             : shelf.Viewport.Width * 0.85;
-        var target = shelf.Offset.X + (forward ? page : -page);
+        var target = from + (forward ? page : -page);
         if (stride > 0) target = Math.Round(target / stride) * stride;
         return Math.Clamp(target, 0, max);
     }
@@ -309,6 +313,7 @@ public partial class HomeView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         CancelPendingScrollRestore();
+        foreach (var s in _shelves) s.Glide.Land();
         if (DataContext is HomeViewModel vm)
             vm.SavedScrollOffset = PageScroll.Offset.Y;
         base.OnDetachedFromVisualTree(e);
