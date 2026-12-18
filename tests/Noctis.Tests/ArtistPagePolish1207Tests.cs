@@ -14,8 +14,8 @@ namespace Noctis.Tests;
 /// <summary>
 /// Owner 12-07, the artist page: the Video | Picture pill is the tab strip's bubble (on the tab
 /// row since 12-17); the star and
-/// the dots beside Play and Shuffle are two round buttons of one size; the About card's title is
-/// not underlined under the pointer.
+/// the dots beside Play and Shuffle are two round buttons of one size. (The About card, whose title
+/// was not underlined under the pointer, is gone since 12-17.)
 /// </summary>
 public class ArtistPagePolish1207Tests
 {
@@ -116,22 +116,6 @@ public class ArtistPagePolish1207Tests
             // The dots in the text colour like the star (they were the accent beside a grey star).
             var glyph = dots.GetVisualDescendants().OfType<PathIcon>().Single();
             Assert.Equal(ColourOf(text as IBrush), ColourOf(glyph.Foreground));
-        }
-        finally { win.Close(); }
-    }
-
-    [AvaloniaFact]
-    public void TheAboutTitle_IsNotUnderlinedUnderThePointer()
-    {
-        var (view, win, _) = Mount(light: false);
-        try
-        {
-            var selectors = view.Styles.OfType<Style>().Select(s => s.Selector?.ToString() ?? "").Where(s => s.Contains("about-title-text")).ToList();
-            Assert.Single(selectors);
-            Assert.Contains(":focus-visible", selectors[0]);
-            Assert.DoesNotContain(selectors, s => s.Contains(":pointerover"));
-            var title = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("about-title-text"));
-            Assert.Null(title.TextDecorations);
         }
         finally { win.Close(); }
     }

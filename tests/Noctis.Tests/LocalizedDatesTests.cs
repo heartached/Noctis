@@ -57,7 +57,8 @@ public class LocalizedDatesTests
     private static T Text<T>(Control view, Func<TextBlock, bool> pick) where T : class =>
         (view.GetVisualDescendants().OfType<TextBlock>().First(pick) as T)!;
 
-    /// <summary>The artist page's Latest Release date and BORN value, and a live language switch.</summary>
+    /// <summary>The artist page's Latest Release date, and a live language switch (BORN and In library
+    /// since were in the Overview's Facts and In your library until 12-17; BORN is in the About pop-up).</summary>
     [AvaloniaFact]
     public void ArtistPage_DatesFollowALanguageSwitch()
     {
@@ -69,14 +70,9 @@ public class LocalizedDatesTests
         {
             string[] Texts() => view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToArray();
             Assert.Contains("May 14, 2026", Texts());
-            Assert.Contains("September 7, 1999", Texts());
             Loc.Instance.SetCulture("de");
             Dispatcher.UIThread.RunJobs();
             Assert.Contains("14. Mai 2026", Texts());
-            Assert.Contains("7. September 1999", Texts());
-            // In library since: a month in the UI language too.
-            var since = DateTime.Now;
-            Assert.Contains(since.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("de")), Texts());
             Assert.DoesNotContain("May 14, 2026", Texts());
         }
         finally
