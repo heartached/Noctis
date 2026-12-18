@@ -2982,7 +2982,12 @@ public partial class MainWindowViewModel : ViewModelBase
             return "songs";
         if (ReferenceEquals(view, _albumsVm) && _albumsVm.IsGenreFiltered)
             return "genres";
-        if (ReferenceEquals(view, _albumsVm) || ReferenceEquals(view, _coverFlowVm))
+        // Cover Flow is a mode of the section it was opened over (the View menu, 12-17), not a
+        // page of Albums: its history entry keeps that section, so Back to it and then out of
+        // it lands where it was opened, with that section's sidebar row lit.
+        if (ReferenceEquals(view, _coverFlowVm))
+            return _currentSectionKey;
+        if (ReferenceEquals(view, _albumsVm))
             return "albums";
         if (ReferenceEquals(view, _artistsVm))
             return "artists";
@@ -4092,7 +4097,11 @@ public partial class MainWindowViewModel : ViewModelBase
         if (CurrentView == _homeVm) return "home";
         if (CurrentView == _songsVm) return "songs";
         if (CurrentView == _albumsVm && _albumsVm.IsGenreFiltered) return "genres";
-        if (CurrentView == _albumsVm || CurrentView == _coverFlowVm) return "albums";
+        // Cover Flow names what it was opened over. It answered "albums" from every page, so
+        // opening Settings over Home's Cover Flow moved the sidebar highlight to Albums, where
+        // it stayed after the View menu went back to Home (live dev app, 12-18).
+        if (CurrentView == _coverFlowVm) return _preCoverFlowView is PlaylistViewModel ? "playlists" : _currentSectionKey;
+        if (CurrentView == _albumsVm) return "albums";
         if (CurrentView == _artistsVm) return "artists";
         if (CurrentView == _foldersVm) return "folders";
         if (CurrentView == _genresVm) return "genres";
