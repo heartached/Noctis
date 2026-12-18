@@ -438,6 +438,29 @@ public class LyricsStudioDesignATests : IDisposable
         finally { win.Close(); }
     }
 
+    /// <summary>Owner 12-17 evening: the per-song pop-up had a Done at the bottom right doing what its round X does.
+    /// Saved, nothing left to check: no button at the right of the footer, the X closes it.</summary>
+    [AvaloniaFact]
+    public void ThePerSongPopUp_NothingLeftToSave_HasNoDone_ItsXCloses()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var vm = Studio(new[] { Song("One", Lrc()) });
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = true };
+        var win = Show(panel, 1000, 720);
+        try
+        {
+            vm.Step = StudioStep.Save;
+            Settle(win);
+            Assert.True(vm.SaveStepDone);
+            var visible = panel.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+            Assert.DoesNotContain(visible, b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == Localization.Loc.T("Common.Done")));
+            Assert.False(Named(panel, "StudioNextButton").IsEffectivelyVisible);
+            var close = Assert.Single(visible, b => ReferenceEquals(b.Command, vm.CloseCommand));
+            Assert.Contains("dialog-close", close.Classes);
+        }
+        finally { win.Close(); }
+    }
+
     /// <summary>One look (owner 12-17): every pill button of the Studio 34 high, 13 px, Inter SemiBold, whether its
     /// Content is a string or a TextBlock; the grey or the accent fill.</summary>
     [AvaloniaFact]

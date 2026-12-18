@@ -190,18 +190,14 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <!-- Footer -->
-                <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0">
+                <!-- Footer: Save, the one action; the X at the top (or Esc) leaves without saving
+                     (owner 12-17 evening: no Cancel that only does what the X does). -->
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
                     <TextBlock Grid.Column="0"
                                Text="{Binding StatusText}"
                                FontSize="12" Opacity="0.7"
                                VerticalAlignment="Center"/>
-                    <Button Grid.Column="1"
-                            Classes="lrc-pill"
-                            Content="{loc:T LrcEditor.Cancel}"
-                            Margin="0,0,8,0"
-                            Click="OnCloseClick"/>
-                    <Button Grid.Column="2"
+                    <Button Grid.Column="1" x:Name="SaveButton"
                             Classes="lrc-pill"
                             Background="{DynamicResource AccentColorBrush}"
                             Foreground="{DynamicResource AccentForegroundBrush}"

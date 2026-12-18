@@ -283,7 +283,8 @@ public partial class LyricsStudioViewModel
     /// <summary>An arrow on Next while it moves between steps; Save writes.</summary>
     public bool NextShowsArrow => Step != StudioStep.Save || !HasChecked;
 
-    /// <summary>Step 3 with nothing checked: the per-song pop-up offers Done there instead of Pick more songs.</summary>
+    /// <summary>Step 3 with nothing checked: the per-song pop-up hides Pick more songs there; its round X closes it
+    /// (owner 12-17 evening: no Done beside the X).</summary>
     public bool SaveStepDone => Step == StudioStep.Save && !HasChecked;
 
     [RelayCommand]

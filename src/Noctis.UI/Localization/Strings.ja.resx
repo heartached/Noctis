@@ -3624,10 +3624,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>タイムスタンプを消去</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
   </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>キャンセル</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
-  </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>保存</value>
     <comment>Content in LrcEditorDialog.axaml</comment>

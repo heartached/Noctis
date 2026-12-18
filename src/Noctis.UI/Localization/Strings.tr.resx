@@ -1415,7 +1415,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="LrcEditor.Nudge01sLaterTip" xml:space="preserve"><value>0,1 sn sonraya al</value><comment>ToolTip.Tip in LrcEditorDialog.axaml</comment></data>
   <data name="LrcEditor.StampCurrentPositionTip" xml:space="preserve"><value>Geçerli konumla damgala</value><comment>ToolTip.Tip in LrcEditorDialog.axaml</comment></data>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve"><value>Zaman damgasını temizle</value><comment>ToolTip.Tip in LrcEditorDialog.axaml</comment></data>
-  <data name="LrcEditor.Cancel" xml:space="preserve"><value>İptal</value><comment>Content in LrcEditorDialog.axaml</comment></data>
   <data name="LrcEditor.Save" xml:space="preserve"><value>Kaydet</value><comment>Content in LrcEditorDialog.axaml</comment></data>
 
   <!-- LyricShareDialog.axaml (auto-migrated) -->

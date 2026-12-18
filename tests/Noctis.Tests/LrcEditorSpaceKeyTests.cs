@@ -76,4 +76,32 @@ public class LrcEditorSpaceKeyTests
         Assert.Equal(PlaybackState.Playing, player.State);
         dialog.Close();
     }
+
+    /// <summary>Owner 12-17 evening: the footer's Cancel only closed, as the X does. Save is the one
+    /// action at the bottom; the X and Esc leave.</summary>
+    [AvaloniaFact]
+    public void Footer_HasSaveAlone_AndTheXAndEscClose()
+    {
+        EnsureAppResources();
+        var player = new PlayerViewModel(
+            new FakeAudioPlayer(), new FakeLibraryService(),
+            new TestPersistenceService(), new FakeAnimatedCoverService());
+        var vm = new LrcEditorViewModel(new Track { Title = "T", Artist = "A" }, player, new StubMetadata(),
+            null, "First line\nSecond line");
+        var dialog = new LrcEditorDialog(vm);
+        var closed = false;
+        dialog.Closed += (_, _) => closed = true;
+        dialog.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var buttons = dialog.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+        Assert.DoesNotContain(buttons, b => b.Content is string s && (s == "Cancel" || s == Noctis.Localization.Loc.T("Settings.Cancel")));
+        var save = buttons.Single(b => b.Name == "SaveButton");
+        Assert.Same(vm.SaveCommand, save.Command);
+        Assert.Single(buttons, b => Equals(ToolTip.GetTip(b), Noctis.Localization.Loc.T("Common.Close")));
+
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(closed);
+    }
 }

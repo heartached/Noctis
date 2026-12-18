@@ -994,12 +994,7 @@
             <Setter Property="BorderThickness" Value="0,1,0,0" />
             <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
         </Style>
-        <Style Selector="Button.studio-done">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="Button.studio-done.in-dialog.save-done">
-            <Setter Property="IsVisible" Value="True" />
-        </Style>
+        <!-- The per-song pop-up, nothing left to save: no button there, the round X closes it. -->
         <Style Selector="Button.studio-next.in-dialog.save-done">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -1294,11 +1289,6 @@
                             <controls:LineIcon Data="{StaticResource StudioArrowNext}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
                                                IsVisible="{Binding NextShowsArrow}" />
                         </StackPanel>
-                    </Button>
-                    <!-- The per-song pop-up, nothing left to save: Done closes it (the round X does the same). -->
-                    <Button Classes="studio-btn accent-btn studio-done" Command="{Binding CloseCommand}"
-                            Classes.in-dialog="{Binding $parent[views:LyricsStudioPanel].ShowHeader}" Classes.save-done="{Binding SaveStepDone}">
-                        <TextBlock Text="{loc:T Common.Done}" />
                     </Button>
                 </Panel>
             </Grid>

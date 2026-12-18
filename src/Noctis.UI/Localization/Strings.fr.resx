@@ -1417,7 +1417,6 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="LrcEditor.Nudge01sLaterTip" xml:space="preserve"><value>Reculer de 0,1 s</value><comment>ToolTip.Tip in LrcEditorDialog.axaml</comment></data>
   <data name="LrcEditor.StampCurrentPositionTip" xml:space="preserve"><value>Marquer avec la position actuelle</value><comment>ToolTip.Tip in LrcEditorDialog.axaml</comment></data>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve"><value>Effacer l'horodatage</value><comment>ToolTip.Tip in LrcEditorDialog.axaml</comment></data>
-  <data name="LrcEditor.Cancel" xml:space="preserve"><value>Annuler</value><comment>Content in LrcEditorDialog.axaml</comment></data>
   <data name="LrcEditor.Save" xml:space="preserve"><value>Enregistrer</value><comment>Content in LrcEditorDialog.axaml</comment></data>
 
   <!-- LyricShareDialog.axaml (auto-migrated) -->

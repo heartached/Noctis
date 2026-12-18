@@ -3624,10 +3624,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>清除时间戳</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
   </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>取消</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
-  </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>保存</value>
     <comment>Content in LrcEditorDialog.axaml</comment>
