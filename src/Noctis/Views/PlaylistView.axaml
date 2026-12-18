@@ -1140,7 +1140,10 @@
                     </ListBox>
 
                     <!-- Floating drag card: lifts and springs after the pointer while
-                         reordering (transforms driven per frame by LiquidReorder). -->
+                         reordering (transforms driven per frame by LiquidReorder, the queue's).
+                         12-18 (owner): it is the row itself lifted, the row's columns at the row's
+                         size (#, cover, title over artist, album, added, heart, time, dots), not a
+                         slimmer summary card; it covers the row exactly where it was picked up. -->
                     <!-- DataContext null until a drag hands it the song (StartPlaylistDrag): inherited, its
                          Track bindings read the page's view model and logged four cast errors per page open. -->
                     <Border x:Name="PlaylistDragPreview"
@@ -1148,66 +1151,128 @@
                             DataContext="{x:Null}"
                             IsHitTestVisible="False"
                             IsVisible="False"
-                            Margin="6,0,6,0"
-                            Padding="6,4"
+                            Padding="0,6,8,6"
                             CornerRadius="10"
                             Background="{DynamicResource MenuFlyoutPresenterBackground}"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Top"
                             BoxShadow="0 10 28 0 #80000000"
                             RenderTransformOrigin="50%,50%">
+                        <Border.Styles>
+                            <!-- The rows' Added column: folds on a narrow page (code-behind sets .narrow here too). -->
+                            <Style Selector="TextBlock.added-cell">
+                                <Setter Property="Width" Value="70" />
+                            </Style>
+                            <Style Selector="Border.narrow TextBlock.added-cell">
+                                <Setter Property="Width" Value="0" />
+                                <Setter Property="Opacity" Value="0" />
+                            </Style>
+                        </Border.Styles>
                         <Border.RenderTransform>
                             <TransformGroup>
                                 <ScaleTransform />
                                 <TranslateTransform />
                             </TransformGroup>
                         </Border.RenderTransform>
-                        <Grid ColumnDefinitions="Auto,*,Auto" Height="48">
-                            <Border Grid.Column="0"
-                                    Width="40" Height="40"
-                                    CornerRadius="4"
+                        <!-- The row's grid: the same columns, so every cell sits over its column. -->
+                        <Grid x:Name="PlaylistDragRow" ColumnDefinitions="34,48,2*,1.4*,Auto,Auto,64,40" Margin="0,1">
+                            <!-- The grip the reorderable row shows under the pointer. -->
+                            <controls:LineIcon Grid.Column="0"
+                                               Data="{DynamicResource LineGrip}"
+                                               StrokeThickness="3.6"
+                                               Width="14" Height="14"
+                                               Opacity="0.55"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                            <Border Grid.Column="1"
+                                    Width="36" Height="36"
+                                    CornerRadius="5"
                                     ClipToBounds="True"
                                     VerticalAlignment="Center"
-                                    Margin="0,0,10,0"
                                     Background="{DynamicResource ChipBackground}">
                                 <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
-                                                      Stretch="UniformToFill" />
+                                                      DecodeWidth="256"
+                                                      Stretch="UniformToFill"
+                                                      RenderOptions.BitmapInterpolationMode="HighQuality" />
                             </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Text="{Binding TitleDisplay}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                                           TextTrimming="CharacterEllipsis"
-                                           MaxLines="1" />
+                            <StackPanel Grid.Column="2" Margin="12,4,12,4" VerticalAlignment="Center" Spacing="1">
+                                <DockPanel>
+                                    <!-- GitHub #125: dragging a row of a multi-selection carries the
+                                         whole selection; the pill says how many (set in StartPlaylistDrag). -->
+                                    <Border x:Name="PlaylistDragCount"
+                                            DockPanel.Dock="Right"
+                                            IsVisible="False"
+                                            CornerRadius="999"
+                                            Padding="8,2"
+                                            Margin="8,0,0,0"
+                                            Background="{DynamicResource AccentColorBrush}"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="PlaylistDragCountText"
+                                                   FontSize="11"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AccentForegroundBrush}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding TitleDisplay}"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxLines="1"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
                                 <TextBlock Text="{Binding ArtistDisplay}"
                                            Classes="accent-link"
                                            FontSize="11"
                                            FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis"
-                                           MaxLines="1"
-                                           Margin="0,2,0,0" />
+                                           MaxLines="1" />
                             </StackPanel>
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <!-- GitHub #125: dragging a row of a multi-selection carries the
-                                     whole selection; the pill says how many (set in StartPlaylistDrag). -->
-                                <Border x:Name="PlaylistDragCount"
-                                        IsVisible="False"
-                                        CornerRadius="999"
-                                        Padding="8,2"
-                                        VerticalAlignment="Center"
-                                        Background="{DynamicResource AccentColorBrush}">
-                                    <TextBlock x:Name="PlaylistDragCountText"
-                                               FontSize="11"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource AccentForegroundBrush}" />
-                                </Border>
-                                <TextBlock Text="{Binding DurationFormatted}"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                                           Opacity="0.6"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding Album}"
+                                       Classes="accent-link"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="1"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Classes="added-cell"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                       Opacity="0.5"
+                                       TextAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowAddedColumn, FallbackValue=True}">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{StaticResource PlaylistAdded}" ConverterParameter="display">
+                                        <Binding Path="Id" />
+                                        <Binding Path="DateAdded" />
+                                        <Binding Path="$parent[UserControl].((vm:PlaylistViewModel)DataContext).TrackAddedAt" />
+                                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[Playlist.Added]" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <Panel Grid.Column="5" Width="64"
+                                   IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowFavoriteColumn, FallbackValue=True}">
+                                <controls:HeartIcon Size="13"
+                                                    OffBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                                    OffOpacity="0.28"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    IsFavorite="{Binding IsFavorite}" />
+                            </Panel>
+                            <TextBlock Grid.Column="6"
+                                       Text="{Binding DurationFormatted}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                       Opacity="0.6"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Center" />
+                            <PathIcon Grid.Column="7"
+                                      Classes="row-dots-icon"
+                                      Data="{StaticResource MoreDotsIcon}"
+                                      Width="14" Height="14"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
                         </Grid>
                     </Border>
 

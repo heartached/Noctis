@@ -36,6 +36,14 @@ public sealed class LiquidReorder
     private const double LiftScale = 1.035;
     private const double MaxStretch = 0.05;
     private const double LiftSeconds = 0.16;
+    /// <summary>
+    /// The lift and the speed squeeze are scales, so their size in DIPs grows with the card's
+    /// width. On a card up to this wide (the queue drawer's) they are as designed; a wider card
+    /// (the playlist page's table-wide row, ~1400) gets the same widening in DIPs, not 3.5% of
+    /// its width: scaled, its ends and its outer columns swung by ±8-10 DIPs frame to frame
+    /// with the pointer's speed, the shake the owner saw (12-18).
+    /// </summary>
+    internal const double FullScaleWidth = 420;
     /// <summary>Covers the list rows' 0.15s opacity fade when the landed row reappears.</summary>
     private const int CardHoldMs = 160;
 
@@ -419,10 +427,15 @@ public sealed class LiquidReorder
 
         var lift = 1 + (LiftScale - 1) * EaseOutBack(_lift);
         var stretch = Math.Min(MaxStretch, Math.Abs(_cardVelocity) / 6000);
-        scale.ScaleX = lift * (1 - stretch * 0.5);
+        scale.ScaleX = WidthScale(lift * (1 - stretch * 0.5), _card.Bounds.Width);
         scale.ScaleY = lift * (1 + stretch);
         move.Y = _cardY;
     }
+
+    /// <summary>The horizontal scale for a card <paramref name="width"/> wide: <paramref name="scale"/>
+    /// itself up to <see cref="FullScaleWidth"/>, past it the same change in DIPs as a card that wide.</summary>
+    internal static double WidthScale(double scale, double width)
+        => width > FullScaleWidth ? 1 + (scale - 1) * FullScaleWidth / width : scale;
 
     private static double EaseOutBack(double t)
     {
