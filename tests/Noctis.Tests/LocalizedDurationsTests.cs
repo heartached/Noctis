@@ -140,32 +140,4 @@ public class LocalizedDurationsTests
         Assert.Equal(hours, DurationText.PlaylistLength(TimeSpan.FromMinutes(3 * 60 + 7.9), In(culture)));
         Assert.Equal(minutes, DurationText.PlaylistLength(TimeSpan.FromMinutes(42.9), In(culture)));
     }
-
-    [AvaloniaFact]
-    public async Task ArtistTotalLength_UsesTheSharedFormat_AndReReadsIt()
-    {
-        var lib = new FakeLibraryService();
-        var persistence = new TestPersistenceService();
-        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
-        var albumId = Guid.NewGuid();
-        var songs = Enumerable.Range(0, 3).Select(i => new Track
-        {
-            Title = $"S{i}", Artist = "Prince", AlbumArtist = "Prince", Album = "Purple", AlbumId = albumId, Duration = TimeSpan.FromMinutes(14),
-        }).ToList();
-        lib.TrackList.AddRange(songs);
-        ((List<Album>)lib.Albums).Add(new Album { Id = albumId, Name = "Purple", Artist = "Prince", TrackCount = 3, Tracks = songs });
-        var vm = new ArtistDetailViewModel("Prince", lib, player);
-        var deadline = Environment.TickCount64 + 5000;
-        while (vm.TotalLengthDisplay != "42 min" && Environment.TickCount64 < deadline)
-        {
-            Dispatcher.UIThread.RunJobs();
-            await Task.Delay(5);
-        }
-        // 42 minutes: "42 min" like the album and playlist headers (it read "42m").
-        Assert.Equal("42 min", vm.TotalLengthDisplay);
-
-        vm.TotalLengthDisplay = "stale";
-        vm.RefreshLocalizedTexts();
-        Assert.Equal("42 min", vm.TotalLengthDisplay);
-    }
 }

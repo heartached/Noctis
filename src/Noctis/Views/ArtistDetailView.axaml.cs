@@ -30,10 +30,6 @@ public partial class ArtistDetailView : UserControl
     public ArtistDetailView()
     {
         InitializeComponent();
-        // "Read more" is only offered when the seven-line cap actually collapsed a line.
-        // LayoutUpdated covers width changes and text swaps; the check is a few property
-        // reads on the already-computed text layout, and the VM write is change-gated.
-        BioText.LayoutUpdated += OnBioLayoutUpdated;
         PageScrollViewer.ScrollChanged += (_, _) => UpdateSongsToolbar();
         // Closing Edit Info / Find Lyrics gave focus back to the clicked tab and the page
         // scrolled up to it (GitHub #223); only keyboard focus moves the page now.
@@ -634,8 +630,8 @@ public partial class ArtistDetailView : UserControl
         TrackViewModel(DataContext as ArtistDetailViewModel);
         TryRestoreScroll();
         HookHeroWindow();
-        // The Total length tile is written in the UI language: re-read it if that changed while
-        // the page was away, and on a switch while it is up.
+        // The Songs pager's "1–50 of 228" is written in the UI language: re-read it if that changed
+        // while the page was away, and on a switch while it is up.
         (DataContext as ArtistDetailViewModel)?.RefreshLocalizedTexts();
         Localization.Loc.Instance.CultureChanged += OnCultureChanged;
     }
@@ -764,16 +760,7 @@ public partial class ArtistDetailView : UserControl
         _pendingScrollRestore = null;
     }
 
-    private void OnBioLayoutUpdated(object? sender, EventArgs e)
-    {
-        if (DataContext is not ArtistDetailViewModel vm) return;
-        var lines = BioText.TextLayout?.TextLines;
-        var overflows = lines != null && lines.Any(l => l.HasCollapsed);
-        if (vm.BioOverflows != overflows)
-            vm.BioOverflows = overflows;
-    }
-
-    // ── Overview (owner 12-17, design A): Latest Release | Top Songs; About | Facts | In your library at the end ──
+    // ── Overview (owner 12-17, design A): Latest Release | Top Songs ──
 
     internal const double ColumnGap = 24, TopSongsMinWidth = 340;
     /// <summary>Latest Release's column: the 174 px cover (three song rows), 18, its text 200, and
@@ -783,8 +770,6 @@ public partial class ArtistDetailView : UserControl
     internal const double SongColumnMinWidth = 300;
     /// <summary>Page width under which Latest Release goes under Top Songs.</summary>
     internal const double OverviewNarrowBelow = 64 + TopSongsMinWidth + LatestColumnWidth;
-    /// <summary>Page width under which Facts and In your library go under About.</summary>
-    internal const double AboutStackBelow = 1200;
 
     /// <summary>Columns of songs in <paramref name="room"/>.</summary>
     internal static int SongColumnsFor(double room)
@@ -796,7 +781,6 @@ public partial class ArtistDetailView : UserControl
         if (width <= 0) return;
         var narrow = width < OverviewNarrowBelow;
         OverviewTopRow.Classes.Set("narrow", narrow);
-        AboutRow.Classes.Set("stacked", width < AboutStackBelow);
         if (DataContext is not ArtistDetailViewModel vm) return;
         var room = width - 64;
         vm.FavoriteColumns = SongColumnsFor(room);

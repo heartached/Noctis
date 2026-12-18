@@ -2676,34 +2676,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>장르</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>릴리스</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>곡</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>총 길이</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>가장 많이 재생</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>라이브러리 추가일</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>내 보관함</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>필청 앨범</value><comment>Artist page Overview: title over the most played albums</comment></data>
-  <data name="ArtistDetail.Facts" xml:space="preserve"><value>정보</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
-  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>출신</value><comment>Artist page Facts: label before the artist's home town</comment></data>
-  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>출생</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
-  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>결성</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
-  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>장르</value><comment>Artist page Facts: label before the genre</comment></data>
-  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>팬</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>라이브러리에 없음</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2730,14 +2703,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>위시리스트에 추가됨</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>위시리스트에서 제거됨</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>이름을 복사했습니다</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>아티스트 조회 중…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>이 아티스트의 소개를 아직 찾지 못했습니다.</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
   <data name="AudioCd.Play" xml:space="preserve">
     <value>재생</value>
@@ -10098,7 +10063,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>아티스트 비디오 보기</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>사진</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>아티스트 사진 보기</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>더 보기</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>출생</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>결성</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>출처:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

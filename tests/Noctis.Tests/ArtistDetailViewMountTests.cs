@@ -234,11 +234,12 @@ public class ArtistDetailViewMountTests
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("Chase Atlantic", texts);
         Assert.DoesNotContain("ARTIST", texts); // the old release-kind kicker stays gone (09-03)
-        // The dominant library genre: in Facts, where it opens its page (12-17, design A; the line
-        // over the name until then).
-        var genre = view.FindControl<Button>("FactGenreLink")!;
-        Assert.Equal("ALTERNATIVE", ((TextBlock)genre.Content!).Text!.ToUpperInvariant());
-        Assert.True(genre.IsHitTestVisible);
+        // The dominant library genre: in the About pop-up's genres, where it opens its page (Facts at
+        // the end of the Overview until 12-17, the line over the name before that).
+        var genre = Assert.Single(vm.GenreFactLinks);
+        Assert.Equal("ALTERNATIVE", genre.Text.ToUpperInvariant());
+        Assert.True(genre.CanOpen);
+        Assert.Null(view.FindControl<Button>("FactGenreLink"));
         Assert.Contains("Top Songs", texts);
         Assert.DoesNotContain("Popular", texts);
         Assert.Contains("Latest Release", texts);
@@ -755,7 +756,9 @@ public class ArtistDetailViewMountTests
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
         var vm = new ArtistDetailViewModel("Chase Atlantic", lib, player) { SelectedTab = tab };
         var view = new ArtistDetailView { DataContext = vm };
-        var win = new Window { Width = 1280, Height = 900, Content = view };
+        // The Overview ends at its last section since 12-17 (no About / Facts below): a lower window
+        // so it still scrolls far enough.
+        var win = new Window { Width = 1280, Height = tab == "overview" ? 600 : 900, Content = view };
         win.Show();
         for (var i = 0; i < 20; i++) Dispatcher.UIThread.RunJobs(); // the tab grid streams in
 

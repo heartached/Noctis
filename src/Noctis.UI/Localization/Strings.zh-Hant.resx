@@ -2676,34 +2676,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>曲風</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>發行作品</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>歌曲</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>總長度</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>最常播放</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>加入資料庫時間</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>在你的資料庫中</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>必聽專輯</value><comment>Artist page Overview: title over the most played albums</comment></data>
-  <data name="ArtistDetail.Facts" xml:space="preserve"><value>資料</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
-  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>來自</value><comment>Artist page Facts: label before the artist's home town</comment></data>
-  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>出生</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
-  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>成立</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
-  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>類型</value><comment>Artist page Facts: label before the genre</comment></data>
-  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>粉絲</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>不在你的資料庫中</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2730,14 +2703,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>已加入願望清單</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>已從願望清單移除</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>已複製名稱</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>正在查詢藝人…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>還沒有找到這位藝人的介紹。</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
   <data name="AudioCd.Play" xml:space="preserve">
     <value>播放</value>
@@ -10098,7 +10063,6 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>顯示藝人影片</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>圖片</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>顯示藝人圖片</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>閱讀更多</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>出生</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>成立</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>來源：</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

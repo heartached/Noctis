@@ -2676,34 +2676,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>النوع</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>الإصدارات</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>الأغاني</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>المدة الإجمالية</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>الأكثر تشغيلاً</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>في المكتبة منذ</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>في مكتبتك</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>ألبومات أساسية</value><comment>Artist page Overview: title over the most played albums</comment></data>
-  <data name="ArtistDetail.Facts" xml:space="preserve"><value>معلومات</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
-  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>من</value><comment>Artist page Facts: label before the artist's home town</comment></data>
-  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>تاريخ الميلاد</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
-  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>تأسست</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
-  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>النوع</value><comment>Artist page Facts: label before the genre</comment></data>
-  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>المعجبون</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>ليس في مكتبتك</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2730,14 +2703,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>أُضيفت إلى قائمة الأمنيات</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>أُزيلت من قائمة الأمنيات</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>تم نسخ الاسم</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>جارٍ البحث عن الفنان…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>لم يُعثر على سيرة لهذا الفنان بعد.</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
   <data name="AudioCd.Play" xml:space="preserve">
     <value>تشغيل</value>
@@ -10098,7 +10063,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>عرض فيديو الفنان</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>صورة</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>عرض صورة الفنان</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>اقرأ المزيد</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>الميلاد</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>التأسيس</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>المصدر:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

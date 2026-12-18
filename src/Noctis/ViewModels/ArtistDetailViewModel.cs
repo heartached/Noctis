@@ -22,10 +22,11 @@ namespace Noctis.ViewModels;
 /// <b>Compilations</b> (only when the artist has any, GitHub #122), <b>Songs</b>,
 /// <b>Similar Artists</b>.
 /// <list type="bullet">
-/// <item>Overview: <b>Popular</b> (top five by play count) | <b>Latest Release</b> |
-/// <b>About</b> card (MusicBrainz + Wikipedia via <see cref="ArtistInfoService"/>, link
-/// row, library stat tiles), then <b>Albums</b> | <b>Singles &amp; EPs</b> side by side
-/// (four newest each, "See all" jumps to the tab) and <b>Appears On</b> for features.</item>
+/// <item>Overview: <b>Top Songs</b> | <b>Latest Release</b>, then a row each of <b>Albums</b>,
+/// <b>Singles &amp; EPs</b> (and Live Albums / Compilations), <b>Similar Artists</b> and
+/// <b>Appears On</b> for features. The biography and the facts (MusicBrainz + Wikipedia via
+/// <see cref="ArtistInfoService"/>) are in the About pop-up, the hero's ⓘ (owner 12-17: no
+/// About / Facts / In your library at the end of the page any more).</item>
 /// <item>Albums / Singles &amp; EPs: the full grids.</item>
 /// <item>Songs: <b>Top Favorites</b> (the user's hearts by this artist) then every song
 /// ranked by play count.</item>
@@ -130,21 +131,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// Info); the Options menu then offers "Use Automatic Artist Info".</summary>
     [ObservableProperty] private bool _hasArtistInfoPick;
 
-    /// <summary>Deezer fan count for the hero ("7,994,069 fans", 09-15); -1 until known.
-    /// The cached number paints at once, the weekly re-check swaps in behind it.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasFans))]
-    [NotifyPropertyChangedFor(nameof(FansDisplay))]
-    [NotifyPropertyChangedFor(nameof(FansNumber))]
-    [NotifyPropertyChangedFor(nameof(HasFactsList))]
-    private long _fanCount = -1;
-    public bool HasFans => FanCount > 0;
-    /// <summary>The number alone, for the Facts list.</summary>
-    public string FansNumber => HasFans ? FanCount.ToString("N0", Loc.Instance.Culture) : string.Empty;
-    public string FansDisplay => HasFans
-        ? Loc.T("ArtistDetail.FansCount", FanCount.ToString("N0", System.Globalization.CultureInfo.CurrentCulture))
-        : string.Empty;
-
     /// <summary>Hero kicker above the name ("HIP HOP"): the artist's most common library
     /// genre tag, else the first MusicBrainz genre once About loads, else hidden.</summary>
     [ObservableProperty]
@@ -161,17 +147,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>The kicker's genre as the library tags it ("Hip-Hop"); empty when the kicker
     /// came from MusicBrainz. Only a library genre opens a genre page (GitHub #220).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanOpenKickerGenre))]
-    [NotifyPropertyChangedFor(nameof(MainGenre))]
-    [NotifyPropertyChangedFor(nameof(HasMainGenre))]
-    [NotifyPropertyChangedFor(nameof(HasFactsList))]
+    [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
     private string _kickerGenre = string.Empty;
-    public bool CanOpenKickerGenre => KickerGenre.Length > 0;
-    /// <summary>The genre in the Facts list: the library's most common one, else MusicBrainz's first.</summary>
-    public string MainGenre => KickerGenre.Length > 0 ? KickerGenre : About?.Genres.FirstOrDefault() ?? string.Empty;
-    public bool HasMainGenre => MainGenre.Length > 0;
-    /// <summary>Overview › Facts has a line to show (From, Born or Formed, Genre, Fans).</summary>
-    public bool HasFactsList => HasCardFacts || HasMainGenre || HasFans;
 
     /// <summary>Every genre tag on the artist's songs (case-insensitive, as tagged), so a
     /// MusicBrainz genre in the GENRE fact links to the library genre of the same name.</summary>
@@ -456,11 +433,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     // ── About ──
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAbout))]
-    [NotifyPropertyChangedFor(nameof(MainGenre))]
-    [NotifyPropertyChangedFor(nameof(HasMainGenre))]
-    [NotifyPropertyChangedFor(nameof(HasFactsList))]
     [NotifyPropertyChangedFor(nameof(HasAboutFacts))]
-    [NotifyPropertyChangedFor(nameof(HasCardFacts))]
     [NotifyPropertyChangedFor(nameof(GenreFact))]
     [NotifyPropertyChangedFor(nameof(HasGenreFact))]
     [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
@@ -468,27 +441,15 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [NotifyCanExecuteChangedFor(nameof(OpenAboutCommand))]
     private ArtistInfo? _about;
     public bool HasAbout => About != null;
-    /// <summary>True from page open until the web lookup settles; the card says so instead
-    /// of "no biography" (which is only true once the lookup has answered).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowNoBiography))]
-    private bool _isAboutLoading;
-    public bool ShowNoBiography => !IsAboutLoading && About is not { HasBio: true };
-    partial void OnAboutChanged(ArtistInfo? value) => OnPropertyChanged(nameof(ShowNoBiography));
+    /// <summary>The web lookup of <see cref="About"/> in flight (tests wait on it).</summary>
+    internal Task? AboutTask { get; private set; }
     /// <summary>FROM / BORN (FORMED) / GENRE, Apple Music style; GENRE alone can come from
     /// the library, so the block shows even before (or without) the web lookup.</summary>
     public bool HasAboutFacts => (About is { } a && (a.HasFrom || a.HasBegin)) || HasGenreFact;
-    /// <summary>FROM / BORN (FORMED): the facts the page's About card previews. The genres
-    /// and the links are in the About pop-up only (owner 12-06).</summary>
-    public bool HasCardFacts => About is { } a && (a.HasFrom || a.HasBegin);
-    /// <summary>Set by the view from the text layout: true when the seven-line bio in the card
-    /// was actually cut off. "Read more" only shows when there is more to read.</summary>
-    [ObservableProperty] private bool _bioOverflows;
 
     /// <summary>
-    /// Owner 11-30: the About card's title (and "Read more") opens the About pop-up over the
-    /// blurred page. Only once the lookup has something to show in it: a text, a fact, a link.
-    /// While nothing has loaded yet, or the lookup found nothing, the title is a plain title.
+    /// Owner 11-30: the About pop-up over the blurred page (the hero's ⓘ). Only once the lookup
+    /// has something to show in it: a text, a fact, a link; until then the ⓘ is dimmed.
     /// </summary>
     public bool CanOpenAbout => About is { } a && (a.HasBio || a.HasLinks || HasAboutFacts);
     /// <summary>The page asks the window to show its About pop-up (MainWindowViewModel).</summary>
@@ -496,31 +457,13 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [RelayCommand(CanExecute = nameof(CanOpenAbout))]
     private void OpenAbout() => AboutRequested?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Library-side facts for the About card — what no web service knows.</summary>
-    [ObservableProperty] private string _mostPlayedTitle = string.Empty;
-    [ObservableProperty] private string _inLibrarySince = string.Empty;
-    /// <summary>When the artist's first song was added (local time); the tile writes it in the UI
-    /// language (LocalDateConverter "yearmonth"), following a language switch.</summary>
-    public DateTime? InLibrarySinceDate { get; private set; }
     [ObservableProperty] private int _favoriteCount;
-    [ObservableProperty] private int _releaseCount;
+    /// <summary>Songs by the artist in the library (the Songs tab's title).</summary>
     [ObservableProperty] private int _songCount;
-    /// <summary>Summed length of every song by the artist in the library ("44h 21m").</summary>
-    [ObservableProperty] private string _totalLengthDisplay = string.Empty;
-    private TimeSpan? _totalLength; // null until the first load
 
-    /// <summary>The Total length tile again in the current language (a language switch while the
-    /// page is up; the view calls it).</summary>
-    public void RefreshLocalizedTexts()
-    {
-        if (_totalLength is { } length) TotalLengthDisplay = Localization.DurationText.HoursMinutes(length);
-        OnPropertyChanged(nameof(SongsPageText));
-    }
-    public bool HasMostPlayed => MostPlayedTitle.Length > 0;
-    public bool HasInLibrarySince => InLibrarySince.Length > 0;
-    /// <summary>The Overview's "in library since" tile takes the most-played tile's place when
-    /// there is none (the tiles are five equal columns).</summary>
-    public int InLibrarySinceColumn => HasMostPlayed ? 4 : 3;
+    /// <summary>The texts written in the UI language again (a language switch while the page is
+    /// up; the view calls it): the Songs pager's "1–50 of 228".</summary>
+    public void RefreshLocalizedTexts() => OnPropertyChanged(nameof(SongsPageText));
 
     // ── Similar artists ──
     [ObservableProperty] private bool _isSimilarLoading;
@@ -686,8 +629,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
         Rebuild();
         ResolveImage();
-        _ = LoadFansAsync();
-        _ = LoadAboutAsync();
+        AboutTask = LoadAboutAsync();
         // The Overview carries a Similar Artists row, so load on open — unless it is folded.
         if (IsOverviewSimilarExpanded) _ = LoadSimilarAsync();
         // Settings › Artwork › Artist videos: the page is on screen from construction.
@@ -931,29 +873,13 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _allSongs = songs;
 
         LatestRelease = releases.FirstOrDefault();
-        var total = TimeSpan.FromTicks(songs.Sum(t => t.Duration.Ticks));
-        ReleaseCount = releases.Count;
         SongCount = songs.Count;
-        _totalLength = total;
-        // In the UI language ("52h 10m", "52 Std. 10 Min."); English in every language before 11-30,
-        // and "42m" below an hour where the album and playlist headers say "42 min".
-        TotalLengthDisplay = Localization.DurationText.HoursMinutes(total);
         _libraryGenres = new HashSet<string>(songs.SelectMany(t => Track.SplitGenres(t.Genre)), StringComparer.OrdinalIgnoreCase);
         KickerGenre = DominantGenreName(songs) ?? string.Empty;
         GenreKicker = KickerGenre.ToUpperInvariant() is { Length: > 0 } kicker
             ? kicker
             : (About?.Genres.FirstOrDefault() ?? string.Empty).ToUpperInvariant();
         OnPropertyChanged(nameof(GenreFactLinks));
-
-        // Library-side About facts.
-        var mostPlayed = songs.OrderByDescending(t => t.PlayCount).FirstOrDefault();
-        MostPlayedTitle = mostPlayed is { PlayCount: > 0 } ? mostPlayed.Title : string.Empty;
-        InLibrarySinceDate = songs.Count > 0 ? songs.Min(t => t.DateAdded).ToLocalTime() : null;
-        InLibrarySince = InLibrarySinceDate is { } since ? LocalDateFormat.YearMonth(since, Loc.Instance.Culture) : string.Empty;
-        OnPropertyChanged(nameof(InLibrarySinceDate));
-        OnPropertyChanged(nameof(HasMostPlayed));
-        OnPropertyChanged(nameof(HasInLibrarySince));
-        OnPropertyChanged(nameof(InLibrarySinceColumn));
 
         ApplyLists();
         OnPropertyChanged(nameof(CanUseAlbumCover));
@@ -1319,25 +1245,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         TabChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // ── Deezer fan count ──
-
-    private async Task LoadFansAsync()
-    {
-        if (_images == null) return;
-        if (_images.TryGetCachedFanCount(Artist.Id) is { } cached) FanCount = cached;
-        try
-        {
-            var fans = await _images.GetFanCountAsync(Artist.Id, ArtistName, _cts.Token).ConfigureAwait(false);
-            if (fans is not { } f || _cts.IsCancellationRequested) return;
-            await Dispatcher.UIThread.InvokeAsync(() => FanCount = f);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            DebugLogger.Warn(DebugLogger.Category.UI, "Artist.Fans", ex.Message);
-        }
-    }
-
     private void ResolveImage()
     {
         if (_images == null)
@@ -1486,7 +1393,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // Whatever the cache holds paints immediately; the refresh (if the entry is
         // stale or partial) swaps in behind it, so a revisited artist never shows a spinner.
         About = _info.TryGetCached(Artist.Id);
-        IsAboutLoading = true;
         try
         {
             var info = await _info.GetAsync(Artist.Id, ArtistName, _cts.Token).ConfigureAwait(false);
@@ -1503,11 +1409,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         catch (Exception ex)
         {
             DebugLogger.Warn(DebugLogger.Category.UI, "Artist.About", ex.Message);
-        }
-        finally
-        {
-            if (!_cts.IsCancellationRequested)
-                await Dispatcher.UIThread.InvokeAsync(() => IsAboutLoading = false);
         }
     }
 
@@ -1846,9 +1747,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     }
 
     /// <summary>
-    /// Keeps the picked Deezer account for this artist: its photo and fan count now, and the
-    /// About card from the MusicBrainz artist linked to that account (MusicBrainz or Wikidata
-    /// know the link for most artists; without one the About card stays automatic).
+    /// Keeps the picked Deezer account for this artist: its photo and Similar Artists now, and the
+    /// About pop-up from the MusicBrainz artist linked to that account (MusicBrainz or Wikidata
+    /// know the link for most artists; without one the About pop-up stays automatic).
     /// </summary>
     public async Task ApplyArtistPickAsync(DeezerArtistPhotos.SearchHit pick)
     {
@@ -1856,7 +1757,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         var old = ImagePath;
         var path = await _images.PinDeezerArtistAsync(Artist, pick, _cts.Token);
         HasArtistInfoPick = true;
-        FanCount = pick.Fans;
         ShowPortrait(old, path);
         ReloadSimilar();
 
@@ -1876,12 +1776,12 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             if (_info.GetPinnedMusicBrainzId(Artist.Id) == null) return;
             _info.SetPinnedMusicBrainzId(Artist.Id, null);
             About = null;
-            _ = LoadAboutAsync();
+            AboutTask = LoadAboutAsync();
             return;
         }
         _info.SetPinnedMusicBrainzId(Artist.Id, mbid);
         About = null;
-        _ = LoadAboutAsync();
+        AboutTask = LoadAboutAsync();
     }
 
     /// <summary>"Use Automatic Artist Info": forgets the pick and looks the artist up by name again.</summary>
@@ -1895,12 +1795,11 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         HasArtistInfoPick = false;
         // Apple's picture, or none: the picked account's photo goes either way.
         ShowPortrait(old, path);
-        _ = LoadFansAsync();
         ReloadSimilar();
         if (pinnedFacts)
         {
             About = null;
-            _ = LoadAboutAsync();
+            AboutTask = LoadAboutAsync();
         }
     }
 

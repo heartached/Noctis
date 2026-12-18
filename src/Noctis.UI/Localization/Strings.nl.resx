@@ -1036,19 +1036,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="ArtistDetail.Links" xml:space="preserve"><value>Links</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FROM" xml:space="preserve"><value>HERKOMST</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.GENRE" xml:space="preserve"><value>GENRE</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve"><value>Uitgaven</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve"><value>Nummers</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve"><value>Totale duur</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Meest afgespeeld</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>In bibliotheek sinds</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>In je bibliotheek</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>Essentiële albums</value><comment>Artist page Overview: title over the most played albums</comment></data>
-  <data name="ArtistDetail.Facts" xml:space="preserve"><value>Feiten</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
-  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>Uit</value><comment>Artist page Facts: label before the artist's home town</comment></data>
-  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>Geboren</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
-  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>Opgericht</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
-  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>Genre</value><comment>Artist page Facts: label before the genre</comment></data>
-  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>Fans</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>Niet in je bibliotheek</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>{0} fans</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Vergelijkbare artiesten zoeken…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -1063,8 +1051,6 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Toegevoegd aan verlanglijst</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Verwijderd uit verlanglijst</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>Naam gekopieerd</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>Artiest opzoeken…</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>Nog geen biografie gevonden voor deze artiest.</value><comment>Text in ArtistDetailView.axaml</comment></data>
 
   <!-- AudioCdView.axaml (auto-migrated) -->
   <data name="AudioCd.Play" xml:space="preserve"><value>Afspelen</value><comment>Content in AudioCdView.axaml</comment></data>
@@ -5047,7 +5033,6 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>De artiestvideo tonen</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>Afbeelding</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>De artiestafbeelding tonen</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Meer lezen</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>GEBOREN</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>OPGERICHT</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>Bron:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

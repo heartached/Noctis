@@ -1030,19 +1030,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.Links" xml:space="preserve"><value>Ссылки</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FROM" xml:space="preserve"><value>ОТКУДА</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.GENRE" xml:space="preserve"><value>ЖАНР</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve"><value>Релизы</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve"><value>Песни</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve"><value>Общая длительность</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve"><value>Чаще всего</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve"><value>В медиатеке с</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.InYourLibrary" xml:space="preserve"><value>В вашей медиатеке</value><comment>Artist page Overview: title over the library facts (releases, songs, total length, most played, since)</comment></data>
   <data name="ArtistDetail.EssentialAlbums" xml:space="preserve"><value>Главные альбомы</value><comment>Artist page Overview: title over the most played albums</comment></data>
-  <data name="ArtistDetail.Facts" xml:space="preserve"><value>Факты</value><comment>Artist page Overview: title over From, Born, Genre, Fans</comment></data>
-  <data name="ArtistDetail.FactFrom" xml:space="preserve"><value>Откуда</value><comment>Artist page Facts: label before the artist's home town</comment></data>
-  <data name="ArtistDetail.FactBorn" xml:space="preserve"><value>Дата рождения</value><comment>Artist page Facts: label before the birth date of a solo artist</comment></data>
-  <data name="ArtistDetail.FactFormed" xml:space="preserve"><value>Основана</value><comment>Artist page Facts: label before the date a band was formed</comment></data>
-  <data name="ArtistDetail.FactGenre" xml:space="preserve"><value>Жанр</value><comment>Artist page Facts: label before the genre</comment></data>
-  <data name="ArtistDetail.FactFans" xml:space="preserve"><value>Поклонники</value><comment>Artist page Facts: label before the number of Deezer fans</comment></data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve"><value>Нет в вашей медиатеке</value><comment>Text in ArtistDetailView.axaml</comment></data>
   <data name="ArtistDetail.FansCount" xml:space="preserve"><value>Поклонников: {0}</value><comment>Hero line under the artist name; {0} = Deezer fan count</comment></data>
   <data name="ArtistDetail.FindingSimilar" xml:space="preserve"><value>Поиск похожих исполнителей…</value><comment>Text in ArtistDetailView.axaml</comment></data>
@@ -1057,8 +1045,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ArtistDetail.AddedToWishlist" xml:space="preserve"><value>Добавлено в список желаний</value><comment>Confirmation pill after Add to Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.RemovedFromWishlist" xml:space="preserve"><value>Удалено из списка желаний</value><comment>Confirmation pill after Remove from Wishlist on the artist page (GitHub #277)</comment></data>
   <data name="ArtistDetail.NameCopied" xml:space="preserve"><value>Название скопировано</value><comment>Confirmation pill after Copy Name on the artist page (GitHub #277)</comment></data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve"><value>Поиск сведений об исполнителе…</value><comment>Text in ArtistDetailView.axaml</comment></data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve"><value>Биография этого исполнителя пока не найдена.</value><comment>Text in ArtistDetailView.axaml</comment></data>
 
   <!-- AudioCdView.axaml (auto-migrated) -->
   <data name="AudioCd.Play" xml:space="preserve"><value>Слушать</value><comment>Content in AudioCdView.axaml</comment></data>
@@ -5029,7 +5015,6 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="ArtistDetail.HeroVideoTip" xml:space="preserve"><value>Показать видео исполнителя</value><comment>Tooltip and accessible name of the Video segment on the artist page header</comment></data>
   <data name="ArtistDetail.HeroPicture" xml:space="preserve"><value>Фото</value><comment>Segment of the Video / Picture switch at the top right of the artist page header</comment></data>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve"><value>Показать фото исполнителя</value><comment>Tooltip and accessible name of the Picture segment on the artist page header</comment></data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve"><value>Читать далее</value><comment>Read more under the short biography on the artist page; opens the About pop-up</comment></data>
   <data name="ArtistDetail.BORN" xml:space="preserve"><value>ДАТА РОЖДЕНИЯ</value><comment>Fact label (capitals like FROM / GENRE): birth date of a solo artist</comment></data>
   <data name="ArtistDetail.FORMED" xml:space="preserve"><value>ОСНОВАНИЕ</value><comment>Fact label (capitals like FROM / GENRE): the year or date a band was formed</comment></data>
   <data name="ArtistDetail.Source" xml:space="preserve"><value>Источник:</value><comment>Before the name of the site the biography comes from (Wikipedia), artist About pop-up</comment></data>

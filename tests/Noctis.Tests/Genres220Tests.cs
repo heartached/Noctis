@@ -380,10 +380,11 @@ public class Genres220Tests : IDisposable
         try
         {
             Dispatcher.UIThread.RunJobs();
-            var kicker = view.GetVisualDescendants().OfType<Button>()
-                .First(b => b.Classes.Contains("genre-link") && b.IsVisible);
-            Assert.True(kicker.IsHitTestVisible);
-            kicker.Command!.Execute(kicker.CommandParameter);
+            // The genre opens from the About pop-up's genres (ArtistAboutSheetView binds each link to
+            // OpenGenreCommand with its Genre); the page's own GENRE fact went with Facts (12-17).
+            var link = Assert.Single(vm.GenreFactLinks);
+            Assert.True(link.CanOpen);
+            vm.OpenGenreCommand.Execute(link.Genre);
             Assert.Equal("Rock", opened);
         }
         finally { win.Close(); }

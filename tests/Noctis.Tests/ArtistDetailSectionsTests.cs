@@ -152,30 +152,4 @@ public class ArtistDetailSectionsTests
         Assert.Equal(new DateTime(2020, 1, 1), ArtistDetailViewModel.ReleaseSortDate(MakeAlbum("y", "A", 2020)));
         Assert.Equal(DateTime.MinValue, ArtistDetailViewModel.ReleaseSortDate(MakeAlbum("none", "A", 0)));
     }
-
-    [Fact]
-    public void LibraryFacts_MostPlayedAndFavoriteCount()
-    {
-        var (vm, _) = Make("A", MakeAlbum("X", "A", 2020, "", ("Hit", 12, true), ("B-side", 2, false)));
-        Assert.Equal("Hit", vm.MostPlayedTitle);
-        Assert.True(vm.HasMostPlayed);
-        Assert.Equal(1, vm.FavoriteCount);
-        Assert.True(vm.HasInLibrarySince);
-        Assert.Null(vm.About); // no info service wired → About stays empty, card shows library facts
-        Assert.False(vm.IsAboutLoading); // … and never claims to be looking anything up
-        Assert.True(vm.ShowNoBiography);
-    }
-
-    [Fact]
-    public void AboutCard_SaysLookingUp_NotNoBiography_WhileTheLookupRuns()
-    {
-        var (vm, _) = Make("A", MakeAlbum("X", "A", 2020, "", ("Hit", 1, false)));
-        // Simulate the in-flight state the VM enters when a service is wired.
-        vm.IsAboutLoading = true;
-        Assert.False(vm.ShowNoBiography);
-        vm.IsAboutLoading = false;
-        Assert.True(vm.ShowNoBiography);
-        vm.About = new Noctis.Services.ArtistInfo { Bio = "text", Found = true };
-        Assert.False(vm.ShowNoBiography);
-    }
 }

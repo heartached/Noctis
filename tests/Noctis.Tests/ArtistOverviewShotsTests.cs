@@ -186,9 +186,8 @@ public class ArtistOverviewShotsTests : IDisposable
             case "full": vm.About = FullAbout(s.Rtl); break;
             case "nobio": { var a = FullAbout(); a.Bio = ""; vm.About = a; break; }
             case "bare": vm.About = new ArtistInfo { Name = "x", Found = false }; break;
-            case "loading": vm.About = null; vm.IsAboutLoading = true; break;
+            case "loading": vm.About = null; break;
         }
-        if (s.About != "loading") vm.IsAboutLoading = false;
         if (!s.Latest) vm.LatestRelease = null;
         Pump(400);
         return (view, win, vm);

@@ -52,7 +52,7 @@ public class ArtistDetailViewModelTests
         Assert.Equal(new[] { "Duo", "Phases" }, vm.Releases.Select(a => a.Name)); // newest first
         Assert.Equal(new[] { "Other" }, vm.AppearsOn.Select(a => a.Name));
         Assert.Same(collab, vm.LatestRelease);
-        Assert.Equal(2, vm.ReleaseCount);
+        Assert.Equal(2, vm.Releases.Count);
         Assert.Equal(4, vm.SongCount);
     }
 

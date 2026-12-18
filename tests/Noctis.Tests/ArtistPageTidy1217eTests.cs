@@ -584,4 +584,44 @@ public class ArtistPageTidy1217eTests
         }
         finally { win.Close(); }
     }
+    // ── 3. No About / Facts / In your library at the end ──
+
+    [AvaloniaFact]
+    public void TheOverview_EndsWithItsSections_NoAboutFactsOrLibraryBlocks()
+    {
+        var (view, win, vm) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            vm.About = ArtistOverviewShotsTests.FullAbout();
+            ArtistOverviewShotsTests.Pump(100);
+            foreach (var gone in new[] { "AboutRow", "AboutCard", "AboutCardButton", "BioText", "FactsList", "LibraryFacts", "FactGenreLink", "InLibrarySinceText" })
+                Assert.Null(view.FindControl<Control>(gone));
+            var overview = view.FindControl<StackPanel>("OverviewPanel")!;
+            var texts = overview.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.DoesNotContain("Facts", texts);
+            Assert.DoesNotContain("In your library", texts);
+            Assert.DoesNotContain(texts, t => t?.StartsWith("About ") == true);
+            Assert.DoesNotContain(vm.About!.Bio, texts);
+            // The biography stays one click away: the header's ⓘ opens the About pop-up.
+            var about = view.FindControl<Button>("HeroAboutButton")!;
+            Assert.True(about.IsEffectivelyEnabled);
+            Assert.Same(vm.OpenAboutCommand, about.Command);
+            // The last section (Appears On) ends the page; no room is kept for the blocks below it.
+            var last = overview.Children.Last();
+            Assert.Contains(last.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Noctis.Localization.Loc.T("ArtistDetail.Appears"));
+        }
+        finally { win.Close(); }
+    }
+
+    [Fact]
+    public void WhatOnlyFedTheBlocks_IsGone_TheFanCountLookupToo()
+    {
+        foreach (var gone in new[] { "FanCount", "FansNumber", "FansDisplay", "HasFans", "MainGenre", "HasFactsList", "IsAboutLoading",
+                     "ShowNoBiography", "BioOverflows", "MostPlayedTitle", "InLibrarySince", "InLibrarySinceDate", "ReleaseCount", "TotalLengthDisplay" })
+            Assert.Null(typeof(ArtistDetailViewModel).GetProperty(gone));
+        Assert.Null(typeof(ArtistDetailViewModel).GetMethod("LoadFansAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic));
+        // What other surfaces use stays: the About pop-up's facts and genre links, the Songs title.
+        foreach (var kept in new[] { "About", "HasAboutFacts", "GenreFactLinks", "GenreFact", "CanOpenAbout", "SongCount" })
+            Assert.NotNull(typeof(ArtistDetailViewModel).GetProperty(kept));
+    }
 }

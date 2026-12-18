@@ -235,7 +235,7 @@
     <Style Selector="Button.song-row.flat">
         <Setter Property="Background" Value="Transparent" />
     </Style>
-    <!-- The hairline under a flat row (and under the artist page's facts). -->
+    <!-- The hairline under a flat row. -->
     <Style Selector="Border.song-line">
         <Setter Property="Height" Value="1" />
         <Setter Property="VerticalAlignment" Value="Bottom" />
