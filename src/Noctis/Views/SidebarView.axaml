@@ -317,6 +317,7 @@
                             </PathIcon>
                         </Grid>
                         <TextBlock x:Name="BackLabel"
+                                   Classes="rail-label"
                                    Text="{loc:T Sidebar.BackTip}"
                                    FontSize="15"
                                    Margin="14,0,0,0"
@@ -346,6 +347,7 @@
                                      IsVisible="{Binding TopBar.SearchText.Length, FallbackValue=False}"/>
                         </Grid>
                         <TextBlock x:Name="SearchLabel"
+                                   Classes="rail-label"
                                    Text="{loc:T Sidebar.Search}"
                                    FontSize="15"
                                    Margin="14,0,0,0"
@@ -569,6 +571,7 @@
 
             <!-- Divider between rail actions and navigation -->
             <Border DockPanel.Dock="Top"
+                    Classes="rail-divider"
                     Height="1"
                     Background="{DynamicResource IslandForeground}"
                     Opacity="0.1"
@@ -624,9 +627,10 @@
                                                  Margin="0,-1,-1,0"
                                                  IsVisible="{Binding ShowBadge}" />
                                     </Grid>
-                                    <!-- Inbox: songs waiting to be checked. Right of the label. -->
-                                    <TextBlock DockPanel.Dock="Right"
-                                               Text="{Binding Count}"
+                                    <!-- Inbox: songs waiting to be checked. Right of the label. In a
+                                         Panel so the sidebar's fade (SidebarMotion) keeps its 0.5. -->
+                                    <Panel DockPanel.Dock="Right" Classes="rail-label">
+                                    <TextBlock Text="{Binding Count}"
                                                Margin="14,0,0,0"
                                                FontSize="12"
                                                Opacity="0.5"
@@ -639,7 +643,9 @@
                                             </MultiBinding>
                                         </TextBlock.IsVisible>
                                     </TextBlock>
+                                    </Panel>
                                     <TextBlock Text="{Binding Label}"
+                                               Classes="rail-label"
                                                Margin="14,0,0,0"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"
@@ -651,6 +657,7 @@
 
                     <!-- Horizontal divider -->
                     <Border Height="1"
+                            Classes="rail-divider"
                             Background="{DynamicResource IslandForeground}"
                             Opacity="0.1"
                             Margin="8,8,8,8" />
@@ -688,7 +695,7 @@
                                             </Path.RenderTransform>
                                         </Path>
                                     </Border>
-                                    <StackPanel VerticalAlignment="Center" Spacing="1" Margin="10,0,0,0"
+                                    <StackPanel VerticalAlignment="Center" Spacing="1" Margin="10,0,0,0" Classes="rail-label"
                                                 IsVisible="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded}">
                                         <TextBlock Text="{Binding Label}"
                                                    FontSize="13"
@@ -712,6 +719,7 @@
 
                     <!-- Horizontal divider below Favorites -->
                     <Border Height="1"
+                            Classes="rail-divider"
                             Background="{DynamicResource IslandForeground}"
                             Opacity="0.1"
                             Margin="8,2,8,8" />
@@ -722,6 +730,8 @@
                          the selection (SidebarViewModel.OpensSheet). Right-click: Plugin Settings,
                          Hide from Sidebar. The whole block goes when no plugin adds a screen. -->
                     <StackPanel x:Name="PluginSection" IsVisible="{Binding HasPluginItems}">
+                        <!-- rail-fold: folds with the sidebar's motion (SidebarMotion.Reveal). -->
+                        <Panel Classes="rail-fold">
                         <TextBlock Margin="18,4,12,4"
                                    IsVisible="{Binding IsExpanded}"
                                    Text="{loc:T Sidebar.PLUGINS}"
@@ -730,6 +740,7 @@
                                    FontWeight="SemiBold"
                                    Opacity="0.5"
                                    VerticalAlignment="Center" />
+                        </Panel>
                         <ListBox Classes="sidebar"
                                  x:Name="PluginList"
                                  ItemsSource="{Binding PluginItems}"
@@ -750,6 +761,7 @@
                                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
                                         </Panel>
                                         <TextBlock Text="{Binding Label}"
+                                                   Classes="rail-label"
                                                    FontSize="13"
                                                    Margin="10,0,0,0"
                                                    VerticalAlignment="Center"
@@ -760,6 +772,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <Border Height="1"
+                                Classes="rail-divider"
                                 Background="{DynamicResource IslandForeground}"
                                 Opacity="0.1"
                                 Margin="8,2,8,8" />
@@ -767,6 +780,8 @@
 
                     <!-- Playlists header (only visible when expanded). Its menu also opens on a
                          right-click in the empty part of the playlist area (OnNavScrollerPointerPressed). -->
+                    <!-- rail-fold: folds with the sidebar's motion (SidebarMotion.Reveal). -->
+                    <Panel Classes="rail-fold">
                     <TextBlock x:Name="PlaylistsHeader"
                                Margin="18,4,12,4"
                                IsVisible="{Binding IsExpanded}"
@@ -822,6 +837,7 @@
                             </ContextMenu>
                         </TextBlock.ContextMenu>
                     </TextBlock>
+                    </Panel>
 
                     <!-- User playlists: pinned first, then folders, then loose playlists.
                          The Panel hosts the reorder drag card over the list. -->
@@ -870,7 +886,7 @@
                                               StrokeJoin="Round"
                                               Opacity="0.8" />
                                     </Border>
-                                    <StackPanel VerticalAlignment="Center" Spacing="1" Margin="10,0,0,0"
+                                    <StackPanel VerticalAlignment="Center" Spacing="1" Margin="10,0,0,0" Classes="rail-label"
                                                 IsVisible="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded}">
                                         <TextBlock Text="{Binding Label}"
                                                    FontSize="13"
@@ -899,7 +915,7 @@
                                     <!-- Indent for playlists inside an expanded folder. Hidden in the
                                          collapsed rail: with it, the row is 52px (14+10 spacing+28 art)
                                          in a 28px slot, so the art rendered off-center and clipped. -->
-                                    <Border Width="14" Margin="0,0,10,0">
+                                    <Border Width="14" Margin="0,0,10,0" Classes="rail-indent">
                                         <Border.IsVisible>
                                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                                 <Binding Path="IsInFolder" />
@@ -965,7 +981,7 @@
                                     </Border>
 
                                     <!-- Playlist name and track count (only when expanded) -->
-                                    <StackPanel VerticalAlignment="Center" Spacing="1" Margin="10,0,0,0"
+                                    <StackPanel VerticalAlignment="Center" Spacing="1" Margin="10,0,0,0" Classes="rail-label"
                                                 IsVisible="{Binding $parent[UserControl].((vm:SidebarViewModel)DataContext).IsExpanded}">
                                         <!-- The star right after the name; the name trims to make room. -->
                                         <DockPanel HorizontalAlignment="Left">

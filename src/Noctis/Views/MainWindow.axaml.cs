@@ -217,6 +217,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     private SidebarResizeGrip? _sidebarGrip;
     private SidebarMotion? _sidebarMotion;
     private int _sidebarHoverEpoch;
+    /// <summary>Set while the saved sidebar state is applied at start-up: it lands at once.</summary>
+    private bool _sidebarRestoring;
     private Border? _lyricsPanelWrapper;
     private DockPanel? _contentDockPanel;
     private DockPanel? _rootPanel;
@@ -1149,12 +1151,20 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                                        || (_sidebarWrapper.IsPointerOver
                                            && vm.Settings.SidebarHoverExpand);
                         ++_sidebarHoverEpoch; // a pending hover move must not undo this
+                        var pageLeft = (pinned ? SidebarOpenWidth(vm) : SidebarEdgePeek.RailWidth) + SidebarPageInset;
+                        // Owner 12-17: the saved state restored at start-up (the settings load, or
+                        // this catch-up call) lands at once; only a toggle afterwards moves.
+                        if (_sidebarRestoring || !vm.Settings.IsSettingsLoaded)
+                        {
+                            RestoreSidebar(vm, expanded, overPage: !pinned);
+                            if (_rootPanel != null) SidebarMotion.PlacePage(_rootPanel, pageLeft);
+                            return;
+                        }
                         MoveSidebar(vm, expanded, overPage: !pinned);
                         // The page takes its new margin in one layout and slides there with
                         // the rail's edge (render transform), instead of jumping at once.
                         if (_rootPanel != null)
-                            SidebarMotion.SlidePage(_rootPanel,
-                                (pinned ? SidebarOpenWidth(vm) : SidebarEdgePeek.RailWidth) + SidebarPageInset, opening: pinned);
+                            SidebarMotion.SlidePage(_rootPanel, pageLeft);
                     };
                     vm.Settings.SidebarAlwaysExpandedChanged += _sidebarAlwaysExpandedHandler;
 
@@ -1202,8 +1212,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                     if (hiddenBeforeWiring && vm.IsSidebarHidden)
                         _mainVmPropertyChangedHandler(vm, new System.ComponentModel.PropertyChangedEventArgs(nameof(MainWindowViewModel.IsSidebarHidden)));
                     // The settings load may have finished before this subscription existed,
-                    // so apply the current value once now (idempotent).
-                    _sidebarAlwaysExpandedHandler(vm.Settings, vm.Settings.SidebarAlwaysExpanded);
+                    // so apply the current value once now (idempotent, without a motion).
+                    _sidebarRestoring = true;
+                    try { _sidebarAlwaysExpandedHandler(vm.Settings, vm.Settings.SidebarAlwaysExpanded); }
+                    finally { _sidebarRestoring = false; }
                 }
 
             }
@@ -1234,6 +1246,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         });
     }
 
+    /// <summary>The state <see cref="MoveSidebar"/> ends in, at once (start-up restore).</summary>
+    private void RestoreSidebar(MainWindowViewModel vm, bool expanded, bool overPage)
+    {
+        if (_sidebarWrapper is not { } rail || _sidebarMotion == null) return;
+        vm.Sidebar.IsExpanded = expanded;
+        rail.Background = expanded && overPage ? SidebarOverPageBacking(vm) : null;
+        _sidebarMotion.Snap(expanded ? SidebarOpenWidth(vm) : SidebarEdgePeek.RailWidth);
+    }
+
     /// <summary>The page's left margin past the rail's width: the rail's 8 px margin and the
     /// 8 px gap the resize grip fills.</summary>
     private const double SidebarPageInset = Noctis.Views.SidebarResizeGrip.RailLeft + 8;
@@ -1255,10 +1276,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         // Not a rail, nor one closing (its labels stay up until it is narrow).
         if (!pinned && !(vm.Sidebar.IsExpanded && _sidebarMotion.TargetWidth > SidebarEdgePeek.RailWidth)) return;
         var width = SidebarOpenWidth(vm);
-        var opening = width > _sidebarMotion.TargetWidth;
+        if (!vm.Settings.IsSettingsLoaded)
+        {
+            RestoreSidebar(vm, expanded: true, overPage: !pinned);
+            if (pinned && _rootPanel != null) SidebarMotion.PlacePage(_rootPanel, width + SidebarPageInset);
+            return;
+        }
         MoveSidebar(vm, expanded: true, overPage: !pinned);
         if (pinned && _rootPanel != null)
-            SidebarMotion.SlidePage(_rootPanel, width + SidebarPageInset, opening);
+            SidebarMotion.SlidePage(_rootPanel, width + SidebarPageInset);
     }
 
     /// <summary>

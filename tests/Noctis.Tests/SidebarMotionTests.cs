@@ -55,14 +55,17 @@ public class SidebarMotionTests
         for (var i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary>Owner 12-17: one duration both ways, one ease-out that spreads the way over
+    /// the frames (the quint before moved 47 of 160 px in the first 60 Hz frame).</summary>
     [AvaloniaFact]
-    public void Motion_UsesOneEaseOutCurve_OpenSlowerThanClose()
+    public void Motion_UsesOneEaseOutCurve_SameBothWays()
     {
-        Assert.Equal(TimeSpan.FromMilliseconds(240), SidebarMotion.OpenDuration);
-        Assert.Equal(TimeSpan.FromMilliseconds(200), SidebarMotion.CloseDuration);
+        Assert.Equal(TimeSpan.FromMilliseconds(240), SidebarMotion.Duration);
         var ease = Assert.IsType<CubicBezierEase>(SidebarMotion.Ease);
-        // Ease-out: well past half way at the half-time mark, and lands exactly.
+        // Ease-out: past half way at the half-time mark, never past the end, lands exactly.
         Assert.True(ease.Ease(0.5) > 0.8, $"{ease.Ease(0.5)}");
+        Assert.True(ease.Ease(1 / 14.4) < 0.25, $"first frame {ease.Ease(1 / 14.4)}");
+        for (var x = 0.0; x <= 1; x += 0.01) Assert.InRange(ease.Ease(x), 0, 1);
         Assert.Equal(1, ease.Ease(1), 3);
     }
 
@@ -80,7 +83,7 @@ public class SidebarMotionTests
         Assert.Equal(HorizontalAlignment.Left, r.Content.HorizontalAlignment);
         Assert.Equal(pageWidth, r.Page.Bounds.Width); // overlaid: the page never re-flows
 
-        await Wait(SidebarMotion.OpenDuration);
+        await Wait(SidebarMotion.Duration);
         Assert.True(double.IsNaN(r.Content.Width), "the content is released once the rail got there");
         Assert.Equal(HorizontalAlignment.Stretch, r.Content.HorizontalAlignment);
         Assert.Equal(220, r.Rail.Width);
@@ -101,7 +104,7 @@ public class SidebarMotionTests
         Assert.Equal(0, settled);
         Assert.Equal(220, r.Content.Width); // held at the wide width while it shrinks
 
-        await Wait(SidebarMotion.CloseDuration);
+        await Wait(SidebarMotion.Duration);
         Assert.Equal(1, settled);
         Assert.Equal(60, r.Rail.Width);
         r.Host.Close();
@@ -115,7 +118,7 @@ public class SidebarMotionTests
         var collapsed = false;
         r.Motion.MoveTo(60, () => collapsed = true);
         r.Motion.MoveTo(220); // the pointer came back
-        await Wait(SidebarMotion.CloseDuration);
+        await Wait(SidebarMotion.Duration);
         Assert.False(collapsed, "a stale collapse must not drop the expanded layout");
         Assert.Equal(220, r.Motion.TargetWidth);
         r.Host.Close();
@@ -156,7 +159,7 @@ public class SidebarMotionTests
         Assert.True(r.Rail.IsVisible);
         Assert.True(expanded);
         Assert.Equal(SidebarEdgePeek.ExpandedWidth, r.Motion.TargetWidth);
-        await Wait(SidebarMotion.OpenDuration);
+        await Wait(SidebarMotion.Duration);
 
         r.Host.MouseMove(new Point(900, 300));
         for (var i = 0; i < 3; i++) Dispatcher.UIThread.RunJobs();
@@ -165,7 +168,7 @@ public class SidebarMotionTests
         Assert.True(expanded, "labels stay until the rail is gone");
         Assert.Equal(0, r.Motion.TargetWidth);
 
-        await Wait(SidebarMotion.CloseDuration);
+        await Wait(SidebarMotion.Duration);
         Assert.False(r.Rail.IsVisible);
         Assert.False(expanded);
         r.Host.Close();
@@ -181,7 +184,7 @@ public class SidebarMotionTests
         t.Transitions = null; // read the start offset, not the animation
         var slide = new DoubleTransition { Property = TranslateTransform.XProperty };
 
-        SidebarMotion.SlidePage(r.Page, 236, opening: true);
+        SidebarMotion.SlidePage(r.Page, 236);
         Assert.Equal(236, r.Page.Margin.Left);
         Assert.Equal(0, t.X); // no transition attached: lands at once
 
@@ -189,10 +192,10 @@ public class SidebarMotionTests
         t.Transitions = new Transitions { slide };
         var probe = new List<double>();
         t.PropertyChanged += (_, e) => { if (e.Property == TranslateTransform.XProperty) probe.Add((double)e.NewValue!); };
-        SidebarMotion.SlidePage(r.Page, 76, opening: false);
+        SidebarMotion.SlidePage(r.Page, 76);
         Assert.Equal(76, r.Page.Margin.Left);
         Assert.Contains(160.0, probe); // drawn where it was (236 = 76 + 160) on the first frame
-        Assert.Equal(SidebarMotion.CloseDuration, slide.Duration);
+        Assert.Equal(SidebarMotion.Duration, slide.Duration);
         Assert.Same(SidebarMotion.Ease, slide.Easing);
         r.Host.Close();
     }
