@@ -19,9 +19,9 @@ namespace Noctis.Tests;
 /// <summary>
 /// GitHub #209: one Ctrl-selection look (an accent plate that fades in and out on a template
 /// overlay) for album tiles and track rows; selecting never changes a tile's layout (the old
-/// 2px border widened Home tiles and wrapped the last column); a click beside the items
-/// clears the selection; Ctrl+A does nothing on Home; and containers realized on scroll take
-/// their state without a fade.
+/// 2px border widened the tiles and wrapped the last column); a click beside the items
+/// clears the selection; and containers realized on scroll take their state without a fade.
+/// (Home's album rows and their selection went with Home design E, owner 12-18.)
 /// </summary>
 public class SelectionLookTests
 {
@@ -195,72 +195,6 @@ public class SelectionLookTests
         Assert.Equal(0, ring.Opacity, 3);
         // The transitions are back for the next user action.
         Assert.NotEmpty(ring.Transitions!);
-        win.Close();
-    }
-
-    private static async Task<(HomeViewModel vm, HomeView view, Window win)> MountHome()
-    {
-        EnsureAppStyles();
-        var lib = new FakeLibraryService();
-        var persistence = new TestPersistenceService();
-        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
-        for (var i = 0; i < 12; i++)
-        {
-            var id = Guid.NewGuid();
-            var t = new Track { Id = Guid.NewGuid(), Title = $"Song {i}", Artist = "Artist", AlbumArtist = "Artist", Album = $"Album {i}", AlbumId = id, Duration = TimeSpan.FromSeconds(176), PlayCount = 3, FilePath = $"C:\\m\\{i}.mp3" };
-            lib.TrackList.Add(t);
-            ((List<Album>)lib.Albums).Add(new Album { Id = id, Name = t.Album, Artist = t.Artist, Year = 2017, Tracks = new List<Track> { t } });
-            player.History.Add(t);
-        }
-        var vm = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib));
-        await vm.RefreshAsync();
-        var view = new HomeView { DataContext = vm };
-        // Tall enough that the album rows sit on screen for the pointer.
-        var win = new Window { Width = 1400, Height = 3200, Content = view };
-        win.Show(); Pump();
-        return (vm, view, win);
-    }
-
-    [AvaloniaFact]
-    public async Task Home_SelectingTiles_KeepsEveryTileInItsRow_AndCtrlADoesNothing()
-    {
-        var (_, view, win) = await MountHome();
-        var row = view.FindControl<ItemsControl>("AlbumsRow")!;
-        var tiles = Tiles(row);
-        Assert.True(tiles.Count >= 5, $"tiles={tiles.Count}");
-        var tops = tiles.Select(t => t.Bounds.Y).ToList();
-
-        CtrlA(win);
-        Assert.DoesNotContain(Tiles(view), t => t.Classes.Contains("ctrl-selected"));
-
-        foreach (var t in tiles)
-        {
-            var p = t.TranslatePoint(new Point(20, 20), win)!.Value;
-            win.MouseDown(p, MouseButton.Left, RawInputModifiers.Control); win.MouseUp(p, MouseButton.Left, RawInputModifiers.Control); Pump(1);
-        }
-        Pump(2);
-        Assert.All(tiles, t => Assert.True(t.Classes.Contains("ctrl-selected")));
-        // The old 2px selection border widened each tile by 4px and wrapped the last column.
-        Assert.Equal(tops, tiles.Select(t => t.Bounds.Y).ToList());
-        win.Close();
-    }
-
-    [AvaloniaFact]
-    public async Task Home_ClickBesideTheTiles_ClearsTheSelection()
-    {
-        var (_, view, win) = await MountHome();
-        var row = view.FindControl<ItemsControl>("AlbumsRow")!;
-        var tile = Tiles(row)[0];
-        var p = tile.TranslatePoint(new Point(20, 20), win)!.Value;
-        win.MouseDown(p, MouseButton.Left, RawInputModifiers.Control); win.MouseUp(p, MouseButton.Left, RawInputModifiers.Control); Pump(2);
-        Assert.True(tile.Classes.Contains("ctrl-selected"));
-
-        // Just right of the album row's last tile is page background.
-        var last = Tiles(row).Last();
-        var beside = last.TranslatePoint(new Point(last.Bounds.Width + 6, 20), win)!.Value;
-        _o.WriteLine($"beside hit: {win.GetVisualAt(beside)?.GetType().Name}");
-        win.MouseDown(beside, MouseButton.Left); win.MouseUp(beside, MouseButton.Left); Pump(2);
-        Assert.False(tile.Classes.Contains("ctrl-selected"));
         win.Close();
     }
 

@@ -2172,47 +2172,38 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnAlbumOtherVersionsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumMoreByExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
 
-    // ── Home section collapse state ──
+    // ── Home (owner 12-18, Home design E) ──
     //
-    // Same arrangement as the Songs/Albums view state above: persisted UI state, not a
-    // Settings toggle. HomeViewModel reads and writes these through this view model.
-
-    [ObservableProperty] private bool _homeTopSongsExpanded = true;
-    [ObservableProperty] private bool _homeTopArtistsExpanded = true;
-    [ObservableProperty] private bool _homeRecentlyPlayedExpanded = true;
-    [ObservableProperty] private bool _homeTimeRotationExpanded = true;
-    [ObservableProperty] private bool _homeHeavyRotationExpanded = true;
-    [ObservableProperty] private bool _homeRediscoveredExpanded = true;
-    [ObservableProperty] private bool _homeLastPlayedExpanded = true;
+    // Persisted UI state, not Settings toggles: each Home section's ⌄ menu moves or hides it,
+    // and Most Played's Show pill sets its size. HomeViewModel reads and writes these here.
 
     /// <summary>Appearance toggle: whether Home shows the "Heavy rotation" row at all.</summary>
     [ObservableProperty] private bool _homeShowHeavyRotation = true;
 
-    partial void OnHomeTopSongsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeTopArtistsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeRecentlyPlayedExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeTimeRotationExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeHeavyRotationExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeLastPlayedExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    /// <summary>Home's sections top to bottom (every key of <see cref="HomeSections"/>).</summary>
+    [ObservableProperty] private IReadOnlyList<string> _homeSectionOrder = HomeSections.DefaultOrder.ToList();
+
+    /// <summary>The Home sections hidden with their menu's Hide.</summary>
+    [ObservableProperty] private IReadOnlyList<string> _homeHiddenSections = Array.Empty<string>();
+
+    /// <summary>Songs Home's Most Played list shows (12 or 24).</summary>
+    [ObservableProperty] private int _homeMostPlayedCount = 12;
+
+    /// <summary>Settings › Home: the "Show again" row shows while any section is hidden.</summary>
+    public bool HasHiddenHomeSections => HomeHiddenSections.Count > 0;
+
     partial void OnHomeShowHeavyRotationChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeRediscoveredExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnHomeSectionOrderChanged(IReadOnlyList<string> value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnHomeHiddenSectionsChanged(IReadOnlyList<string> value)
+    {
+        OnPropertyChanged(nameof(HasHiddenHomeSections));
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+    partial void OnHomeMostPlayedCountChanged(int value) { if (_settingsLoaded) _ = SaveAsync(); }
 
-    // GitHub #159: Home's album row sizes and order (Appearance › Home, and each row's own pill).
-    [ObservableProperty] private int _homeRecentAlbumsCount = 6;
-    [ObservableProperty] private int _homeNewAlbumsCount = 10;
-    [ObservableProperty] private bool _homeNewAlbumsExpanded = true;
-    [ObservableProperty] private bool _homeLastFmExpanded = true;
-    [ObservableProperty] private bool _homeLastFmDiscoverExpanded = true;
-    [ObservableProperty] private bool _homeNewAlbumsFirst;
-
-    public IReadOnlyList<int> HomeAlbumCountChoices => AppSettings.HomeAlbumCountChoices;
-
-    partial void OnHomeRecentAlbumsCountChanged(int value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeNewAlbumsCountChanged(int value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeNewAlbumsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeLastFmExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeLastFmDiscoverExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeNewAlbumsFirstChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    /// <summary>Settings › Home: every section hidden from Home shows again.</summary>
+    [RelayCommand]
+    private void ShowHiddenHomeSections() => HomeHiddenSections = Array.Empty<string>();
 
     // ── Noctis server (OpenSubsonic API for phones / other clients) ──
 
@@ -4507,20 +4498,10 @@ public partial class SettingsViewModel : ViewModelBase
             ArtistOverviewShowAllReleases = _settings.ArtistOverviewShowAllReleases;
             AlbumOtherVersionsExpanded = _settings.AlbumOtherVersionsExpanded;
             AlbumMoreByExpanded = _settings.AlbumMoreByExpanded;
-            HomeTopSongsExpanded = _settings.HomeTopSongsExpanded;
-            HomeTopArtistsExpanded = _settings.HomeTopArtistsExpanded;
-            HomeRecentlyPlayedExpanded = _settings.HomeRecentlyPlayedExpanded;
-            HomeTimeRotationExpanded = _settings.HomeTimeRotationExpanded;
-            HomeHeavyRotationExpanded = _settings.HomeHeavyRotationExpanded;
-            HomeRediscoveredExpanded = _settings.HomeRediscoveredExpanded;
-            HomeLastPlayedExpanded = _settings.HomeLastPlayedExpanded;
             HomeShowHeavyRotation = _settings.HomeShowHeavyRotation;
-            HomeRecentAlbumsCount = AppSettings.SnapHomeAlbumCount(_settings.HomeRecentAlbumsCount);
-            HomeNewAlbumsCount = AppSettings.SnapHomeAlbumCount(_settings.HomeNewAlbumsCount);
-            HomeNewAlbumsExpanded = _settings.HomeNewAlbumsExpanded;
-            HomeLastFmExpanded = _settings.HomeLastFmExpanded;
-            HomeLastFmDiscoverExpanded = _settings.HomeLastFmDiscoverExpanded;
-            HomeNewAlbumsFirst = _settings.HomeNewAlbumsFirst;
+            HomeSectionOrder = HomeSections.NormalizeOrder(_settings.HomeSectionOrder);
+            HomeHiddenSections = HomeSections.NormalizeHidden(_settings.HomeHiddenSections);
+            HomeMostPlayedCount = AppSettings.SnapHomeMostPlayedCount(_settings.HomeMostPlayedCount);
             PlaybackBarBackgroundOpacity = Math.Clamp(_settings.PlaybackBarBackgroundOpacity, 0, 1);
             BackgroundBlurAmount = Math.Clamp(_settings.BackgroundBlurAmount, 0, 1);
             Noctis.Controls.BackdropSnapshot.BlurRadius = BackdropRadiusFor(BackgroundBlurAmount);
@@ -5217,20 +5198,10 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ArtistOverviewShowAllReleases = ArtistOverviewShowAllReleases;
         _settings.AlbumOtherVersionsExpanded = AlbumOtherVersionsExpanded;
         _settings.AlbumMoreByExpanded = AlbumMoreByExpanded;
-        _settings.HomeTopSongsExpanded = HomeTopSongsExpanded;
-        _settings.HomeTopArtistsExpanded = HomeTopArtistsExpanded;
-        _settings.HomeRecentlyPlayedExpanded = HomeRecentlyPlayedExpanded;
-        _settings.HomeTimeRotationExpanded = HomeTimeRotationExpanded;
-        _settings.HomeHeavyRotationExpanded = HomeHeavyRotationExpanded;
-        _settings.HomeRediscoveredExpanded = HomeRediscoveredExpanded;
-        _settings.HomeLastPlayedExpanded = HomeLastPlayedExpanded;
         _settings.HomeShowHeavyRotation = HomeShowHeavyRotation;
-        _settings.HomeRecentAlbumsCount = AppSettings.SnapHomeAlbumCount(HomeRecentAlbumsCount);
-        _settings.HomeNewAlbumsCount = AppSettings.SnapHomeAlbumCount(HomeNewAlbumsCount);
-        _settings.HomeNewAlbumsExpanded = HomeNewAlbumsExpanded;
-        _settings.HomeLastFmExpanded = HomeLastFmExpanded;
-        _settings.HomeLastFmDiscoverExpanded = HomeLastFmDiscoverExpanded;
-        _settings.HomeNewAlbumsFirst = HomeNewAlbumsFirst;
+        _settings.HomeSectionOrder = HomeSectionOrder.SequenceEqual(HomeSections.DefaultOrder) ? new() : HomeSectionOrder.ToList();
+        _settings.HomeHiddenSections = HomeHiddenSections.ToList();
+        _settings.HomeMostPlayedCount = AppSettings.SnapHomeMostPlayedCount(HomeMostPlayedCount);
         _settings.PlaybackBarBackgroundOpacity = Math.Clamp(PlaybackBarBackgroundOpacity, 0, 1);
         _settings.BackgroundBlurAmount = Math.Clamp(BackgroundBlurAmount, 0, 1);
         _settings.UiScalePercent = AppSettings.SnapUiScale(UiScalePercent);
@@ -10280,9 +10251,9 @@ public partial class SettingsViewModel : ViewModelBase
             AlbumPageTintWholePage = defaultSettings.AlbumPageTintWholePage;
             AlbumPageTintWholeWindow = defaultSettings.AlbumPageTintWholeWindow;
             HomeShowHeavyRotation = defaultSettings.HomeShowHeavyRotation;
-            HomeRecentAlbumsCount = defaultSettings.HomeRecentAlbumsCount;
-            HomeNewAlbumsCount = defaultSettings.HomeNewAlbumsCount;
-            HomeNewAlbumsFirst = defaultSettings.HomeNewAlbumsFirst;
+            HomeSectionOrder = HomeSections.NormalizeOrder(defaultSettings.HomeSectionOrder);
+            HomeHiddenSections = HomeSections.NormalizeHidden(defaultSettings.HomeHiddenSections);
+            HomeMostPlayedCount = defaultSettings.HomeMostPlayedCount;
             NowPlayingArtworkStyle = defaultSettings.NowPlayingArtworkStyle;
             DiscScratching = defaultSettings.DiscScratching;
             CoverFlowLayout = defaultSettings.CoverFlowLayout;
@@ -10465,16 +10436,6 @@ public partial class SettingsViewModel : ViewModelBase
             ArtistOverviewShowAllReleases = defaultSettings.ArtistOverviewShowAllReleases;
             AlbumOtherVersionsExpanded = defaultSettings.AlbumOtherVersionsExpanded;
             AlbumMoreByExpanded = defaultSettings.AlbumMoreByExpanded;
-            HomeTopSongsExpanded = defaultSettings.HomeTopSongsExpanded;
-            HomeTopArtistsExpanded = defaultSettings.HomeTopArtistsExpanded;
-            HomeRecentlyPlayedExpanded = defaultSettings.HomeRecentlyPlayedExpanded;
-            HomeTimeRotationExpanded = defaultSettings.HomeTimeRotationExpanded;
-            HomeHeavyRotationExpanded = defaultSettings.HomeHeavyRotationExpanded;
-            HomeRediscoveredExpanded = defaultSettings.HomeRediscoveredExpanded;
-            HomeLastPlayedExpanded = defaultSettings.HomeLastPlayedExpanded;
-            HomeNewAlbumsExpanded = defaultSettings.HomeNewAlbumsExpanded;
-            HomeLastFmExpanded = defaultSettings.HomeLastFmExpanded;
-            HomeLastFmDiscoverExpanded = defaultSettings.HomeLastFmDiscoverExpanded;
             ProfileName = defaultSettings.ProfileName;
             ProfileAvatarPath = defaultSettings.ProfileAvatarPath;
 

@@ -1261,7 +1261,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Favorites.NoFavoritesMatchSearch" xml:space="preserve"><value>В избранном нет ничего по вашему запросу</value><comment>Text in FavoritesView.axaml</comment></data>
 
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve"><value>Скрыть или показать этот раздел</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.MostPlayed" xml:space="preserve"><value>Самое прослушиваемое</value><comment>Home chart header</comment></data>
   <data name="Home.LastPlayed" xml:space="preserve"><value>Недавно прослушанное</value><comment>Home chart header</comment></data>
   <data name="Home.Text" xml:space="preserve"><value>♪</value><comment>Text in HomeView.axaml</comment></data>
@@ -1269,22 +1268,32 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Home.ListenCountTip" xml:space="preserve"><value>Число прослушиваний</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.Plays" xml:space="preserve"><value>прослуш.</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.TopArtists" xml:space="preserve"><value>Топ исполнителей</value><comment>Text in HomeView.axaml</comment></data>
-  <data name="Home.Albums" xml:space="preserve"><value>Альбомы</value><comment>Home right-hand rail header (last played album)</comment></data>
-  <data name="Home.NewInLibrary" xml:space="preserve"><value>Новое в медиатеке</value><comment>Home section header: newest albums by date added (GitHub #159)</comment></data>
   <data name="Home.ShowCount" xml:space="preserve"><value>Показать</value><comment>Home album row size pill, followed by the number ("Show 10")</comment></data>
-  <data name="Home.AlbumCountTip" xml:space="preserve"><value>Сколько альбомов показывает этот ряд</value><comment>Home album row size pill tooltip / accessible name</comment></data>
   <data name="Home.PlayTip" xml:space="preserve"><value>Слушать</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.HeavyRotation" xml:space="preserve"><value>В активной ротации</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.RepeatThesePastTwo" xml:space="preserve"><value>На повторе последние две недели</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.RecentlyRediscovered" xml:space="preserve"><value>Снова в фаворе</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Снова звучит после долгого перерыва</value><comment>Text in HomeView.axaml</comment></data>
-  <data name="Home.Songs" xml:space="preserve"><value>песен</value><comment>Recently Played rail card: "2017 | 9 songs"</comment></data>
-  <data name="Home.OptionsTip" xml:space="preserve"><value>Параметры</value><comment>Most Listened To row dots button</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Продолжить прослушивание</value><comment>Home hero kicker above the last played track</comment></data>
+  <data name="Home.Highlights" xml:space="preserve"><value>Главное</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Чаще всего на этой неделе</value><comment>Home card caption: the album played most in the last seven days</comment></data>
+  <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>Чаще всего</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
+  <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} прослушивание на этой неделе|{0} прослушивания на этой неделе|{0} прослушиваний на этой неделе</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
+  <data name="Home.PlaysCount" xml:space="preserve"><value>{0} прослушивание|{0} прослушивания|{0} прослушиваний</value><comment>Home: a play count ("412 plays"). Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
+  <data name="Home.RecentlyAdded" xml:space="preserve"><value>Недавно добавлено</value><comment>Home card caption: the newest album in the library</comment></data>
+  <data name="Home.AddedToday" xml:space="preserve"><value>добавлено сегодня</value><comment>Home Recently added card line: the album was added today</comment></data>
+  <data name="Home.AddedYesterday" xml:space="preserve"><value>добавлено вчера</value><comment>Home Recently added card line: the album was added yesterday</comment></data>
+  <data name="Home.AddedDaysAgo" xml:space="preserve"><value>добавлено {0} день назад|добавлено {0} дня назад|добавлено {0} дней назад</value><comment>Home Recently added card line, 2 to 6 days. Plural forms, see Mobile.Count.Songs. {0} = days</comment></data>
+  <data name="Home.AddedOn" xml:space="preserve"><value>добавлено {0}</value><comment>Home Recently added card line, a week or more ago. {0} = date ("Dec 2")</comment></data>
+  <data name="Home.YourTopArtist" xml:space="preserve"><value>Ваш главный исполнитель</value><comment>Home card caption: the artist played most</comment></data>
+  <data name="Home.NewestFavorite" xml:space="preserve"><value>последний: {0}</value><comment>Home Favorites card line: the song favourited last. {0} = title</comment></data>
+  <data name="Home.TimeOf" xml:space="preserve"><value>{0} из {1}</value><comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment></data>
+  <data name="Home.HideSection" xml:space="preserve"><value>Скрыть «{0}»</value><comment>Home section menu item. {0} = the section title</comment></data>
+  <data name="Home.SectionOptions" xml:space="preserve"><value>Параметры «{0}»</value><comment>Screen-reader name / tooltip of a Home section's menu button. {0} = the section title</comment></data>
+  <data name="Home.SongCountTip" xml:space="preserve"><value>Сколько песен показывает этот список</value><comment>Tooltip / screen-reader name of Most Played's Show pill</comment></data>
   <data name="Home.Resume" xml:space="preserve"><value>Продолжить</value><comment>Home hero primary button</comment></data>
   <data name="Home.Pause" xml:space="preserve"><value>Пауза</value><comment>Home hero primary button while its track is playing</comment></data>
   <data name="Home.PlayAlbum" xml:space="preserve"><value>Слушать альбом</value><comment>Home hero secondary button</comment></data>
-  <data name="Home.TimeLeft" xml:space="preserve"><value>Осталось {0}</value><comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment></data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>Ваша медиатека пуста</value><comment>Home empty-library state title</comment></data>
   <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>Добавьте папку с музыкой на этом компьютере, чтобы начать.</value><comment>Home empty-library state body</comment></data>
   <data name="Home.AddMusicFolder" xml:space="preserve"><value>Добавить папку с музыкой</value><comment>Home empty-library state primary button</comment></data>
@@ -3301,12 +3310,9 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Обложки</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>В активной ротации</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Показывает на главной ряд «На повторе последние две недели».</value><comment>Appearance › Home toggle description</comment></data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve"><value>Недавно прослушанные альбомы</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve"><value>Задаёт, сколько недавно прослушанных альбомов показывает ряд «Альбомы».</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve"><value>Новое в медиатеке</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve"><value>Задаёт, сколько последних добавленных альбомов показывает главная, прослушанных или нет.</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve"><value>Сначала «Новое в медиатеке»</value><comment>Appearance › Home toggle</comment></data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve"><value>Показывает «Новое в медиатеке» над недавно прослушанными альбомами.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Скрытые разделы</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
+  <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Возвращает разделы, скрытые на странице «Главная».</value><comment>Settings › Home row description</comment></data>
+  <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Показать снова</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
   <data name="Settings.Section.Taskbar" xml:space="preserve"><value>Панель задач</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.PlayerIsland" xml:space="preserve"><value>Островок плеера</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.MiniPlayer" xml:space="preserve"><value>Мини-плеер</value><comment>Settings section label</comment></data>

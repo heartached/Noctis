@@ -1001,62 +1001,29 @@ public class AppSettings : IJsonOnDeserializing
     /// for All. Unknown values load as All.</summary>
     public string AlbumReleaseTypeFilter { get; set; } = "";
 
-    // ── Home section collapse state ──
-    // Every Home section can be folded away to its header, so the page can be cut down
-    // to only the rows the user currently cares about. All default to expanded — the
-    // pre-feature layout — so an existing install sees no change until it collapses one.
-
-    /// <summary>Whether Home's "Most Listened To" section shows its rows.</summary>
-    public bool HomeTopSongsExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Top Artists" section shows its rows.</summary>
-    public bool HomeTopArtistsExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Recently Played" section shows its rows.</summary>
-    public bool HomeRecentlyPlayedExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's time-of-day rotation section shows its rows.</summary>
-    public bool HomeTimeRotationExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Heavy rotation" section shows its rows.</summary>
-    public bool HomeHeavyRotationExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Recently rediscovered" section shows its rows.</summary>
-    public bool HomeRediscoveredExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Last Played" section shows its rows.</summary>
-    public bool HomeLastPlayedExpanded { get; set; } = true;
+    // ── Home (owner 12-18, Home design E) ──
 
     /// <summary>Settings toggle (Appearance): show the "Heavy rotation" row on Home at all.</summary>
     public bool HomeShowHeavyRotation { get; set; } = true;
 
-    // GitHub #159: how many albums Home's Albums (recently played) and New in Library rows
-    // show, and which of the two comes first. Defaults keep the Albums row as it was (six).
+    /// <summary>Home's sections top to bottom by key (<see cref="Services.HomeSections"/>), as
+    /// each section's Move up / Move down left them; empty is the default order. Read through
+    /// <see cref="Services.HomeSections.NormalizeOrder"/>: unknown keys are dropped.</summary>
+    public List<string> HomeSectionOrder { get; set; } = new();
 
-    /// <summary>Albums shown in Home's recently played Albums row; one of <see cref="HomeAlbumCountChoices"/>.</summary>
-    public int HomeRecentAlbumsCount { get; set; } = 6;
+    /// <summary>The Home sections hidden with their menu's Hide (keys of
+    /// <see cref="Services.HomeSections"/>); Settings › Home shows them again.</summary>
+    public List<string> HomeHiddenSections { get; set; } = new();
 
-    /// <summary>Albums shown in Home's New in Library row (newest added first); one of <see cref="HomeAlbumCountChoices"/>.</summary>
-    public int HomeNewAlbumsCount { get; set; } = 10;
+    /// <summary>Songs Home's Most Played list shows; one of <see cref="HomeMostPlayedChoices"/>.</summary>
+    public int HomeMostPlayedCount { get; set; } = 12;
 
-    /// <summary>Whether Home's "New in Library" section shows its rows.</summary>
-    public bool HomeNewAlbumsExpanded { get; set; } = true;
+    /// <summary>The counts Most Played's Show pill offers.</summary>
+    public static IReadOnlyList<int> HomeMostPlayedChoices { get; } = new[] { 12, 24 };
 
-    /// <summary>Whether Home's "From your Last.fm" section (GitHub #177) shows its rows.</summary>
-    public bool HomeLastFmExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Discover on Last.fm" section (GitHub #177) shows its list.</summary>
-    public bool HomeLastFmDiscoverExpanded { get; set; } = true;
-
-    /// <summary>Show New in Library above the recently played Albums row (default: below it).</summary>
-    public bool HomeNewAlbumsFirst { get; set; }
-
-    /// <summary>The counts the Home album rows offer (Settings picker and the row's own pill).</summary>
-    public static IReadOnlyList<int> HomeAlbumCountChoices { get; } = new[] { 6, 10, 20, 50, 100 };
-
-    /// <summary>The nearest of <see cref="HomeAlbumCountChoices"/>: a hand-edited value snaps.</summary>
-    public static int SnapHomeAlbumCount(int count) =>
-        HomeAlbumCountChoices.MinBy(c => Math.Abs((long)c - count));
+    /// <summary>The nearest of <see cref="HomeMostPlayedChoices"/>: a hand-edited value snaps.</summary>
+    public static int SnapHomeMostPlayedCount(int count) =>
+        HomeMostPlayedChoices.MinBy(c => Math.Abs((long)c - count));
 
     /// <summary>Opacity of the playback bar's glass fill (0 = fully transparent, 1 = solid).
     /// Controls only the background, not the bar's text/controls. Default 0.4 matches the
@@ -2083,8 +2050,10 @@ public class AppSettings : IJsonOnDeserializing
         PlayCountThresholdPercent = SnapPlayCountThreshold(PlayCountThresholdPercent);
         ScrobbleThresholdPercent = SnapScrobbleThreshold(ScrobbleThresholdPercent);
         UiScalePercent = SnapUiScale(UiScalePercent);
-        HomeRecentAlbumsCount = SnapHomeAlbumCount(HomeRecentAlbumsCount);
-        HomeNewAlbumsCount = SnapHomeAlbumCount(HomeNewAlbumsCount);
+        HomeMostPlayedCount = SnapHomeMostPlayedCount(HomeMostPlayedCount);
+        HomeSectionOrder = Services.HomeSections.NormalizeOrder(HomeSectionOrder).SequenceEqual(Services.HomeSections.DefaultOrder)
+            ? new() : Services.HomeSections.NormalizeOrder(HomeSectionOrder);
+        HomeHiddenSections = Services.HomeSections.NormalizeHidden(HomeHiddenSections);
         PlaybackBarBackgroundOpacity = Math.Clamp(PlaybackBarBackgroundOpacity, 0, 1);
         BackgroundBlurAmount = double.IsFinite(BackgroundBlurAmount)
             ? Math.Clamp(BackgroundBlurAmount, 0, 1)

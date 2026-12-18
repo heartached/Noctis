@@ -3184,10 +3184,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>إخفاء هذا القسم أو إظهاره</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>الأكثر تشغيلاً</value>
     <comment>Home chart header</comment>
@@ -3216,13 +3212,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>أبرز الفنانين</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>ألبومات</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve"><value>جديد في المكتبة</value><comment>Home section header: newest albums by date added (GitHub #159)</comment></data>
   <data name="Home.ShowCount" xml:space="preserve"><value>عرض</value><comment>Home album row size pill, followed by the number ("Show 10")</comment></data>
-  <data name="Home.AlbumCountTip" xml:space="preserve"><value>عدد الألبومات التي يعرضها هذا الصف</value><comment>Home album row size pill tooltip / accessible name</comment></data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>تشغيل</value>
     <comment>ToolTip.Tip in HomeView.axaml</comment>
@@ -3243,17 +3233,73 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>عادت إلى مسامعك بعد غياب طويل</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>أغانٍ</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>خيارات</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>مواصلة الاستماع</value>
     <comment>Home hero kicker above the last played track</comment>
+  </data>
+  <data name="Home.Highlights" xml:space="preserve">
+    <value>أبرز المحتوى</value>
+    <comment>Home section header: the tall cards at the top (Home design E)</comment>
+  </data>
+  <data name="Home.MostPlayedThisWeek" xml:space="preserve">
+    <value>الأكثر تشغيلًا هذا الأسبوع</value>
+    <comment>Home card caption: the album played most in the last seven days</comment>
+  </data>
+  <data name="Home.MostPlayedAllTime" xml:space="preserve">
+    <value>الأكثر تشغيلًا لديك</value>
+    <comment>Home card caption when nothing was played this week: the album played most of all time</comment>
+  </data>
+  <data name="Home.PlaysThisWeek" xml:space="preserve">
+    <value>{0} تشغيل هذا الأسبوع|تشغيل واحد هذا الأسبوع|تشغيلان هذا الأسبوع|{0} تشغيلات هذا الأسبوع|{0} تشغيلًا هذا الأسبوع|{0} تشغيل هذا الأسبوع</value>
+    <comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment>
+  </data>
+  <data name="Home.PlaysCount" xml:space="preserve">
+    <value>{0} تشغيل|تشغيل واحد|تشغيلان|{0} تشغيلات|{0} تشغيلًا|{0} تشغيل</value>
+    <comment>Home: a play count ("412 plays"). Plural forms, see Mobile.Count.Songs. {0} = count</comment>
+  </data>
+  <data name="Home.RecentlyAdded" xml:space="preserve">
+    <value>أضيف مؤخرًا</value>
+    <comment>Home card caption: the newest album in the library</comment>
+  </data>
+  <data name="Home.AddedToday" xml:space="preserve">
+    <value>أضيف اليوم</value>
+    <comment>Home Recently added card line: the album was added today</comment>
+  </data>
+  <data name="Home.AddedYesterday" xml:space="preserve">
+    <value>أضيف أمس</value>
+    <comment>Home Recently added card line: the album was added yesterday</comment>
+  </data>
+  <data name="Home.AddedDaysAgo" xml:space="preserve">
+    <value>أضيف قبل {0} يوم|أضيف قبل يوم|أضيف قبل يومين|أضيف قبل {0} أيام|أضيف قبل {0} يومًا|أضيف قبل {0} يوم</value>
+    <comment>Home Recently added card line, 2 to 6 days. Plural forms, see Mobile.Count.Songs. {0} = days</comment>
+  </data>
+  <data name="Home.AddedOn" xml:space="preserve">
+    <value>أضيف في {0}</value>
+    <comment>Home Recently added card line, a week or more ago. {0} = date ("Dec 2")</comment>
+  </data>
+  <data name="Home.YourTopArtist" xml:space="preserve">
+    <value>فنانك الأول</value>
+    <comment>Home card caption: the artist played most</comment>
+  </data>
+  <data name="Home.NewestFavorite" xml:space="preserve">
+    <value>الأحدث: {0}</value>
+    <comment>Home Favorites card line: the song favourited last. {0} = title</comment>
+  </data>
+  <data name="Home.TimeOf" xml:space="preserve">
+    <value>{0} من {1}</value>
+    <comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment>
+  </data>
+  <data name="Home.HideSection" xml:space="preserve">
+    <value>إخفاء {0}</value>
+    <comment>Home section menu item. {0} = the section title</comment>
+  </data>
+  <data name="Home.SectionOptions" xml:space="preserve">
+    <value>خيارات {0}</value>
+    <comment>Screen-reader name / tooltip of a Home section's menu button. {0} = the section title</comment>
+  </data>
+  <data name="Home.SongCountTip" xml:space="preserve">
+    <value>عدد الأغاني التي تعرضها هذه القائمة</value>
+    <comment>Tooltip / screen-reader name of Most Played's Show pill</comment>
   </data>
   <data name="Home.Resume" xml:space="preserve">
     <value>استئناف</value>
@@ -3266,10 +3312,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Home.PlayAlbum" xml:space="preserve">
     <value>تشغيل الألبوم</value>
     <comment>Home hero secondary button</comment>
-  </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>متبقي {0}</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
   </data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>مكتبتك فارغة</value><comment>Home empty-library state title</comment></data>
   <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>أضف مجلد موسيقى على هذا الكمبيوتر للبدء.</value><comment>Home empty-library state body</comment></data>
@@ -7822,12 +7864,18 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <value>يعرض صف «على التكرار خلال الأسبوعين الماضيين» في الصفحة الرئيسية.</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve"><value>الألبومات المشغّلة مؤخرًا</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve"><value>يضبط عدد الألبومات المشغّلة مؤخرًا التي يعرضها صف الألبومات.</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve"><value>الجديد في المكتبة</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve"><value>يضبط عدد أحدث الألبومات المضافة التي تعرضها الصفحة الرئيسية، سواء شُغّلت أم لا.</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve"><value>الجديد في المكتبة أولًا</value><comment>Appearance › Home toggle</comment></data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve"><value>يعرض «الجديد في المكتبة» فوق الألبومات المشغّلة مؤخرًا.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeHiddenSections" xml:space="preserve">
+    <value>الأقسام المخفية</value>
+    <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
+  </data>
+  <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve">
+    <value>أعد الأقسام التي أخفيتها من الصفحة الرئيسية.</value>
+    <comment>Settings › Home row description</comment>
+  </data>
+  <data name="Settings.HomeShowHiddenSections" xml:space="preserve">
+    <value>إظهار مجددًا</value>
+    <comment>Settings › Home button: show every hidden Home section again</comment>
+  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>شريط المهام</value>
     <comment>Settings section label</comment>

@@ -1237,6 +1237,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // Wire up album detail navigation from home view
         _homeVm.AlbumOpened += OnHomeAlbumOpened;
+        // Home's Favorites card (Home design E) opens the Favorites page.
+        _homeVm.FavoritesOpened += (_, _) => Navigate("favorites");
 
         // Wire up artist → album navigation
         _artistsVm.ArtistOpened += OnArtistOpened;

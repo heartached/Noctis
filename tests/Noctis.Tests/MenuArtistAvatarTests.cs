@@ -277,7 +277,9 @@ public class MenuArtistAvatarTests
         win.Show();
         Dispatcher.UIThread.RunJobs();
 
-        var rows = view.GetVisualDescendants().OfType<Button>().Where(r => r.Classes.Contains("home-chart-row")).ToList();
+        // Most Played rows and (Home design E) the Last Played covers.
+        var rows = view.GetVisualDescendants().OfType<Button>()
+            .Where(r => r.Classes.Contains("home-chart-row") || r.Classes.Contains("home-lp-tile")).ToList();
         foreach (var lastPlayed in new[] { false, true })
         {
             var row = rows.First(r => r.DataContext is TopSongRow { IsLastPlayed: var lp } tr && lp == lastPlayed && tr.Track == a);
