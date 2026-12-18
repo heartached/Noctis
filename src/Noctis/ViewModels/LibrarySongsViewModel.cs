@@ -902,12 +902,19 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             "Artist" => sortAsc ? ordered.ThenBy(x => x.Track.Artist).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.Artist).ThenBy(x => x.Track.Title),
             // Album Artist/Year ordering (Apple Music/MusicBee): albums grouped under
             // their album artist, chronological within the artist, tracks in album order.
+            // Tracks in album order means disc, then track: by track number alone a two-disc
+            // album ran 1-1, 2-1, 1-2, 2-2. Album and Year also part same-named albums
+            // ("Greatest Hits") by their album artist, or their songs interleaved.
             "Album Artist" => sortAsc
-                ? ordered.ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber)
-                : ordered.ThenByDescending(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber),
-            "Album" => sortAsc ? ordered.ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber) : ordered.ThenByDescending(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber),
+                ? ordered.ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber)
+                : ordered.ThenByDescending(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber),
+            "Album" => sortAsc
+                ? ordered.ThenBy(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber)
+                : ordered.ThenByDescending(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber),
             "Genre" => sortAsc ? ordered.ThenBy(x => x.Track.GenreDisplay).ThenBy(x => x.Track.Title) : ordered.ThenByDescending(x => x.Track.GenreDisplay).ThenBy(x => x.Track.Title),
-            "Year" => sortAsc ? ordered.ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber) : ordered.ThenByDescending(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => x.Track.TrackNumber),
+            "Year" => sortAsc
+                ? ordered.ThenBy(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber)
+                : ordered.ThenByDescending(x => x.Track.Year).ThenBy(x => x.Track.Album).ThenBy(x => AlbumArtistSortKey(x.Track)).ThenBy(x => x.Track.DiscNumber).ThenBy(x => x.Track.TrackNumber),
             "Plays" => sortAsc ? ordered.ThenBy(x => x.Track.PlayCount) : ordered.ThenByDescending(x => x.Track.PlayCount),
             // First click (ascending) groups favorites at the top — that's what
             // clicking a "Favorites" header is for; the second click flips it.
