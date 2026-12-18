@@ -491,8 +491,10 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
 
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
     {
-        // Ignore double-taps on the 3-dot options button — it should only open the menu
-        if (e.Source is Control source && source.FindAncestorOfType<Button>() != null)
+        // Ignore double-taps on the row's own controls (3-dots, heart, links, stars): the stars
+        // take their press, so the list's selection stayed on the row clicked before and a
+        // double-click to rate played that song.
+        if (MultiSelectHelper.IsRowControlPress(e.Source))
             return;
         // In checkbox mode a click checks a row: a quick second one must not play it.
         if (_checkMode.IsOn) return;
