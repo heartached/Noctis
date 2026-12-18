@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Animation;
@@ -24,6 +25,12 @@ namespace Noctis.Controls;
 /// </para>
 /// The pill is one small visual of the strip's own, drawn under the segments (a lower ZIndex) over
 /// the strip's whole area; a slide only redraws it (no layout per frame).
+/// <para>
+/// One switch repeated on each page it switches (Edit Info's Plain | Synced | Timing sits on each
+/// of its three pages, owner 12-18) shares a <see cref="HandoffGroup"/>: the strip of the page
+/// that comes in starts its pill where the leaving page's was and slides from there, so a pick
+/// slides although the page, and the strip with it, changed under the pointer.
+/// </para>
 /// </summary>
 public class SlidingPillStrip : StackPanel
 {
@@ -44,9 +51,28 @@ public class SlidingPillStrip : StackPanel
     public static readonly StyledProperty<double> IndicatorWidthProperty =
         AvaloniaProperty.Register<SlidingPillStrip, double>(nameof(IndicatorWidth));
 
+    /// <summary>Strips that stand for one switch on several pages (see the class remarks); null: none.</summary>
+    public static readonly StyledProperty<string?> HandoffGroupProperty =
+        AvaloniaProperty.Register<SlidingPillStrip, string?>(nameof(HandoffGroup));
+
+    /// <summary>How soon after a strip of the group left the next one has to come for its pill to
+    /// carry on from there (a page swap is one layout pass; a later visit starts in place).</summary>
+    internal static readonly TimeSpan HandoffWindow = TimeSpan.FromMilliseconds(500);
+
+    private readonly record struct Handoff(WeakReference<TopLevel> Window, double X, double Width, long At);
+
+    /// <summary>The pill of the group's strip that left last, by group (UI thread only).</summary>
+    private static readonly Dictionary<string, Handoff> s_handoffs = new();
+
     static SlidingPillStrip()
     {
         OrientationProperty.OverrideDefaultValue<SlidingPillStrip>(Avalonia.Layout.Orientation.Horizontal);
+    }
+
+    public string? HandoffGroup
+    {
+        get => GetValue(HandoffGroupProperty);
+        set => SetValue(HandoffGroupProperty, value);
     }
 
     public IBrush? IndicatorBrush
@@ -166,8 +192,32 @@ public class SlidingPillStrip : StackPanel
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this);
         _picked = null;
         InvalidateArrange();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (HandoffGroup is { Length: > 0 } group && _shown && _window is { } window)
+            s_handoffs[group] = new Handoff(new WeakReference<TopLevel>(window), IndicatorX, IndicatorWidth, Environment.TickCount64);
+        _window = null;
+    }
+
+    /// <summary>The window the strip is in while attached (for the handoff).</summary>
+    private TopLevel? _window;
+
+    /// <summary>Where the group's last strip left its pill, if that was just now in this window.</summary>
+    private bool TakeHandoff(out double x, out double width)
+    {
+        x = width = 0;
+        if (HandoffGroup is not { Length: > 0 } group || !s_handoffs.Remove(group, out var left)) return false;
+        if (Environment.TickCount64 - left.At > HandoffWindow.TotalMilliseconds) return false;
+        if (!left.Window.TryGetTarget(out var window) || !ReferenceEquals(window, _window)) return false;
+        x = left.X;
+        width = left.Width;
+        return width > 0;
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -192,11 +242,23 @@ public class SlidingPillStrip : StackPanel
         var target = picked.Bounds;
         var slide = _picked != null && !ReferenceEquals(_picked, picked) && _shown;
         if (ReferenceEquals(_picked, picked) && target == _target && _shown) return;
+        double handoff = 0, handoffWidth = 0;
+        var handedOver = _picked == null && TakeHandoff(out handoff, out handoffWidth);
         _picked = picked;
         _target = target;
         _shown = true;
         if (slide)
         {
+            IndicatorX = target.X;
+            IndicatorWidth = target.Width;
+        }
+        else if (handedOver)
+        {
+            // From the leaving strip's pill, at once, then on to this pick.
+            Transitions = null;
+            IndicatorX = handoff;
+            IndicatorWidth = handoffWidth;
+            Transitions = _slide;
             IndicatorX = target.X;
             IndicatorWidth = target.Width;
         }

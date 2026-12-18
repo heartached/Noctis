@@ -315,14 +315,15 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.Equal("Purple Night", ToolTip.GetTip(gradient[1]));
             Assert.Equal(30, gradient.Count(b => ((string)b.CommandParameter!).StartsWith("grad:")));
 
-            // Switching modes keeps one card height (no jump).
-            var height = card.Bounds.Height;
-            vm.SelectColorModeSolidCommand.Execute(null);
-            Pump(50);
-            Assert.Equal(height, card.Bounds.Height);
+            // Owner 12-18: each mode's card is as tall as its choices, Artwork's keeping no room
+            // for the colour grids under it (it glides there: LyricsBackgroundPopupTests).
+            var gridHeight = card.Bounds.Height;
             vm.SelectColorModeArtworkCommand.Execute(null);
-            Pump(50);
-            Assert.Equal(height, card.Bounds.Height);
+            Assert.True(PumpUntil(() => card.Bounds.Height < gridHeight - 40, 1500), $"Artwork's card is {card.Bounds.Height} tall, the grids' {gridHeight}");
+            vm.SelectColorModeSolidCommand.Execute(null);
+            Assert.True(PumpUntil(() => Math.Abs(card.Bounds.Height - gridHeight) < 0.5, 1500), $"Solid's card is {card.Bounds.Height} tall, Gradient's {gridHeight}");
+            vm.SelectColorModeArtworkCommand.Execute(null);
+            Assert.True(PumpUntil(() => card.Bounds.Height < gridHeight - 40, 1500));
 
             // A second request while it is up doesn't stack another one.
             vm.OpenBackgroundColorPickerCommand.Execute(null);

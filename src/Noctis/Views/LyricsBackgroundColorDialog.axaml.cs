@@ -24,11 +24,15 @@ namespace Noctis.Views;
 /// </summary>
 public partial class LyricsBackgroundColorDialog : Window
 {
-    // Switching modes: the shared pill slides to the chosen label and that mode's choices
-    // fade in, rising a few pixels. Ease-out-quint, as the queue toast settles.
+    // Switching modes: the shared pill slides to the chosen label as the artist page's tab pill
+    // does (SlidingPillStrip's time and ease, owner 12-18), that mode's choices fade in, rising a
+    // few pixels, and the body's height glides to theirs. Ease-out-quint, as the queue toast settles.
     private static readonly Avalonia.Animation.Easings.Easing Settle = new CubicBezierEase(0.22, 1, 0.36, 1);
-    private static readonly TimeSpan SlideDuration = TimeSpan.FromMilliseconds(260);
     private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(200);
+    /// <summary>The body's height glide between two modes (owner 12-18: about 200 to 250 ms, ease-out).</summary>
+    internal static readonly TimeSpan HeightGlideDuration = TimeSpan.FromMilliseconds(240);
+    /// <summary>Ease-out-cubic: softer than Settle, so the card's edge is seen moving the whole way.</summary>
+    private static readonly Avalonia.Animation.Easings.Easing HeightEase = new CubicBezierEase(0.33, 1, 0.68, 1);
     private const double FadeRise = 8;
 
     public LyricsBackgroundColorDialog()
@@ -47,7 +51,9 @@ public partial class LyricsBackgroundColorDialog : Window
         foreach (var panel in new Control[] { ArtworkPanel, SolidPanel, GradientPanel, VideoPanel })
             panel.PropertyChanged += (_, e) =>
             {
-                if (e.Property == IsVisibleProperty && e.NewValue is true && IsLoaded) FadeIn(panel);
+                if (e.Property != IsVisibleProperty || e.NewValue is not true || !IsLoaded) return;
+                GlideModeBody(panel);
+                FadeIn(panel);
             };
 
         // A pick repaints the page behind; once the picks stop, the blur is re-taken.
@@ -175,9 +181,54 @@ public partial class LyricsBackgroundColorDialog : Window
         SegIndicator.Width = cell.Width;
         SegIndicator.Height = cell.Height;
         SegIndicator.Transitions = animate
-            ? new Transitions { new TransformOperationsTransition { Property = RenderTransformProperty, Duration = SlideDuration, Easing = Settle } }
+            ? new Transitions { new TransformOperationsTransition { Property = RenderTransformProperty, Duration = Noctis.Controls.SlidingPillStrip.SlideDuration, Easing = Noctis.Controls.SlidingPillStrip.SlideEase } }
             : null;
         SegIndicator.RenderTransform = Translate(cell.X, cell.Y);
+    }
+
+    private Transitions? _heightGlide;
+    private int _glideRun;
+
+    /// <summary>
+    /// The body takes the incoming mode's height, gliding from the one on screen (owner 12-18:
+    /// Artwork's one row kept the tallest mode's room under it). Pinned at the height shown now
+    /// with no transition, then eased to the incoming panel's natural height from the next frame,
+    /// clipped meanwhile so a taller mode opens downwards instead of spilling; once it has
+    /// played the body sizes itself again (a Drift / Kawarp knob row then opens on its own).
+    /// A switch during a glide carries on from where the body is.
+    /// </summary>
+    private void GlideModeBody(Control incoming)
+    {
+        var from = ModeBody.Bounds.Height;
+        var width = ModeBody.Bounds.Width;
+        if (from <= 0 || width <= 0) return;
+        incoming.Measure(new Size(width, double.PositiveInfinity));
+        var to = incoming.DesiredSize.Height;
+        var run = ++_glideRun;
+        ModeBody.ClipToBounds = true;
+        ModeBody.Transitions = null;
+        ModeBody.Height = from;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (run != _glideRun) return;
+            ModeBody.Transitions = _heightGlide ??= new Transitions
+            {
+                new DoubleTransition { Property = HeightProperty, Duration = HeightGlideDuration, Easing = HeightEase },
+            };
+            ModeBody.Height = to;
+        }, DispatcherPriority.Render);
+        _ = SettleModeBodyAsync(run);
+    }
+
+    /// <summary>After the glide: no pinned height, no clip. Task.Delay as AddToPlaylistDialog's
+    /// swap settles (a DispatcherTimer's ~15.6 ms tick grid stretches a short wait).</summary>
+    private async Task SettleModeBodyAsync(int run)
+    {
+        await Task.Delay(HeightGlideDuration + TimeSpan.FromMilliseconds(30));
+        if (run != _glideRun) return;
+        ModeBody.Transitions = null;
+        ModeBody.Height = double.NaN;
+        ModeBody.ClipToBounds = false;
     }
 
     /// <summary>

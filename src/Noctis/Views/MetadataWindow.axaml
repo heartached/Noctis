@@ -15,6 +15,9 @@
         ShowInTaskbar="False">
 
     <Window.Styles>
+        <!-- The segmented switches: the artist page's, its white pill sliding to the pick
+             (owner 12-18). -->
+        <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml" />
         <!-- Circular loading spinner (matches the Scan Library indicator): a rotating arc. -->
         <Style Selector="Ellipse.loading-spinner">
             <Setter Property="Width" Value="14"/>
@@ -151,60 +154,6 @@
         </Style>
         <Style Selector="TabItem.group-selected">
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-        </Style>
-
-        <!-- The page switch (Artwork | Animated, Plain | Synced | Timing): the artist page's
-             Video | Picture pill (ArtistDetailView hero-seg), the chip bubble with the picked
-             segment the accent pill and the others plain text. -->
-        <Style Selector="Border.page-switch">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="RadioButton.page-seg">
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="MinWidth" Value="56" />
-            <Setter Property="Padding" Value="14,5" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border x:Name="SegFill"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="999"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="PART_ContentPresenter"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          Foreground="{TemplateBinding Foreground}"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="RadioButton.page-seg:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
-        </Style>
-        <Style Selector="RadioButton.page-seg:checked">
-            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-        </Style>
-        <Style Selector="RadioButton.page-seg:checked:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
-        </Style>
-        <Style Selector="RadioButton.page-seg:focus-visible /template/ Border#SegFill">
-            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
 
         <!-- Round icon buttons beside a page's main action (Add from file, Download, Remove,
@@ -1103,17 +1052,17 @@
                      Classes.group-selected="{Binding IsAnimatedArtworkPage}">
                 <DockPanel Margin="24,16">
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
-                        <Border Classes="page-switch" IsVisible="{Binding ShowAnimatedArtworkTab}">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <RadioButton Classes="page-seg" GroupName="ArtworkPageA"
+                        <Border Classes="seg-track" IsVisible="{Binding ShowAnimatedArtworkTab}">
+                            <controls:SlidingPillStrip Spacing="2" HandoffGroup="EditInfoArtwork">
+                                <RadioButton Classes="seg" GroupName="ArtworkPageA"
                                              Content="{loc:T Metadata.Artwork}"
                                              AutomationProperties.Name="{loc:T Metadata.Artwork}"
                                              IsChecked="{Binding IsStillArtworkPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="ArtworkPageA"
+                                <RadioButton Classes="seg" GroupName="ArtworkPageA"
                                              Content="{loc:T Metadata.SegAnimated}"
                                              AutomationProperties.Name="{loc:T Metadata.AnimatedArtwork}"
                                              IsChecked="{Binding IsAnimatedArtworkPage, Mode=TwoWay}" />
-                            </StackPanel>
+                            </controls:SlidingPillStrip>
                         </Border>
                         <!-- Search, then Add from file / Download / Remove as round icon buttons. -->
                         <StackPanel x:Name="ArtworkButtonsBar"
@@ -1250,17 +1199,17 @@
                      Classes.changed="{Binding AnimatedArtworkChanged}">
                 <DockPanel Margin="24,16">
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
-                        <Border Classes="page-switch" IsVisible="{Binding ShowAnimatedArtworkTab}">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <RadioButton Classes="page-seg" GroupName="ArtworkPageB"
+                        <Border Classes="seg-track" IsVisible="{Binding ShowAnimatedArtworkTab}">
+                            <controls:SlidingPillStrip Spacing="2" HandoffGroup="EditInfoArtwork">
+                                <RadioButton Classes="seg" GroupName="ArtworkPageB"
                                              Content="{loc:T Metadata.Artwork}"
                                              AutomationProperties.Name="{loc:T Metadata.Artwork}"
                                              IsChecked="{Binding IsStillArtworkPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="ArtworkPageB"
+                                <RadioButton Classes="seg" GroupName="ArtworkPageB"
                                              Content="{loc:T Metadata.SegAnimated}"
                                              AutomationProperties.Name="{loc:T Metadata.AnimatedArtwork}"
                                              IsChecked="{Binding IsAnimatedArtworkPage, Mode=TwoWay}" />
-                            </StackPanel>
+                            </controls:SlidingPillStrip>
                         </Border>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button x:Name="SearchAnimatedArtworkButton"
@@ -1382,23 +1331,23 @@
                      Classes.group-selected="{Binding IsLyricsSubPage}">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="24,16,24,12">
-                        <Border Classes="page-switch">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageA"
+                        <Border Classes="seg-track">
+                            <controls:SlidingPillStrip Spacing="2" HandoffGroup="EditInfoLyrics">
+                                <RadioButton Classes="seg" GroupName="LyricsPageA"
                                              Content="{loc:T Metadata.SegPlain}"
                                              AutomationProperties.Name="{loc:T Metadata.PlainLyrics}"
                                              IsChecked="{Binding IsPlainLyricsPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageA"
+                                <RadioButton Classes="seg" GroupName="LyricsPageA"
                                              Content="{loc:T Metadata.SegSynced}"
                                              AutomationProperties.Name="{loc:T Metadata.SyncedLyrics}"
                                              IsVisible="{Binding ShowSyncedLyricsTab}"
                                              IsChecked="{Binding IsSyncedLyricsPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageA"
+                                <RadioButton Classes="seg" GroupName="LyricsPageA"
                                              Content="{loc:T Metadata.SegTiming}"
                                              AutomationProperties.Name="{loc:T Metadata.TimestampLyrics}"
                                              IsVisible="{Binding ShowSyncedLyricsTab}"
                                              IsChecked="{Binding IsTimestampLyricsPage, Mode=TwoWay}" />
-                            </StackPanel>
+                            </controls:SlidingPillStrip>
                         </Border>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button Classes="page-action" Command="{Binding ShareLyricsCommand}"
@@ -1461,23 +1410,23 @@
                      Classes.changed="{Binding SyncedLyricsChanged}">
                 <DockPanel Margin="24,16">
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
-                        <Border Classes="page-switch">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageB"
+                        <Border Classes="seg-track">
+                            <controls:SlidingPillStrip Spacing="2" HandoffGroup="EditInfoLyrics">
+                                <RadioButton Classes="seg" GroupName="LyricsPageB"
                                              Content="{loc:T Metadata.SegPlain}"
                                              AutomationProperties.Name="{loc:T Metadata.PlainLyrics}"
                                              IsChecked="{Binding IsPlainLyricsPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageB"
+                                <RadioButton Classes="seg" GroupName="LyricsPageB"
                                              Content="{loc:T Metadata.SegSynced}"
                                              AutomationProperties.Name="{loc:T Metadata.SyncedLyrics}"
                                              IsVisible="{Binding ShowSyncedLyricsTab}"
                                              IsChecked="{Binding IsSyncedLyricsPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageB"
+                                <RadioButton Classes="seg" GroupName="LyricsPageB"
                                              Content="{loc:T Metadata.SegTiming}"
                                              AutomationProperties.Name="{loc:T Metadata.TimestampLyrics}"
                                              IsVisible="{Binding ShowSyncedLyricsTab}"
                                              IsChecked="{Binding IsTimestampLyricsPage, Mode=TwoWay}" />
-                            </StackPanel>
+                            </controls:SlidingPillStrip>
                         </Border>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button Classes="accent-pill page-action" Command="{Binding SearchSyncedLyricsCommand}"
@@ -1669,23 +1618,23 @@
                     <!-- Top: the switch left; Shift all (GitHub #57) right: every timestamp
                          earlier/later by the given seconds, for lyrics uniformly off. -->
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12" MinHeight="34">
-                        <Border Classes="page-switch">
-                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageC"
+                        <Border Classes="seg-track">
+                            <controls:SlidingPillStrip Spacing="2" HandoffGroup="EditInfoLyrics">
+                                <RadioButton Classes="seg" GroupName="LyricsPageC"
                                              Content="{loc:T Metadata.SegPlain}"
                                              AutomationProperties.Name="{loc:T Metadata.PlainLyrics}"
                                              IsChecked="{Binding IsPlainLyricsPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageC"
+                                <RadioButton Classes="seg" GroupName="LyricsPageC"
                                              Content="{loc:T Metadata.SegSynced}"
                                              AutomationProperties.Name="{loc:T Metadata.SyncedLyrics}"
                                              IsVisible="{Binding ShowSyncedLyricsTab}"
                                              IsChecked="{Binding IsSyncedLyricsPage, Mode=TwoWay}" />
-                                <RadioButton Classes="page-seg" GroupName="LyricsPageC"
+                                <RadioButton Classes="seg" GroupName="LyricsPageC"
                                              Content="{loc:T Metadata.SegTiming}"
                                              AutomationProperties.Name="{loc:T Metadata.TimestampLyrics}"
                                              IsVisible="{Binding ShowSyncedLyricsTab}"
                                              IsChecked="{Binding IsTimestampLyricsPage, Mode=TwoWay}" />
-                            </StackPanel>
+                            </controls:SlidingPillStrip>
                         </Border>
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal"

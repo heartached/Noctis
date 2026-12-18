@@ -133,10 +133,10 @@
          is a solid pill in the text colour (owner 12-17, design A; the accent until then);
          the others are plain text on the bubble that lights up under the
          pointer. The pill is the strip's own (ctrl|SlidingPillStrip), which slides to the
-         picked tab (owner 12-17: it "teleported"); the labels' colours cross over meanwhile. -->
-    <Style Selector="ctrl|SlidingPillStrip">
-        <Setter Property="IndicatorBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-    </Style>
+         picked tab (owner 12-17: it "teleported"); the labels' colours cross over meanwhile.
+         The pill's colour and the Video | Picture switch's segments are the shared segmented
+         switch's (SegmentedPillStyles.axaml, owner 12-18: the pop-ups take the same look). -->
+    <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml" />
     <Style Selector="Border.tab-bubble">
         <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
         <Setter Property="CornerRadius" Value="999" />

@@ -15,6 +15,9 @@
         WindowStartupLocation="CenterOwner">
 
     <Window.Styles>
+        <!-- The segmented switches: the artist page's, its white pill sliding to the pick
+             (owner 12-18). -->
+        <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml" />
         <!-- Same cards as Search Artist Info (ArtistInfoSearchDialog). -->
         <Style Selector="ListBox.mv-results">
             <Setter Property="Background" Value="Transparent" />
@@ -52,61 +55,6 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Opacity" Value="0.6" />
-        </Style>
-
-        <!-- The page switch (Results | Link) and round icon buttons: Edit Info's (MetadataWindow),
-             owner 12-09. Its page switch (Artwork | Animated, Plain | Synced | Timing): the artist page's
-             Video | Picture pill (ArtistDetailView hero-seg), the chip bubble with the picked
-             segment the accent pill and the others plain text. -->
-        <Style Selector="Border.page-switch">
-            <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
-            <Setter Property="CornerRadius" Value="999" />
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="RadioButton.page-seg">
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="MinWidth" Value="56" />
-            <Setter Property="Padding" Value="14,5" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border x:Name="SegFill"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="999"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="PART_ContentPresenter"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          Foreground="{TemplateBinding Foreground}"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="RadioButton.page-seg:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
-        </Style>
-        <Style Selector="RadioButton.page-seg:checked">
-            <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-        </Style>
-        <Style Selector="RadioButton.page-seg:checked:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="{DynamicResource AccentColorBrushDark1}" />
-        </Style>
-        <Style Selector="RadioButton.page-seg:focus-visible /template/ Border#SegFill">
-            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
 
         <!-- The song's actions: labelled pills, one height. -->
@@ -158,25 +106,25 @@
             <Grid ColumnDefinitions="Auto,12,*">
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock x:Name="ModeLabel" Classes="mv-label" Text="{loc:T MusicVideo.ModeLabel}" Margin="4,0,0,0" />
-                    <Border x:Name="ModeSwitch" Classes="page-switch">
-                        <StackPanel Orientation="Horizontal" Spacing="2">
-                            <RadioButton x:Name="ModeAutomaticSeg" Classes="page-seg" GroupName="MusicVideoMode"
+                    <Border x:Name="ModeSwitch" Classes="seg-track">
+                        <controls:SlidingPillStrip Spacing="2">
+                            <RadioButton x:Name="ModeAutomaticSeg" Classes="seg" GroupName="MusicVideoMode"
                                          Content="{loc:T MusicVideo.ModeAutomatic}"
                                          ToolTip.Tip="{Binding AutomaticModeTip}"
                                          AutomationProperties.Name="{loc:T MusicVideo.ModeAutomatic}"
                                          IsChecked="{Binding IsAutomaticMode, Mode=TwoWay}" />
-                            <RadioButton x:Name="ModeChosenSeg" Classes="page-seg" GroupName="MusicVideoMode"
+                            <RadioButton x:Name="ModeChosenSeg" Classes="seg" GroupName="MusicVideoMode"
                                          Content="{loc:T MusicVideo.ModeChosen}"
                                          ToolTip.Tip="{loc:T MusicVideo.ModeChosenTip}"
                                          AutomationProperties.Name="{loc:T MusicVideo.ModeChosen}"
                                          IsVisible="{Binding HasUserVideo}"
                                          IsChecked="{Binding IsChosenMode, Mode=TwoWay}" />
-                            <RadioButton x:Name="ModeOffSeg" Classes="page-seg" GroupName="MusicVideoMode"
+                            <RadioButton x:Name="ModeOffSeg" Classes="seg" GroupName="MusicVideoMode"
                                          Content="{loc:T MusicVideo.ModeOff}"
                                          ToolTip.Tip="{loc:T MusicVideo.NoVideo}"
                                          AutomationProperties.Name="{loc:T MusicVideo.NoVideo}"
                                          IsChecked="{Binding IsOffMode, Mode=TwoWay}" />
-                        </StackPanel>
+                        </controls:SlidingPillStrip>
                     </Border>
                 </StackPanel>
                 <WrapPanel x:Name="SongActions" Grid.Column="2" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8"
@@ -234,17 +182,17 @@
                 </Grid>
             </Border>
             <!-- Search results | Paste a link, right above the list or link box it switches. -->
-            <Border x:Name="PageSwitch" Classes="page-switch" Margin="0,18,0,0">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <RadioButton x:Name="ResultsPageSeg" Classes="page-seg" GroupName="MusicVideoPage"
+            <Border x:Name="PageSwitch" Classes="seg-track" Margin="0,18,0,0">
+                <controls:SlidingPillStrip Spacing="2">
+                    <RadioButton x:Name="ResultsPageSeg" Classes="seg" GroupName="MusicVideoPage"
                                  Content="{loc:T MusicVideo.SegResults}"
                                  AutomationProperties.Name="{loc:T MusicVideo.Results}"
                                  IsChecked="{Binding IsResultsPage, Mode=TwoWay}" />
-                    <RadioButton x:Name="LinkPageSeg" Classes="page-seg" GroupName="MusicVideoPage"
+                    <RadioButton x:Name="LinkPageSeg" Classes="seg" GroupName="MusicVideoPage"
                                  Content="{loc:T MusicVideo.SegLink}"
                                  AutomationProperties.Name="{loc:T MusicVideo.PasteLink}"
                                  IsChecked="{Binding IsLinkPage, Mode=TwoWay}" />
-                </StackPanel>
+                </controls:SlidingPillStrip>
             </Border>
         </StackPanel>
 

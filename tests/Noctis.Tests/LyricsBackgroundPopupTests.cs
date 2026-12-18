@@ -362,11 +362,13 @@ public class LyricsBackgroundPopupTests : IDisposable
         again.Model.Dispose();
     }
 
-    /// <summary>Video with no default clip yet: the Video tab shows (Choose) and the file picker
-    /// opens, while the page keeps showing what it showed, never a blank page. Cancelled, nothing
-    /// changes; chosen, Video is on. Removing the clip falls back the same way.</summary>
+    /// <summary>Video with no default clip yet: the Video tab shows (Choose video) while the page
+    /// keeps showing what it showed, never a blank page. The tab alone never opens the file
+    /// picker (owner 12-18: it "automatically clicks and opens the Choose Video button"); Choose
+    /// does. Cancelled, nothing changes; chosen, Video is on. Removing the clip falls back the
+    /// same way.</summary>
     [AvaloniaFact]
-    public async Task Video_WithoutAClip_AsksForOne_AndNeverLeavesTheBackgroundBlank()
+    public async Task Video_WithoutAClip_OffersChoose_AndNeverLeavesTheBackgroundBlank()
     {
         var s = await MakeAsync();
         var m = s.Model;
@@ -377,13 +379,18 @@ public class LyricsBackgroundPopupTests : IDisposable
         m.PickFile = () => { asked++; return Task.FromResult(answer); };
 
         await m.SelectModeCommand.ExecuteAsync("Video");
-        Assert.Equal(1, asked);
+        Assert.Equal(0, asked);                                        // the tab is not Choose
         Assert.True(m.IsShownVideo);                                   // the tab, to choose one
         Assert.False(m.HasDefaultVideo);
         Assert.Equal(LyricsBackgroundMode.Gradient, m.ActiveMode);     // what the page shows
         Assert.True(s.Lyrics.IsColorModeGradient);
         Assert.Equal(string.Empty, s.Player.LyricsBackgroundMediaPath);
         Assert.Equal(Loc.T("LyricsBg.ShowingNow", Choice("Lyrics.Gradient", Loc.T("LyricsBg.Auto"))), m.StatusTitle);
+
+        await m.ChooseDefaultVideoCommand.ExecuteAsync(null);          // Choose, cancelled
+        Assert.Equal(1, asked);
+        Assert.True(m.IsShownVideo);
+        Assert.Equal(LyricsBackgroundMode.Gradient, m.ActiveMode);
 
         answer = Clip("picked");
         await m.ChooseDefaultVideoCommand.ExecuteAsync(null);
@@ -648,6 +655,130 @@ public class LyricsBackgroundPopupTests : IDisposable
         finally { dialog.Close(); await Pump(250); }
     }
 
+    /// <summary>Owner 12-18: "when i click to the Video tab it automatically clicks and opens the
+    /// Choose Video button". A click on the Video tab (no default clip yet) only switches the
+    /// tab: Choose video is offered and the page keeps its colour mode; the file picker opens
+    /// from the Choose video button alone.</summary>
+    [AvaloniaFact]
+    public async Task VideoTab_Click_OnlySwitchesTheTab_ChooseOpensThePicker()
+    {
+        EnsureAppStyles();
+        var s = await MakeAsync();
+        s.Player.CurrentTrack = Song("Plain");
+        await s.Model.SelectModeCommand.ExecuteAsync("Gradient");
+        var dialog = new LyricsBackgroundColorDialog { DataContext = s.Model, Width = 1280, Height = 900 };
+        dialog.Show();
+        try
+        {
+            await Pump(400);
+            var asked = 0;
+            s.Model.PickFile = () => { asked++; return Task.FromResult<string?>(null); };
+
+            SegmentedPill.Click(dialog, Named<RadioButton>(dialog, "VideoSegment"));
+            Assert.True(await Until(() => Named<StackPanel>(dialog, "VideoPanel").IsEffectivelyVisible));
+            await Pump(300);
+            Assert.Equal(0, asked);
+            Assert.True(Named<RadioButton>(dialog, "VideoSegment").IsChecked);
+            Assert.True(Named<Button>(dialog, "ChooseDefaultVideoButton").IsEffectivelyVisible);
+            Assert.True(Named<TextBlock>(dialog, "NoDefaultVideoText").IsEffectivelyVisible);
+            Assert.Equal(LyricsBackgroundMode.Gradient, s.Model.ActiveMode);   // what the page shows
+            Assert.True(s.Lyrics.IsColorModeGradient);
+
+            SegmentedPill.Click(dialog, Named<Button>(dialog, "ChooseDefaultVideoButton"));
+            Assert.True(await Until(() => asked == 1));
+            Assert.True(Named<RadioButton>(dialog, "VideoSegment").IsChecked);  // cancelled: still on Video
+        }
+        finally { dialog.Close(); await Pump(250); }
+    }
+
+    /// <summary>Owner 12-18: In Cover | Behind Lyrics is the artist page's switch: the white pill
+    /// slides to a click and follows the setting changed elsewhere (Settings › Music videos);
+    /// either side still sets it. The mode row takes the same pill colours on its own slide.</summary>
+    [AvaloniaFact]
+    public async Task MusicVideoPlace_TheSlidingPill_FollowsClicksAndTheSetting()
+    {
+        EnsureAppStyles();
+        var s = await MakeAsync();
+        s.Model.PickFile = () => Task.FromResult<string?>(null);
+        await s.Model.SelectModeCommand.ExecuteAsync("Video");
+        var dialog = new LyricsBackgroundColorDialog { DataContext = s.Model, Width = 1280, Height = 900, RequestedThemeVariant = ThemeVariant.Dark };
+        dialog.Show();
+        try
+        {
+            await Pump(400);
+            var inCover = Named<RadioButton>(dialog, "InCoverSegment");
+            var behind = Named<RadioButton>(dialog, "BehindLyricsSegment");
+            SegmentedPill.AssertSharedLook(inCover);
+            Assert.True(SegmentedPill.RestsOn(inCover));                       // in place on first show
+            SegmentedPill.AssertThemeColours(dialog, inCover);
+
+            SegmentedPill.AssertSlides(inCover, behind, () => SegmentedPill.Click(dialog, behind));
+            Assert.True(s.Settings.MusicVideoAsBackground);
+            SegmentedPill.AssertSlides(behind, inCover, () => s.Settings.MusicVideoAsBackground = false);
+            Assert.True(inCover.IsChecked);
+
+            // The mode row: the same pill and label colours.
+            Assert.True(dialog.TryFindResource("SystemControlForegroundBaseHighBrush", dialog.ActualThemeVariant, out var text));
+            Assert.Equal(((ISolidColorBrush)text!).Color, ((ISolidColorBrush)Named<Border>(dialog, "SegIndicator").Background!).Color);
+            Assert.Equal(((ISolidColorBrush)SegmentedPill.StripOf(inCover).IndicatorBrush!).Color,
+                ((ISolidColorBrush)Named<Border>(dialog, "SegIndicator").Background!).Color);
+            Assert.True(await Until(() => Named<RadioButton>(dialog, "VideoSegment").Foreground is ISolidColorBrush f
+                && inCover.Foreground is ISolidColorBrush g && f.Color == g.Color));
+        }
+        finally { dialog.Close(); await Pump(250); }
+    }
+
+    /// <summary>Owner 12-18: "on the artwork tab remove that empty space at the bottom and
+    /// instead add a clean/smooth animation that opens and closes it when swapping tabs". The
+    /// body is as tall as the mode's choices; on a switch its height glides through the heights
+    /// between, with no scroll bar on the way, and ends at the new mode's own height.</summary>
+    [AvaloniaFact]
+    public async Task SwitchingModes_TheBodyGlidesToTheModesOwnHeight()
+    {
+        EnsureAppStyles();
+        var s = await MakeAsync();
+        s.Model.PickFile = () => Task.FromResult<string?>(null);
+        var dialog = new LyricsBackgroundColorDialog { DataContext = s.Model, Width = 1280, Height = 900 };
+        dialog.Show();
+        try
+        {
+            await Pump(400);
+            var body = Named<Panel>(dialog, "ModeBody");
+            var artwork = Named<StackPanel>(dialog, "ArtworkPanel");
+            var video = Named<StackPanel>(dialog, "VideoPanel");
+            var scroller = Named<ScrollViewer>(dialog, "BodyScroller");
+            Assert.True(artwork.IsEffectivelyVisible);
+            // No room kept for a taller mode under Artwork's one row.
+            Assert.Equal(artwork.Bounds.Height, body.Bounds.Height, 1);
+            Assert.True(body.Bounds.Height < 120, $"Artwork's body is {body.Bounds.Height} tall");
+
+            async Task Glide(string mode, StackPanel panel)
+            {
+                var from = body.Bounds.Height;
+                var heights = new List<double>();
+                var bar = false;
+                await s.Model.SelectModeCommand.ExecuteAsync(mode);
+                Assert.True(await Until(() =>
+                {
+                    heights.Add(body.Bounds.Height);
+                    bar |= scroller.Extent.Height > scroller.Viewport.Height + 0.5;
+                    return panel.IsEffectivelyVisible && double.IsNaN(body.Height) && Math.Abs(body.Bounds.Height - panel.Bounds.Height) < 0.5;
+                }), $"{mode}: the body ended {body.Bounds.Height} tall, its choices {panel.Bounds.Height}");
+                var to = body.Bounds.Height;
+                _o.WriteLine($"{mode}: {from:0.#} -> {to:0.#} via {string.Join(", ", heights.Distinct().Select(h => h.ToString("0.#")))}");
+                Assert.True(heights.Any(h => h > Math.Min(from, to) + 1 && h < Math.Max(from, to) - 1),
+                    $"{mode}: the height jumped from {from} to {to}");
+                Assert.False(bar, $"{mode}: a scroll bar showed during the glide");
+                Assert.False(body.ClipToBounds);                                // settled: nothing clipped
+            }
+
+            await Glide("Video", video);
+            await Glide("Artwork", artwork);
+            Assert.True(body.Bounds.Height < 120);
+        }
+        finally { dialog.Close(); await Pump(250); }
+    }
+
     /// <summary>The smallest window (780 x 500): the card stays inside it and its body scrolls.</summary>
     [AvaloniaFact]
     public async Task SmallestWindow_TheCardFits_AndScrolls()
@@ -748,6 +879,7 @@ public class LyricsBackgroundPopupTests : IDisposable
                     break;
                 case "Video":
                     await s.Model.SelectModeCommand.ExecuteAsync("Video");
+                    await s.Model.ChooseDefaultVideoCommand.ExecuteAsync(null);
                     break;
                 case "MusicVideo":
                     s.Settings.MusicVideoAsBackground = true;

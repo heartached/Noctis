@@ -14,6 +14,9 @@
         WindowStartupLocation="CenterOwner">
 
     <Window.Styles>
+        <!-- The segmented switches: the artist page's look (owner 12-18). -->
+        <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml" />
+
         <!-- Small muted label above a grid, inset like the other pill pop-ups' labels. -->
         <Style Selector="TextBlock.lc-label">
             <Setter Property="FontSize" Value="12" />
@@ -33,47 +36,52 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
-        <!-- Segmented pill: View Options' Ascending / Descending recipe (vo-seg), equal parts.
-             The chosen one is at full strength over one shared filled pill (SegIndicator) that
-             slides to it; the labels fade between strengths. -->
+        <!-- The mode switch, in equal parts across the card: the segmented switch's look (the
+             artist page's, owner 12-18) on its own slide, one pill (SegIndicator) in the text
+             colour behind the chosen label, which takes the page colour as the pill arrives. -->
         <Style Selector="RadioButton.lc-seg">
             <Setter Property="MinHeight" Value="34" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.22" Easing="CubicEaseOut" />
                 </Transitions>
             </Setter>
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="8,0">
+                    <Border x:Name="SegFill"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="999" Padding="8,0">
                         <ContentPresenter x:Name="PART_ContentPresenter"
                                           Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
             </Setter>
         </Style>
-        <Style Selector="RadioButton.lc-seg:pointerover">
-            <Setter Property="Opacity" Value="0.85" />
+        <Style Selector="RadioButton.lc-seg:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
         <Style Selector="RadioButton.lc-seg:checked">
-            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
         </Style>
-        <!-- The small In Cover | Behind Lyrics switch fills its own chosen part (no slide). -->
-        <Style Selector="RadioButton.lc-seg.small">
-            <Setter Property="MinHeight" Value="30" />
-            <Setter Property="FontSize" Value="12.5" />
+        <Style Selector="RadioButton.lc-seg:checked:pointerover /template/ Border#SegFill">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
-        <Style Selector="RadioButton.lc-seg.small:checked">
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        <Style Selector="RadioButton.lc-seg:focus-visible /template/ Border#SegFill">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
         </Style>
 
         <!-- Swatch: a 32px dot in a 44px cell. The ring around it shows the current choice
@@ -234,10 +242,10 @@
                 </Panel>
 
                 <!-- 2. The mode: one of four, exclusive. -->
-                <Border Classes="pill-well" CornerRadius="999" Padding="5">
+                <Border x:Name="ModeSwitch" Classes="seg-track" HorizontalAlignment="Stretch">
                     <Panel>
                     <Border x:Name="SegIndicator" CornerRadius="999" HorizontalAlignment="Left" IsHitTestVisible="False"
-                            Background="{DynamicResource PillFieldBackgroundPointerOver}" />
+                            Background="{DynamicResource SystemControlForegroundBaseHighBrush}" />
                     <UniformGrid x:Name="SegmentGrid" Columns="4">
                         <RadioButton x:Name="ArtworkSegment" Classes="lc-seg" GroupName="LyricsBackgroundMode"
                                      Content="{loc:T Lyrics.Artwork}"
@@ -261,9 +269,10 @@
                     </Panel>
                 </Border>
 
-                <!-- 3. Only the chosen mode's options. Artwork, Solid and Gradient share one
-                     height, so the card doesn't jump while switching between them. -->
-                <Panel MinHeight="190">
+                <!-- 3. Only the chosen mode's options, as tall as they need (owner 12-18: no empty
+                     room under Artwork's one row); the height glides to the next mode's
+                     (code-behind, GlideModeBody). -->
+                <Panel x:Name="ModeBody">
 
                     <!-- Artwork: the blurred cover, still or moving, and the motion's knobs
                          (moved here from Settings › Lyrics: they only ever acted on Artwork). -->
@@ -476,15 +485,15 @@
                                 <TextBlock Classes="lc-row-title" Text="{loc:T LyricsBg.MusicVideos}" />
                                 <TextBlock Classes="lc-row-hint" Text="{loc:T LyricsBg.MusicVideosHint}" />
                             </StackPanel>
-                            <Border Grid.Column="1" Classes="pill-well" CornerRadius="999" Padding="4" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="InCoverSegment" Classes="lc-seg small" GroupName="LyricsMusicVideoPlace"
+                            <Border x:Name="MusicVideoPlaceSwitch" Grid.Column="1" Classes="seg-track">
+                                <controls:SlidingPillStrip Spacing="2">
+                                    <RadioButton x:Name="InCoverSegment" Classes="seg" GroupName="LyricsMusicVideoPlace"
                                                  Content="{loc:T LyricsBg.InCover}"
                                                  IsChecked="{Binding MusicVideoInCover}" />
-                                    <RadioButton x:Name="BehindLyricsSegment" Classes="lc-seg small" GroupName="LyricsMusicVideoPlace"
+                                    <RadioButton x:Name="BehindLyricsSegment" Classes="seg" GroupName="LyricsMusicVideoPlace"
                                                  Content="{loc:T LyricsBg.BehindLyrics}"
                                                  IsChecked="{Binding MusicVideoBehindLyrics}" />
-                                </StackPanel>
+                                </controls:SlidingPillStrip>
                             </Border>
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto">

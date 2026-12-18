@@ -18,12 +18,9 @@
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Opacity" Value="0.6" />
         </Style>
-        <!-- Genres / Artists switch: the active side is the accent pill. -->
-        <Style Selector="Button.qp-tab">
-            <Setter Property="MinHeight" Value="34" />
-            <Setter Property="Padding" Value="18,0" />
-            <Setter Property="FontSize" Value="12.5" />
-        </Style>
+        <!-- Genres | Artists: the artist page's segmented switch, its white pill sliding to the
+             pick (owner 12-18; two separate pills until then). -->
+        <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml" />
         <Style Selector="Button.qp-row">
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="Padding" Value="14,0" />
@@ -64,14 +61,21 @@
         </Border>
 
         <StackPanel Grid.Row="1" Spacing="10" Margin="28,16,28,6">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="GenresTab" Classes="qp-tab" Classes.pill-primary="{Binding ShowGenres}"
-                        Classes.pill-secondary="{Binding ShowArtists}"
-                        Content="{loc:T QuickPlaylist.Genres}" Command="{Binding ShowGenreListCommand}" />
-                <Button x:Name="ArtistsTab" Classes="qp-tab" Classes.pill-primary="{Binding ShowArtists}"
-                        Classes.pill-secondary="{Binding ShowGenres}"
-                        Content="{loc:T QuickPlaylist.Artists}" Command="{Binding ShowArtistListCommand}" />
-            </StackPanel>
+            <!-- Artists is the list's switch both ways (a keyboard pick checks it without a click);
+                 Genres follows it. -->
+            <Border x:Name="ListSwitch" Classes="seg-track">
+                <controls:SlidingPillStrip Spacing="2">
+                    <RadioButton x:Name="GenresTab" Classes="seg" GroupName="QuickPlaylistList"
+                                 Content="{loc:T QuickPlaylist.Genres}"
+                                 AutomationProperties.Name="{loc:T QuickPlaylist.Genres}"
+                                 IsChecked="{Binding ShowGenres, Mode=OneWay}"
+                                 Command="{Binding ShowGenreListCommand}" />
+                    <RadioButton x:Name="ArtistsTab" Classes="seg" GroupName="QuickPlaylistList"
+                                 Content="{loc:T QuickPlaylist.Artists}"
+                                 AutomationProperties.Name="{loc:T QuickPlaylist.Artists}"
+                                 IsChecked="{Binding ShowArtists, Mode=TwoWay}" />
+                </controls:SlidingPillStrip>
+            </Border>
             <TextBox x:Name="SearchBox" Classes="pill-field" Text="{Binding SearchText}"
                      Watermark="{Binding SearchWatermark}"
                      AutomationProperties.Name="{Binding SearchWatermark}" />
