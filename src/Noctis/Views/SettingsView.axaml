@@ -6707,49 +6707,52 @@
                 </Grid>
             </Border>
             <!-- Accessibility: Mono Audio and Balance, applied in the output's sample stage
-                 (ChannelMixProvider). Bypassed in bit-perfect Exclusive Mode. -->
-            <Border Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}"
+                 (ChannelMixProvider). Bypassed in bit-perfect Exclusive Mode. Two rows (owner
+                 12-18: in one row Balance read as a part of Mono Audio): balance applies to
+                 stereo too, so it stays shown with Mono Audio off. -->
+            <Border x:Name="MonoAudioRow" Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}"
                     Classes.first="{Binding !IsExclusiveAudioSupported}">
-                <StackPanel Spacing="14">
-                    <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding IsChannelMixEnabled}">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.MonoAudio}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.MonoAudioDesc}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.MonoAudio}"
-                                              IsChecked="{Binding MonoAudio}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <StackPanel>
-                    <StackPanel Spacing="6" IsEnabled="{Binding IsChannelMixEnabled}">
-                        <TextBlock Text="{loc:T Settings.Balance}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.BalanceDesc}"
+                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding IsChannelMixEnabled}">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MonoAudio}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MonoAudioDesc}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <Grid ColumnDefinitions="*,Auto,Auto">
-                            <controls:SmoothSlider x:Name="AudioBalanceSlider" Grid.Column="0"
-                                    AutomationProperties.Name="{loc:T Settings.Balance}"
-                                    Classes="accent-slider" Step="1"
-                                    Minimum="-100" Maximum="100"
-                                    SteppedValue="{Binding AudioBalance, Mode=TwoWay}"
-                                    VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding AudioBalanceLabel}"
-                                       FontSize="12" Opacity="0.7"
-                                       VerticalAlignment="Center"
-                                       MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
-                            <controls:SettingResetButton Grid.Column="2" Value="{Binding AudioBalance, Mode=TwoWay}" DefaultValue="0"
-                                    AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
-                        </Grid>
                     </StackPanel>
-                    <controls:CollapsibleContent IsOpen="{Binding ChannelMixNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                    <TextBlock Margin="0,14,0,0" Text="{Binding ChannelMixNote}"
-                               FontSize="12" FontWeight="SemiBold"
-                               Foreground="{DynamicResource AccentColorBrush}"
-                               TextWrapping="Wrap"/>
-                    </controls:CollapsibleContent>
-                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.MonoAudio}"
+                                          IsChecked="{Binding MonoAudio}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Balance; the note under it (Exclusive Mode, no sample stage) is about both rows. -->
+            <Border x:Name="BalanceRow" Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}">
+                <StackPanel>
+                <StackPanel Spacing="6" IsEnabled="{Binding IsChannelMixEnabled}">
+                    <TextBlock Text="{loc:T Settings.Balance}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:T Settings.BalanceDesc}"
+                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <controls:SmoothSlider x:Name="AudioBalanceSlider" Grid.Column="0"
+                                AutomationProperties.Name="{loc:T Settings.Balance}"
+                                Classes="accent-slider" Step="1"
+                                Minimum="-100" Maximum="100"
+                                SteppedValue="{Binding AudioBalance, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding AudioBalanceLabel}"
+                                   FontSize="12" Opacity="0.7"
+                                   VerticalAlignment="Center"
+                                   MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding AudioBalance, Mode=TwoWay}" DefaultValue="0"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                    </Grid>
+                </StackPanel>
+                <controls:CollapsibleContent IsOpen="{Binding ChannelMixNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                <TextBlock Margin="0,14,0,0" Text="{Binding ChannelMixNote}"
+                           FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentColorBrush}"
+                           TextWrapping="Wrap"/>
+                </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
             <!-- The Output card's first row where every row above is gated off (macOS: no
