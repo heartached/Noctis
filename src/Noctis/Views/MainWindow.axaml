@@ -40,13 +40,14 @@
 
     <Window.Styles>
 
-        <!-- Top-right corner (09-13): round 34px icon buttons for filter / sort / view
-             options / view mode, an accent icon on one that is away from its default, and
-             the section's one primary action as a red pill with its word. -->
+        <!-- Top-right corner (09-13): round icon buttons for filter / sort / view options / view
+             mode, an accent icon on one that is away from its default, and the section's one
+             primary action as a red pill with its word. 30 px, their glyphs about 12.5 (owner
+             12-18: "make the icons to the right smaller"; they were 34 with 14 / 15.5 px glyphs). -->
         <Style Selector="Button.corner-icon">
-            <Setter Property="Width" Value="34"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="CornerRadius" Value="15"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
@@ -60,17 +61,17 @@
             <Setter Property="Opacity" Value="0.85"/>
         </Style>
         <!-- The plain icons (Filter, Sort, View Options, Folder, and the View button's Grid / List /
-             Cover Flow) dead centre in the disc (12-18). They were a 15 px box: layout rounds a box to
-             whole device pixels, and an odd count in the 34 px disc sat half a pixel off at 100%. The
-             box is 13.6, which rounds to 14 / 17 / 21 / 28 device pixels at 100 / 125 / 150 / 200%, the
-             parity of the disc's 34 / 43 / 51 / 68, and a render scale (layout does not see it) draws
-             the glyph at 14 about that middle. Inside the icon the glyph is not rounded either: rounding
-             put a glyph narrower than tall (Sort) up to half a pixel to the left
+             Cover Flow) dead centre in the disc (12-18). Layout rounds a box to whole device pixels,
+             and a box whose pixel count is odd where the disc's is even (or the other way) sits half
+             a pixel off. The box is 14: 14 / 18 / 21 / 28 device pixels at 100 / 125 / 150 / 200%,
+             the parity of the 30 px disc's 30 / 38 / 45 / 60; a render scale (layout does not see
+             it) draws the glyph at 12.6 about that middle. Inside the icon the glyph is not rounded
+             either: rounding put a glyph narrower than tall (Sort) up to half a pixel to the left
              (TopBarCornerOrderTests.CornerButtons_PlainIcons_SitDeadCentreInTheDisc). -->
         <Style Selector="Button.corner-icon > PathIcon, Button.corner-icon > Panel.view-icon > PathIcon">
-            <Setter Property="Width" Value="13.6"/>
-            <Setter Property="Height" Value="13.6"/>
-            <Setter Property="RenderTransform" Value="scale(1.02941)"/>
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="RenderTransform" Value="scale(0.9)"/>
         </Style>
         <Style Selector="Button.corner-icon > PathIcon /template/ Viewbox, Button.corner-icon > PathIcon /template/ Path, Button.corner-icon > Panel.view-icon > PathIcon /template/ Viewbox, Button.corner-icon > Panel.view-icon > PathIcon /template/ Path">
             <Setter Property="UseLayoutRounding" Value="False"/>
@@ -79,10 +80,14 @@
             <Setter Property="Opacity" Value="1"/>
         </Style>
         <!-- The View button's icon: the geometry or the sidebar's PNG mask (a PNG mask carries its
-             own inset, so it is drawn larger for the same ink, as in the command palette). The mask
-             box is 18, not 17 (owner 12-18, the Favorites heart): an odd box in the 34 px disc
-             cannot sit on whole pixels in its middle, and layout rounding put it half a pixel up
-             and left; 18 lands dead centre at 100%, 125% and 150% (TopBarCornerOrderTests). -->
+             own inset, so its box is larger for the same ink). The mask box is 14, the plain
+             icons' box: the same pixel parity as the 30 px disc at 100 / 125 / 150 / 200%, so it
+             lands dead centre (TopBarCornerOrderTests).
+             Home alone sits one pixel higher (owner 12-18: "center/middle the home icon ... NEEDS TO
+             BE PERFECT"). Its ink box was already dead centre (0.0 px off in the owner's
+             screenshot), but a house is all roof point at the top and wall, floor and door at the
+             bottom: the ink's weight lies 3.8 of the PNG's 48 rows under the box's middle (1.8 px
+             in the screenshot; the other pages' icons are within 2.8), so it read as sitting low. -->
         <Style Selector="Button.corner-icon > Panel.view-icon">
             <Setter Property="Opacity" Value="0.85"/>
         </Style>
@@ -90,8 +95,11 @@
             <Setter Property="Opacity" Value="1"/>
         </Style>
         <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon">
-            <Setter Property="Width" Value="18"/>
-            <Setter Property="Height" Value="18"/>
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+        </Style>
+        <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon.house">
+            <Setter Property="Margin" Value="0,0,0,1.6"/>
         </Style>
         <Style Selector="Button.corner-icon:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
@@ -347,8 +355,11 @@
                         </MultiBinding>
                     </Border.IsVisible>
                 </Border>
-                <!-- Left: page title / back button — confined to column 0 so a long title never renders under the right action buttons -->
-                <views:TopBarView Grid.Column="1"
+                <!-- The page title, in the middle of the whole bar (12-18): it spans every column and
+                     keeps the same room free at both ends (SideInset, MainWindow.TitleBar.cs), so a
+                     long title trims before the corner buttons, which sit over it. -->
+                <views:TopBarView x:Name="TopBarTitle"
+                                  Grid.Column="0" Grid.ColumnSpan="4"
                                   DataContext="{Binding TopBar}"
                                   WindowDecorationProperties.ElementRole="TitleBar">
                     <views:TopBarView.IsVisible>
@@ -1013,6 +1024,7 @@
                             <PathIcon Data="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
                                       IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsGeometry}}"/>
                             <controls:MaskIcon Source="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Bitmap}}"
+                                               Classes.house="{Binding ViewIconKey, Converter={StaticResource StringEquals}, ConverterParameter=HomeIcon}"
                                                IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsBitmap}}"/>
                         </Panel>
                         <Button.Flyout>
@@ -2828,14 +2840,14 @@
                     ToolTip.Tip="{loc:T Main.ExitFullScreen}"
                     AutomationProperties.Name="{loc:T Main.ExitFullScreen}"
                     Click="OnExitFullScreenClick">
-                <controls:LineIcon Data="{StaticResource FullScreenExitGlyph}" Width="16" Height="16"/>
+                <controls:LineIcon Data="{StaticResource FullScreenExitGlyph}" Width="30" Height="30" RenderTransform="scale(0.4667)"/>
             </Button>
             <Button x:Name="FullScreenCloseButton"
                     Classes="corner-icon"
                     ToolTip.Tip="{loc:T Common.Close}"
                     AutomationProperties.Name="{loc:T Common.Close}"
                     Click="OnFullScreenCloseClick">
-                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="18" Height="18"/>
+                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="30" Height="30" RenderTransform="scale(0.5333)"/>
             </Button>
         </StackPanel>
         </Border>

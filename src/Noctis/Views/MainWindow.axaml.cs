@@ -518,6 +518,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         InitializeComponent();
         Services.StartupTrace.Mark("mainwindow-xaml-initialized");
+        WireTopBarTitleInset();
         // Menus, submenus and tooltips frost in this window's overlay layer while Liquid Glass
         // is on (GitHub #169); other windows' frost in their own popups.
         GlassMenus.SetHost(this, true);

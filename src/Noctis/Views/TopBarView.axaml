@@ -7,46 +7,52 @@
              Focusable="True"
              MinHeight="58">
 
+    <UserControl.Styles>
+        <Style Selector="TextBlock.bar-title">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="MaxLines" Value="1"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The title in the middle of the bar, small (owner 12-18: "center/middle and small just like
+         apple music"): 13 px SemiBold, the Songs summary on a second line under it. It is centred
+         on the whole bar, not on what the corner buttons leave: SideInset (set by the window) keeps
+         the same room free on both sides, so a long title trims before it reaches the buttons. -->
     <Border Padding="12,8"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             BorderThickness="0">
-      <Grid>
+      <Grid x:Name="TitleArea">
 
-        <!-- Context title + chips, left-aligned (shown in detail views). The Back action
-             itself lives in the sidebar rail; this row only carries the page context.
-             DockPanel so the title fills remaining width and ellipsizes instead of overflowing. -->
-        <DockPanel LastChildFill="True"
-                   IsVisible="{Binding IsBackButtonVisible}">
-            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                <TextBlock Text="{Binding BackContextTitle}"
-                           IsVisible="{Binding IsBackContextTitleVisible}"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           MaxWidth="480"
-                           TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-        </DockPanel>
+        <!-- Context title (detail views, Cover Flow). The Back action itself lives in the
+             sidebar rail; this row only carries the page context. -->
+        <Panel IsVisible="{Binding IsBackButtonVisible}">
+            <TextBlock x:Name="ContextTitle"
+                       Classes="bar-title"
+                       Text="{Binding BackContextTitle}"
+                       IsVisible="{Binding IsBackContextTitleVisible}" />
+        </Panel>
 
-        <!-- Page title + release-type filter chips left-aligned (shown when back button is hidden).
-             Chips only appear on the Albums grid (driven by TopBar.HasReleaseTypeChips). -->
-        <StackPanel Orientation="Horizontal"
-                    Spacing="16"
-                    HorizontalAlignment="Left"
+        <!-- Page title (shown when the back button is hidden). -->
+        <StackPanel HorizontalAlignment="Center"
                     VerticalAlignment="Center"
+                    Spacing="1"
                     IsVisible="{Binding IsPageTitleVisible}">
-            <TextBlock Text="{Binding PageTitleDisplay}"
-                       VerticalAlignment="Center"
-                       FontSize="22"
-                       FontWeight="Bold" />
+            <TextBlock x:Name="PageTitle"
+                       Classes="bar-title"
+                       Text="{Binding PageTitleDisplay}" />
 
-            <!-- Songs page: "2,144 songs · 138 hours" summary next to the title -->
+            <!-- Songs page: "2,144 songs · 138 hours" under the title -->
             <TextBlock Text="{Binding SongsSummaryText}"
                        IsVisible="{Binding SongsFiltersVisible}"
-                       FontSize="12"
+                       FontSize="11"
                        Opacity="0.55"
-                       Margin="-4,4,0,0"
-                       VerticalAlignment="Center" />
+                       HorizontalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       MaxLines="1" />
 
         </StackPanel>
 

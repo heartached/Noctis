@@ -157,4 +157,32 @@ public partial class MainWindow
         }
         return false;
     }
+
+    /// <summary>
+    /// The top bar's title sits in the middle of the whole bar (owner 12-18). This keeps the same
+    /// room free at both of its ends: the wider of what stands at the left (the window's own
+    /// buttons with a merged title bar) and at the right (the corner buttons and theirs), so the
+    /// title stays centred and a long one trims before it reaches them.
+    /// </summary>
+    private void WireTopBarTitleInset()
+    {
+        void Update()
+        {
+            if (TopBarTitle is not { } title) return;
+            var left = TopBarLeftReserve?.Bounds.Width ?? 0;
+            var right = TopBarRightReserve?.Bounds.Width ?? 0;
+            if (CornerActions is { IsVisible: true } corner)
+                right += corner.Bounds.Width + corner.Margin.Left + corner.Margin.Right;
+            title.SideInset = Math.Max(left, right);
+        }
+        foreach (var control in new Control?[] { CornerActions, TopBarLeftReserve, TopBarRightReserve })
+        {
+            if (control is null) continue;
+            control.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == BoundsProperty || e.Property == IsVisibleProperty) Update();
+            };
+        }
+        Update();
+    }
 }

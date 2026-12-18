@@ -188,7 +188,7 @@ public class TopBarCornerOrderTests
 
             // Same size for every round icon, and left-to-right on screen = tree order, with no
             // TabIndex overrides, so Tab walks them in the order they are seen.
-            Assert.All(buttons.Where(b => b.Classes.Contains("corner-icon")), b => Assert.Equal(34, b.Bounds.Width));
+            Assert.All(buttons.Where(b => b.Classes.Contains("corner-icon")), b => Assert.Equal(30, b.Bounds.Width));
             var xs = buttons.Select(b => b.TranslatePoint(new Point(0, 0), window)!.Value.X).ToList();
             Assert.Equal(xs.OrderBy(x => x).ToList(), xs);
             Assert.All(buttons, b => Assert.False(b.IsSet(KeyboardNavigation.TabIndexProperty), $"{page}: TabIndex set on {Kind(b)}"));
@@ -632,6 +632,11 @@ public class TopBarCornerOrderTests
     /// The heart's own ink is centred in the PNG (rows 5-42, columns 2-45 of 48). On device
     /// pixels at 100%, 125% and 150%: the box drawn is whole, and its middle is the disc's.
     /// With NOCTIS_TEST_SKIA=1 the drawn heart's pixels too.
+    /// 12-18 later: the discs are 30 px and the mask box 14 (owner: "make the icons to the right
+    /// smaller"), the same parity at every scaling. Home alone sits one device pixel higher
+    /// (owner: "center/middle the home icon ... NEEDS TO BE PERFECT"): its ink box was dead
+    /// centre already, but the house's weight lies 3.8 of the PNG's 48 rows under the box's
+    /// middle, so it read as sitting low.
     /// </summary>
     [AvaloniaTheory]
     [InlineData("Favorites", "favorites", 1.0)]
@@ -639,6 +644,7 @@ public class TopBarCornerOrderTests
     [InlineData("Favorites", "favorites", 1.5)]
     [InlineData("Favorites", "favorites", 2.0)]
     [InlineData("Home", "home", 1.0)]
+    [InlineData("Home", "home", 1.25)]
     [InlineData("Songs", "songs", 1.5)]
     [InlineData("Playlists", "playlists", 1.0)]
     [InlineData("Playlists", "playlists", 1.25)]
@@ -668,7 +674,10 @@ public class TopBarCornerOrderTests
             var dx = x + n / 2.0 - disc.Center.X;
             var dy = y + n / 2.0 - disc.Center.Y;
             _o.WriteLine($"{page} at {scale:P0}: disc {disc}, icon {n} px at ({x},{y}), off ({dx:+0.##;-0.##;0},{dy:+0.##;-0.##;0}) px");
-            Assert.True(Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01,
+            Assert.Equal(30, button.Bounds.Width, 0.5);
+            Assert.Equal(14, mask.Bounds.Width, 0.5);
+            var lift = page == "Home" ? -1 : 0; // the house, one device pixel up
+            Assert.True(Math.Abs(dx) < 0.01 && Math.Abs(dy - lift) < 0.01,
                 $"{page} at {scale:P0}: the {n} px icon's middle is ({dx:+0.##;-0.##},{dy:+0.##;-0.##}) px off the {disc.Width:0.#} px disc's");
 
             if (HeadlessTestApp.RealRendering && Math.Abs(scale - 1) < 1e-9 && window.CaptureRenderedFrame() is { } frame)
@@ -742,9 +751,10 @@ public class TopBarCornerOrderTests
                     line += $", drawn ink off ({px:+0.##;-0.##;0},{py:+0.##;-0.##;0}) px";
                 }
                 _o.WriteLine(line);
-                // Drawn at 14 px, a pixel under the 15 it was (the glyph fills the icon's Width, times its render scale).
-                Assert.Equal(14, icon.Width * icon.RenderTransform!.Value.M11, 2);
-                Assert.Equal(14, icon.Height * icon.RenderTransform!.Value.M22, 2);
+                // Drawn at 12.6 px in the 30 px disc (12-18 later; 14 in 34 before): the glyph fills the
+                // icon's Width, times its render scale.
+                Assert.Equal(12.6, icon.Width * icon.RenderTransform!.Value.M11, 2);
+                Assert.Equal(12.6, icon.Height * icon.RenderTransform!.Value.M22, 2);
                 Assert.True(Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01, line);
                 Assert.True(Math.Abs(px) < 0.01 && Math.Abs(py) < 0.01, line);
             }
