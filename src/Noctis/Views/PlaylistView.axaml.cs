@@ -224,6 +224,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         Header.Classes.Set("narrow", narrow);
         Header.Classes.Set("short", size.Height <= ShortPageHeight);
         TrackList.Classes.Set("narrow", narrow);
+        PlaylistDragPreview.Classes.Set("narrow", narrow);
         ColumnHeaderRow.Classes.Set("narrow", narrow);
         Strips.Classes.Set("narrow", narrow);
         var side = SideMarginFor(size.Width);
@@ -1169,7 +1170,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             if (_liquid != null) return _liquid;
             var preview = this.FindControl<Border>("PlaylistDragPreview");
             if (preview == null) return null;
-            return _liquid = new LiquidReorder(this, TrackList, preview);
+            return _liquid = new LiquidReorder(this, TrackList, preview, () => preview.DataContext = null);
         }
     }
 
@@ -1182,6 +1183,18 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (body?.TranslatePoint(new Point(0, 0), container) is not { } p)
             return new Rect(0, 0, container.Bounds.Width, container.Bounds.Height);
         return new Rect(0, p.Y, body.Bounds.Width, body.Bounds.Height);
+    }
+
+    /// <summary>How far the rows between the lifted row and its target slide: the room one row
+    /// takes in the list (its container, chrome included), without an album-run header above its
+    /// body. The body alone was 2 DIPs short of the rows' spacing, so the rows that made room
+    /// stopped 2 DIPs off their new places and jumped there when the drop committed.</summary>
+    private static double RowPitch(Control container)
+    {
+        var header = container.GetVisualDescendants().OfType<StackPanel>()
+            .FirstOrDefault(p => p.Classes.Contains("album-run-header"));
+        var headerRoom = header is { IsVisible: true } ? header.Bounds.Height + header.Margin.Top + header.Margin.Bottom : 0;
+        return container.Bounds.Height - headerRoom;
     }
 
     private void OnTrackRowPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -1282,7 +1295,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         PlaylistDragCountText.Text = carried > 1 ? Noctis.Localization.Loc.Plural("Playlist.DragCount", carried) : null;
 
         var body = RowBodySlot(rowItem);
-        liquid.Pitch = body.Height;
+        // The card is the row lifted: exactly the row's height (its cells are the row's).
+        preview.Height = body.Height;
+        liquid.Pitch = RowPitch(rowItem);
         liquid.SourceIndex = liquid.TargetIndex = _dragSourceIndex;
         // Start exactly over the grabbed row's body so the lift reads as the row rising.
         var rowTop = rowItem.TranslatePoint(new Point(0, body.Y), TrackListWrapper)?.Y

@@ -374,7 +374,7 @@ public class ViewThemeVisibilityTests
         AssertReadable(new[]
         {
             new Case(f, "Text=\"{Binding TitleDisplay}\"@2", "Foreground", 4.5, card),
-            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                           FontSize=\"12\"", "Foreground", 3.0, card, 0.6),
+            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                       FontSize=\"12\"", "Foreground", 3.0, card, 0.6),
             new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).plain-track-links controls|HighlightTextBlock.accent-link, :is(Window).plain-track-links TextBlock.accent-link\"", "Foreground", 3.0, card),
         });
     }

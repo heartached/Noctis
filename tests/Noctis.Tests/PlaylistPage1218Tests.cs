@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Noctis.Helpers;
+using Noctis.Models;
+using Noctis.ViewModels;
+using Noctis.Views;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// Owner 12-18, the playlist page: no "PLAYLIST" caption over the name, "Add a description"
+/// without the dots, and a song held and moved in the list lifts and moves as the queue's
+/// does: the row itself lifted (its columns, its size), no table-wide swing with the
+/// pointer's speed, the rows between sliding exactly one row to make room, and the move saved.
+/// </summary>
+[Collection("ArtistCredit global configuration")]
+public class PlaylistPage1218Tests
+{
+    public PlaylistPage1218Tests() => ArtistCredit.ResetToDefaults();
+
+    private sealed class CountingPersistence : TestPersistenceService
+    {
+        public int PlaylistSaves;
+        public override Task SavePlaylistsAsync(List<Playlist> playlists)
+        {
+            PlaylistSaves++;
+            return Task.CompletedTask;
+        }
+    }
+
+    private static void EnsureAppStyles()
+    {
+        var app = Application.Current!;
+        if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
+        app.Resources["InterSemiBold"] = FontFamily.Default;
+        app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
+        app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    /// <summary>One frame: jobs, a render tick, and real time for the drag's frame clock.</summary>
+    private static void Frame(int n = 1)
+    {
+        for (var i = 0; i < n; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Thread.Sleep(16);
+        }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private sealed record Page(Window Win, PlaylistView View, ListBox List, PlaylistViewModel Vm, Playlist Playlist, CountingPersistence Persistence);
+
+    private static async Task<Page> Mount(int count = 12)
+    {
+        EnsureAppStyles();
+        var tracks = Enumerable.Range(0, count).Select(i => new Track
+        {
+            Id = Guid.NewGuid(), Title = "t" + i, Artist = "A", AlbumArtist = "A", Album = "Album " + i,
+            AlbumId = Guid.NewGuid(), Duration = TimeSpan.FromSeconds(200 + i), FilePath = "C:/m/" + i + ".mp3",
+        }).ToList();
+        var lib = new FakeLibraryService();
+        lib.TrackList.AddRange(tracks);
+        var persistence = new CountingPersistence();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+        var sidebar = new SidebarViewModel(persistence, lib);
+        var pl = new Playlist { Id = Guid.NewGuid(), Name = "P", TrackIds = tracks.Select(t => t.Id).ToList() };
+        sidebar.Playlists.Add(pl);
+        var vm = new PlaylistViewModel(pl, player, lib, persistence, sidebar);
+        var view = new PlaylistView { DataContext = vm };
+        var win = new Window { Width = 1400, Height = 900, Content = view };
+        win.Show();
+        var list = view.FindControl<ListBox>("TrackList")!;
+        for (var i = 0; i < 300 && list.GetRealizedContainers().Count() < count; i++)
+        {
+            Frame();
+            await Task.Delay(1);
+        }
+        Frame(2);
+        return new Page(win, view, list, vm, pl, persistence);
+    }
+
+    private static ListBoxItem Row(ListBox list, int index) => (ListBoxItem)list.ContainerFromIndex(index)!;
+
+    /// <summary>A point on the row's # cell (not on a link or button).</summary>
+    private static Point Grip(Window win, ListBoxItem row) => row.TranslatePoint(new Point(17, row.Bounds.Height - 20), win)!.Value;
+
+    private static Border Body(ListBoxItem row) => row.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("row-body"));
+
+    private static double Offset(Control row) => row.RenderTransform is TranslateTransform t ? t.Y : 0;
+
+    private static string Order(PlaylistViewModel vm) => string.Join(",", vm.Tracks.Select(t => t.Title));
+
+    private static IEnumerable<string?> Texts(Visual root) => root.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text);
+
+    [AvaloniaFact]
+    public async Task Header_HasNoPlaylistCaption_OpenOrFolded()
+    {
+        var page = await Mount();
+        try
+        {
+            var header = page.View.FindControl<Grid>("Header")!;
+            var text = page.View.FindControl<StackPanel>("HeaderText")!;
+            Assert.DoesNotContain("PLAYLIST", Texts(header));
+            // The name is the header text's first line now; the facts follow it.
+            Assert.Contains(page.View.FindControl<Button>("NameButton")!, text.Children[0].GetVisualDescendants());
+            Assert.Equal("P", page.View.FindControl<TextBlock>("HeaderName")!.Text);
+
+            // Folded (the row pinned at the top): still no caption anywhere on the page.
+            var scroller = page.View.FindControl<ScrollViewer>("PageScrollViewer")!;
+            scroller.Offset = new Vector(0, page.View.FoldTravel + 5);
+            Frame(2);
+            page.View.UpdateFold();
+            Assert.True(page.View.IsFolded);
+            Assert.DoesNotContain("PLAYLIST", Texts(page.View));
+        }
+        finally { page.Win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task AddDescription_HasNoDots()
+    {
+        var page = await Mount(3);
+        try
+        {
+            Assert.Contains("Add a description", Texts(page.View.FindControl<Grid>("Header")!));
+            Assert.DoesNotContain(Texts(page.View), t => t != null && t.StartsWith("Add a description", StringComparison.Ordinal) && t.Length > "Add a description".Length);
+        }
+        finally { page.Win.Close(); }
+    }
+
+    [Fact]
+    public void LiftScale_OnAWideCard_WidensByTheQueueCardsDips()
+    {
+        // Up to the queue drawer's width: the scale as designed.
+        Assert.Equal(1.035, LiquidReorder.WidthScale(1.035, 300), 6);
+        Assert.Equal(1.035, LiquidReorder.WidthScale(1.035, LiquidReorder.FullScaleWidth), 6);
+        // A table-wide card grows by the same DIPs as a card FullScaleWidth wide, not 3.5% of 1400.
+        var w = 1400.0;
+        Assert.Equal(LiquidReorder.FullScaleWidth * 0.035, w * (LiquidReorder.WidthScale(1.035, w) - 1), 6);
+        Assert.Equal(1, LiquidReorder.WidthScale(1, w));
+    }
+
+    /// <summary>Hold row 3, move it up over row 1, hold still, drop: the card is the row (its
+    /// columns, its width and height) and stays under the pointer; rows 1 and 2 slide down exactly
+    /// one row and the others stay; the card's width barely changes; the drop saves the order.</summary>
+    [AvaloniaFact]
+    public async Task HoldAndMove_LiftsTheRow_RowsMakeRoom_AndTheMoveIsSaved()
+    {
+        var page = await Mount();
+        var (win, list, vm) = (page.Win, page.List, page.Vm);
+        try
+        {
+            var card = page.View.FindControl<Border>("PlaylistDragPreview")!;
+            var wrapper = page.View.FindControl<Grid>("TrackListWrapper")!;
+            var dragged = vm.Tracks[3];
+            var start = Grip(win, Row(list, 3));
+            var end = Grip(win, Row(list, 1));
+            var rowPitch = Row(list, 1).Bounds.Height;
+            var bodyHeight = Body(Row(list, 3)).Bounds.Height;
+            // Where row 1's body sits (the card lands there and the pointer holds it there).
+            var row1Body = Body(Row(list, 1)).TranslatePoint(default, wrapper)!.Value.Y;
+
+            win.MouseMove(start, RawInputModifiers.None);
+            win.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            Frame();
+            Assert.False(card.IsVisible);
+            var widths = new List<double>();
+            var scale = () => ((TransformGroup)card.RenderTransform!).Children.OfType<ScaleTransform>().First();
+            for (var i = 1; i <= 12; i++)
+            {
+                win.MouseMove(start + (end - start) * (i / 12.0), RawInputModifiers.LeftMouseButton);
+                Frame();
+                if (card.IsVisible) widths.Add(card.Bounds.Width * scale().ScaleX);
+            }
+            Frame(25); // held still
+
+            // The card: the row itself, lifted.
+            Assert.True(card.IsVisible);
+            Assert.Same(dragged, card.DataContext);
+            Assert.Equal(list.Bounds.Width, card.Bounds.Width, 0);
+            Assert.Equal(bodyHeight, card.Bounds.Height, 1);
+            Assert.Contains("Album 3", Texts(card));          // the row's album column
+            Assert.Contains(dragged.DurationFormatted, Texts(card));
+            Assert.Contains(dragged.TitleDisplay, Texts(card));
+            // It sits where the pointer holds it: over row 1's place.
+            var cardY = ((TransformGroup)card.RenderTransform!).Children.OfType<TranslateTransform>().First().Y;
+            Assert.InRange(cardY, row1Body - 1.5, row1Body + 1.5);
+            // No table-wide swing: the lifted card is at most the queue card's lift wider, all the way.
+            widths.Add(card.Bounds.Width * scale().ScaleX);
+            Assert.All(widths, w => Assert.InRange(w - card.Bounds.Width, 0, LiquidReorder.FullScaleWidth * 0.036 + 0.5));
+
+            // The rows: the lifted one's place is empty, rows 1-2 slid down exactly one row.
+            Assert.Equal(0, Row(list, 3).Opacity);
+            Assert.Equal(0, Offset(Row(list, 0)));
+            Assert.Equal(rowPitch, Offset(Row(list, 1)), 1);
+            Assert.Equal(rowPitch, Offset(Row(list, 2)), 1);
+            Assert.Equal(0, Offset(Row(list, 4)));
+
+            win.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            for (var i = 0; i < 60 && Order(vm) == "t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11"; i++) Frame();
+            // A yielding pump: the card's hide is a DispatcherTimer, and headless ones fire only across awaits.
+            for (var i = 0; i < 40 && card.IsVisible; i++)
+            {
+                await Task.Delay(16);
+                Frame();
+            }
+
+            Assert.Equal("t0,t3,t1,t2,t4,t5,t6,t7,t8,t9,t10,t11", Order(vm));
+            Assert.Equal(vm.Tracks.Select(t => t.Id), page.Playlist.TrackIds);
+            Assert.True(page.Persistence.PlaylistSaves > 0);
+            Assert.False(card.IsVisible);
+            Assert.All(list.GetRealizedContainers(), c =>
+            {
+                Assert.Equal(1, c.Opacity);
+                Assert.Equal(0, Offset(c));
+            });
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task APlainClick_OrANonManualSort_OrAFilter_DoesNotLiftTheRow()
+    {
+        var page = await Mount(6);
+        var (win, list, vm) = (page.Win, page.List, page.Vm);
+        try
+        {
+            var card = page.View.FindControl<Border>("PlaylistDragPreview")!;
+            var before = Order(vm);
+
+            // A click.
+            var p = Grip(win, Row(list, 2));
+            win.MouseMove(p, RawInputModifiers.None);
+            win.MouseDown(p, MouseButton.Left, RawInputModifiers.None);
+            Frame();
+            win.MouseUp(p, MouseButton.Left, RawInputModifiers.None);
+            Frame(5);
+            Assert.False(card.IsVisible);
+            Assert.Equal(before, Order(vm));
+
+            void Drag(int from, int to)
+            {
+                var a = Grip(win, Row(list, from));
+                var b = Grip(win, Row(list, to));
+                win.MouseMove(a, RawInputModifiers.None);
+                win.MouseDown(a, MouseButton.Left, RawInputModifiers.None);
+                for (var i = 1; i <= 8; i++)
+                {
+                    win.MouseMove(a + (b - a) * (i / 8.0), RawInputModifiers.LeftMouseButton);
+                    Frame();
+                    Assert.False(card.IsVisible);
+                }
+                win.MouseUp(b, MouseButton.Left, RawInputModifiers.None);
+                Frame(10);
+            }
+
+            // Sorted by title (not the playlist's order): nothing is lifted, the saved order stays.
+            vm.SetSortCommand.Execute("Title");
+            Frame(3);
+            Drag(4, 1);
+            Assert.Equal(before, string.Join(",", page.Playlist.TrackIds.Select(id => vm.Tracks.First(t => t.Id == id).Title)));
+            vm.SetSortCommand.Execute("Manual");
+            Frame(3);
+
+            // A filter typed: nothing is lifted either.
+            vm.FilterText = "t";
+            Frame(3);
+            Drag(4, 1);
+            vm.FilterText = string.Empty;
+            Frame(3);
+            Assert.Equal(before, Order(vm));
+        }
+        finally { win.Close(); }
+    }
+}

@@ -5549,7 +5549,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>説明を追加…</value>
+    <value>説明を追加</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
@@ -5670,10 +5670,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Playlist.Text4" xml:space="preserve">
     <value></value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>プレイリスト</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>ここから再生</value>

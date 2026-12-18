@@ -2183,7 +2183,7 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Playlist.RenamePlaylistTip" xml:space="preserve"><value>Renombrar playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Smart" xml:space="preserve"><value>Inteligente</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ViewPlaylistDescriptionTip" xml:space="preserve"><value>Ver la descripción de la playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
-  <data name="Playlist.AddDescription" xml:space="preserve"><value>Añade una descripción…</value><comment>Text in PlaylistView.axaml</comment></data>
+  <data name="Playlist.AddDescription" xml:space="preserve"><value>Añade una descripción</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayTip" xml:space="preserve"><value>Reproducir</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.ShuffleTip" xml:space="preserve"><value>Aleatorio</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.OptionsTip" xml:space="preserve"><value>Opciones</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
@@ -2219,7 +2219,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Playlist.Favorite" xml:space="preserve"><value>Favorita</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Time" xml:space="preserve"><value>Duración</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text4" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.Kicker" xml:space="preserve"><value>PLAYLIST</value><comment>Hero kicker in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve"><value>Reproducir desde aquí</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.AddedLast7DaysTip" xml:space="preserve"><value>Añadida en los últimos 7 días</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.NEW" xml:space="preserve"><value>NUEVA</value><comment>Text in PlaylistView.axaml</comment></data>

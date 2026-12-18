@@ -2191,7 +2191,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Playlist.RenamePlaylistTip" xml:space="preserve"><value>Переименовать плейлист</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Smart" xml:space="preserve"><value>Умный</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.ViewPlaylistDescriptionTip" xml:space="preserve"><value>Показать описание плейлиста</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
-  <data name="Playlist.AddDescription" xml:space="preserve"><value>Добавить описание…</value><comment>Text in PlaylistView.axaml</comment></data>
+  <data name="Playlist.AddDescription" xml:space="preserve"><value>Добавить описание</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayTip" xml:space="preserve"><value>Слушать</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.ShuffleTip" xml:space="preserve"><value>Перемешать</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.OptionsTip" xml:space="preserve"><value>Параметры</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
@@ -2227,7 +2227,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Playlist.Favorite" xml:space="preserve"><value>Избранное</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Time" xml:space="preserve"><value>Время</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text4" xml:space="preserve"><value>&#xE784;</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.Kicker" xml:space="preserve"><value>ПЛЕЙЛИСТ</value><comment>Hero kicker in PlaylistView.axaml</comment></data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve"><value>Играть отсюда</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.AddedLast7DaysTip" xml:space="preserve"><value>Добавлено за последние 7 дней</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.NEW" xml:space="preserve"><value>НОВОЕ</value><comment>Text in PlaylistView.axaml</comment></data>

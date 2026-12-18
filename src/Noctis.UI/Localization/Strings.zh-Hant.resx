@@ -5549,7 +5549,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>加入簡介…</value>
+    <value>加入簡介</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
@@ -5670,10 +5670,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Playlist.Text4" xml:space="preserve">
     <value></value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>播放清單</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>從這裡開始播放</value>
