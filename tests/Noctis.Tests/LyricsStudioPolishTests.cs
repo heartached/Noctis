@@ -243,8 +243,9 @@ public class LyricsStudioPolishTests : IDisposable
     /// <summary>
     /// Step 2 (owner 12-17, design A): the song's head holds Skip song and the accent "Looks right, next
     /// song" (checks it, opens the next song); the Time every word card right above the lyrics holds the
-    /// other accent, Time every word. The footer's Next stays grey while songs are left to check. Save
-    /// this song now, Time again and Transcribe instead are in the "…" menu with their commands and tooltips.
+    /// other accent, Time every word. The footer's Back and Next are accent pills on this step too (owner
+    /// 12-18), apart from the page's two. Save this song now, Time again and Transcribe instead are in the
+    /// "…" menu with their commands and tooltips.
     /// </summary>
     [AvaloniaFact]
     public void ReviewHeader_LooksRightAndTimeEveryWord_AreTheAccents_SaveNowAndTranscribeAreInTheMoreMenu()
@@ -254,8 +255,13 @@ public class LyricsStudioPolishTests : IDisposable
         {
             var top = ReviewTop(panel);
             var buttons = top.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
-            var accents = panel.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("accent-btn")).ToList();
+            var footer = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-footer"));
+            var footerButtons = footer.GetVisualDescendants().OfType<Button>().ToList();
+            var accents = panel.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.IsEffectivelyVisible && b.Classes.Contains("accent-btn") && !footerButtons.Contains(b)).ToList();
             Assert.Equal(new System.Windows.Input.ICommand?[] { vm.AcceptAndNextCommand, vm.TimeEveryWordCommand }, accents.Select(b => b.Command).ToArray());
+            Assert.Equal(new System.Windows.Input.ICommand?[] { vm.BackCommand, vm.NextCommand },
+                footerButtons.Where(b => b.IsEffectivelyVisible && b.Classes.Contains("accent-btn")).Select(b => b.Command).ToArray());
             Assert.All(accents, b => Assert.Contains(b, buttons));
             Assert.Single(panel.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && ReferenceEquals(b.Command, vm.SkipSongCommand));
             var upgrade = Assert.Single(buttons, b => ReferenceEquals(b.Command, vm.TimeEveryWordCommand));

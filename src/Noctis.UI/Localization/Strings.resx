@@ -3077,7 +3077,6 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="LyricsStudioSettings.EmbedTagsHint" xml:space="preserve"><value>Also store the plain lyrics inside the audio file.</value><comment>Toggle help</comment></data>
   <data name="LyricsStudioSettings.SaveTtml" xml:space="preserve"><value>Also save as TTML</value><comment>Toggle title</comment></data>
   <data name="LyricsStudioSettings.SaveTtmlHint" xml:space="preserve"><value>Also write a .ttml file next to the song, for players that read TTML but not ELRC word timings.</value><comment>Toggle help</comment></data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve"><value>Lyrics files</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve"><value>Which files a save with word timings writes. ELRC keeps the word timings; LRC works in players that don't read ELRC.</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesBoth" xml:space="preserve"><value>ELRC and LRC</value><comment>Lyrics Studio settings</comment></data>
   <data name="LyricsStudioSettings.LyricsFilesElrc" xml:space="preserve"><value>ELRC only</value><comment>Lyrics Studio settings</comment></data>
@@ -5161,6 +5160,7 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}% have timed lyrics</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
   <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>Looks right</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
   <data name="LyricsStudio.NextStep" xml:space="preserve"><value>Next: {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.Next" xml:space="preserve"><value>Next</value><comment>Lyrics Studio footer: the Next button (an arrow follows); its screen-reader name is LyricsStudio.NextStep</comment></data>
   <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>Save {0} songs</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
   <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>Save 1 song</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Step {0} of {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>

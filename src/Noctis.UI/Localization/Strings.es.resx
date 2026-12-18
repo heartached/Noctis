@@ -3063,7 +3063,6 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="LyricsStudioSettings.EmbedTagsHint" xml:space="preserve"><value>Guarda también la letra sin sincronizar dentro del archivo de audio.</value><comment>Toggle help</comment></data>
   <data name="LyricsStudioSettings.SaveTtml" xml:space="preserve"><value>Guardar también como TTML</value><comment>Toggle title</comment></data>
   <data name="LyricsStudioSettings.SaveTtmlHint" xml:space="preserve"><value>Escribe también un archivo .ttml junto a la canción, para reproductores que leen TTML pero no los tiempos por palabra de ELRC.</value><comment>Toggle help</comment></data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve"><value>Archivos de letras</value></data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve"><value>Qué archivos escribe un guardado con tiempos por palabra. ELRC conserva los tiempos por palabra; LRC funciona en reproductores que no leen ELRC.</value></data>
   <data name="LyricsStudioSettings.LyricsFilesBoth" xml:space="preserve"><value>ELRC y LRC</value></data>
   <data name="LyricsStudioSettings.LyricsFilesElrc" xml:space="preserve"><value>Solo ELRC</value></data>
@@ -5161,6 +5160,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>el {0} % tiene letra sincronizada</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
   <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>Está bien</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
   <data name="LyricsStudio.NextStep" xml:space="preserve"><value>Siguiente: {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.Next" xml:space="preserve"><value>Siguiente</value><comment>Lyrics Studio footer: the Next button (an arrow follows); its screen-reader name is LyricsStudio.NextStep</comment></data>
   <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>Guardar {0} canciones</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
   <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>Guardar 1 canción</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Paso {0} de {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>

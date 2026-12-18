@@ -556,14 +556,22 @@ public class LyricsStudioPickerDialogTests : IDisposable
 
             // The experimental GPU option exists only in builds with the Vulkan runtime (-p:LyricsGpu=true).
             var options = card.GetVisualDescendants().OfType<CheckBox>().Where(o => o.IsVisible).ToList();
-            Assert.Equal(WhisperGpu.Available ? 6 : 5, options.Count);
+            Assert.Equal(WhisperGpu.Available ? 4 : 3, options.Count);
             Assert.All(options, o => Assert.True(o.Classes.Contains("metadata-pill-checkbox") && o.Classes.Contains("studio-option")));
+            // Owner 12-18: no option in two places. What a save writes (the lyrics files, into the tags, TTML)
+            // is on step 3's "What gets written" row only; the menu keeps the language and the run options.
+            Assert.Equal(new[] { "LyricsStudio.SkipAlreadyTimed", "LyricsStudio.OnlineLyrics", "LyricsStudio.TranscribeOnly" }.Select(k => Noctis.Localization.Loc.T(k)),
+                options.Take(3).Select(o => o.Content as string));
+            Assert.Equal(new[] { "StudioLanguageBox" }, card.GetVisualDescendants().OfType<ComboBox>().Select(c => c.Name));
+            var said = card.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            foreach (var key in new[] { "LyricsStudioSettings.EmbedTags", "LyricsStudioSettings.SaveTtml", "LyricsStudioSettings.LyricsFilesBoth" })
+                Assert.DoesNotContain(Noctis.Localization.Loc.T(key), said);
             flyout.Hide();
         }
         finally { win.Close(); }
     }
 
-    /// <summary>The Studio's neutral pills (Settings, Back, Skip song, the review's shift pill) are filled, with no 1.5px rim.</summary>
+    /// <summary>The Studio's neutral pills (Settings, Skip song, the review's shift pill) are filled, with no 1.5px rim.</summary>
     [AvaloniaFact]
     public void StudioNeutralPills_AreFilled_WithNoRim()
     {

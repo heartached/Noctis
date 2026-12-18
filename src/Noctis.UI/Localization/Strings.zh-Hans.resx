@@ -7384,7 +7384,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   </data>
   <data name="LyricsStudioSettings.SaveTtml" xml:space="preserve"><value>同时保存为 TTML</value><comment>Toggle title</comment></data>
   <data name="LyricsStudioSettings.SaveTtmlHint" xml:space="preserve"><value>同时在歌曲旁写入一个 .ttml 文件，供能读取 TTML 但不支持 ELRC 逐字时间轴的播放器使用。</value><comment>Toggle help</comment></data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve"><value>歌词文件</value></data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve"><value>带逐字时间保存时写入哪些文件。ELRC 保留逐字时间；LRC 可在不支持 ELRC 的播放器中使用。</value></data>
   <data name="LyricsStudioSettings.LyricsFilesBoth" xml:space="preserve"><value>ELRC 和 LRC</value></data>
   <data name="LyricsStudioSettings.LyricsFilesElrc" xml:space="preserve"><value>仅 ELRC</value></data>
@@ -10240,6 +10239,7 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>{0}% 有同步歌词</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
   <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>没问题</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
   <data name="LyricsStudio.NextStep" xml:space="preserve"><value>下一步：{0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.Next" xml:space="preserve"><value>下一步</value><comment>Lyrics Studio footer: the Next button (an arrow follows); its screen-reader name is LyricsStudio.NextStep</comment></data>
   <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>保存 {0} 首歌曲</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
   <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>保存 1 首歌曲</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>第 {0} 步，共 {1} 步</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>

@@ -1171,7 +1171,7 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <!-- Settings: the language and run options behind one popover (09-23). -->
+            <!-- Settings: the language and run options behind one popover (09-23); what a save writes is on step 3. -->
             <Button x:Name="StudioSettingsButton" Grid.Column="2" Classes="studio-btn studio-options" HorizontalAlignment="Right"
                     Margin="12,0,0,0" AutomationProperties.Name="{loc:T LyricsStudio.Settings}" ToolTip.Tip="{loc:T LyricsStudio.Settings}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -1196,21 +1196,8 @@
                                           ToolTip.Tip="{loc:T LyricsStudio.SkipAlreadyTimedTip}" />
                                 <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding OnlineLyrics}" Content="{loc:T LyricsStudio.OnlineLyrics}"
                                           ToolTip.Tip="{loc:T LyricsStudio.OnlineLyricsTip}" />
-                                <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding EmbedTags}" Content="{loc:T LyricsStudioSettings.EmbedTags}"
-                                          ToolTip.Tip="{loc:T LyricsStudioSettings.EmbedTagsHint}" />
-                                <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding SaveTtml}" Content="{loc:T LyricsStudioSettings.SaveTtml}"
-                                          ToolTip.Tip="{loc:T LyricsStudioSettings.SaveTtmlHint}" />
-                                <!-- Word-timed saves: .elrc and .lrc, or just one of them (owner 11-24). -->
-                                <StackPanel Spacing="6" IsEnabled="{Binding WordTimings}"
-                                            ToolTip.Tip="{loc:T LyricsStudioSettings.LyricsFilesHint}">
-                                    <TextBlock Classes="studio-pop-label" Text="{loc:T LyricsStudioSettings.LyricsFiles}" />
-                                    <ComboBox x:Name="StudioLyricsFilesBox" Classes="pill-field" SelectedIndex="{Binding LyricsFilesIndex}"
-                                              AutomationProperties.Name="{loc:T LyricsStudioSettings.LyricsFiles}">
-                                        <ComboBoxItem Content="{loc:T LyricsStudioSettings.LyricsFilesBoth}" />
-                                        <ComboBoxItem Content="{loc:T LyricsStudioSettings.LyricsFilesElrc}" />
-                                        <ComboBoxItem Content="{loc:T LyricsStudioSettings.LyricsFilesLrc}" />
-                                    </ComboBox>
-                                </StackPanel>
+                                <!-- What a save writes (the lyrics files, into the tags, TTML) lives on step 3's
+                                     "What gets written" row only (owner 12-18: no option in two places). -->
                                 <CheckBox Classes="metadata-pill-checkbox studio-option" IsChecked="{Binding TranscribeOnly}" Content="{loc:T LyricsStudio.TranscribeOnly}"
                                           ToolTip.Tip="{loc:T LyricsStudio.TranscribeOnlyTip}" />
                                 <!-- Experimental GPU (Vulkan): only in builds made with -p:LyricsGpu=true. -->
@@ -1260,10 +1247,11 @@
         </StackPanel>
 
         <!-- The footer, the same on every step (owner 12-17, design A): Back on the left, where you are in
-             the middle, Next on the right ("Next: Check the timing", "Next: Save", "Save 4 songs"). -->
+             the middle, Next on the right ("Next →", "Next →", "Save 4 songs"). Owner 12-18: both are the
+             accent pill; Back only shows where there is a step to go back to (step 1 has none). -->
         <Border DockPanel.Dock="Bottom" Classes="studio-footer" Margin="24,0,24,0">
             <Grid x:Name="StudioFooter" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                <Button x:Name="StudioBackButton" Classes="studio-btn pill-outline" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}"
+                <Button x:Name="StudioBackButton" Classes="studio-btn accent-btn" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}"
                         AutomationProperties.Name="{loc:T LyricsStudio.Back}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <controls:LineIcon Data="{StaticResource StudioArrowBack}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center" />
@@ -1285,12 +1273,11 @@
                     </TextBlock>
                 </DockPanel>
                 <Panel Grid.Column="2">
-                    <Button x:Name="StudioNextButton" Classes="studio-btn studio-next" Classes.accent-btn="{Binding NextIsAccent}" Classes.pill-outline="{Binding !NextIsAccent}"
+                    <Button x:Name="StudioNextButton" Classes="studio-btn studio-next accent-btn"
                             Classes.in-dialog="{Binding $parent[views:LyricsStudioPanel].ShowHeader}" Classes.save-done="{Binding SaveStepDone}"
-                            Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}" AutomationProperties.Name="{Binding NextText}">
+                            Command="{Binding NextCommand}" IsEnabled="{Binding CanGoNext}"
+                            AutomationProperties.Name="{Binding NextName}" ToolTip.Tip="{Binding NextTip}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:LineIcon Data="{StaticResource MenuLineSave}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
-                                               IsVisible="{Binding !NextShowsArrow}" />
                             <TextBlock Text="{Binding NextText}" VerticalAlignment="Center" />
                             <controls:LineIcon Data="{StaticResource StudioArrowNext}" Width="15" Height="15" StrokeThickness="2" VerticalAlignment="Center"
                                                IsVisible="{Binding NextShowsArrow}" />

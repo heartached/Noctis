@@ -3071,7 +3071,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="LyricsStudioSettings.EmbedTagsHint" xml:space="preserve"><value>Также сохранять обычный текст внутри аудиофайла.</value><comment>Toggle help</comment></data>
   <data name="LyricsStudioSettings.SaveTtml" xml:space="preserve"><value>Также сохранять в TTML</value><comment>Toggle title</comment></data>
   <data name="LyricsStudioSettings.SaveTtmlHint" xml:space="preserve"><value>Также создавать рядом с песней файл .ttml для плееров, которые читают TTML, но не тайминг слов ELRC.</value><comment>Toggle help</comment></data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve"><value>Файлы текста</value></data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve"><value>Какие файлы записываются при сохранении с таймингом слов. ELRC сохраняет тайминг слов; LRC работает в плеерах, которые не читают ELRC.</value></data>
   <data name="LyricsStudioSettings.LyricsFilesBoth" xml:space="preserve"><value>ELRC и LRC</value></data>
   <data name="LyricsStudioSettings.LyricsFilesElrc" xml:space="preserve"><value>Только ELRC</value></data>
@@ -5161,6 +5160,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="LyricsStudio.CoveragePercent" xml:space="preserve"><value>У {0}% есть текст с таймингом</value><comment>Lyrics Studio step 1: the library's coverage, {0} = percent with word or line timings</comment></data>
   <data name="LyricsStudio.StateChecked" xml:space="preserve"><value>Всё верно</value><comment>Lyrics Studio: state pill of a song marked Looks right, not saved yet</comment></data>
   <data name="LyricsStudio.NextStep" xml:space="preserve"><value>Далее: {0}</value><comment>Lyrics Studio footer: Next button, {0} = the next step's name</comment></data>
+  <data name="LyricsStudio.Next" xml:space="preserve"><value>Далее</value><comment>Lyrics Studio footer: the Next button (an arrow follows); its screen-reader name is LyricsStudio.NextStep</comment></data>
   <data name="LyricsStudio.SaveSongs" xml:space="preserve"><value>Сохранить песни: {0}</value><comment>Lyrics Studio step 3: save button, {0} = checked songs (2 or more)</comment></data>
   <data name="LyricsStudio.SaveOneSong" xml:space="preserve"><value>Сохранить 1 песню</value><comment>Lyrics Studio step 3: save button for one checked song</comment></data>
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Шаг {0} из {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
