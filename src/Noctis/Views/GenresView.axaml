@@ -66,6 +66,22 @@
         <Style Selector="ListBox.genre-list ListBoxItem:selected StackPanel.genre-actions">
             <Setter Property="Opacity" Value="1" />
         </Style>
+        <!-- Their glyphs in the row icons' accent, both 12 px tall and centred to the sub-pixel
+             (a 12 px Play over a 14 px Shuffle stood taller and 0.4 px right of the middle). -->
+        <Style Selector="StackPanel.genre-actions > Button">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="StackPanel.genre-actions Viewbox">
+            <Setter Property="Height" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="UseLayoutRounding" Value="False" />
+        </Style>
+        <Style Selector="StackPanel.genre-actions Path">
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Fill" Value="{DynamicResource AccentTextExactBrush}" />
+        </Style>
 
         <!-- ── The colour wall ── -->
         <!-- Lines exist only for virtualization: no line-wide hover or selection band. -->
@@ -137,8 +153,10 @@
             <Setter Property="CornerRadius" Value="18" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <!-- The glyph's own box centres it (below): a centred presenter rounds the box to
+                 whole pixels and left Play 0.85 px right of the middle. -->
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
         </Style>
         <!-- Play and Shuffle: the dark disc and white glyph of every cover's hover buttons
              (Styles.axaml, tile-play; owner 12-17). Reads on any tile colour. -->
@@ -146,8 +164,23 @@
             <Setter Property="Background" Value="#B3232325" />
             <Setter Property="Foreground" Value="White" />
         </Style>
+        <!-- Hovered, the disc deepens. The covers' lighter #303032 is the very lightness of the
+             wall's darkest tiles (TileFill, OkLab 0.26-0.34 where the discs sit), so on a grey or
+             dark purple tile the disc vanished and left the glyph alone (owner 12-17). No zoom:
+             the hovered disc grew to 37.6 px and stood bigger than its neighbour. -->
         <Style Selector="Button.genre-tile-action:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.genre-tile-action:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#E6303032" />
+            <Setter Property="Background" Value="#E60C0C0E" />
+        </Style>
+        <Style Selector="Button.genre-tile-action:pointerover, Button.genre-tile-action:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <!-- Both glyphs 12 px tall (Play 13 against Shuffle's 11.25 read as a bigger Play), the
+             box's middle on the disc's to the sub-pixel. -->
+        <Style Selector="Button.genre-tile-action Viewbox">
+            <Setter Property="Height" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="UseLayoutRounding" Value="False" />
         </Style>
         <Style Selector="Button.genre-tile-action:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BorderBrush" Value="White" />
@@ -245,7 +278,7 @@
                                                         AutomationProperties.Name="{loc:T Genres.PlayTip}"
                                                         Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).PlayGenreCommand, FallbackValue={x:Null}}"
                                                         CommandParameter="{Binding}">
-                                                    <Viewbox Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0">
+                                                    <Viewbox>
                                                         <Path Data="{StaticResource PlayIcon}" Stretch="Uniform" Fill="White" />
                                                     </Viewbox>
                                                 </Button>
@@ -256,7 +289,7 @@
                                                         CommandParameter="{Binding}">
                                                     <!-- The Viewbox centres it: a Path wider than tall, stretched in a
                                                          square box of its own, is drawn at the box's top. -->
-                                                    <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Viewbox>
                                                         <Path Data="{StaticResource ShuffleIcon}" Stretch="Uniform" Fill="White" />
                                                     </Viewbox>
                                                 </Button>
@@ -360,8 +393,7 @@
                                                 AutomationProperties.Name="{loc:T Genres.PlayTip}"
                                                 Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).PlayGenreCommand, FallbackValue={x:Null}}"
                                                 CommandParameter="{Binding}">
-                                            <PathIcon Classes="row-dots-icon" Data="{StaticResource PlayIcon}" Width="12" Height="12"
-                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Viewbox><Path Data="{StaticResource PlayIcon}" /></Viewbox>
                                         </Button>
                                         <Button Background="Transparent" BorderThickness="0" Padding="0"
                                                 Width="28" Height="28" Cursor="Hand"
@@ -369,8 +401,7 @@
                                                 AutomationProperties.Name="{loc:T Genres.ShuffleTip}"
                                                 Command="{Binding $parent[UserControl].((vm:GenresViewModel)DataContext).ShuffleGenreCommand, FallbackValue={x:Null}}"
                                                 CommandParameter="{Binding}">
-                                            <PathIcon Classes="row-dots-icon" Data="{StaticResource ShuffleIcon}" Width="14" Height="14"
-                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Viewbox><Path Data="{StaticResource ShuffleIcon}" /></Viewbox>
                                         </Button>
                                     </StackPanel>
                                 </Grid>
