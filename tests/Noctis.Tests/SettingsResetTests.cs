@@ -183,8 +183,11 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.SleepTimerFadeSeconds)] = _ => 60,
         [nameof(AppSettings.LyricsStudioLanguage)] = _ => "en",
         [nameof(AppSettings.SmallArtistMinSongs)] = _ => 5,
-        [nameof(AppSettings.HomeRecentAlbumsCount)] = _ => 10,
-        [nameof(AppSettings.HomeNewAlbumsCount)] = _ => 20,
+        [nameof(AppSettings.HomeMostPlayedCount)] = _ => 24,
+        // Known section keys only ("zz" loads as nothing): Home design E, owner 12-18.
+        [nameof(AppSettings.HomeSectionOrder)] = _ => new List<string> { "TopArtists", "Highlights", "LastPlayed", "MostPlayed",
+            "TimeRotation", "HeavyRotation", "Rediscovered", "LastFm", "LastFmDiscover" },
+        [nameof(AppSettings.HomeHiddenSections)] = _ => new List<string> { "MostPlayed" },
         [nameof(AppSettings.UiScalePercent)] = _ => 125,
         [nameof(AppSettings.TitleBarStyle)] = _ => nameof(TitleBarStyle.Mac), // "zz" loads as Default
         [nameof(AppSettings.BackgroundBlurAmount)] = _ => 0.5, // 0.1 * 0.9 + 0.01 is the default again

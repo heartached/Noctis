@@ -3184,10 +3184,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>このセクションを隠す/表示する</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>よく再生した曲</value>
     <comment>Home chart header</comment>
@@ -3216,13 +3212,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>トップアーティスト</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>アルバム</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve"><value>ライブラリの新着</value><comment>Home section header: newest albums by date added (GitHub #159)</comment></data>
   <data name="Home.ShowCount" xml:space="preserve"><value>表示数</value><comment>Home album row size pill, followed by the number ("Show 10")</comment></data>
-  <data name="Home.AlbumCountTip" xml:space="preserve"><value>この行に表示するアルバムの数</value><comment>Home album row size pill tooltip / accessible name</comment></data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>再生</value>
     <comment>ToolTip.Tip in HomeView.axaml</comment>
@@ -3243,17 +3233,73 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>久しぶりに戻ってきた曲</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>曲</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>オプション</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>続きを聴く</value>
     <comment>Home hero kicker above the last played track</comment>
+  </data>
+  <data name="Home.Highlights" xml:space="preserve">
+    <value>ハイライト</value>
+    <comment>Home section header: the tall cards at the top (Home design E)</comment>
+  </data>
+  <data name="Home.MostPlayedThisWeek" xml:space="preserve">
+    <value>今週よく聴いた</value>
+    <comment>Home card caption: the album played most in the last seven days</comment>
+  </data>
+  <data name="Home.MostPlayedAllTime" xml:space="preserve">
+    <value>最もよく聴いた</value>
+    <comment>Home card caption when nothing was played this week: the album played most of all time</comment>
+  </data>
+  <data name="Home.PlaysThisWeek" xml:space="preserve">
+    <value>今週 {0} 回再生</value>
+    <comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment>
+  </data>
+  <data name="Home.PlaysCount" xml:space="preserve">
+    <value>{0} 回再生</value>
+    <comment>Home: a play count ("412 plays"). Plural forms, see Mobile.Count.Songs. {0} = count</comment>
+  </data>
+  <data name="Home.RecentlyAdded" xml:space="preserve">
+    <value>最近追加</value>
+    <comment>Home card caption: the newest album in the library</comment>
+  </data>
+  <data name="Home.AddedToday" xml:space="preserve">
+    <value>今日追加</value>
+    <comment>Home Recently added card line: the album was added today</comment>
+  </data>
+  <data name="Home.AddedYesterday" xml:space="preserve">
+    <value>昨日追加</value>
+    <comment>Home Recently added card line: the album was added yesterday</comment>
+  </data>
+  <data name="Home.AddedDaysAgo" xml:space="preserve">
+    <value>{0} 日前に追加</value>
+    <comment>Home Recently added card line, 2 to 6 days. Plural forms, see Mobile.Count.Songs. {0} = days</comment>
+  </data>
+  <data name="Home.AddedOn" xml:space="preserve">
+    <value>{0}に追加</value>
+    <comment>Home Recently added card line, a week or more ago. {0} = date ("Dec 2")</comment>
+  </data>
+  <data name="Home.YourTopArtist" xml:space="preserve">
+    <value>あなたのトップアーティスト</value>
+    <comment>Home card caption: the artist played most</comment>
+  </data>
+  <data name="Home.NewestFavorite" xml:space="preserve">
+    <value>最新: {0}</value>
+    <comment>Home Favorites card line: the song favourited last. {0} = title</comment>
+  </data>
+  <data name="Home.TimeOf" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment>
+  </data>
+  <data name="Home.HideSection" xml:space="preserve">
+    <value>{0} を非表示</value>
+    <comment>Home section menu item. {0} = the section title</comment>
+  </data>
+  <data name="Home.SectionOptions" xml:space="preserve">
+    <value>{0} のオプション</value>
+    <comment>Screen-reader name / tooltip of a Home section's menu button. {0} = the section title</comment>
+  </data>
+  <data name="Home.SongCountTip" xml:space="preserve">
+    <value>このリストに表示する曲数</value>
+    <comment>Tooltip / screen-reader name of Most Played's Show pill</comment>
   </data>
   <data name="Home.Resume" xml:space="preserve">
     <value>再開</value>
@@ -3266,10 +3312,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Home.PlayAlbum" xml:space="preserve">
     <value>アルバムを再生</value>
     <comment>Home hero secondary button</comment>
-  </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>残り{0}</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
   </data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>ライブラリは空です</value><comment>Home empty-library state title</comment></data>
   <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>まずこのコンピューター上の音楽フォルダーを追加してください。</value><comment>Home empty-library state body</comment></data>
@@ -7818,12 +7860,18 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <value>ホームに「この二週間繰り返し聴いている曲」の行を表示します。</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve"><value>最近再生したアルバム</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve"><value>「アルバム」の列に表示する、最近再生したアルバムの数を設定します。</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve"><value>ライブラリの新着</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve"><value>ホームに表示する、最近追加したアルバムの数を設定します。再生の有無は問いません。</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve"><value>ライブラリの新着を先に表示</value><comment>Appearance › Home toggle</comment></data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve"><value>「ライブラリの新着」を最近再生したアルバムの上に表示します。</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeHiddenSections" xml:space="preserve">
+    <value>非表示のセクション</value>
+    <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
+  </data>
+  <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve">
+    <value>ホームで非表示にしたセクションを元に戻します。</value>
+    <comment>Settings › Home row description</comment>
+  </data>
+  <data name="Settings.HomeShowHiddenSections" xml:space="preserve">
+    <value>再表示</value>
+    <comment>Settings › Home button: show every hidden Home section again</comment>
+  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>タスクバー</value>
     <comment>Settings section label</comment>

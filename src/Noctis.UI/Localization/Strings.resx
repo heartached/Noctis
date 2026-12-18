@@ -1267,7 +1267,6 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Favorites.NoFavoritesMatchSearch" xml:space="preserve"><value>No favorites match your search</value><comment>Text in FavoritesView.axaml</comment></data>
 
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve"><value>Hide or show this section</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.MostPlayed" xml:space="preserve"><value>Most Played</value><comment>Home chart header</comment></data>
   <data name="Home.LastPlayed" xml:space="preserve"><value>Last Played</value><comment>Home chart header</comment></data>
   <data name="Home.Text" xml:space="preserve"><value>&#x266A;</value><comment>Text in HomeView.axaml</comment></data>
@@ -1275,22 +1274,32 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Home.ListenCountTip" xml:space="preserve"><value>Listen count</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.Plays" xml:space="preserve"><value>plays</value><comment>Text in HomeView.axaml. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Home.TopArtists" xml:space="preserve"><value>Top Artists</value><comment>Text in HomeView.axaml</comment></data>
-  <data name="Home.Albums" xml:space="preserve"><value>Albums</value><comment>Home right-hand rail header (last played album)</comment></data>
-  <data name="Home.NewInLibrary" xml:space="preserve"><value>New in Library</value><comment>Home section header: newest albums by date added (GitHub #159)</comment></data>
   <data name="Home.ShowCount" xml:space="preserve"><value>Show</value><comment>Home album row size pill, followed by the number ("Show 10")</comment></data>
-  <data name="Home.AlbumCountTip" xml:space="preserve"><value>How many albums this row shows</value><comment>Home album row size pill tooltip / accessible name</comment></data>
   <data name="Home.PlayTip" xml:space="preserve"><value>Play</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.HeavyRotation" xml:space="preserve"><value>Heavy rotation</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.RepeatThesePastTwo" xml:space="preserve"><value>On repeat these past two weeks</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.RecentlyRediscovered" xml:space="preserve"><value>Recently rediscovered</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Back in your ears after a long break</value><comment>Text in HomeView.axaml</comment></data>
-  <data name="Home.Songs" xml:space="preserve"><value>songs</value><comment>Recently Played rail card: "2017 | 9 songs"</comment></data>
-  <data name="Home.OptionsTip" xml:space="preserve"><value>Options</value><comment>Most Listened To row dots button</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Continue listening</value><comment>Home hero kicker above the last played track</comment></data>
+  <data name="Home.Highlights" xml:space="preserve"><value>Highlights</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Most played this week</value><comment>Home card caption: the album played most in the last seven days</comment></data>
+  <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>Your most played</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
+  <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} play this week|{0} plays this week</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
+  <data name="Home.PlaysCount" xml:space="preserve"><value>{0} play|{0} plays</value><comment>Home: a play count ("412 plays"). Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
+  <data name="Home.RecentlyAdded" xml:space="preserve"><value>Recently added</value><comment>Home card caption: the newest album in the library</comment></data>
+  <data name="Home.AddedToday" xml:space="preserve"><value>added today</value><comment>Home Recently added card line: the album was added today</comment></data>
+  <data name="Home.AddedYesterday" xml:space="preserve"><value>added yesterday</value><comment>Home Recently added card line: the album was added yesterday</comment></data>
+  <data name="Home.AddedDaysAgo" xml:space="preserve"><value>added {0} day ago|added {0} days ago</value><comment>Home Recently added card line, 2 to 6 days. Plural forms, see Mobile.Count.Songs. {0} = days</comment></data>
+  <data name="Home.AddedOn" xml:space="preserve"><value>added {0}</value><comment>Home Recently added card line, a week or more ago. {0} = date ("Dec 2")</comment></data>
+  <data name="Home.YourTopArtist" xml:space="preserve"><value>Your top artist</value><comment>Home card caption: the artist played most</comment></data>
+  <data name="Home.NewestFavorite" xml:space="preserve"><value>newest is {0}</value><comment>Home Favorites card line: the song favourited last. {0} = title</comment></data>
+  <data name="Home.TimeOf" xml:space="preserve"><value>{0} of {1}</value><comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment></data>
+  <data name="Home.HideSection" xml:space="preserve"><value>Hide {0}</value><comment>Home section menu item. {0} = the section title</comment></data>
+  <data name="Home.SectionOptions" xml:space="preserve"><value>{0} options</value><comment>Screen-reader name / tooltip of a Home section's menu button. {0} = the section title</comment></data>
+  <data name="Home.SongCountTip" xml:space="preserve"><value>How many songs this list shows</value><comment>Tooltip / screen-reader name of Most Played's Show pill</comment></data>
   <data name="Home.Resume" xml:space="preserve"><value>Resume</value><comment>Home hero primary button</comment></data>
   <data name="Home.Pause" xml:space="preserve"><value>Pause</value><comment>Home hero primary button while its track is playing</comment></data>
   <data name="Home.PlayAlbum" xml:space="preserve"><value>Play album</value><comment>Home hero secondary button</comment></data>
-  <data name="Home.TimeLeft" xml:space="preserve"><value>{0} left</value><comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment></data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>Your library is empty</value><comment>Home empty-library state title</comment></data>
   <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>Add a folder of music on this computer to get started.</value><comment>Home empty-library state body</comment></data>
   <data name="Home.AddMusicFolder" xml:space="preserve"><value>Add Music Folder</value><comment>Home empty-library state primary button</comment></data>
@@ -3306,12 +3315,9 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Artwork</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>Heavy Rotation</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Shows the &quot;On repeat these past two weeks&quot; row on Home.</value><comment>Appearance › Home toggle description</comment></data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve"><value>Recently Played Albums</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve"><value>Sets how many recently played albums the Albums row shows.</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve"><value>New in Library</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve"><value>Sets how many of your newest added albums Home shows, played or not.</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve"><value>New in Library First</value><comment>Appearance › Home toggle</comment></data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve"><value>Shows New in Library above your recently played albums.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Hidden sections</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
+  <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Bring back the sections you hid from Home.</value><comment>Settings › Home row description</comment></data>
+  <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Show again</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
   <data name="Settings.Section.Taskbar" xml:space="preserve"><value>Taskbar</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.PlayerIsland" xml:space="preserve"><value>Player island</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.MiniPlayer" xml:space="preserve"><value>Mini player</value><comment>Settings section label</comment></data>

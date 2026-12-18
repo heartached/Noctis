@@ -3184,10 +3184,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>隱藏或顯示此區塊</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>最常播放</value>
     <comment>Home chart header</comment>
@@ -3216,13 +3212,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>熱門藝人</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>專輯</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve"><value>資料庫新增項目</value><comment>Home section header: newest albums by date added (GitHub #159)</comment></data>
   <data name="Home.ShowCount" xml:space="preserve"><value>顯示</value><comment>Home album row size pill, followed by the number ("Show 10")</comment></data>
-  <data name="Home.AlbumCountTip" xml:space="preserve"><value>此列顯示的專輯數量</value><comment>Home album row size pill tooltip / accessible name</comment></data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>播放</value>
     <comment>ToolTip.Tip in HomeView.axaml</comment>
@@ -3243,17 +3233,73 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>久別重逢的旋律</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>歌曲</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>選項</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>繼續聆聽</value>
     <comment>Home hero kicker above the last played track</comment>
+  </data>
+  <data name="Home.Highlights" xml:space="preserve">
+    <value>精選</value>
+    <comment>Home section header: the tall cards at the top (Home design E)</comment>
+  </data>
+  <data name="Home.MostPlayedThisWeek" xml:space="preserve">
+    <value>本週最常播放</value>
+    <comment>Home card caption: the album played most in the last seven days</comment>
+  </data>
+  <data name="Home.MostPlayedAllTime" xml:space="preserve">
+    <value>最常播放</value>
+    <comment>Home card caption when nothing was played this week: the album played most of all time</comment>
+  </data>
+  <data name="Home.PlaysThisWeek" xml:space="preserve">
+    <value>本週播放 {0} 次</value>
+    <comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment>
+  </data>
+  <data name="Home.PlaysCount" xml:space="preserve">
+    <value>{0} 次播放</value>
+    <comment>Home: a play count ("412 plays"). Plural forms, see Mobile.Count.Songs. {0} = count</comment>
+  </data>
+  <data name="Home.RecentlyAdded" xml:space="preserve">
+    <value>最近加入</value>
+    <comment>Home card caption: the newest album in the library</comment>
+  </data>
+  <data name="Home.AddedToday" xml:space="preserve">
+    <value>今天加入</value>
+    <comment>Home Recently added card line: the album was added today</comment>
+  </data>
+  <data name="Home.AddedYesterday" xml:space="preserve">
+    <value>昨天加入</value>
+    <comment>Home Recently added card line: the album was added yesterday</comment>
+  </data>
+  <data name="Home.AddedDaysAgo" xml:space="preserve">
+    <value>{0} 天前加入</value>
+    <comment>Home Recently added card line, 2 to 6 days. Plural forms, see Mobile.Count.Songs. {0} = days</comment>
+  </data>
+  <data name="Home.AddedOn" xml:space="preserve">
+    <value>加入於 {0}</value>
+    <comment>Home Recently added card line, a week or more ago. {0} = date ("Dec 2")</comment>
+  </data>
+  <data name="Home.YourTopArtist" xml:space="preserve">
+    <value>你的頭號藝人</value>
+    <comment>Home card caption: the artist played most</comment>
+  </data>
+  <data name="Home.NewestFavorite" xml:space="preserve">
+    <value>最新：{0}</value>
+    <comment>Home Favorites card line: the song favourited last. {0} = title</comment>
+  </data>
+  <data name="Home.TimeOf" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Home Continue listening card: how far into the song. {0} = position, {1} = length ("1:52 of 3:40")</comment>
+  </data>
+  <data name="Home.HideSection" xml:space="preserve">
+    <value>隱藏「{0}」</value>
+    <comment>Home section menu item. {0} = the section title</comment>
+  </data>
+  <data name="Home.SectionOptions" xml:space="preserve">
+    <value>「{0}」選項</value>
+    <comment>Screen-reader name / tooltip of a Home section's menu button. {0} = the section title</comment>
+  </data>
+  <data name="Home.SongCountTip" xml:space="preserve">
+    <value>此清單顯示的歌曲數</value>
+    <comment>Tooltip / screen-reader name of Most Played's Show pill</comment>
   </data>
   <data name="Home.Resume" xml:space="preserve">
     <value>繼續播放</value>
@@ -3266,10 +3312,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Home.PlayAlbum" xml:space="preserve">
     <value>播放專輯</value>
     <comment>Home hero secondary button</comment>
-  </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>剩餘 {0}</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
   </data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>你的資料庫是空的</value><comment>Home empty-library state title</comment></data>
   <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>加入這台電腦上的音樂資料夾即可開始。</value><comment>Home empty-library state body</comment></data>
@@ -7818,12 +7860,18 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <value>在首頁上顯示「最近兩週反覆聆聽」一列。</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve"><value>最近播放的專輯</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeRecentAlbumsCountDesc" xml:space="preserve"><value>設定「專輯」一列顯示多少張最近播放的專輯。</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve"><value>資料庫新增項目</value><comment>Appearance › Home picker</comment></data>
-  <data name="Settings.HomeNewAlbumsCountDesc" xml:space="preserve"><value>設定首頁顯示多少張最新加入的專輯，無論是否播放過。</value><comment>Appearance › Home picker description</comment></data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve"><value>資料庫新增項目優先</value><comment>Appearance › Home toggle</comment></data>
-  <data name="Settings.HomeNewAlbumsFirstDesc" xml:space="preserve"><value>將「資料庫新增項目」顯示在你最近播放的專輯上方。</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeHiddenSections" xml:space="preserve">
+    <value>隱藏的區塊</value>
+    <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
+  </data>
+  <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve">
+    <value>恢復你在首頁隱藏的區塊。</value>
+    <comment>Settings › Home row description</comment>
+  </data>
+  <data name="Settings.HomeShowHiddenSections" xml:space="preserve">
+    <value>重新顯示</value>
+    <comment>Settings › Home button: show every hidden Home section again</comment>
+  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>工作列</value>
     <comment>Settings section label</comment>

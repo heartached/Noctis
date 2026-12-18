@@ -56,7 +56,6 @@ public class HomeRecentRowsFromPlayLogTests
         await vm.RefreshAsync();
 
         Assert.Equal(new[] { "Cruel Summer", "Un Ratito", "Lover" }, vm.LastPlayed.Select(t => t.Title));
-        Assert.Equal(new[] { "Lover", "Un Verano Sin Ti" }, vm.RecentlyPlayedAlbums.Select(x => x.Name));
     }
 
     [Fact]
@@ -96,6 +95,5 @@ public class HomeRecentRowsFromPlayLogTests
         await vm.RefreshAsync();
 
         Assert.Equal(new[] { "Blank Space", "Style" }, vm.LastPlayed.Select(t => t.Title));
-        Assert.Single(vm.RecentlyPlayedAlbums);
     }
 }

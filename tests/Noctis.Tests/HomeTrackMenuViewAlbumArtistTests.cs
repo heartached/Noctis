@@ -216,8 +216,9 @@ public class HomeTrackMenuViewAlbumArtistTests
         win.Show();
         Dispatcher.UIThread.RunJobs();
 
+        // Most Played rows and (Home design E) the Last Played covers share the track menu.
         var rows = view.GetVisualDescendants().OfType<Button>()
-            .Where(r => r.Classes.Contains("home-chart-row")).ToList();
+            .Where(r => r.Classes.Contains("home-chart-row") || r.Classes.Contains("home-lp-tile")).ToList();
         var mostPlayed = rows.First(r => r.DataContext is TopSongRow { IsLastPlayed: false } row && row.Track == a);
         var lastPlayed = rows.First(r => r.DataContext is TopSongRow { IsLastPlayed: true } row && row.Track == b);
 

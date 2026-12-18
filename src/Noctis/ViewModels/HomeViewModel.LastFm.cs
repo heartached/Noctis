@@ -115,8 +115,6 @@ public partial class HomeViewModel
 
     public BulkObservableCollection<LastFmDiscoverRow> LastFmDiscover { get; } = new();
 
-    [ObservableProperty] private bool _isLastFmExpanded = true;
-    [ObservableProperty] private bool _isLastFmDiscoverExpanded = true;
     [ObservableProperty] private bool _isLastFmRefreshing;
 
     /// <summary>The line under the section title: what the mixes are, or why they're missing / old.</summary>
@@ -142,10 +140,12 @@ public partial class HomeViewModel
         LastFmTopSongs = new LastFmMixRow(_player);
         LastFmLoved = new LastFmMixRow(_player);
         LastFmArtists = new LastFmMixRow(_player);
-        LastFmDiscover.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsLastFmDiscoverVisible));
+        LastFmDiscover.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsLastFmDiscoverVisible));
+            UpdateSectionVisibility();
+        };
         if (_settings == null) return;
-        IsLastFmExpanded = _settings.HomeLastFmExpanded;
-        IsLastFmDiscoverExpanded = _settings.HomeLastFmDiscoverExpanded;
         _settings.PropertyChanged += (_, e) =>
         {
             switch (e.PropertyName)
@@ -157,28 +157,8 @@ public partial class HomeViewModel
                     RaiseLastFmVisibility();
                     _ = RefreshLastFmAsync(force: false);
                     break;
-                case nameof(SettingsViewModel.HomeLastFmExpanded):
-                case nameof(SettingsViewModel.HomeLastFmDiscoverExpanded):
-                    _adoptingPersistedState = true;
-                    try
-                    {
-                        IsLastFmExpanded = _settings.HomeLastFmExpanded;
-                        IsLastFmDiscoverExpanded = _settings.HomeLastFmDiscoverExpanded;
-                    }
-                    finally { _adoptingPersistedState = false; }
-                    break;
             }
         };
-    }
-
-    partial void OnIsLastFmExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeLastFmExpanded = value;
-    }
-
-    partial void OnIsLastFmDiscoverExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeLastFmDiscoverExpanded = value;
     }
 
     private void RaiseLastFmVisibility()
@@ -187,6 +167,7 @@ public partial class HomeViewModel
         OnPropertyChanged(nameof(IsLastFmSectionVisible));
         OnPropertyChanged(nameof(IsLastFmDiscoverVisible));
         OnPropertyChanged(nameof(HasLastFmMixes));
+        UpdateSectionVisibility();
     }
 
     /// <summary>The section's Refresh: reads Last.fm again even when the cached charts are fresh.</summary>

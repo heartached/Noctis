@@ -11,18 +11,20 @@ using Noctis.Services;
 namespace Noctis.ViewModels;
 
 /// <summary>
-/// ViewModel for the Home tab — shows top songs by play count and recently played albums.
+/// ViewModel for the Home tab (owner 12-18, Home design E): Highlights cards, Last Played,
+/// Most Played, Top Artists, the play-history rows and the Last.fm mixes; each section can be
+/// moved or hidden from its own menu (HomeViewModel.Sections.cs).
 /// </summary>
 public partial class HomeViewModel : ViewModelBase, IDisposable
 {
-    private const int MaxTopArtists = 6;
+    /// <summary>Portraits the Top Artists shelf holds (the mockup row runs off the edge at ten).</summary>
+    internal const int MaxTopArtists = 12;
     private readonly PlayerViewModel _player;
     private readonly ILibraryService _library;
     private readonly SidebarViewModel _sidebar;
     private readonly ArtistImageService? _artistImages;
     private readonly IPlayHistoryService? _playHistory;
     private readonly SettingsViewModel? _settings;
-    private bool _adoptingPersistedState;
     private readonly DispatcherTimer _refreshDebounce;
     private readonly EventHandler _libraryUpdatedHandler;
     private readonly EventHandler _favoritesChangedHandler;
@@ -49,77 +51,11 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     /// <summary>Ranked display rows for TopSongs (rank numeral + play-count bar).</summary>
     public BulkObservableCollection<TopSongRow> TopSongRows { get; } = new();
 
-    /// <summary>Recently played albums (grouped from playback history).</summary>
-    public BulkObservableCollection<Album> RecentlyPlayedAlbums { get; } = new();
-
-    // ── New in Library (GitHub #159) ──
+    // ── Last Played shelf ──
     //
-    // The library's newest albums by date added, played or not, in the Albums row's tiles.
-    // Built from the in-memory library on each rebuild (a library publish dirties Home), so
-    // a scan or import shows up without any extra disk work.
-
-    /// <summary>Newest albums by date added, newest first.</summary>
-    public BulkObservableCollection<Album> NewInLibraryAlbums { get; } = new();
-
-    /// <summary>Shown when it has albums, except on the "nothing played yet" page, whose
-    /// centred prompt would sit on top of it.</summary>
-    public bool IsNewInLibraryVisible => NewInLibraryAlbums.Count > 0 && !ShowNothingPlayed;
-
-    /// <summary>Settings › Home: New in Library above the recently played Albums row.</summary>
-    public bool NewAlbumsFirst => _settings?.HomeNewAlbumsFirst ?? false;
-
-    /// <summary>How many albums the recently played Albums row shows (Settings, or its pill).</summary>
-    public int RecentAlbumsCount => _settings?.HomeRecentAlbumsCount ?? MaxRecentAlbums;
-
-    /// <summary>How many albums the New in Library row shows (Settings, or its pill).</summary>
-    public int NewAlbumsCount => _settings?.HomeNewAlbumsCount ?? DefaultNewAlbums;
-
-    private const int DefaultNewAlbums = 10;
-
-    /// <summary>Row pill: sets the recently played Albums row's size (saved in Settings).</summary>
-    [RelayCommand]
-    private void SetRecentAlbumsCount(object? count)
-    {
-        if (_settings != null && TryParseCount(count, out var n)) _settings.HomeRecentAlbumsCount = n;
-    }
-
-    /// <summary>Row pill: sets the New in Library row's size (saved in Settings).</summary>
-    [RelayCommand]
-    private void SetNewAlbumsCount(object? count)
-    {
-        if (_settings != null && TryParseCount(count, out var n)) _settings.HomeNewAlbumsCount = n;
-    }
-
-    private static bool TryParseCount(object? value, out int count)
-    {
-        count = value switch
-        {
-            int i => i,
-            string s when int.TryParse(s, out var p) => p,
-            _ => 0,
-        };
-        if (count <= 0) return false;
-        count = AppSettings.SnapHomeAlbumCount(count);
-        return true;
-    }
-
-    // ── Albums rail ──
-    //
-    // The Home page's right-hand column: the album that played most recently as a
-    // big card with its track list.
-    private const int MaxRailTracks = 12;
-
-    /// <summary>Album featured in the rail's big card (null when nothing was played yet).</summary>
-    [ObservableProperty] private Album? _recentRailAlbum;
-
-    /// <summary>Leading tracks of <see cref="RecentRailAlbum"/> in disc/track order.</summary>
-    public BulkObservableCollection<Track> RecentRailTracks { get; } = new();
-
-    // ── Last Played chart ──
-    //
-    // The six most recent distinct tracks from the play history, in the same row
-    // template as Most Played. Lives under the hero block where Heavy rotation was.
-    private const int MaxLastPlayed = 6;
+    // The most recent distinct tracks from the play history, as big square covers in a
+    // sideways shelf (Home design E). Capped: the shelf never makes more tiles than this.
+    internal const int MaxLastPlayed = 12;
 
     /// <summary>Most recent distinct tracks, newest first (the queue a row click plays).</summary>
     public BulkObservableCollection<Track> LastPlayed { get; } = new();
@@ -135,48 +71,12 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     // The first thing on the page (09-13 Home design 1): the track you left off on, its
     // album, and how much of it is left. The player's loaded track wins because it is
     // what Resume acts on; otherwise the newest history entry.
-    private const int MaxRecentAlbums = 6;
-
     [ObservableProperty] private Track? _continueTrack;
     [ObservableProperty] private Album? _continueAlbum;
     /// <summary>" · Album · Year" after the accent-coloured artist name ("" when neither is known).</summary>
     [ObservableProperty] private string _continueDetail = string.Empty;
     /// <summary>The hero track is the loaded track and it is playing: the button reads Pause.</summary>
     [ObservableProperty] private bool _isContinuePlaying;
-
-    // ── Albums row tile size ──
-    //
-    // Same maths as the Albums page (AlbumGridMetrics): five covers across in Auto,
-    // otherwise the column count nearest the cover-size slider, so the Home covers are
-    // the size the user already chose for the grid. The view feeds its usable width.
-    [ObservableProperty] private double _albumTileSize = 220;
-    private double _lastAlbumUsableWidth;
-    private double _lastAlbumLayoutScale = 1;
-
-    /// <summary>Settings › Appearance "Wider spacing between albums" (shared with the Albums grid).</summary>
-    public bool IsWideAlbumSpacing => _settings?.AlbumGridWideSpacing ?? false;
-
-    /// <summary>GitHub #259: the album sections stack as Masonry when the Albums page's Masonry
-    /// setting is on.</summary>
-    public bool UseMasonry => _settings?.AlbumGridMasonry ?? false;
-
-    /// <summary>Covers per row in the album sections (the Masonry columns).</summary>
-    [ObservableProperty] private int _albumColumns = 5;
-
-    /// <summary>Sizes the covers so <c>columns</c> tiles fit the row's measured width at the
-    /// view's layout scale (the rows wrap, so rounding must never push the last one down, #242).</summary>
-    public void UpdateAlbumTileSize(double usableWidth, double layoutScale = 1)
-    {
-        if (!double.IsFinite(usableWidth) || usableWidth <= 0) return;
-        _lastAlbumUsableWidth = usableWidth;
-        _lastAlbumLayoutScale = layoutScale;
-        var auto = _settings?.AlbumTileSizeAuto ?? true;
-        var target = _settings?.AlbumTileTargetSize ?? 220;
-        var columns = AlbumGridMetrics.ComputeColumns(usableWidth, auto, target);
-        var size = AlbumGridMetrics.ComputeWrappedTileSize(usableWidth, columns, IsWideAlbumSpacing, layoutScale);
-        if (Math.Abs(size - AlbumTileSize) >= 0.5) AlbumTileSize = size;
-        AlbumColumns = columns;
-    }
 
     private void UpdateContinue()
     {
@@ -187,12 +87,14 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             ContinueAlbum = null;
             ContinueDetail = string.Empty;
             IsContinuePlaying = false;
+            UpdateContinueProgress();
             return;
         }
 
         ContinueAlbum = track.AlbumId != Guid.Empty ? _library.GetAlbumById(track.AlbumId) : null;
         ContinueDetail = BuildContinueDetail(track);
         IsContinuePlaying = ReferenceEquals(_player.CurrentTrack, track) && _player.State == PlaybackState.Playing;
+        UpdateContinueProgress();
     }
 
     /// <summary>" · Album · Year" — the part after the artist name. Album and year are each
@@ -210,6 +112,10 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName is nameof(PlayerViewModel.CurrentTrack) or nameof(PlayerViewModel.State))
             UpdateContinue();
+        // The card's "1:52 of 3:40" and its line: PositionText moves once a second, not every
+        // frame, so the card is redrawn at most that often.
+        else if (e.PropertyName is nameof(PlayerViewModel.PositionText) or nameof(PlayerViewModel.Duration))
+            UpdateContinueProgress();
     }
 
     /// <summary>Hero button. For the loaded track it is the same toggle as the player bar's
@@ -257,22 +163,6 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty] private string _greeting = GetGreeting();
 
-    // ── Section collapse ──
-    //
-    // Each Home section can be folded away to its header so the page shows only what
-    // the user currently wants (requested by Luwi: "too much visual input"). The state
-    // round-trips through SettingsViewModel — the same route Songs/Albums view state
-    // takes — so a fold survives a restart. All start expanded, the pre-feature layout.
-
-    [ObservableProperty] private bool _isTopSongsExpanded = true;
-    [ObservableProperty] private bool _isTopArtistsExpanded = true;
-    [ObservableProperty] private bool _isRecentlyPlayedExpanded = true;
-    [ObservableProperty] private bool _isTimeRotationExpanded = true;
-    [ObservableProperty] private bool _isHeavyRotationExpanded = true;
-    [ObservableProperty] private bool _isRediscoveredExpanded = true;
-    [ObservableProperty] private bool _isLastPlayedExpanded = true;
-    [ObservableProperty] private bool _isNewInLibraryExpanded = true;
-
     /// <summary>
     /// Heavy rotation shows only while it has rows AND the Appearance toggle is on.
     /// Re-raised when either input moves (collection reset, settings change).
@@ -303,7 +193,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     /// </summary>
     [ObservableProperty] private bool _showNothingPlayed;
 
-    partial void OnShowNothingPlayedChanged(bool value) => OnPropertyChanged(nameof(IsNewInLibraryVisible));
+    partial void OnShowNothingPlayedChanged(bool value) => UpdateSectionVisibility();
 
     /// <summary>
     /// Set by the first <see cref="RefreshAsync"/>. That runs once the window has loaded the
@@ -316,9 +206,11 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     /// sees "nothing played" while the first rebuild is still ranking off the UI thread.</summary>
     private bool _rowsBuilt;
 
+    /// <summary>Anything from listening. The Recently added and Favorites cards are left out:
+    /// they show without a single play, and "Start listening" is the page for that.</summary>
     private bool HasHomeContent =>
         ContinueTrack != null || TopArtists.Count > 0 || TopSongRows.Count > 0 || LastPlayedRows.Count > 0
-        || RecentlyPlayedAlbums.Count > 0 || TimeRotationTracks.Count > 0 || IsHeavyRotationVisible
+        || WeekAlbum != null || TimeRotationTracks.Count > 0 || IsHeavyRotationVisible
         || RediscoveredTracks.Count > 0 || HasLastFmMixes;
 
     private void UpdateEmptyLibraryState()
@@ -330,7 +222,12 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         ShowNothingPlayed = _rowsBuilt && _library.Tracks.Count > 0 && !HasHomeContent;
     }
 
-    partial void OnContinueTrackChanged(Track? value) => UpdateEmptyLibraryState();
+    partial void OnContinueTrackChanged(Track? value)
+    {
+        UpdateEmptyLibraryState();
+        UpdateHighlightsVisibility();
+        _ = RefreshContinueColorAsync(value?.AlbumArtworkPath);
+    }
 
     /// <summary>"Nothing played yet": shuffle the whole library (Songs' Shuffle All).</summary>
     [RelayCommand]
@@ -361,15 +258,18 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         _playHistory = playHistory;
         _settings = settings;
 
-        AdoptPersistedSectionState();
+        InitSections();
         InitLastFm(lastFmTaste);
 
         HeavyRotationTracks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsHeavyRotationVisible));
-        NewInLibraryAlbums.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsNewInLibraryVisible));
-        // Any row filling or emptying moves the "nothing played yet" state.
+        // Any row filling or emptying moves the "nothing played yet" state and the sections shown.
         foreach (var rows in new System.Collections.Specialized.INotifyCollectionChanged[]
-                 { TopArtists, TopSongRows, LastPlayedRows, RecentlyPlayedAlbums, TimeRotationTracks, HeavyRotationTracks, RediscoveredTracks })
-            rows.CollectionChanged += (_, _) => UpdateEmptyLibraryState();
+                 { TopArtists, TopSongRows, LastPlayedRows, TimeRotationTracks, HeavyRotationTracks, RediscoveredTracks })
+            rows.CollectionChanged += (_, _) =>
+            {
+                UpdateEmptyLibraryState();
+                UpdateSectionVisibility();
+            };
         if (_settings != null)
         {
             _settings.PropertyChanged += (_, e) =>
@@ -378,41 +278,17 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
                 {
                     OnPropertyChanged(nameof(IsHeavyRotationVisible));
                     UpdateEmptyLibraryState();
+                    UpdateSectionVisibility();
                 }
-                else if (e.PropertyName is nameof(SettingsViewModel.AlbumTileSizeAuto) or nameof(SettingsViewModel.AlbumTileTargetSize))
-                    UpdateAlbumTileSize(_lastAlbumUsableWidth, _lastAlbumLayoutScale);
-                else if (e.PropertyName == nameof(SettingsViewModel.AlbumGridWideSpacing))
-                {
-                    OnPropertyChanged(nameof(IsWideAlbumSpacing));
-                    UpdateAlbumTileSize(_lastAlbumUsableWidth, _lastAlbumLayoutScale);
-                }
-                else if (e.PropertyName == nameof(SettingsViewModel.AlbumGridMasonry))
-                    OnPropertyChanged(nameof(UseMasonry));
                 else if (e.PropertyName == nameof(SettingsViewModel.IsScanning))
                     UpdateEmptyLibraryState();
-                else if (e.PropertyName == nameof(SettingsViewModel.HomeRecentAlbumsCount))
+                else if (e.PropertyName == nameof(SettingsViewModel.HomeMostPlayedCount))
                 {
-                    OnPropertyChanged(nameof(RecentAlbumsCount));
-                    RefreshRecentAlbums(RecentHistoryNewestFirst(RecentAlbumsScan));
+                    OnPropertyChanged(nameof(MostPlayedCount));
+                    _ = RefreshTopSongsAsync();
                 }
-                else if (e.PropertyName == nameof(SettingsViewModel.HomeNewAlbumsCount))
-                {
-                    OnPropertyChanged(nameof(NewAlbumsCount));
-                    _ = RefreshNewInLibraryAsync();
-                }
-                else if (e.PropertyName == nameof(SettingsViewModel.HomeNewAlbumsFirst))
-                    OnPropertyChanged(nameof(NewAlbumsFirst));
-                // Settings reset puts the folds back to open: follow it on the live page too
-                // (adopted only at construction, they stayed shut until a restart).
-                else if (e.PropertyName is nameof(SettingsViewModel.HomeTopSongsExpanded)
-                         or nameof(SettingsViewModel.HomeTopArtistsExpanded)
-                         or nameof(SettingsViewModel.HomeRecentlyPlayedExpanded)
-                         or nameof(SettingsViewModel.HomeTimeRotationExpanded)
-                         or nameof(SettingsViewModel.HomeHeavyRotationExpanded)
-                         or nameof(SettingsViewModel.HomeRediscoveredExpanded)
-                         or nameof(SettingsViewModel.HomeLastPlayedExpanded)
-                         or nameof(SettingsViewModel.HomeNewAlbumsExpanded))
-                    AdoptPersistedSectionState();
+                else if (e.PropertyName is nameof(SettingsViewModel.HomeSectionOrder) or nameof(SettingsViewModel.HomeHiddenSections))
+                    AdoptSectionSettings();
             };
         }
 
@@ -448,116 +324,12 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         _library.FavoritesChanged += _favoritesChangedHandler;
     }
 
-    /// <summary>Applies the fold state persisted from the previous session.</summary>
-    private void AdoptPersistedSectionState()
-    {
-        if (_settings == null) return;
-
-        // The guard keeps the adopt pass from writing the values straight back out —
-        // harmless here, but it would queue a settings save on every startup.
-        _adoptingPersistedState = true;
-        try
-        {
-            IsTopSongsExpanded = _settings.HomeTopSongsExpanded;
-            IsTopArtistsExpanded = _settings.HomeTopArtistsExpanded;
-            IsRecentlyPlayedExpanded = _settings.HomeRecentlyPlayedExpanded;
-            IsTimeRotationExpanded = _settings.HomeTimeRotationExpanded;
-            IsHeavyRotationExpanded = _settings.HomeHeavyRotationExpanded;
-            IsRediscoveredExpanded = _settings.HomeRediscoveredExpanded;
-            IsLastPlayedExpanded = _settings.HomeLastPlayedExpanded;
-            IsNewInLibraryExpanded = _settings.HomeNewAlbumsExpanded;
-        }
-        finally
-        {
-            _adoptingPersistedState = false;
-        }
-    }
-
-    partial void OnIsTopSongsExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeTopSongsExpanded = value;
-    }
-
-    partial void OnIsTopArtistsExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeTopArtistsExpanded = value;
-    }
-
-    partial void OnIsRecentlyPlayedExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeRecentlyPlayedExpanded = value;
-    }
-
-    partial void OnIsTimeRotationExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeTimeRotationExpanded = value;
-    }
-
-    partial void OnIsHeavyRotationExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeHeavyRotationExpanded = value;
-    }
-
-    partial void OnIsRediscoveredExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeRediscoveredExpanded = value;
-    }
-
-    partial void OnIsLastPlayedExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeLastPlayedExpanded = value;
-    }
-
-    partial void OnIsNewInLibraryExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeNewAlbumsExpanded = value;
-    }
-
-    /// <summary>
-    /// Folds one Home section open or shut. Keyed by name rather than one command per
-    /// section so the header template stays a single reusable button.
-    /// </summary>
-    [RelayCommand]
-    private void ToggleSection(string? section)
-    {
-        switch (section)
-        {
-            case "TopSongs": IsTopSongsExpanded = !IsTopSongsExpanded; break;
-            case "TopArtists": IsTopArtistsExpanded = !IsTopArtistsExpanded; break;
-            case "RecentlyPlayed": IsRecentlyPlayedExpanded = !IsRecentlyPlayedExpanded; break;
-            case "TimeRotation": IsTimeRotationExpanded = !IsTimeRotationExpanded; break;
-            case "HeavyRotation": IsHeavyRotationExpanded = !IsHeavyRotationExpanded; break;
-            case "Rediscovered": IsRediscoveredExpanded = !IsRediscoveredExpanded; break;
-            case "LastPlayed": IsLastPlayedExpanded = !IsLastPlayedExpanded; break;
-            case "NewInLibrary": IsNewInLibraryExpanded = !IsNewInLibraryExpanded; break;
-            case "LastFm": IsLastFmExpanded = !IsLastFmExpanded; break;
-            case "LastFmDiscover": IsLastFmDiscoverExpanded = !IsLastFmDiscoverExpanded; break;
-        }
-    }
-
     private void OnPlayCounted(object? sender, Track track)
     {
         Dispatcher.UIThread.Post(() =>
         {
             // Update greeting in case time changed
             Greeting = GetGreeting();
-
-            var album = _library.GetAlbumById(track.AlbumId);
-            if (album != null)
-            {
-                var existing = RecentlyPlayedAlbums.FirstOrDefault(a => a.Id == album.Id);
-                if (existing != null)
-                    RecentlyPlayedAlbums.Remove(existing);
-
-                RecentlyPlayedAlbums.Insert(0, album);
-
-                // The row's own size: this trimmed to 10 while a rebuild keeps 6, so a play of
-                // a new album grew the row to seven tiles until the next rebuild.
-                while (RecentlyPlayedAlbums.Count > RecentAlbumsCount)
-                    RecentlyPlayedAlbums.RemoveAt(RecentlyPlayedAlbums.Count - 1);
-
-                RebuildRecentRail();
-            }
 
             var recentTracks = LastPlayed.Where(t => t.Id != track.Id).ToList();
             recentTracks.Insert(0, track);
@@ -567,21 +339,24 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             // keeps the old ranking: the row's "N plays" ticks up live while its rank doesn't
             // (Discord: 47 plays at #5 under 46 at #4).
             _ = RefreshTopSongsAsync();
+            // The week's most played may have moved with this play.
+            _ = RefreshHighlightsAsync();
         });
     }
 
     private async Task RefreshTopSongsAsync()
     {
         var allTracks = _library.Tracks;
-        var top = await Task.Run(() => PickTopSongs(allTracks));
+        var count = MostPlayedCount;
+        var top = await Task.Run(() => PickTopSongs(allTracks, count));
         ReplaceTopSongsIfChanged(top);
     }
 
-    private static List<Track> PickTopSongs(IReadOnlyList<Track> tracks)
+    internal static List<Track> PickTopSongs(IReadOnlyList<Track> tracks, int count)
         => tracks
             .Where(t => t.PlayCount > 0)
             .OrderByDescending(t => t.PlayCount)
-            .Take(6)
+            .Take(count)
             .ToList();
 
     /// <summary>
@@ -623,6 +398,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             // Time-aware rows depend on the clock and the play log, both of which
             // move without dirtying the library — rebuild them on every visit.
             _ = RefreshTimeAwareRowsAsync();
+            // So does "Most played this week".
+            _ = RefreshHighlightsAsync();
             // Last.fm mixes: the cached charts unless they're older than the TTL (#177).
             _ = RefreshLastFmAsync(force: false);
             return;
@@ -650,7 +427,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             var allTracks = _library.Tracks;
             if (allTracks.Count > 0)
             {
-                var top = await Task.Run(() => PickTopSongs(allTracks));
+                var count = MostPlayedCount;
+                var top = await Task.Run(() => PickTopSongs(allTracks, count));
                 ReplaceTopSongsIfChanged(top);
             }
             else
@@ -662,40 +440,26 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             // Player.History is a transport list — StopAndClear wipes it when a queue
             // plays to its end, and the shutdown snapshot then saves an empty history,
             // so both rows came back with only the current track after a restart.
-            var history = RecentHistoryNewestFirst(RecentAlbumsScan);
-            RefreshRecentAlbums(history);
+            var history = RecentHistoryNewestFirst();
             ReplaceLastPlayed(history);
             UpdateContinue();
-            await RefreshNewInLibraryAsync();
 
             // Top Artists: aggregate play count by artist name (using album-artist
             // grouping that the library already maintains), drop the "Unknown Artist"
-            // sentinel, and keep the top 6 for the home row.
-            var topArtists = await Task.Run(() =>
+            // sentinel, and keep the top MaxTopArtists for the shelf.
+            var (topArtists, ranked) = await Task.Run(() =>
             {
-                var plays = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                foreach (var t in allTracks)
-                {
-                    if (t.PlayCount <= 0) continue;
-                    var name = t.GroupingArtist;
-                    if (string.IsNullOrWhiteSpace(name) ||
-                        string.Equals(name, "Unknown Artist", StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    plays.TryGetValue(name, out var c);
-                    plays[name] = c + t.PlayCount;
-                }
-
-                if (plays.Count == 0) return new List<Artist>();
+                var ranked = HomeRowsBuilder.RankArtists(allTracks, MaxTopArtists);
+                if (ranked.Count == 0) return (new List<Artist>(), ranked);
 
                 // Resolve the play-count ranking back to actual Artist rows so the row
                 // benefits from the existing image-cache flow.
-                var byName = _library.Artists.ToDictionary(a => a.Name, a => a, StringComparer.OrdinalIgnoreCase);
-                var top = plays
-                    .OrderByDescending(kv => kv.Value)
-                    .Take(MaxTopArtists)
-                    .Select(kv => byName.TryGetValue(kv.Key, out var artist)
+                var byName = new Dictionary<string, Artist>(StringComparer.OrdinalIgnoreCase);
+                foreach (var a in _library.Artists) byName.TryAdd(a.Name, a);
+                var top = ranked
+                    .Select(r => byName.TryGetValue(r.Name, out var artist)
                         ? artist
-                        : new Artist { Name = kv.Key, Id = ComputeArtistId(kv.Key) })
+                        : new Artist { Name = r.Name, Id = ComputeArtistId(r.Name) })
                     .ToList();
 
                 // The row is built with each cached portrait in hand, as the artist page
@@ -703,8 +467,10 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
                 // ImagePath every 1.5 s, and the fetch below can queue behind other sweeps.
                 foreach (var artist in top)
                     artist.ImagePath = StatisticsViewModel.CachedArtistPhoto(artist, _artistImages);
-                return top;
+                return (top, ranked);
             });
+            // Before the row: its tiles read the plays as they are made.
+            TopArtistStats = ranked.ToDictionary(r => r.Name, r => r, StringComparer.OrdinalIgnoreCase);
             ReplaceTopArtistsIfChanged(topArtists);
 
             // Kick a background image-fetch for any artist that doesn't have a cached
@@ -716,6 +482,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
                 _ = FetchTopArtistImagesAsync(TopArtists.ToList());
 
             await RefreshTimeAwareRowsAsync();
+            await RefreshHighlightsAsync();
             _ = RefreshLastFmAsync(force: false);
             _rowsBuilt = true;
             UpdateEmptyLibraryState();
@@ -897,7 +664,10 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             {
                 _topArtistImageDebounce!.Stop();
                 if (TopArtists.Count > 0)
+                {
                     TopArtists.ReplaceAll(TopArtists.ToList());
+                    UpdateTopArtistCard();
+                }
             };
         }
 
@@ -932,6 +702,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             return;
 
         TopArtists.ReplaceAll(artists);
+        UpdateTopArtistCard();
     }
 
     /// <summary>
@@ -1097,62 +868,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         await Helpers.LibraryRemovalHelper.RemoveWithPromptAsync(_library, new List<Track> { track });
     }
 
-    // ── Recently Played rail ──
-
-    internal readonly record struct RecentRail(Album? Featured, List<Track> Tracks);
-
-    /// <summary>The newest recent album and its leading tracks in disc/track order.</summary>
-    internal static RecentRail BuildRecentRail(IReadOnlyList<Album> recent, int maxTracks)
-    {
-        var featured = recent.Count > 0 ? recent[0] : null;
-        if (featured == null)
-            return new RecentRail(null, new List<Track>());
-
-        // The album page's order, songs linked in from other releases included (AlbumLinks).
-        var tracks = Helpers.AlbumTile.EditionOrder(featured).Take(maxTracks).ToList();
-        return new RecentRail(featured, tracks);
-    }
-
-    /// <summary>
-    /// The recently played Albums row at its chosen size (GitHub #159). Only reset when the
-    /// row actually changed: a Reset tears every tile down and Avalonia closes a ContextMenu
-    /// whose owner leaves the tree, so the 500 ms refresh after a menu option (Favorites…)
-    /// used to snap a re-opened menu shut.
-    /// </summary>
-    private void RefreshRecentAlbums(IReadOnlyList<Track> historyNewestFirst)
-    {
-        // O(1) lookups via GetAlbumById
-        var recentAlbums = HomeRowsBuilder.BuildRecentAlbums(historyNewestFirst, _library.GetAlbumById, RecentAlbumsCount);
-        if (!SameSequence(RecentlyPlayedAlbums, recentAlbums))
-            RecentlyPlayedAlbums.ReplaceAll(recentAlbums);
-        RebuildRecentRail();
-    }
-
-    /// <summary>GitHub #159: New in Library from the in-memory albums, ranked off the UI thread.</summary>
-    private async Task RefreshNewInLibraryAsync()
-    {
-        var albums = _library.Albums;
-        var count = NewAlbumsCount;
-        var next = albums.Count == 0
-            ? new List<Album>()
-            : await Task.Run(() => HomeRowsBuilder.BuildNewInLibrary(albums, count));
-        if (!SameSequence(NewInLibraryAlbums, next))
-            NewInLibraryAlbums.ReplaceAll(next);
-    }
-
-    private void RebuildRecentRail()
-    {
-        var rail = BuildRecentRail(RecentlyPlayedAlbums, MaxRailTracks);
-        RecentRailAlbum = rail.Featured;
-        ReplaceRowIfChanged(RecentRailTracks, rail.Tracks);
-    }
-
-    /// <summary>How far back the play log is scanned for the two recent rows.</summary>
+    /// <summary>How far back the play log is scanned for Last Played.</summary>
     private const int RecentLogScan = 400;
-
-    /// <summary>Play-log window for the Albums row: deeper when the row is set to show many
-    /// albums (100 albums rarely fit in 400 plays). Id lookups only, no disk.</summary>
-    private int RecentAlbumsScan => Math.Max(RecentLogScan, RecentAlbumsCount * 40);
 
     /// <summary>
     /// Newest-first list of recently started tracks: the persisted play log when one is
@@ -1222,22 +939,14 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ShuffleLastPlayed() => ShuffleRow(LastPlayed);
 
-    /// <summary>Plays a track from the rail's track list, queueing the whole featured album.</summary>
+    /// <summary>The Play / Pause on a Last Played cover: pauses or resumes the track that is
+    /// already on, otherwise plays it from the shelf.</summary>
     [RelayCommand]
-    private void PlayRecentRailTrack(Track track)
+    private void TogglePlayLastPlayed(TopSongRow? row)
     {
-        var album = RecentRailAlbum;
-        if (album == null || album.EditionTracks.Count == 0) return;
-        var tracks = Helpers.AlbumTile.EditionOrder(album);
-        var index = tracks.IndexOf(track);
-        if (index < 0) index = 0;
-        _player.WithSource(PlaySource.ForAlbum(album)).ReplaceQueueAndPlay(tracks, index);
-    }
-
-    [RelayCommand]
-    private void ShuffleRecentRail(Track _)
-    {
-        if (RecentRailAlbum != null) ShuffleAlbum(RecentRailAlbum);
+        if (row?.Track is not { } track) return;
+        if (track.IsNowPlaying) { _player.PlayPauseCommand.Execute(null); return; }
+        PlayFromRow(LastPlayed, track);
     }
 
     // ── Album commands ──
@@ -1447,5 +1156,6 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         _player.PropertyChanged -= OnPlayerPropertyChanged;
         _library.LibraryUpdated -= _libraryUpdatedHandler;
         _library.FavoritesChanged -= _favoritesChangedHandler;
+        if (_languageChangedHandler != null) Loc.Instance.PropertyChanged -= _languageChangedHandler;
     }
 }
