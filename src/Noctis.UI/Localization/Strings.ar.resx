@@ -6141,10 +6141,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>استعادة الافتراضيات</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>تم</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve"><value>الترتيب والتصفية واختيار الأعمدة لصفحة «الأغاني»</value><comment>One-line purpose under the title in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Columns" xml:space="preserve"><value>الأعمدة</value><comment>Label above the column toggles in SongsViewOptionsDialog.axaml</comment></data>
   <!-- SpectrogramWindow.axaml (auto-migrated) -->

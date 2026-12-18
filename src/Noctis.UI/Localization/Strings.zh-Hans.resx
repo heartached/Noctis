@@ -6141,10 +6141,6 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>恢复默认</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>完成</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve"><value>为“歌曲”排序、筛选并选择显示的列</value><comment>One-line purpose under the title in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Columns" xml:space="preserve"><value>列</value><comment>Label above the column toggles in SongsViewOptionsDialog.axaml</comment></data>
   <!-- SpectrogramWindow.axaml (auto-migrated) -->

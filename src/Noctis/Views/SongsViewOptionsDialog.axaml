@@ -118,8 +118,8 @@
                     <Button x:Name="DoneButton"
                             Classes="pill-primary pill-round"
                             Click="OnDoneClick"
-                            ToolTip.Tip="{loc:T SongsViewOptions.Done}"
-                            AutomationProperties.Name="{loc:T SongsViewOptions.Done}">
+                            ToolTip.Tip="{loc:T SongsViewOptions.CloseTip}"
+                            AutomationProperties.Name="{loc:T SongsViewOptions.CloseTip}">
                         <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
                               Stroke="{Binding $parent[Button].Foreground}" />
                     </Button>

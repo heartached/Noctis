@@ -2397,7 +2397,6 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="SongsViewOptions.SampleRate" xml:space="preserve"><value>Sample Rate</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="SongsViewOptions.Bitrate" xml:space="preserve"><value>Bitrate</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve"><value>Restore Defaults</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
-  <data name="SongsViewOptions.Done" xml:space="preserve"><value>Done</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Subtitle" xml:space="preserve"><value>Sort, filter and pick the columns for Songs</value><comment>One-line purpose under the title in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Columns" xml:space="preserve"><value>Columns</value><comment>Label above the column toggles in SongsViewOptionsDialog.axaml</comment></data>
 

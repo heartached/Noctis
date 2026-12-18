@@ -2385,7 +2385,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="SongsViewOptions.SampleRate" xml:space="preserve"><value>Örnekleme Hızı</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="SongsViewOptions.Bitrate" xml:space="preserve"><value>Bit hızı</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve"><value>Varsayılanları Geri Yükle</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
-  <data name="SongsViewOptions.Done" xml:space="preserve"><value>Bitti</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Subtitle" xml:space="preserve"><value>Şarkılar için sırala, filtrele ve sütunları seç</value><comment>One-line purpose under the title in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Columns" xml:space="preserve"><value>Sütunlar</value><comment>Label above the column toggles in SongsViewOptionsDialog.axaml</comment></data>
 

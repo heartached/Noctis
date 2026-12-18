@@ -79,6 +79,16 @@ public partial class ConfirmationDialog : Window
         return new ConfirmationResult(dialog.Confirmed, dialog.OptionChecked);
     }
 
+    // Escape answers like Cancel (it did nothing before: the dialog had no key handling at all).
+    protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || e.Key != Avalonia.Input.Key.Escape) return;
+        e.Handled = true;
+        Confirmed = false;
+        Close();
+    }
+
     private void OnConfirmClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         Confirmed = true;

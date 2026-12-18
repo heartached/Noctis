@@ -6141,10 +6141,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>既定値に戻す</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>完了</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve"><value>「曲」の並べ替え、フィルター、表示する列を設定します</value><comment>One-line purpose under the title in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Columns" xml:space="preserve"><value>列</value><comment>Label above the column toggles in SongsViewOptionsDialog.axaml</comment></data>
   <!-- SpectrogramWindow.axaml (auto-migrated) -->

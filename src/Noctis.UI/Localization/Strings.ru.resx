@@ -2391,7 +2391,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="SongsViewOptions.SampleRate" xml:space="preserve"><value>Частота дискретизации</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="SongsViewOptions.Bitrate" xml:space="preserve"><value>Битрейт</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve"><value>По умолчанию</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
-  <data name="SongsViewOptions.Done" xml:space="preserve"><value>Готово</value><comment>Content in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Subtitle" xml:space="preserve"><value>Сортировка, фильтр и столбцы для раздела «Песни»</value><comment>One-line purpose under the title in SongsViewOptionsDialog.axaml</comment></data>
   <data name="ViewOptions.Columns" xml:space="preserve"><value>Столбцы</value><comment>Label above the column toggles in SongsViewOptionsDialog.axaml</comment></data>
 
