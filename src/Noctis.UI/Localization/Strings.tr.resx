@@ -3392,7 +3392,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Parola</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Dinleme</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Resmi kaldır</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Üç renk seç ve onları anında gör.</value><comment>Dialog subtitle</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Üç renk seç ve önizlemeye bak.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>Genel</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Görünüm</value><comment>Settings rail</comment></data>

@@ -3362,7 +3362,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Contraseña</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Escucha</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Quitar imagen</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Escoge tres colores y míralos en vivo.</value><comment>Dialog subtitle</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Escoge tres colores y mira la vista previa.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>General</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Apariencia</value><comment>Settings rail</comment></data>

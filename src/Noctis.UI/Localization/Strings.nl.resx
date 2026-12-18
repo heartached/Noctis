@@ -3389,7 +3389,6 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Wachtwoord</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Luisteren</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Afbeelding verwijderen</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Kies drie kleuren en zie ze direct.</value><comment>Dialog subtitle</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Kies drie kleuren en bekijk het voorbeeld.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>Algemeen</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Weergave</value><comment>Settings rail</comment></data>

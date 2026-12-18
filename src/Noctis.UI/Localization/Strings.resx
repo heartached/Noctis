@@ -3389,7 +3389,6 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Password</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Listening</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Remove picture</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Pick three colours and see them live.</value><comment>Dialog subtitle</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Pick three colours and watch the preview.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>General</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Appearance</value><comment>Settings rail</comment></data>

@@ -3371,7 +3371,6 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>گذرواژه</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>گوش دادن</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>برداشتن تصویر</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>سه رنگ انتخاب کنید و همزمان آن‌ها را ببینید.</value><comment>Dialog subtitle</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>سه رنگ انتخاب کنید و پیش‌نمایش را ببینید.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>عمومی</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>ظاهر</value><comment>Settings rail</comment></data>

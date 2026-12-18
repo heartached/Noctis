@@ -3363,7 +3363,6 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="AccountSync.PasswordWatermark" xml:space="preserve"><value>Passwort</value><comment>Create form watermark</comment></data>
   <data name="Settings.YourListening" xml:space="preserve"><value>Hören</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Bild entfernen</value><comment>Profile avatar X tooltip</comment></data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Wähle drei Farben und sieh sie live.</value><comment>Dialog subtitle</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Wähle drei Farben und sieh dir die Vorschau an.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>Allgemein</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Darstellung</value><comment>Settings rail</comment></data>
