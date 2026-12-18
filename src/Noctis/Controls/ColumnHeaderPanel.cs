@@ -264,7 +264,7 @@ public sealed class ColumnHeaderPanel : ColumnsPanel
             if (_moving && _pressCell != null && SlotOf(layout, GetColumn(_pressCell), finalSize.Width) is { } moving)
                 _ghost.Arrange(new Rect(_ghostX, -Bleed, moving.Width, tall));
         }
-        ArrangeSortArrow();
+        ArrangeSortArrow(finalSize.Width);
         return finalSize;
     }
 
@@ -298,7 +298,7 @@ public sealed class ColumnHeaderPanel : ColumnsPanel
     /// </summary>
     internal Path SortArrow => _sortArrow;
 
-    private void ArrangeSortArrow()
+    private void ArrangeSortArrow(double width)
     {
         var layout = Layout;
         var spec = SortKey == null ? null : layout?.Visible.FirstOrDefault(s => s.SortKey == SortKey);
@@ -319,7 +319,9 @@ public sealed class ColumnHeaderPanel : ColumnsPanel
         var cols = layout!.Visible;
         var i = -1;
         for (var k = 0; k < cols.Count; k++) if (cols[k].Key == spec!.Key) { i = k; break; }
-        var (widths, offsets) = layout.Compute(Bounds.Width);
+        // The width being arranged, not Bounds: Bounds still holds the previous width here, and
+        // after a window resize the arrow clamped to where its column used to be (12-18).
+        var (widths, offsets) = layout.Compute(width);
         var slotLeft = i >= 0 ? offsets[i] : cell.Bounds.Left;
         var slotRight = i >= 0 ? offsets[i] + widths[i] : cell.Bounds.Right;
         // 2px clear of the (now always drawn) divider at the slot's right edge.

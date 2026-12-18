@@ -438,6 +438,7 @@
                                     Classes.is-favorite="{Binding IsFavorite}"
                                     Command="{Binding $parent[UserControl].((vm:LibrarySongsViewModel)DataContext).ToggleFavoriteCommand}"
                                     CommandParameter="{Binding}"
+                                    Click="OnRowHeartClick"
                                     ToolTip.Tip="{loc:T LibrarySongs.FavoriteTip}"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
@@ -487,6 +488,7 @@
                                 <DataTemplate x:DataType="m:Track">
                                     <TextBlock Text="{Binding BitrateFormatted}"
                                                FontSize="12" Opacity="0.5"
+                                               TextTrimming="CharacterEllipsis"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </DataTemplate>
                             </controls:LazyCell.CellTemplate>
@@ -494,8 +496,11 @@
                         <controls:LazyCell controls:ColumnsPanel.Column="SampleRate">
                             <controls:LazyCell.CellTemplate>
                                 <DataTemplate x:DataType="m:Track">
+                                    <!-- Trimmed, not clipped mid-letter: a DSD label ("DSD64 2.8 MHz")
+                                         is wider than the column. -->
                                     <TextBlock Text="{Binding SampleRateFormatted}"
                                                FontSize="12" Opacity="0.5"
+                                               TextTrimming="CharacterEllipsis"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </DataTemplate>
                             </controls:LazyCell.CellTemplate>

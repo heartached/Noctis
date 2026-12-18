@@ -333,6 +333,15 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
         }
     }
 
+    /// <summary>A row's heart (its Command runs after this): the live selection, as for the stars.
+    /// The view model's copy was the one taken when a menu last opened, so a heart clicked after
+    /// the selection moved favourited rows no longer selected.</summary>
+    private void OnRowHeartClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is LibrarySongsViewModel vm)
+            vm.CtrlSelectedTracks = SelectionInOrder();
+    }
+
     private void OnTrackContainerPrepared(object? sender, ContainerPreparedEventArgs e)
     {
         if (e.Container is ListBoxItem item)
@@ -491,8 +500,10 @@ public partial class LibrarySongsView : UserControl, ITrackSelectionSource
 
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
     {
-        // Ignore double-taps on the 3-dot options button — it should only open the menu
-        if (e.Source is Control source && source.FindAncestorOfType<Button>() != null)
+        // Ignore double-taps on the row's own controls (3-dots, heart, links, stars): the stars
+        // take their press, so the list's selection stayed on the row clicked before and a
+        // double-click to rate played that song.
+        if (MultiSelectHelper.IsRowControlPress(e.Source))
             return;
         // In checkbox mode a click checks a row: a quick second one must not play it.
         if (_checkMode.IsOn) return;
