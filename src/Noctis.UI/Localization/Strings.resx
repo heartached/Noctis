@@ -2547,7 +2547,6 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
 
   <!-- ThemeEditorDialog.axaml (auto-migrated) -->
   <data name="ThemeEditor.ThemeEditor" xml:space="preserve"><value>Theme Editor</value><comment>Title in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve"><value>Cancel</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Save" xml:space="preserve"><value>Save</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Name" xml:space="preserve"><value>Name</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MyTheme" xml:space="preserve"><value>My Theme</value><comment>Watermark in ThemeEditorDialog.axaml</comment></data>
@@ -2561,13 +2560,14 @@ Years: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Pages, sidebar and player</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menus, cards and side panels</value><comment>Hint under Menus and cards</comment></data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Buttons, sliders and the selected page</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>Reset</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>Puts the three colours back.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>New Custom Theme</value><comment>Dialog title, new theme</comment></data>
   <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>Edit Custom Theme</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>Accent</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>Home</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>Library</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Playlists" xml:space="preserve"><value>Playlists</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Preview" xml:space="preserve"><value>Preview</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Play" xml:space="preserve"><value>Play</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Shuffle" xml:space="preserve"><value>Shuffle</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.TrackTitle" xml:space="preserve"><value>Track title</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
@@ -3391,6 +3391,7 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.YourListening" xml:space="preserve"><value>Listening</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>Remove picture</value><comment>Profile avatar X tooltip</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Pick three colours and see them live.</value><comment>Dialog subtitle</comment></data>
+  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Pick three colours and watch the preview.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>General</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Appearance</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Player" xml:space="preserve"><value>Player</value><comment>Settings rail</comment></data>

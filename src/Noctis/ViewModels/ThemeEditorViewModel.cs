@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -13,6 +14,11 @@ public partial class ThemeEditorViewModel : ObservableObject
 {
     private readonly System.Collections.Generic.IReadOnlyCollection<string> _existingNames;
     private readonly bool _isEdit;
+    /// <summary>The colours an edited theme was saved with: what Reset puts back.</summary>
+    private readonly (string Main, string Sidebar, string Accent)? _savedColors;
+
+    /// <summary>The accent a new theme starts with (and Reset puts back).</summary>
+    public const string DefaultAccentHex = "#E74856";
 
     // The page and second colour each mode was last left with: the Dark / Light pills swap
     // between them, so trying the other mode never loses the colours already picked.
@@ -30,6 +36,7 @@ public partial class ThemeEditorViewModel : ObservableObject
 
         var def = existing ?? new CustomThemeDefinition();
         Id = def.Id;
+        if (existing != null) _savedColors = (def.MainBackgroundHex, def.SidebarBackgroundHex, def.AccentHex);
         _settingColors = true;
         try
         {
@@ -52,7 +59,33 @@ public partial class ThemeEditorViewModel : ObservableObject
     [ObservableProperty] private string _name = "";
     [ObservableProperty] private string _mainHex = ThemeDerivation.DarkMainDefault;
     [ObservableProperty] private string _sidebarHex = ThemeDerivation.DarkSidebarDefault;
-    [ObservableProperty] private string _accentHex = "#E74856";
+    [ObservableProperty] private string _accentHex = DefaultAccentHex;
+
+    // ── The editable hex fields under each colour. Each shows its colour; typing a valid
+    //    #RGB / #RRGGBB (with or without #, any case) sets the colour at once, invalid text
+    //    leaves the colour and marks the field, and leaving the field snaps it back. ──
+    [ObservableProperty] private string _mainHexText = ThemeDerivation.DarkMainDefault;
+    [ObservableProperty] private string _sidebarHexText = ThemeDerivation.DarkSidebarDefault;
+    [ObservableProperty] private string _accentHexText = DefaultAccentHex;
+    [ObservableProperty] private bool _isMainHexInvalid;
+    [ObservableProperty] private bool _isSidebarHexInvalid;
+    [ObservableProperty] private bool _isAccentHexInvalid;
+
+    /// <summary>A hex field's text is being written from its colour: not a typed change.</summary>
+    private bool _syncingHexText;
+    /// <summary>The field whose typing is setting its colour: its text is left as typed.</summary>
+    private string? _typingField;
+
+    /// <summary>"#RRGGBB" (upper case) for a #RGB / #RRGGBB text, with or without the #, any
+    /// case, spaces around ignored; null for anything else.</summary>
+    public static string? NormalizeHex(string? text)
+    {
+        var v = (text ?? "").Trim();
+        if (v.StartsWith('#')) v = v[1..];
+        if (v.Length == 0 || !v.All(Uri.IsHexDigit)) return null;
+        if (v.Length == 3) v = string.Concat(v.Select(c => new string(c, 2)));
+        return v.Length == 6 ? "#" + v.ToUpperInvariant() : null;
+    }
 
     private bool _isDarkMode = true;
     /// <summary>The base mode, always the one the page colour belongs to. Set through
@@ -103,15 +136,80 @@ public partial class ThemeEditorViewModel : ObservableObject
         }
     }
 
+    /// <summary>The preview's heading: the name the theme is saved under.</summary>
+    public string PreviewTitle => EffectiveName;
+
     public event Action<CustomThemeDefinition>? Saved;
     public event Action? Cancelled;
 
-    partial void OnNameChanged(string value)        { OnPropertyChanged(nameof(HasDuplicateName)); OnPropertyChanged(nameof(CanSave)); SaveCommand.NotifyCanExecuteChanged(); }
-    partial void OnSidebarHexChanged(string value)  { if (!_settingColors) RebuildPreview(); }
-    partial void OnAccentHexChanged(string value)   { if (!_settingColors) RebuildPreview(); }
+    partial void OnNameChanged(string value)        { OnPropertyChanged(nameof(HasDuplicateName)); OnPropertyChanged(nameof(CanSave)); OnPropertyChanged(nameof(PreviewTitle)); SaveCommand.NotifyCanExecuteChanged(); }
+    partial void OnSidebarHexChanged(string value)  { ShowHex(Sidebar, value); if (!_settingColors) RebuildPreview(); }
+    partial void OnAccentHexChanged(string value)   { ShowHex(Accent, value); if (!_settingColors) RebuildPreview(); }
+
+    partial void OnMainHexTextChanged(string value)    => TypeHex(Main, value);
+    partial void OnSidebarHexTextChanged(string value) => TypeHex(Sidebar, value);
+    partial void OnAccentHexTextChanged(string value)  => TypeHex(Accent, value);
+
+    /// <summary>The hex fields, by name (the view's commit calls pass these).</summary>
+    public const string Main = "Main", Sidebar = "Sidebar", Accent = "Accent";
+
+    /// <summary>A colour changed: its field shows it, unless that field is the one being typed in.</summary>
+    private void ShowHex(string field, string hex)
+    {
+        if (_typingField == field) return;
+        SetHexText(field, NormalizeHex(hex) ?? hex);
+    }
+
+    private void SetHexText(string field, string text)
+    {
+        _syncingHexText = true;
+        try
+        {
+            switch (field)
+            {
+                case Main: MainHexText = text; IsMainHexInvalid = false; break;
+                case Sidebar: SidebarHexText = text; IsSidebarHexInvalid = false; break;
+                default: AccentHexText = text; IsAccentHexInvalid = false; break;
+            }
+        }
+        finally { _syncingHexText = false; }
+    }
+
+    private void TypeHex(string field, string text)
+    {
+        if (_syncingHexText) return;
+        var hex = NormalizeHex(text);
+        switch (field)
+        {
+            case Main: IsMainHexInvalid = hex is null; break;
+            case Sidebar: IsSidebarHexInvalid = hex is null; break;
+            default: IsAccentHexInvalid = hex is null; break;
+        }
+        if (hex is null) return;
+        _typingField = field;
+        try
+        {
+            switch (field)
+            {
+                case Main: MainHex = hex; break;
+                case Sidebar: SidebarHex = hex; break;
+                default: AccentHex = hex; break;
+            }
+        }
+        finally { _typingField = null; }
+    }
+
+    /// <summary>The field was left (or Enter pressed in it): it shows its colour again, so
+    /// invalid text snaps back and valid text takes the colour's own spelling.</summary>
+    public void CommitHexText(string field)
+    {
+        var hex = field switch { Main => MainHex, Sidebar => SidebarHex, _ => AccentHex };
+        SetHexText(field, NormalizeHex(hex) ?? hex);
+    }
 
     partial void OnMainHexChanged(string value)
     {
+        ShowHex(Main, value);
         if (_settingColors) return;
 
         // The page crossed to the other brightness: the mode follows it (Fluent's own text
@@ -200,6 +298,27 @@ public partial class ThemeEditorViewModel : ObservableObject
             MainHex = main;
             SidebarHex = sidebar;
             IsDarkMode = dark;
+        }
+        finally { _settingColors = false; }
+        RebuildPreview();
+    }
+
+    /// <summary>Puts the three colours back: an edited theme's saved colours, or for a new one
+    /// the defaults of the chosen base mode. The mode follows the page, as everywhere.</summary>
+    [RelayCommand]
+    private void Reset()
+    {
+        var (main, sidebar, accent) = _savedColors ?? (IsDarkMode
+            ? (ThemeDerivation.DarkMainDefault, ThemeDerivation.DarkSidebarDefault, DefaultAccentHex)
+            : (ThemeDerivation.LightMainDefault, ThemeDerivation.LightSidebarDefault, DefaultAccentHex));
+
+        _settingColors = true;
+        try
+        {
+            MainHex = main;
+            SidebarHex = sidebar;
+            AccentHex = accent;
+            IsDarkMode = IsDarkPage(main, fallback: IsDarkMode);
         }
         finally { _settingColors = false; }
         RebuildPreview();

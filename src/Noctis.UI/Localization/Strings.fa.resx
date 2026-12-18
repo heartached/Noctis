@@ -2541,7 +2541,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
 
   <!-- ThemeEditorDialog.axaml (auto-migrated) -->
   <data name="ThemeEditor.ThemeEditor" xml:space="preserve"><value>ویرایشگر پوسته</value><comment>Title in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve"><value>لغو</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Save" xml:space="preserve"><value>ذخیره</value><comment>Content in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Name" xml:space="preserve"><value>نام</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.MyTheme" xml:space="preserve"><value>پوستهٔ من</value><comment>Watermark in ThemeEditorDialog.axaml</comment></data>
@@ -2555,13 +2554,14 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>صفحه‌ها، نوار کناری و پخش‌کننده</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>منوها، کارت‌ها و پنل‌های کناری</value><comment>Hint under Menus and cards</comment></data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>دکمه‌ها، لغزنده‌ها و صفحهٔ انتخاب‌شده</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.Reset" xml:space="preserve"><value>بازنشانی</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
+  <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>سه رنگ را به حالت قبل برمی‌گرداند.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>پوستهٔ سفارشی جدید</value><comment>Dialog title, new theme</comment></data>
   <data name="ThemeEditor.EditTitle" xml:space="preserve"><value>ویرایش پوستهٔ سفارشی</value><comment>Dialog title, existing theme</comment></data>
   <data name="ThemeEditor.Accent" xml:space="preserve"><value>رنگ تأکیدی</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Home" xml:space="preserve"><value>خانه</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Library" xml:space="preserve"><value>کتابخانه</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Playlists" xml:space="preserve"><value>لیست‌های پخش</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
-  <data name="ThemeEditor.Preview" xml:space="preserve"><value>پیش‌نمایش</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Play" xml:space="preserve"><value>پخش</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.Shuffle" xml:space="preserve"><value>پخش تصادفی</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.TrackTitle" xml:space="preserve"><value>عنوان آهنگ</value><comment>Text in ThemeEditorDialog.axaml</comment></data>
@@ -3373,6 +3373,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.YourListening" xml:space="preserve"><value>گوش دادن</value><comment>Statistics card label</comment></data>
   <data name="Settings.RemovePictureTip" xml:space="preserve"><value>برداشتن تصویر</value><comment>Profile avatar X tooltip</comment></data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>سه رنگ انتخاب کنید و همزمان آن‌ها را ببینید.</value><comment>Dialog subtitle</comment></data>
+  <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>سه رنگ انتخاب کنید و پیش‌نمایش را ببینید.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>عمومی</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>ظاهر</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Player" xml:space="preserve"><value>پخش‌کننده</value><comment>Settings rail</comment></data>
