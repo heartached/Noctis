@@ -6755,7 +6755,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1}에서 다음 권한을 요청합니다:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{2}의 {0} {1}에서 다음 권한을 요청합니다:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>사용</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET 플러그인은 파일, 네트워크, 컴퓨터에 완전히 접근할 수 있습니다.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET 플러그인은 Noctis 안에서 실행되며 앱과 똑같이 파일, 네트워크, 컴퓨터에 접근할 수 있습니다. 권한은 플러그인이 Noctis를 통해 할 수 있는 일만 제한할 뿐, 샌드박스가 아닙니다. 신뢰하는 사람이 만든 플러그인만 사용하세요.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>커뮤니티 플러그인을 켜시겠습니까?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>커뮤니티 플러그인은 Noctis가 아닌 다른 사람이 만든 것입니다. 플러그인은 컴퓨터에서 Noctis가 할 수 있는 모든 일을 할 수 있으므로 신뢰하는 사람이 만든 것만 사용하세요.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>켜기</value></data>

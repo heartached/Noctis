@@ -6755,7 +6755,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} が次の許可を求めています:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{2} による {0} {1} が次の許可を求めています:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>有効にする</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET プラグインはファイル、ネットワーク、コンピューターに完全にアクセスできます。</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET プラグインは Noctis の内部で動作し、アプリ本体と同じようにファイル、ネットワーク、コンピューターにアクセスできます。アクセス許可は Noctis を通じてできることを制限するだけで、サンドボックスではありません。信頼できる人のプラグインだけを有効にしてください。</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>コミュニティプラグインをオンにしますか？</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>コミュニティプラグインは Noctis ではなく、ほかの人が作ったものです。プラグインはコンピューター上で Noctis と同じことが何でもできるため、信頼できる人のものだけを使ってください。</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>オンにする</value></data>

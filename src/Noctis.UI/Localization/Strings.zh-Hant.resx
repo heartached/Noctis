@@ -6755,7 +6755,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} 要求以下權限：</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{2} 開發的 {0} {1} 要求以下權限：</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>啟用</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET 外掛可完整存取你的檔案、網路和電腦。</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET 外掛在 Noctis 內部執行，對你的檔案、網路和電腦擁有與應用程式本身相同的存取權。權限只限制外掛透過 Noctis 能做的事，並不是沙箱。請只啟用你信任的人製作的外掛。</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>要開啟社群外掛嗎？</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>社群外掛由他人製作，而非 Noctis 官方。外掛能在你的電腦上做 Noctis 能做的任何事，因此請只使用你信任的人製作的外掛。</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>開啟</value></data>

@@ -6755,7 +6755,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>تطلب {0} {1} ما يلي:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>تطلب {0} {1} من {2} ما يلي:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>تفعيل</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>تعمل إضافات .NET بوصول كامل إلى ملفاتك وشبكتك والكمبيوتر.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>تعمل إضافات .NET داخل Noctis بنفس صلاحيات الوصول إلى ملفاتك وشبكتك والكمبيوتر التي يملكها التطبيق نفسه. تحدّ الأذونات فقط مما يمكن للإضافة فعله عبر Noctis؛ وهي ليست بيئة معزولة. فعّل الإضافات من أشخاص تثق بهم.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>تشغيل إضافات المجتمع؟</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>يصنع إضافات المجتمع أشخاص آخرون، لا Noctis. يمكن للإضافة فعل أي شيء يستطيعه Noctis على الكمبيوتر، لذا لا تستخدم إلا إضافات من أشخاص تثق بهم.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>تشغيل</value></data>

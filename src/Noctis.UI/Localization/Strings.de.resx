@@ -2711,7 +2711,7 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} möchte:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{0} {1} von {2} möchte:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>Aktivieren</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET-Plugins laufen mit vollem Zugriff auf deine Dateien, dein Netzwerk und deinen Computer.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET-Plugins laufen in Noctis mit demselben Zugriff auf deine Dateien, dein Netzwerk und deinen Computer wie die App selbst. Berechtigungen begrenzen nur, was ein Plugin über Noctis tun kann; sie sind kein Sandkasten. Aktiviere nur Plugins von Leuten, denen du vertraust.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>Community-Plugins einschalten?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>Community-Plugins stammen von anderen Leuten, nicht von Noctis. Ein Plugin kann alles, was Noctis auf deinem Computer kann — nutze nur welche von Leuten, denen du vertraust.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>Einschalten</value></data>

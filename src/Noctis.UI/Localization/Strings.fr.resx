@@ -2710,7 +2710,7 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} demande à :</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{0} {1} de {2} demande à :</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>Activer</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>Les extensions .NET ont un accès complet à vos fichiers, à votre réseau et à votre ordinateur.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>Les extensions .NET s'exécutent dans Noctis avec le même accès à vos fichiers, à votre réseau et à votre ordinateur que l'application elle-même. Les autorisations limitent seulement ce qu'une extension peut faire via Noctis ; ce n'est pas un bac à sable. N'activez que les extensions de personnes de confiance.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>Activer les extensions de la communauté ?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>Les extensions de la communauté sont créées par d'autres personnes, pas par Noctis. Une extension peut faire tout ce que Noctis peut faire sur votre ordinateur : n'utilisez que celles de personnes de confiance.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>Activer</value></data>

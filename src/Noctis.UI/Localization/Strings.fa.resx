@@ -2718,7 +2718,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} این دسترسی‌ها را می‌خواهد:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{0} {1} از {2} این دسترسی‌ها را می‌خواهد:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>فعال کردن</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>افزونه‌های .NET با دسترسی کامل به فایل‌ها، شبکه و رایانهٔ شما اجرا می‌شوند.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>افزونه‌های .NET درون Noctis اجرا می‌شوند و همان دسترسی خود برنامه به فایل‌ها، شبکه و رایانهٔ شما را دارند. مجوزها فقط کارهایی را که افزونه از طریق Noctis انجام می‌دهد محدود می‌کنند و محیط ایزوله نیستند. فقط افزونه‌های افراد مورد اعتماد را فعال کنید.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>افزونه‌های جامعه روشن شوند؟</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>افزونه‌های جامعه را دیگران ساخته‌اند، نه Noctis. یک افزونه می‌تواند هر کاری را که Noctis روی رایانهٔ شما می‌کند انجام دهد، پس فقط از افزونه‌های افراد مورد اعتماد استفاده کنید.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>روشن کردن</value></data>

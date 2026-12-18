@@ -6755,7 +6755,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} 请求以下权限：</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{2} 开发的 {0} {1} 请求以下权限：</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>启用</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET 插件可完全访问你的文件、网络和电脑。</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET 插件在 Noctis 内部运行，对你的文件、网络和电脑拥有与应用本身相同的访问权限。权限只限制插件通过 Noctis 能做的事，并不是沙盒。请只启用你信任的人制作的插件。</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>要开启社区插件吗？</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>社区插件由他人制作，而非 Noctis 官方。插件能在你的电脑上做 Noctis 能做的任何事，因此请只使用你信任的人制作的插件。</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>开启</value></data>

@@ -2710,7 +2710,7 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} solicita:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{0} {1} de {2} solicita:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>Activar</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>Los complementos .NET tienen acceso total a tus archivos, tu red y tu ordenador.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>Los complementos .NET se ejecutan dentro de Noctis con el mismo acceso a tus archivos, tu red y tu ordenador que la propia aplicación. Los permisos solo limitan lo que un complemento puede hacer a través de Noctis; no son un entorno aislado. Activa solo complementos de personas en las que confíes.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>¿Activar los complementos de la comunidad?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>Los complementos de la comunidad los crean otras personas, no Noctis. Un complemento puede hacer en tu ordenador todo lo que puede hacer Noctis, así que usa solo los de personas en las que confíes.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>Activar</value></data>

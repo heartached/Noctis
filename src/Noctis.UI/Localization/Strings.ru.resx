@@ -2718,7 +2718,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} запрашивает разрешение:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{0} {1} от {2} запрашивает разрешение:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>Включить</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>Плагины .NET получают полный доступ к вашим файлам, сети и компьютеру.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>Плагины .NET работают внутри Noctis с тем же доступом к вашим файлам, сети и компьютеру, что и само приложение. Разрешения ограничивают только то, что плагин может делать через Noctis; это не песочница. Включайте плагины только от тех, кому доверяете.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>Включить плагины сообщества?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>Плагины сообщества делают другие люди, а не Noctis. Плагин может делать на компьютере всё то же, что и Noctis, поэтому ставьте только плагины от тех, кому доверяете.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>Включить</value></data>

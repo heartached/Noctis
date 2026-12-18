@@ -2724,7 +2724,7 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} vraagt om:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{0} {1} door {2} vraagt om:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>Inschakelen</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET-plug-ins hebben volledige toegang tot je bestanden, netwerk en computer.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET-plug-ins draaien binnen Noctis met dezelfde toegang tot je bestanden, netwerk en computer als de app zelf. Rechten beperken alleen wat een plug-in via Noctis kan doen; ze zijn geen sandbox. Schakel alleen plug-ins in van mensen die je vertrouwt.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>Communityplug-ins inschakelen?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>Communityplug-ins zijn gemaakt door andere mensen, niet door Noctis. Een plug-in kan alles op je computer wat Noctis kan, dus gebruik alleen plug-ins van mensen die je vertrouwt.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>Inschakelen</value></data>

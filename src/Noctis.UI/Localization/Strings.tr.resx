@@ -2712,7 +2712,7 @@ Yıllar: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar se
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} şunları istiyor:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{2} tarafından yapılan {0} {1} şunları istiyor:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>Etkinleştir</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET eklentileri dosyalarına, ağına ve bilgisayarına tam erişimle çalışır.</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET eklentileri Noctis'in içinde, uygulamanın kendisiyle aynı dosya, ağ ve bilgisayar erişimiyle çalışır. İzinler yalnızca bir eklentinin Noctis üzerinden yapabileceklerini sınırlar; bir korumalı alan değildir. Yalnızca güvendiğin kişilerin eklentilerini etkinleştir.</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>Topluluk eklentileri açılsın mı?</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>Topluluk eklentilerini Noctis değil, başka kişiler yapar. Bir eklenti bilgisayarında Noctis'in yapabildiği her şeyi yapabilir, bu yüzden yalnızca güvendiğin kişilerin eklentilerini kullan.</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>Aç</value></data>

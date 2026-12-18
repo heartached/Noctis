@@ -750,7 +750,8 @@ public class AlbumGroupingSettings193Tests : IDisposable
 
         Assert.Contains("IsChecked=\"{Binding AlbumGroupingEnabled}\"", xaml);
         Assert.Contains("IsChecked=\"{Binding AlbumGroupingWriteTags}\"", xaml);
-        Assert.Contains("<Grid ColumnDefinitions=\"*,Auto\" IsEnabled=\"{Binding AlbumGroupingEnabled}\">", xaml);
+        // Owner 12-17: Save to files folds away while grouping is off (SettingsSwitchFolds1217Tests).
+        Assert.Contains("IsOpen=\"{Binding AlbumGroupingEnabled}\"", xaml);
         Assert.Contains("Command=\"{Binding SaveAlbumGroupingToFilesNowCommand}\"", xaml); // #201
     }
 }
