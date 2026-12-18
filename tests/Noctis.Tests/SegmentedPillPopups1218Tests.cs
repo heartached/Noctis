@@ -253,4 +253,15 @@ public class SegmentedPillPopups1218Tests
         }
         finally { win.Close(); SegmentedPill.PumpUntil(() => !win.IsVisible); }
     }
+    // Seen live 12-18: after a click the picked label stayed white on the white pill until the
+    // pointer moved, because its colour glide started under the pointer and never ended.
+    [Fact]
+    public void TheSegmentsLabelColour_IsSetAtOnce_NoGlide()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Noctis.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var axaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Noctis", "Views", "SegmentedPillStyles.axaml"));
+        Assert.DoesNotContain("BrushTransition Property=\"Foreground\"", axaml);
+    }
 }

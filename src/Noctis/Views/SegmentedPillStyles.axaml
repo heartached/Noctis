@@ -32,12 +32,9 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-        <!-- The label's colour crosses over as the strip's pill slides (SlidingPillStrip). -->
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Foreground" Duration="0:0:0.22" Easing="CubicEaseOut" />
-            </Transitions>
-        </Setter>
+        <!-- No glide on the label's colour: one that starts while the pointer is over the segment
+             (every click) never reached its end, so the picked label stayed in the unpicked
+             colour, white on the white pill, until the pointer moved (seen live 12-18). -->
         <Setter Property="Template">
             <ControlTemplate>
                 <Border x:Name="SegFill"
