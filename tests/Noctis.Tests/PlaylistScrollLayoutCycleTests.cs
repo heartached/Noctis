@@ -103,7 +103,8 @@ public class PlaylistScrollLayoutCycleTests
             await Task.Delay(5);
         }
         Pump();
-        var sv = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+        // 12-17e (design D): the page scrolls as one; the list has no scroll viewer of its own.
+        var sv = view.FindControl<ScrollViewer>("PageScrollViewer")!;
         return (win, view, list, sv);
     }
 
@@ -126,7 +127,8 @@ public class PlaylistScrollLayoutCycleTests
     public async Task AlbumRunPlaylist_ScrollsWithoutLayoutCycles()
     {
         var (win, _, _, sv) = await Mount(AlbumRunTracks(800));
-        Assert.True(sv.Extent.Height > sv.Viewport.Height * 4, "the list must be long enough to scroll");
+        // A page of 50 rows under the header since 12-17e (the rest are on later pages).
+        Assert.True(sv.Extent.Height > sv.Viewport.Height * 2, "the page must be long enough to scroll");
 
         var cycles = ScrollAndCount(win, sv, step: 37, steps: 160);
 

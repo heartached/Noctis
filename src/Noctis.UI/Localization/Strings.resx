@@ -2223,9 +2223,7 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="Badge.NamePlaceholder" xml:space="preserve"><value>Badge name</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Add" xml:space="preserve"><value>Add</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Cancel" xml:space="preserve"><value>Cancel</value><comment>Text in BadgeNameDialog.axaml</comment></data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve"><value>FEATURED ARTISTS</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text2" xml:space="preserve"><value>&#xE76C;</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve"><value>SUGGESTED</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve"><value>From your library, based on the artists in this playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RefreshSuggestionsTip" xml:space="preserve"><value>Refresh suggestions</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text3" xml:space="preserve"><value>&#xE72C;</value><comment>Text in PlaylistView.axaml</comment></data>
@@ -5251,4 +5249,5 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>None yet. Right-click a song or album to give it one.</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Manage</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>The blurred cover, still or moving, a color, a gradient or a video.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
+  <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Suggested</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
 </root>

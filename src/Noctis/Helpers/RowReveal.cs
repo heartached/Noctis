@@ -77,7 +77,9 @@ public static class RowReveal
     /// filling), brings its row into view, glides it near the middle and washes it. Returns an
     /// action that cancels a reveal still waiting.
     /// </summary>
-    public static Action RevealInList(ListBox list, Guid trackId, double bottomInset)
+    /// <param name="viewer">The scroll viewer the list lies in when it has none of its own (the
+    /// playlist page scrolls as one, 12-17e); null: the list's own.</param>
+    public static Action RevealInList(ListBox list, Guid trackId, double bottomInset, ScrollViewer? viewer = null)
     {
         var attempts = 0;
         var done = false;
@@ -104,7 +106,7 @@ public static class RowReveal
             Dispatcher.UIThread.Post(() =>
             {
                 if (list.ContainerFromIndex(index) is not Control row
-                    || list.FindDescendantOfType<ScrollViewer>() is not { } sv
+                    || (viewer ?? list.FindDescendantOfType<ScrollViewer>()) is not { } sv
                     || sv.Content is not Visual content
                     || row.TranslatePoint(default, content) is not { } top) return;
                 var target = TargetOffset(top.Y, row.Bounds.Height, sv.Offset.Y, sv.Viewport.Height,

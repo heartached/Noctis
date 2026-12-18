@@ -2209,9 +2209,7 @@ L'enregistrement les remplace par les paroles affichées. Un fichier de paroles 
   <data name="Badge.NamePlaceholder" xml:space="preserve"><value>Nom du badge</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Add" xml:space="preserve"><value>Ajouter</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Cancel" xml:space="preserve"><value>Annuler</value><comment>Text in BadgeNameDialog.axaml</comment></data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve"><value>ARTISTES EN VEDETTE</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text2" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve"><value>SUGGESTIONS</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve"><value>De votre bibliothèque, selon les artistes de cette playlist</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RefreshSuggestionsTip" xml:space="preserve"><value>Actualiser les suggestions</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text3" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
@@ -5251,4 +5249,5 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>Aucun pour l’instant. Clic droit sur un morceau ou un album pour en ajouter.</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Gérer</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>La pochette floutée, fixe ou animée, une couleur, un dégradé ou une vidéo.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
+  <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Suggestions</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
 </root>

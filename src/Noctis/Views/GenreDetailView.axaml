@@ -306,26 +306,9 @@
             <!-- ── Header: the covers as a tilted wall, fading into the page ── -->
             <Grid x:Name="Hero" Height="430" Margin="0,0,-16,0" ClipToBounds="True">
                 <!-- The wall: a grid of covers turned a little, larger than the band so its
-                     edges never show. A Canvas, so the band does not squeeze it: its size and
-                     place follow the band (code-behind, LayoutWall). -->
-                <Canvas x:Name="HeroWall" IsHitTestVisible="False" IsVisible="{Binding HasHeaderCovers}">
-                    <ItemsControl x:Name="HeroWallItems" ItemsSource="{Binding HeaderWall}" RenderTransform="rotate(-5deg)">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Rows="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).HeaderWallRows, FallbackValue=3}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Border Width="200" Height="200" Margin="5" CornerRadius="12" ClipToBounds="True"
-                                        Background="{DynamicResource ChipBackground}">
-                                    <ctrl:CachedImage SourcePath="{Binding}" DecodeWidth="400" Stretch="UniformToFill"
-                                                      RenderOptions.BitmapInterpolationMode="HighQuality" />
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Canvas>
+                     edges never show; it sizes and places itself on the band (CoverWall, shared
+                     with the playlist page's header, 12-17e). -->
+                <ctrl:CoverWall x:Name="HeroWall" Covers="{Binding HeaderCovers}" IsVisible="{Binding HasHeaderCovers}" />
                 <!-- A genre without covers: a soft wash of its tile colour instead of the wall. -->
                 <Border IsVisible="{Binding !HasHeaderCovers}" Background="{Binding HeaderWashBrush}" Opacity="0.55" />
                 <!-- Over the covers: the mockup's darkening on a dark page (code-behind, WallShadeBrush);

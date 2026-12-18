@@ -424,11 +424,12 @@ public class ContextMenuV2ViewsTests
         win.Close();
     }
 
+    // 12-17e (design D): the "..." is a round button of the header's row, Sort the joined Sort | Filter pill's half.
     private static Button OptionsPill(Control view)
-        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("glass-pill") && b.Flyout is MenuFlyout { Items.Count: 10 });
+        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PlaylistOptionsButton" && b.Flyout is MenuFlyout { Items.Count: 12 });
 
     private static Button SortPill(Control view)
-        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("glass-pill") && b.Flyout is MenuFlyout { Items.Count: 11 });
+        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SortPill" && b.Flyout is MenuFlyout { Items.Count: 11 });
 
     [AvaloniaFact]
     public async Task PlaylistPage_HeaderPills_OpenTheirMenus_WithTheOldCommands()

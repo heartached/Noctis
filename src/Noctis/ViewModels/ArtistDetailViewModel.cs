@@ -1115,7 +1115,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     // ── Songs tab: pages of SongsPageSize (owner 12-17: "like 50 per tab") ──
 
     /// <summary>Songs on one page of the Songs tab.</summary>
-    public const int SongsPageSize = 50;
+    public const int SongsPageSize = ListPaging.PageSize;
 
     /// <summary>The page on show, from 0.</summary>
     private int _songsPage;
@@ -1123,18 +1123,13 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     public int SongsPage => _songsPage;
     /// <summary>Songs in the sorted, filtered list (every page).</summary>
     public int SongsTotal => _allSongsRanking?.Count ?? 0;
-    public int SongsPageCount => Math.Max(1, (SongsTotal + SongsPageSize - 1) / SongsPageSize);
+    public int SongsPageCount => ListPaging.PageCount(SongsTotal, SongsPageSize);
     /// <summary>The pager shows only when there is more than one page.</summary>
-    public bool HasSongsPages => SongsTotal > SongsPageSize;
+    public bool HasSongsPages => ListPaging.HasPages(SongsTotal, SongsPageSize);
     public bool CanShowPreviousSongsPage => _songsPage > 0;
     public bool CanShowNextSongsPage => _songsPage < SongsPageCount - 1;
     /// <summary>"51–100 of 228".</summary>
-    public string SongsPageText => SongsTotal == 0
-        ? string.Empty
-        : Loc.T("ArtistDetail.SongsPageRange",
-            (_songsPage * SongsPageSize + 1).ToString("N0", Loc.Instance.Culture),
-            Math.Min(SongsTotal, (_songsPage + 1) * SongsPageSize).ToString("N0", Loc.Instance.Culture),
-            SongsTotal.ToString("N0", Loc.Instance.Culture));
+    public string SongsPageText => ListPaging.RangeText(_songsPage, SongsTotal, SongsPageSize);
 
     /// <summary>Another page came up (not a refill of the same one): the view brings the list's top
     /// into view.</summary>
@@ -1152,7 +1147,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     {
         var rows = _allSongsRanking ?? new List<TopSongRow>();
         var before = _songsPage;
-        _songsPage = Math.Clamp(page ?? _songsPage, 0, Math.Max(0, (rows.Count + SongsPageSize - 1) / SongsPageSize - 1));
+        _songsPage = ListPaging.Clamp(page ?? _songsPage, rows.Count, SongsPageSize);
         var slice = rows.Skip(_songsPage * SongsPageSize).Take(SongsPageSize).ToList();
         if (!SameRows(AllSongs, slice) && !InPlaceUpdate.TryReplace(AllSongs, slice, RowKey))
         {

@@ -5631,16 +5631,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Badge.NamePlaceholder" xml:space="preserve"><value>배지 이름</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Add" xml:space="preserve"><value>추가</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Cancel" xml:space="preserve"><value>취소</value><comment>Text in BadgeNameDialog.axaml</comment></data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve">
-    <value>주요 아티스트</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.Text2" xml:space="preserve">
     <value></value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve">
-    <value>추천</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve">
@@ -10285,4 +10277,5 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>아직 없습니다. 곡이나 앨범을 오른쪽 클릭해 지정하세요.</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
   <data name="LyricsBg.Manage" xml:space="preserve"><value>관리</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>흐릿한 커버(정지 또는 움직임), 색상, 그라데이션 또는 동영상.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
+  <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>추천</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
 </root>

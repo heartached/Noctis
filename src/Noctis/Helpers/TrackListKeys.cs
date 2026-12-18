@@ -263,18 +263,19 @@ public sealed class TrackListKeys<T> where T : class
     /// <summary>
     /// Scrolls <paramref name="row"/> (already brought into view by its list) so it also clears
     /// <paramref name="bottomInset"/> at the bottom of <paramref name="viewer"/>; a row above the
-    /// top comes down to it.
+    /// top comes down to it. <paramref name="topInset"/>: what stays pinned over the top of the
+    /// viewer (the playlist page's folded header and its column names, 12-17e).
     /// </summary>
-    public static void KeepClearOfIsland(ScrollViewer viewer, Control row, double bottomInset = BottomInset)
+    public static void KeepClearOfIsland(ScrollViewer viewer, Control row, double bottomInset = BottomInset, double topInset = 0)
     {
         if (viewer.Content is not Visual content || row.TranslatePoint(default, content) is not { } at) return;
         var top = at.Y;
         var bottom = top + row.Bounds.Height;
         var offset = viewer.Offset.Y;
-        var visible = Math.Max(row.Bounds.Height, viewer.Viewport.Height - bottomInset);
+        var visible = Math.Max(row.Bounds.Height, viewer.Viewport.Height - bottomInset - topInset);
         var target = offset;
-        if (top < offset) target = top;
-        else if (bottom > offset + visible) target = bottom - visible;
+        if (top < offset + topInset) target = top - topInset;
+        else if (bottom > offset + topInset + visible) target = bottom - visible - topInset;
         target = Math.Clamp(target, 0, Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height));
         if (Math.Abs(target - offset) > 0.5) viewer.Offset = new Vector(viewer.Offset.X, target);
     }

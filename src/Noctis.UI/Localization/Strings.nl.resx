@@ -2223,9 +2223,7 @@ Bij opslaan worden deze vervangen door de songtekst op het scherm. Een songtekst
   <data name="Badge.NamePlaceholder" xml:space="preserve"><value>Naam van badge</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Add" xml:space="preserve"><value>Toevoegen</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Cancel" xml:space="preserve"><value>Annuleren</value><comment>Text in BadgeNameDialog.axaml</comment></data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve"><value>UITGELICHTE ARTIESTEN</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text2" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve"><value>SUGGESTIES</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve"><value>Uit je bibliotheek, op basis van de artiesten in deze afspeellijst</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RefreshSuggestionsTip" xml:space="preserve"><value>Suggesties vernieuwen</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text3" xml:space="preserve"><value></value><comment>Text in PlaylistView.axaml</comment></data>
@@ -5251,4 +5249,5 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>Nog geen. Klik met rechts op een nummer of album om er een te geven.</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Beheren</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>De vervaagde hoes, stil of bewegend, een kleur, een verloop of een video.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
+  <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Suggesties</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
 </root>

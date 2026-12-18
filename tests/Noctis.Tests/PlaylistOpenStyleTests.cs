@@ -87,9 +87,14 @@ public class PlaylistOpenStyleTests
             Assert.True(heroInRow.Count == 0, "row carries: " + string.Join(", ", heroInRow));
 
             // ...and the rows' styles do not reach the hero or the rail.
-            var heroAndRail = new[] { "HeroBand", "RailHost" }.SelectMany(n => Self(view.FindControl<Control>(n)!));
+            // 12-17e: the header and the strips after the list (the hero band and the rail before).
+            // The rows' styles are the list's own (the header wears the artist page's styles, whose
+            // song rows have an art-play-overlay of their own: same class, not these styles).
+            var listStyles = list.Styles.OfType<Style>().ToHashSet();
+            var heroAndRail = new[] { "Header", "Strips" }.SelectMany(n => Self(view.FindControl<Control>(n)!));
             var rowInPage = heroAndRail.SelectMany(AttachedStyles)
-                .Where(s => Names(s, RowClasses)).Select(s => s.Selector!.ToString()).Distinct().ToList();
+                .Where(s => listStyles.Contains(s) || (Names(s, RowClasses) && !s.Selector!.ToString()!.Contains("art-play-overlay")))
+                .Select(s => s.Selector!.ToString()).Distinct().ToList();
             Assert.True(rowInPage.Count == 0, "hero / rail carry: " + string.Join(", ", rowInPage));
         }
         finally

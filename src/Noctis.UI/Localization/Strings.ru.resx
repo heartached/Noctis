@@ -2217,9 +2217,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Badge.NamePlaceholder" xml:space="preserve"><value>Название значка</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Add" xml:space="preserve"><value>Добавить</value><comment>Text in BadgeNameDialog.axaml</comment></data>
   <data name="Badge.Cancel" xml:space="preserve"><value>Отмена</value><comment>Text in BadgeNameDialog.axaml</comment></data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve"><value>ИСПОЛНИТЕЛИ В ПЛЕЙЛИСТЕ</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text2" xml:space="preserve"><value>&#xE76C;</value><comment>Text in PlaylistView.axaml</comment></data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve"><value>РЕКОМЕНДАЦИИ</value><comment>Text in PlaylistView.axaml</comment></data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve"><value>Из вашей медиатеки, на основе исполнителей этого плейлиста</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.RefreshSuggestionsTip" xml:space="preserve"><value>Обновить рекомендации</value><comment>ToolTip.Tip in PlaylistView.axaml</comment></data>
   <data name="Playlist.Text3" xml:space="preserve"><value>&#xE72C;</value><comment>Text in PlaylistView.axaml</comment></data>
@@ -5251,4 +5249,5 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="LyricsBg.OwnVideosNone" xml:space="preserve"><value>Пока нет. Нажмите правой кнопкой на песню или альбом, чтобы задать.</value><comment>Lyrics Background pop-up, Video: no song or album has its own video yet</comment></data>
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Управлять</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>Размытая обложка, неподвижная или в движении, цвет, градиент или видео.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
+  <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Рекомендации</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
 </root>

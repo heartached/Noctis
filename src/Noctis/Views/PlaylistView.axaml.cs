@@ -57,23 +57,24 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     {
         InitializeComponent();
 
+        // The selection, the keys and checkbox mode work on the page on show (pages of 50, 12-17e).
         _checkMode = new TrackCheckMode<PlaylistRow>(() => new[] { TrackList }, _selectedRows,
-            () => (DataContext as PlaylistViewModel)?.Rows() ?? new List<PlaylistRow>(),
+            () => (DataContext as PlaylistViewModel)?.PageRows() ?? new List<PlaylistRow>(),
             () => TrackList.GetVisualDescendants().OfType<ListBoxItem>(), RowOf, BringIntoView, SyncSelectionToViewModel);
         _listKeys = new TrackListKeys<PlaylistRow>
         {
             Selected = _selectedRows,
-            Count = () => (DataContext as PlaylistViewModel)?.Tracks.Count ?? 0,
-            KeyAt = i => (DataContext as PlaylistViewModel)?.RowAt(i),
-            IndexOf = r => (DataContext as PlaylistViewModel)?.IndexOf(r) ?? -1,
-            IsPlayingAt = i => (DataContext as PlaylistViewModel)?.IsPlayingRow(i) == true,
+            Count = () => (DataContext as PlaylistViewModel)?.PageTracks.Count ?? 0,
+            KeyAt = i => (DataContext as PlaylistViewModel)?.PageRowAt(i),
+            IndexOf = r => (DataContext as PlaylistViewModel)?.PageIndexOf(r) ?? -1,
+            IsPlayingAt = i => DataContext is PlaylistViewModel v && v.IsPlayingRow(v.PageStart + i),
             GetAnchor = () => _rangeAnchor,
             SetAnchor = r => _rangeAnchor = r,
             Rows = () => TrackList.GetRealizedContainers().OfType<ListBoxItem>(),
             KeyOf = RowOf,
             Lists = () => new[] { TrackList },
             BringIntoView = KeepRowInView,
-            ViewportHeight = () => TrackList.Scroll?.Viewport.Height ?? TrackList.Bounds.Height,
+            ViewportHeight = () => Math.Max(0, PageScrollViewer.Viewport.Height - PinnedHeight),
             Play = r => (DataContext as PlaylistViewModel)?.PlayFromRow(r),
             Changed = SyncSelectionToViewModel,
             IsSuspended = () => _checkMode.IsOn,
@@ -114,40 +115,204 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
 
         DataContextChanged += OnDataContextChanged;
-        SizeChanged += (_, e) =>
+
+        // The header folds as the page scrolls (UpdateFold), and follows the page's size.
+        PageScrollViewer.ScrollChanged += (_, _) => UpdateFold();
+        PageScrollViewer.SizeChanged += (_, e) => ApplyPageSize(e.NewSize);
+        Header.SizeChanged += (_, _) => { LayoutPicture(); UpdateFold(); };
+        ListSection.SizeChanged += (_, _) => UpdateFold();
+        HeaderBar.SizeChanged += (_, _) => UpdateFold();
+        HeaderPicture.PropertyChanged += (_, e) => { if (e.Property == Image.SourceProperty) LayoutPicture(); };
+        // Only keyboard focus moves the page (closing a pop-up gave focus back to a header button
+        // and the page scrolled up to it; the artist page's GitHub #223).
+        KeyboardFocusScroll.Apply(PageScrollViewer);
+        _coverMenu = HeaderBackground.ContextMenu!;
+        Header.RenderTransform = _headerShift;
+        ColumnHeaderBar.RenderTransform = _columnShift;
+        // The fades, the scrim and the pinned row follow the theme's page colour.
+        this.GetResourceObservable("AppMainBackground").Subscribe(new Avalonia.Reactive.AnonymousObserver<object?>(o =>
         {
-            RailHost.IsVisible = e.NewSize.Width >= NarrowPageWidth;
-            SizeHero(e.NewSize.Height);
-        };
+            _page = o as IBrush;
+            ApplyPageColour();
+        }));
     }
 
-    /// <summary>12-07 (owner: "make the playlist cover bigger just like apple music"): the cover
-    /// is Apple Music's 270 px. The band does not scroll, so on a short page the cover gives the
-    /// room back to the list, down to the 156 px it had before.</summary>
-    internal const double HeroCoverMax = 270;
-    internal const double HeroCoverMin = 156;
-    /// <summary>The band's height over the cover: 44 above it, 18 below.</summary>
-    internal const double HeroBandOverCover = 62;
-    /// <summary>What a page of full-size cover height keeps for the band's gaps and the list.</summary>
-    private const double PageBesideCover = 400;
+    // ── Design D (owner 12-17e): the header folds into its last row ──
 
-    internal static double HeroCoverSizeFor(double pageHeight) =>
-        Math.Clamp(Math.Floor(pageHeight) - PageBesideCover, HeroCoverMin, HeroCoverMax);
+    /// <summary>View Cover / Change Cover: the header background's menu, lent to the pinned cover.</summary>
+    private readonly ContextMenu _coverMenu;
+    private readonly TranslateTransform _headerShift = new();
+    private readonly TranslateTransform _columnShift = new();
+    private IBrush? _page;
+    private readonly ArtistDetailView.PageColourBrushCache _fade = new(ArtistDetailView.HeroFadeBrush);
+    private readonly ArtistDetailView.PageColourBrushCache _afterFade = new(ArtistDetailView.HeroAfterFadeBrush);
+    private readonly ArtistDetailView.PageColourBrushCache _nameScrim = new(ArtistDetailView.HeroNameScrimBrush);
+    private readonly ArtistDetailView.PageColourBrushCache _wallShade = new(GenreDetailView.WallShadeBrush);
 
-    private void SizeHero(double pageHeight)
+    /// <summary>The page width at or under which the row's buttons sit closer, the Filter is
+    /// shorter, Added folds and the margins narrow (the mockup's 1240).</summary>
+    internal const double NarrowPageWidth = 1240;
+
+    /// <summary>The page height at or under which the name is a size smaller (the mockup's 820).</summary>
+    internal const double ShortPageHeight = 820;
+
+    /// <summary>The header runs under the page's scroll bar (to the window's edge); its text and row
+    /// keep clear of it by this much more at the trailing side (PageContent's right margin), so they
+    /// centre on the list's column.</summary>
+    internal const double HeaderScrollBarRoom = 16;
+
+    /// <summary>The page's side margins: 40, 24 on a narrow page.</summary>
+    internal static double SideMarginFor(double width) => width <= NarrowPageWidth ? 24 : 40;
+
+    /// <summary>How far the header moves up before its last row pins: its height less that row's.</summary>
+    internal double FoldTravel => Math.Max(1, Header.Bounds.Height - HeaderBar.Bounds.Height);
+
+    /// <summary>What stays pinned over the top of the page once folded: the row and the column names.</summary>
+    internal double PinnedHeight => HeaderBar.Bounds.Height + (ColumnHeaderBar.IsVisible ? ColumnHeaderBar.Bounds.Height : 0);
+
+    /// <summary>True while the header's last row is pinned at the top.</summary>
+    internal bool IsFolded { get; private set; }
+
+    /// <summary>
+    /// The fold, from the scroll offset alone: the artwork fades out over the header's travel and is
+    /// gone exactly when the row pins; past that the header is moved down by as much as the page
+    /// scrolled (only its row shows, at the top), and the column names stay under it until the list
+    /// ends. Render transforms and an opacity only: no layout pass per scroll step. The row and the
+    /// column names are painted in the page colour (opaque, a see-through page too) once pinned, so
+    /// the rows pass under them.
+    /// </summary>
+    internal void UpdateFold()
     {
-        var cover = HeroCoverSizeFor(pageHeight);
-        if (HeroCover.Width == cover) return;
-        HeroCover.Width = cover;
-        HeroCover.Height = cover;
-        HeroBand.Height = cover + HeroBandOverCover;
-        // The art-less tile's glyph keeps its share of the tile (56 of 156).
-        HeroCoverGlyph.Width = HeroCoverGlyph.Height = Math.Round(cover * 56 / 156);
+        var y = PageScrollViewer.Offset.Y;
+        var travel = FoldTravel;
+        HeaderArt.Opacity = 1 - Math.Clamp(y / travel, 0, 1);
+        _headerShift.Y = Math.Max(0, y - travel);
+        // The column names: their place in the page, held under the pinned row until the list's end.
+        var columnTop = ListSection.Bounds.Y + ColumnHeaderBar.Bounds.Y;
+        var columnMost = Math.Max(0, ListSection.Bounds.Height - ColumnHeaderBar.Bounds.Bottom);
+        _columnShift.Y = Math.Clamp(y + HeaderBar.Bounds.Height - columnTop, 0, columnMost);
+        var folded = y >= travel - 0.5;
+        if (folded == IsFolded) return;
+        IsFolded = folded;
+        HeaderBar.Classes.Set("stuck", folded);
+        PaintPinned();
     }
 
-    /// <summary>Below this page width the right rail folds away and the list takes the room
-    /// (12-01: at Interface Size 200 % the 292 px rail left the titles a few letters).</summary>
-    internal const double NarrowPageWidth = 960;
+    /// <summary>The pinned row: the page colour, opaque (the songs pass under it); clear while the
+    /// header is open, over its artwork. The column names always sit on the page colour.</summary>
+    private void PaintPinned()
+    {
+        var solid = _page is ISolidColorBrush page ? new SolidColorBrush(Color.FromRgb(page.Color.R, page.Color.G, page.Color.B)) : null;
+        HeaderBar.Background = IsFolded ? solid : null;
+        ColumnHeaderBar.Background = solid;
+    }
+
+    private void ApplyPageColour()
+    {
+        HeaderPageFade.Background = _fade.For(_page);
+        HeaderAfterFade.Background = _afterFade.For(_page);
+        HeaderNameScrim.Fill = _nameScrim.For(_page);
+        HeaderWallShade.Fill = _wallShade.For(_page);
+        PaintPinned();
+    }
+
+    /// <summary>A narrower or shorter page: the mockup's smaller sizes (see the axaml styles).</summary>
+    private void ApplyPageSize(Size size)
+    {
+        if (size.Width <= 0) return;
+        var narrow = size.Width <= NarrowPageWidth;
+        Header.Classes.Set("narrow", narrow);
+        Header.Classes.Set("short", size.Height <= ShortPageHeight);
+        TrackList.Classes.Set("narrow", narrow);
+        ColumnHeaderRow.Classes.Set("narrow", narrow);
+        Strips.Classes.Set("narrow", narrow);
+        var side = SideMarginFor(size.Width);
+        HeaderBar.Padding = new Thickness(side, 7, side + HeaderScrollBarRoom, 7);
+        HeaderText.Margin = new Thickness(side, 24, side + HeaderScrollBarRoom, 4);
+        ListSection.Margin = new Thickness(side, 0);
+        Strips.Margin = new Thickness(side, 40, side, 0);
+        if (SuggestedStrip.ItemsPanelRoot is Avalonia.Controls.Primitives.UniformGrid grid)
+            grid.Columns = SuggestionColumnsFor(size.Width);
+        UpdateFold();
+    }
+
+    /// <summary>Suggestion cards a line: three, two on a narrow page, one on the narrowest.</summary>
+    internal static int SuggestionColumnsFor(double width) => width < 760 ? 1 : width <= NarrowPageWidth ? 2 : 3;
+
+    /// <summary>One picture: as wide as the band up to 1040, at its own shape (never shorter than the
+    /// band), cropped from an eighth down (the artist page's single picture,
+    /// ArtistDetailView.HeroPictureCropFromTop). Its sides fade (the axaml's OpacityMask).</summary>
+    internal const double PictureMaxWidth = 1040;
+
+    private void LayoutPicture()
+    {
+        var band = Header.Bounds.Height;
+        var full = Header.Bounds.Width;
+        if (band <= 0 || full <= 0) return;
+        // The ground and the blurred copy fill the band (the copy zoomed about its middle).
+        HeaderOneGround.Width = HeaderOneGlow.Width = full;
+        HeaderOneGround.Height = HeaderOneGlow.Height = band;
+        var width = Math.Min(full, PictureMaxWidth);
+        var aspect = HeaderPicture.Source is { Size: { Width: > 0, Height: > 0 } natural } ? natural.Width / natural.Height : 1;
+        var height = Math.Max(band, width / aspect);
+        HeaderPicture.Width = width;
+        HeaderPicture.Height = height;
+        Canvas.SetLeft(HeaderPicture, (full - width) / 2);
+        Canvas.SetTop(HeaderPicture, -(height - band) * ArtistDetailView.HeroPictureCropFromTop);
+    }
+
+    /// <summary>Another page of songs: the selection is per page (put down), and when the list's top
+    /// has scrolled away the page goes back up to it (the row pinned, the new page's first song
+    /// under the column names).</summary>
+    private void OnPageChanged(object? sender, EventArgs e)
+    {
+        EndSelection();
+        _listKeys.Reset();
+        _listKeys.SyncRing();
+        CancelPendingScrollRestore();
+        var listTop = FoldTravel;
+        if (PageScrollViewer.Offset.Y > listTop) PageScrollViewer.Offset = new Vector(0, listTop);
+    }
+
+    // ── View Cover / Change Cover (the "..." menu, a right-click on the header, the pinned cover) ──
+
+    private void OnChangeCoverClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PlaylistViewModel vm) vm.ChangeCoverCommand.Execute(this);
+    }
+
+    /// <summary>The pinned row's cover: its menu opens under it (the header cover tile's click, 11-23).</summary>
+    private void OnPinnedCoverClick(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var menu = _coverMenu;
+        // A second click closes it; a showing on the header still fading out is cut short.
+        if (menu.IsOpen && ReferenceEquals(PinnedCover.ContextMenu, menu)) { menu.Close(); return; }
+        MenuOpenAnimation.CloseNow(menu);
+        HeaderBackground.ContextMenu = null;
+        PinnedCover.ContextMenu = menu;
+        menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+        menu.Closed -= OnPinnedCoverMenuClosed;
+        menu.Closed += OnPinnedCoverMenuClosed;
+        menu.Open(PinnedCover);
+    }
+
+    private void OnPinnedCoverMenuClosed(object? sender, RoutedEventArgs e)
+    {
+        // A close of the header's own showing that lands late (its closing fade) is not this one.
+        if (_coverMenu.IsOpen) return;
+        _coverMenu.Closed -= OnPinnedCoverMenuClosed;
+        PinnedCover.ContextMenu = null;
+        _coverMenu.Placement = PlacementMode.Pointer;
+        HeaderBackground.ContextMenu = _coverMenu;
+    }
+
+    private void OnFilterClearClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PlaylistViewModel vm) vm.FilterText = string.Empty;
+        FilterBox.Focus();
+        e.Handled = true;
+    }
 
     private void WireTrackItem(ListBoxItem item)
     {
@@ -185,16 +350,27 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             _observedVm.CtrlSelectedRows = new List<PlaylistRow>();
             _observedVm.Selection.Count = 0;
             _observedVm.Selection.IsCheckMode = false;
-            _observedVm.PropertyChanged -= OnVmPropertyChanged;
-            _observedVm.Tracks.CollectionChanged -= OnTracksCollectionChanged;
+            Unobserve(_observedVm);
         }
         _observedVm = DataContext as PlaylistViewModel;
-        if (_observedVm != null)
-        {
-            _observedVm.PropertyChanged += OnVmPropertyChanged;
-            _observedVm.Tracks.CollectionChanged += OnTracksCollectionChanged;
-        }
+        if (_observedVm != null) Observe(_observedVm);
         StartRevealIfAsked(); // one playlist opened straight into another: no attach
+    }
+
+    private void Observe(PlaylistViewModel vm)
+    {
+        vm.PropertyChanged += OnVmPropertyChanged;
+        vm.Tracks.CollectionChanged += OnTracksCollectionChanged;
+        vm.PageTracks.CollectionChanged += OnTracksCollectionChanged;
+        vm.PageChanged += OnPageChanged;
+    }
+
+    private void Unobserve(PlaylistViewModel vm)
+    {
+        vm.PropertyChanged -= OnVmPropertyChanged;
+        vm.Tracks.CollectionChanged -= OnTracksCollectionChanged;
+        vm.PageTracks.CollectionChanged -= OnTracksCollectionChanged;
+        vm.PageChanged -= OnPageChanged;
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -226,7 +402,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // here change which container shows which place: paint again once they are laid out.
         if (e.Action == NotifyCollectionChangedAction.Reset && _selectedRows.Count > 0 && DataContext is PlaylistViewModel vm)
         {
-            var listed = vm.PlacesOf(_selectedRows);
+            // Still listed, and on the page on show (the selection is per page).
+            var listed = vm.PlacesOf(_selectedRows).Where(p => p.Index >= vm.PageStart && p.Index < vm.PageStart + vm.PageTracks.Count).ToList();
             if (listed.Count < _selectedRows.Count)
             {
                 _selectedRows.IntersectWith(listed.Select(p => p.Row).ToList());
@@ -274,7 +451,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             var index = TrackList.IndexFromContainer(item);
             if (index < 0) continue;
             item.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("row-body"))
-                ?.Classes.Set("now-playing", vm.IsPlayingRow(index));
+                ?.Classes.Set("now-playing", vm.IsPlayingRow(vm.PageStart + index));
         }
     }
 
@@ -285,15 +462,18 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
                 UpdateRowIndexVisuals(item);
     }
 
-    /// <param name="knownIndex">Index supplied by ContainerPrepared. Pass -1 to look it
-    /// up: <see cref="ItemsControl.IndexFromContainer"/> is NOT yet valid while that
+    /// <param name="knownIndex">Index on the page supplied by ContainerPrepared. Pass -1 to look
+    /// it up: <see cref="ItemsControl.IndexFromContainer"/> is NOT yet valid while that
     /// event is being raised, but is fine once the container is registered.</param>
     /// <returns>true when the row's template was realized and the stamp applied.</returns>
     private bool UpdateRowIndexVisuals(ListBoxItem item, int knownIndex = -1)
     {
         if (DataContext is not PlaylistViewModel vm) return false;
-        var index = knownIndex >= 0 ? knownIndex : TrackList.IndexFromContainer(item);
-        if (index < 0 || index >= vm.Tracks.Count) return false;
+        var onPage = knownIndex >= 0 ? knownIndex : TrackList.IndexFromContainer(item);
+        if (onPage < 0) return false;
+        // The row's place in the whole (sorted, filtered) list: numbers carry on across pages.
+        var index = vm.PageStart + onPage;
+        if (index >= vm.Tracks.Count) return false;
 
         var descendants = item.GetVisualDescendants().ToList();
 
@@ -314,10 +494,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // :pointerover rule that un-dims the link could never win against it.
         albumBtn?.Classes.Set("repeat-dim", sameAsPrevious);
 
-        // Zebra stripe parity (the row Border paints it now, not the ListBoxItem)
+        // No zebra stripes since 12-17e (a hairline under each row, Border.row-line).
         var rowBody = descendants.OfType<Border>()
             .FirstOrDefault(b => b.Classes.Contains("row-body"));
-        rowBody?.Classes.Set("even", index % 2 == 1);
         rowBody?.Classes.Set("now-playing", vm.IsPlayingRow(index));
 
         return UpdateAlbumRunHeader(descendants, vm, index, album, isRunStart: !sameAsPrevious);
@@ -416,8 +595,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     /// <summary>The place a realized row shows (null: not a row of this list).</summary>
     private PlaylistRow? RowOf(ListBoxItem item) => RowOf(item, TrackList.IndexFromContainer(item));
 
+    /// <param name="index">The row's place on the page.</param>
     private PlaylistRow? RowOf(ListBoxItem item, int index) =>
-        item.DataContext is Track && DataContext is PlaylistViewModel vm ? vm.RowAt(index) : null;
+        item.DataContext is Track && DataContext is PlaylistViewModel vm ? vm.PageRowAt(index) : null;
 
     /// <summary>Paints every realized row from the selection (a row's place follows its index).</summary>
     private void PaintRows()
@@ -468,7 +648,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         vm.Selection.Count = _selectedRows.Count;
         vm.Selection.IsCheckMode = _checkMode.IsOn;
         _listKeys.SyncRing();
-        ColumnHeaderRow.Margin = _checkMode.HeaderMargin(new Thickness(1, 0, 9, 6));
+        ColumnHeaderRow.Margin = _checkMode.HeaderMargin(new Thickness(1, 0, 9, 0));
     }
 
     private void ClearSelectionState()
@@ -487,8 +667,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
 
     private void BringIntoView(PlaylistRow row)
     {
-        var index = (DataContext as PlaylistViewModel)?.IndexOf(row) ?? -1;
-        if (index >= 0) TrackList.ScrollIntoView(index);
+        var index = (DataContext as PlaylistViewModel)?.PageIndexOf(row) ?? -1;
+        if (index >= 0) KeepRowInView(index);
     }
 
     private async void OnSelectionAddToPlaylistClick(object? sender, EventArgs e)
@@ -547,15 +727,6 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
     }
 
-    /// <summary>11-23: a click on the hero cover opens its menu (View Cover / Change Cover…),
-    /// the one a right-click opens.</summary>
-    private void OnHeroCoverTapped(object? sender, TappedEventArgs e)
-    {
-        if (HeroCover.ContextMenu is not { } menu) return;
-        e.Handled = true;
-        menu.Open(HeroCover);
-    }
-
     private void OnViewPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // Checkbox mode ends with Done / Esc only: a stray click must not drop the checks.
@@ -570,19 +741,20 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             source = source.Parent as Control;
         if (source is not ListBoxItem item) return;
         if (DataContext is not PlaylistViewModel vm) return;
+        // Places on the page on show (the selection is per page).
         var index = TrackList.IndexFromContainer(item);
-        if (vm.RowAt(index) is not { } row) return;
+        if (vm.PageRowAt(index) is not { } row) return;
         _selectOnRelease = null;
 
         // GitHub #226: Shift+click spans from the last clicked row, in list order (by place).
         if (MultiSelectHelper.IsRangePress(e))
         {
             e.Handled = true;
-            var anchorAt = _rangeAnchor == null ? -1 : vm.IndexOf(_rangeAnchor);
+            var anchorAt = _rangeAnchor == null ? -1 : vm.PageIndexOf(_rangeAnchor);
             if (anchorAt < 0) { anchorAt = index; _rangeAnchor = row; }
             if (!e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)) _selectedRows.Clear();
             for (var i = Math.Min(anchorAt, index); i <= Math.Max(anchorAt, index); i++)
-                if (vm.RowAt(i) is { } spanned) _selectedRows.Add(spanned);
+                if (vm.PageRowAt(i) is { } spanned) _selectedRows.Add(spanned);
             PaintRows();
             _checkMode.Clicked(row);
             _listKeys.Clicked(row, index);
@@ -655,11 +827,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             e.Handled = true;
             return;
         }
-        // Ctrl+A: every row, or none when all are selected already.
+        // Ctrl+A: every row of the page on show (the selection is per page, 12-17e), or none when
+        // all are selected already.
         if (e.Key == Key.A && e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier))
         {
             e.Handled = true;
-            var all = vm.Rows();
+            var all = vm.PageRows();
             var allSelected = all.Count > 0 && all.All(_selectedRows.Contains);
             _selectedRows.Clear();
             if (!allSelected) _selectedRows.UnionWith(all);
@@ -671,12 +844,13 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _listKeys.HandleKey(e, this);
     }
 
-    /// <summary>The keys moved to a row: the list brings it into view, clear of the playback island.</summary>
+    /// <summary>The keys moved to a row (its place on the page): the page brings it into view,
+    /// clear of the pinned row and column names at the top and the playback island at the bottom.</summary>
     private void KeepRowInView(int index)
     {
         TrackList.ScrollIntoView(index);
-        if (TrackList.ContainerFromIndex(index) is { } row && TrackList.Scroll is ScrollViewer viewer)
-            TrackListKeys<PlaylistRow>.KeepClearOfIsland(viewer, row);
+        if (TrackList.ContainerFromIndex(index) is { } row)
+            TrackListKeys<PlaylistRow>.KeepClearOfIsland(PageScrollViewer, row, topInset: PinnedHeight);
     }
 
     // ── Delete, Undo, Redo (Discord, Luwi 12-04) ──
@@ -975,7 +1149,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (_checkMode.IsOn) return;
         if (DataContext is not PlaylistViewModel vm) return;
         // By place: the second copy of a song listed twice plays from its own row.
-        if (vm.RowAt(TrackList.SelectedIndex) is { } row)
+        if (vm.PageRowAt(TrackList.SelectedIndex) is { } row)
             vm.PlayFromRow(row);
     }
 
@@ -1102,7 +1276,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (preview == null || _dragTrack == null) return;
         preview.DataContext = _dragTrack;
         // Same rule BeginPlaylistSettle uses to move the block.
-        var dragged = (DataContext as PlaylistViewModel)?.RowAt(_dragSourceIndex);
+        var dragged = (DataContext as PlaylistViewModel)?.PageRowAt(_dragSourceIndex);
         var carried = dragged != null && _selectedRows.Count > 1 && _selectedRows.Contains(dragged) ? _selectedRows.Count : 1;
         PlaylistDragCount.IsVisible = carried > 1;
         PlaylistDragCountText.Text = carried > 1 ? Noctis.Localization.Loc.Plural("Playlist.DragCount", carried) : null;
@@ -1125,31 +1299,34 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             return;
         }
 
+        // Places on the page (the rows the list shows): a drag moves a song within its page, and
+        // the move is written at its place in the whole list (PageStart on).
         var track = _dragTrack;
         var from = _dragSourceIndex;
-        if (from < 0 || from >= vm.Tracks.Count || !ReferenceEquals(vm.Tracks[from], track) || liquid.TargetIndex < 0)
+        if (from < 0 || from >= vm.PageTracks.Count || !ReferenceEquals(vm.PageTracks[from], track) || liquid.TargetIndex < 0)
         {
             ResetPlaylistDragState();
             return;
         }
-        var to = Math.Clamp(liquid.TargetIndex, 0, Math.Max(0, vm.Tracks.Count - 1));
+        var to = Math.Clamp(liquid.TargetIndex, 0, Math.Max(0, vm.PageTracks.Count - 1));
         liquid.SourceIndex = from;
         liquid.TargetIndex = to;
 
         // GitHub #74: a row dragged out of a multi-selection carries the whole selection, by
         // place. MoveRows takes an INSERTION index: past the source, the slot the card took
         // is one further down once the block is lifted out.
-        var dragged = vm.RowAt(from);
+        var dragged = vm.PageRowAt(from);
         List<int>? block = dragged != null && _selectedRows.Count > 1 && _selectedRows.Contains(dragged)
             ? vm.PlacesOf(_selectedRows).Select(p => p.Index).ToList()
             : null;
-        var insertIndex = to > from ? to + 1 : to;
+        var start = vm.PageStart;
+        var insertIndex = start + (to > from ? to + 1 : to);
 
         var landing = LiquidReorder.SlotTop(TrackList, to, TrackListWrapper, RowBodySlot) ?? liquid.CardY;
         _dragActive = false;
         _dragTrack = null;
         _dragSourceIndex = -1;
-        liquid.Settle(landing, () => _ = CommitPlaylistMoveAsync(vm, track, from, to, block, insertIndex));
+        liquid.Settle(landing, () => _ = CommitPlaylistMoveAsync(vm, track, start + from, start + to, block, insertIndex));
     }
 
     private async System.Threading.Tasks.Task CommitPlaylistMoveAsync(
@@ -1205,17 +1382,12 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // navigation history retains.
         if (_observedVm != null)
         {
-            _observedVm.PropertyChanged -= OnVmPropertyChanged;
-            _observedVm.Tracks.CollectionChanged -= OnTracksCollectionChanged;
+            Unobserve(_observedVm);
             _observedVm = null;
         }
 
         if (DataContext is PlaylistViewModel vm)
-        {
-            var sv = TrackList.FindDescendantOfType<ScrollViewer>();
-            if (sv != null)
-                vm.SavedScrollOffset = sv.Offset.Y;
-        }
+            vm.SavedScrollOffset = PageScrollViewer.Offset.Y;
 
         // Reset multi-selection so it doesn't leak back when the view is revisited.
         _checkMode.End();
@@ -1240,7 +1412,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     {
         if (_pendingScrollRestore != null)
         {
-            TrackList.LayoutUpdated -= _pendingScrollRestore;
+            PageScrollViewer.LayoutUpdated -= _pendingScrollRestore;
             _pendingScrollRestore = null;
         }
     }
@@ -1259,11 +1431,23 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         _observedVm.RevealTrackId = null;
         CancelPendingScrollRestore();
         _cancelReveal?.Invoke();
-        _cancelReveal = RowReveal.RevealInList(TrackList, id, RevealBottomInset);
+        // The song's page first (pages of 50); the page scrolls, not the list.
+        var at = -1;
+        for (var i = 0; i < _observedVm.Tracks.Count && at < 0; i++)
+            if (_observedVm.Tracks[i].Id == id) at = i;
+        if (at >= 0 && (at < _observedVm.PageStart || at >= _observedVm.PageStart + _observedVm.PageTracks.Count))
+            _observedVm.ShowPageOfIndex(at);
+        _cancelReveal = RowReveal.RevealInList(TrackList, id, RevealBottomInset, PageScrollViewer);
     }
 
     private void OnCultureChanged(object? sender, EventArgs e)
     {
+        // The language can be set off the UI thread (the artist page's rule).
+        if (!CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnCultureChanged(sender, e));
+            return;
+        }
         (DataContext as PlaylistViewModel)?.RefreshLocalizedTexts();
         RefreshAllRowVisuals(); // the album-run headers' track counts
     }
@@ -1282,25 +1466,30 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         if (_observedVm == null && DataContext is PlaylistViewModel observed)
         {
             _observedVm = observed;
-            _observedVm.PropertyChanged += OnVmPropertyChanged;
-            _observedVm.Tracks.CollectionChanged += OnTracksCollectionChanged;
+            Observe(_observedVm);
         }
 
         if (DataContext is PlaylistViewModel vm && vm.SavedScrollOffset > 0)
         {
             var targetOffset = vm.SavedScrollOffset;
-
+            var attempts = 0;
             _pendingScrollRestore = (s, args) =>
             {
-                var sv = TrackList.FindDescendantOfType<ScrollViewer>();
-                if (sv == null) return;
-
-                var clampedOffset = Math.Min(targetOffset, Math.Max(0, sv.Extent.Height - sv.Viewport.Height));
-                sv.Offset = new Vector(0, clampedOffset);
+                attempts++;
+                var sv = PageScrollViewer;
+                var max = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
+                // The rows realize as they come into view: wait for the page to be tall enough,
+                // but never forever (the artist page's restore).
+                if (max < targetOffset && attempts < 12)
+                {
+                    if (max > sv.Offset.Y) sv.Offset = new Vector(0, Math.Min(max, sv.Offset.Y + sv.Viewport.Height));
+                    return;
+                }
+                sv.Offset = new Vector(0, Math.Min(targetOffset, max));
                 CancelPendingScrollRestore();
             };
 
-            TrackList.LayoutUpdated += _pendingScrollRestore;
+            PageScrollViewer.LayoutUpdated += _pendingScrollRestore;
         }
         StartRevealIfAsked();
     }

@@ -335,9 +335,10 @@ public class TrackListSelection1205Tests
         var p = await Mount(kind);
         ClickRow(p, 1);
         ClickRow(p, 2, TestKeys.Primary);
-        // Below the last row: the list's bottom padding (room for the playback island).
+        // Below the last row: the list's bottom padding (room for the playback island); on the
+        // playlist page (12-17e) the gap before the Featured Artists strip, 40 high.
         var last = p.Row(p.Songs.Count - 1);
-        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 40), p.Win)!.Value);
+        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 20), p.Win)!.Value);
         Assert.Empty(p.Selected);
         p.Win.Close();
     }
@@ -691,7 +692,7 @@ public class TrackListSelection1205Tests
 
         SelectTwo();
         var last = p.Row(p.Songs.Count - 1);
-        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 40), p.Win)!.Value);
+        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 20), p.Win)!.Value);
         Assert.False(p.State.IsBarShown);
         Assert.Empty(p.Selected);
 
