@@ -76,6 +76,24 @@ public sealed class LiquidReorder
         _list = list;
         _card = card;
         _cardHidden = cardHidden;
+        _list.ContainerPrepared += OnContainerPrepared;
+    }
+
+    /// <summary>
+    /// A row realized mid-drag (scrolled in: a new container, or a recycled one handed another
+    /// row) takes its place for the drag at once: shifted or lifted out as its index says, with
+    /// no easing for that first placement. Eased from where its container last was, a row that
+    /// came in between the pointer and the dragged row showed unshifted and slid a whole row
+    /// over (12-18). Rows already on show glide as before (<see cref="OnFrame"/>).
+    /// </summary>
+    private void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
+    {
+        if (!IsBusy) return;
+        var item = e.Container;
+        SetRowHidden(item, e.Index >= 0 && IsLifted(e.Index));
+        var goal = GoalOffset(e.Index);
+        SetRowOffset(item, goal);
+        if (goal == 0) _rowOffsets.Remove(item); else _rowOffsets[item] = goal;
     }
 
     /// <summary>Queue index of the dragged row (its slot stays empty), or -1.</summary>
@@ -280,6 +298,12 @@ public sealed class LiquidReorder
         return panel.TranslatePoint(new Point(0, container.Bounds.Y + slotY), space)?.Y;
     }
 
+    /// <summary>Where the row at <paramref name="index"/> is headed: its gap offset while a drag
+    /// or its landing runs, else home.</summary>
+    private double GoalOffset(int index) => !IsBusy ? 0
+        : SourceRows is { } block ? BlockGapOffset(index, block, TargetIndex, Pitch)
+        : GapOffset(index, SourceIndex, TargetIndex, Pitch, SourceCount);
+
     private void RequestFrame()
     {
         if (_frameQueued) return;
@@ -328,9 +352,7 @@ public sealed class LiquidReorder
             var index = _list.IndexFromContainer(item);
             // Recycled containers are re-evaluated every frame, so the hole follows the row.
             SetRowHidden(item, IsBusy && index >= 0 && IsLifted(index));
-            var goal = !IsBusy ? 0
-                : SourceRows is { } block ? BlockGapOffset(index, block, TargetIndex, Pitch)
-                : GapOffset(index, SourceIndex, TargetIndex, Pitch, SourceCount);
+            var goal = GoalOffset(index);
             _rowOffsets.TryGetValue(item, out var current);
             var next = current + (goal - current) * rowStep;
             if (Math.Abs(goal - next) < 0.3) next = goal; else moving = true;
