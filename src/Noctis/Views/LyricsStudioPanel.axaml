@@ -164,6 +164,16 @@
         <StreamGeometry x:Key="StudioChevronBack">M14.75 6.5L9.25 12l5.5 5.5</StreamGeometry>
         <StreamGeometry x:Key="StudioChevronNext">M9.25 6.5l5.5 5.5-5.5 5.5</StreamGeometry>
         <StreamGeometry x:Key="StudioWave">M5 10v4M8.5 7v10M12 4v16M15.5 7v10M19 10v4</StreamGeometry>
+        <!-- Step changes (owner 12-18): a quick start that settles softly, no overshoot (the Settings
+             page's PluginPageEase; CubicBezierEase, SplineEasing is broken here). -->
+        <helpers:CubicBezierEase x:Key="StudioStepEase">
+            <x:Arguments>
+                <x:Double>0.2</x:Double>
+                <x:Double>0.9</x:Double>
+                <x:Double>0.3</x:Double>
+                <x:Double>1</x:Double>
+            </x:Arguments>
+        </helpers:CubicBezierEase>
     </UserControl.Resources>
     <UserControl.Styles>
         <!-- The pill pop-ups' field and card classes (pill-field, pill-well, pill-popover), so the
@@ -642,16 +652,35 @@
         <Style Selector="Button.step-btn:disabled">
             <Setter Property="Opacity" Value="0.45" />
         </Style>
-        <Style Selector="Button.step-btn Ellipse.step-dot">
+        <!-- The marker cross-fades (owner 12-18: "a clean and smooth animation"): each dot is three
+             stacked layers, the plain dot, the done dot and the accent dot, with the plain number, the
+             accent number and the check over them. A step change only fades layers in and out: every
+             colour is set directly, never glided (a colour glide started under the pointer, as a click
+             on a step is, can stall short of its end). -->
+        <Style Selector="Button.step-btn Ellipse.step-dot, Button.step-btn Ellipse.step-dot-done, Button.step-btn Ellipse.step-dot-on">
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="26" />
+        </Style>
+        <Style Selector="Button.step-btn Ellipse.step-dot">
             <Setter Property="Fill" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="Button.step-btn.done Ellipse.step-dot">
-            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+        <!-- Under the done or accent dot the plain one goes: the done grey is see-through and reads as it did. -->
+        <Style Selector="Button.step-btn.current Ellipse.step-dot, Button.step-btn.done Ellipse.step-dot">
+            <Setter Property="Opacity" Value="0" />
         </Style>
-        <Style Selector="Button.step-btn.current Ellipse.step-dot">
+        <Style Selector="Button.step-btn Ellipse.step-dot-done">
+            <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.step-btn.done Ellipse.step-dot-done">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.step-btn Ellipse.step-dot-on">
             <Setter Property="Fill" Value="{DynamicResource AccentButtonBackground}" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.step-btn.current Ellipse.step-dot-on">
+            <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Button.step-btn TextBlock.step-num">
             <Setter Property="FontSize" Value="12" />
@@ -659,8 +688,23 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Button.step-btn.current TextBlock.step-num">
+        <Style Selector="Button.step-btn.current TextBlock.step-num, Button.step-btn.done TextBlock.step-num">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.step-btn TextBlock.step-num.on">
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.step-btn.current TextBlock.step-num.on">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.step-btn PathIcon.step-check">
+            <Setter Property="Width" Value="13" />
+            <Setter Property="Height" Value="13" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.step-btn.done PathIcon.step-check">
+            <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Button.step-btn TextBlock.step-name">
             <Setter Property="FontSize" Value="13.5" />
@@ -671,12 +715,40 @@
         <Style Selector="Button.step-btn.current TextBlock.step-name">
             <Setter Property="Opacity" Value="1" />
         </Style>
+        <Style Selector="Button.step-btn Ellipse.step-dot, Button.step-btn Ellipse.step-dot-done, Button.step-btn Ellipse.step-dot-on, Button.step-btn TextBlock.step-num,
+                         Button.step-btn PathIcon.step-check, Button.step-btn TextBlock.step-name">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="{StaticResource StudioStepEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
         <Style Selector="Border.step-line">
             <Setter Property="Width" Value="72" />
             <Setter Property="Height" Value="2" />
             <Setter Property="CornerRadius" Value="1" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        </Style>
+        <!-- A join fills (in the done dot's grey) from the step behind toward the one reached. -->
+        <Style Selector="Border.step-line-fill">
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+            <Setter Property="RenderTransformOrigin" Value="0%,50%" />
+            <Setter Property="RenderTransform" Value="scaleX(0)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="{StaticResource StudioStepEase}" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.step-line.filled Border.step-line-fill">
+            <Setter Property="RenderTransform" Value="scaleX(1)" />
+        </Style>
+        <!-- Reduce motion: the step bar changes at once. -->
+        <Style Selector=":is(UserControl).motion-off Button.step-btn Ellipse, :is(UserControl).motion-off Button.step-btn TextBlock,
+                         :is(UserControl).motion-off Button.step-btn PathIcon, :is(UserControl).motion-off Border.step-line-fill">
+            <Setter Property="Transitions" Value="{x:Null}" />
         </Style>
         <!-- Narrow: shorter joins, and the step names drop for all but the current step. -->
         <Style Selector="Grid.stepbar-narrow Border.step-line">
@@ -1136,31 +1208,39 @@
                     <StackPanel Orientation="Horizontal" Spacing="9">
                         <Panel Width="26" Height="26">
                             <Ellipse Classes="step-dot" />
-                            <TextBlock Classes="step-num" Text="1" IsVisible="{Binding !IsPickDone}" />
-                            <PathIcon Data="{StaticResource CheckmarkIcon}" Width="13" Height="13" IsVisible="{Binding IsPickDone}" />
+                            <Ellipse Classes="step-dot-done" />
+                            <Ellipse Classes="step-dot-on" />
+                            <TextBlock Classes="step-num" Text="1" />
+                            <TextBlock Classes="step-num on" Text="1" />
+                            <PathIcon Classes="step-check" Data="{StaticResource CheckmarkIcon}" />
                         </Panel>
                         <TextBlock Classes="step-name" Text="{loc:T LyricsStudio.StepPick}" />
                     </StackPanel>
                 </Button>
-                <Border Classes="step-line" />
+                <Border Classes="step-line" Classes.filled="{Binding IsPickDone}"><Border Classes="step-line-fill" /></Border>
                 <Button x:Name="StepCheckButton" Classes="step-btn" Classes.current="{Binding IsCheckStep}" Classes.done="{Binding IsCheckDone}"
                         Command="{Binding GoToCheckCommand}" IsEnabled="{Binding HasSongs}" AutomationProperties.Name="{loc:T LyricsStudio.StepCheck}">
                     <StackPanel Orientation="Horizontal" Spacing="9">
                         <Panel Width="26" Height="26">
                             <Ellipse Classes="step-dot" />
-                            <TextBlock Classes="step-num" Text="2" IsVisible="{Binding !IsCheckDone}" />
-                            <PathIcon Data="{StaticResource CheckmarkIcon}" Width="13" Height="13" IsVisible="{Binding IsCheckDone}" />
+                            <Ellipse Classes="step-dot-done" />
+                            <Ellipse Classes="step-dot-on" />
+                            <TextBlock Classes="step-num" Text="2" />
+                            <TextBlock Classes="step-num on" Text="2" />
+                            <PathIcon Classes="step-check" Data="{StaticResource CheckmarkIcon}" />
                         </Panel>
                         <TextBlock Classes="step-name" Text="{loc:T LyricsStudio.StepCheck}" />
                     </StackPanel>
                 </Button>
-                <Border Classes="step-line" />
+                <Border Classes="step-line" Classes.filled="{Binding IsCheckDone}"><Border Classes="step-line-fill" /></Border>
                 <Button x:Name="StepSaveButton" Classes="step-btn" Classes.current="{Binding IsSaveStep}"
                         Command="{Binding GoToSaveCommand}" IsEnabled="{Binding HasSongs}" AutomationProperties.Name="{loc:T LyricsStudio.StepSave}">
                     <StackPanel Orientation="Horizontal" Spacing="9">
                         <Panel Width="26" Height="26">
                             <Ellipse Classes="step-dot" />
+                            <Ellipse Classes="step-dot-on" />
                             <TextBlock Classes="step-num" Text="3" />
+                            <TextBlock Classes="step-num on" Text="3" />
                         </Panel>
                         <TextBlock Classes="step-name" Text="{loc:T LyricsStudio.StepSave}" />
                     </StackPanel>

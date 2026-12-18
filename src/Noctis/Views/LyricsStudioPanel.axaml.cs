@@ -202,6 +202,8 @@ public partial class LyricsStudioPanel : UserControl
             WatchSelection();
         };
         AttachedToVisualTree += (_, _) => { WireLyricsPagePreview(); HookKeys(); WatchModel(); WatchLivePreview(); };
+        AddHandler(GotFocusEvent, OnPanelGotFocus, RoutingStrategies.Bubble);
+        Classes.Set("motion-off", MotionOff);
         DetachedFromVisualTree += (_, _) => { UnhookKeys(); UnwatchModel(); _liveWatch?.SuspendLivePreview(); UnwatchLivePreview(); _speedOwner?.RestoreSpeed(); };
     }
 
@@ -226,6 +228,7 @@ public partial class LyricsStudioPanel : UserControl
             _selectionWatch.Queue.CollectionChanged += OnQueueChanged;
         }
         ShowSongFromTop(_selectionWatch?.Selected);
+        ShowStep(_selectionWatch?.Step, animate: false);
         // A new Studio (the page's pick, or songs added) opens on its list.
         QueueTab.IsChecked = true;
     }
@@ -240,6 +243,185 @@ public partial class LyricsStudioPanel : UserControl
     {
         if (e.PropertyName == nameof(LyricsStudioViewModel.Selected) && sender is LyricsStudioViewModel vm)
             ShowSongFromTop(vm.Selected);
+        else if (e.PropertyName == nameof(LyricsStudioViewModel.Step) && sender is LyricsStudioViewModel studio)
+            ShowStep(studio.Step, animate: true);
+    }
+
+    // ── Step changes glide (owner 12-18: "a clean and smooth animation" on Pick songs / Check the
+    // timing / Save) ── The Settings page switch's recipe, sideways: the step going out fades the
+    // other way, held on screen over its binding (which hid it at once) for its short fade; the
+    // step coming in fades in from a few px toward the direction of travel (forward: from the
+    // right). Both are drawn in the same cell of the body, so nothing moves the layout or the
+    // footer. The incoming glide starts after the step's first layout pass (Loaded priority), as
+    // the Settings page's does. Transitions, not keyframe animations: those cannot drive
+    // RenderTransform. Reduce motion: every change is instant.
+    internal const double StepEnterOffset = 24;
+    internal static readonly System.TimeSpan StepEnterDuration = System.TimeSpan.FromMilliseconds(240);
+    internal static readonly System.TimeSpan StepLeaveDuration = System.TimeSpan.FromMilliseconds(160);
+    private static readonly Avalonia.Animation.Easings.Easing StepEase = new Noctis.Helpers.CubicBezierEase(0.2, 0.9, 0.3, 1);
+
+    private StudioStep? _shownStep;
+    private int _stepMotionGeneration;
+    private Control? _enteringStep;
+    private Control? _leavingStep;
+    private System.IDisposable? _leavingHold;
+    /// <summary>The last control focused inside the panel: a step change that hides it moves focus to the new step.</summary>
+    private Control? _lastFocus;
+
+    private bool MotionOff => Noctis.Controls.TransportGlyph.GetReduceMotion(this);
+
+    private Control StepPage(StudioStep step) => step switch
+    {
+        StudioStep.Pick => PickStep,
+        StudioStep.Check => CheckStep,
+        _ => SaveStep,
+    };
+
+    private Button StepButton(StudioStep step) => step switch
+    {
+        StudioStep.Pick => StepPickButton,
+        StudioStep.Check => StepCheckButton,
+        _ => StepSaveButton,
+    };
+
+    private static Avalonia.Media.Transformation.TransformOperations Translate(double x)
+    {
+        var builder = Avalonia.Media.Transformation.TransformOperations.CreateBuilder(1);
+        builder.AppendTranslate(x, 0);
+        return builder.Build();
+    }
+
+    /// <summary>A step at rest: fully opaque, no offset, nothing running, its own binding deciding whether it shows.</summary>
+    private static void SettleStep(Control page)
+    {
+        // Transitions first: dropping them ends a running glide on its local (end) value.
+        page.ClearValue(TransitionsProperty);
+        page.ClearValue(OpacityProperty);
+        page.ClearValue(RenderTransformProperty);
+        page.ClearValue(IsHitTestVisibleProperty);
+    }
+
+    private void SettleLeaving()
+    {
+        _leavingHold?.Dispose();
+        _leavingHold = null;
+        if (_leavingStep is { } leaving) SettleStep(leaving);
+        _leavingStep = null;
+    }
+
+    /// <summary>
+    /// Brings <paramref name="step"/>'s page on. With <paramref name="animate"/> the change glides; a
+    /// change during a glide settles whatever was moving at once and starts the new one from its own
+    /// start, so nothing is left half faded or held on screen.
+    /// </summary>
+    private void ShowStep(StudioStep? step, bool animate)
+    {
+        var previous = _shownStep;
+        _shownStep = step;
+        var generation = ++_stepMotionGeneration;
+        SettleLeaving();
+        var page = step is { } s ? StepPage(s) : null;
+        if (_enteringStep is { } entering && !ReferenceEquals(entering, page)) SettleStep(entering);
+        _enteringStep = null;
+        if (page is null || step is not { } to) return;
+        if (!animate || previous is not { } from || from == to || MotionOff || !IsEffectivelyVisible)
+        {
+            SettleStep(page);
+            if (previous != to) KeepFocusOnScreen(to, null);
+            return;
+        }
+
+        var direction = to > from ? 1 : -1;
+        var leaving = StepPage(from);
+        _leavingStep = leaving;
+        _leavingHold = leaving.SetValue(IsVisibleProperty, true, Avalonia.Data.BindingPriority.Animation);
+        leaving.IsHitTestVisible = false;
+        leaving.Transitions = new Avalonia.Animation.Transitions
+        {
+            new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = StepLeaveDuration, Easing = StepEase },
+            new Avalonia.Animation.TransformOperationsTransition { Property = RenderTransformProperty, Duration = StepLeaveDuration, Easing = StepEase },
+        };
+        leaving.Opacity = 0;
+        leaving.RenderTransform = Translate(-direction * StepEnterOffset / 2);
+        AfterGlide(generation, StepLeaveDuration, SettleLeaving);
+
+        page.Transitions = null; // the start state goes on instantly
+        page.Opacity = 0;
+        page.RenderTransform = Translate(direction * StepEnterOffset);
+        _enteringStep = page;
+        KeepFocusOnScreen(to, leaving);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (generation != _stepMotionGeneration) return; // another change took over
+            page.Transitions = new Avalonia.Animation.Transitions
+            {
+                new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = StepEnterDuration, Easing = StepEase },
+                new Avalonia.Animation.TransformOperationsTransition { Property = RenderTransformProperty, Duration = StepEnterDuration, Easing = StepEase },
+            };
+            page.Opacity = 1;
+            page.RenderTransform = Translate(0);
+        }, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="settle"/> once, on the first frame after <paramref name="duration"/> (the glide's
+    /// own frames, so it never cuts one short), or from a timer a little later when no frame comes (a hidden
+    /// window draws none), unless another change took over by then. The step coming in needs none: it ends
+    /// at rest (opaque, no offset) with its glide left armed, as the Settings page's does, and the next
+    /// change settles it.
+    /// </summary>
+    private void AfterGlide(int generation, System.TimeSpan duration, System.Action settle)
+    {
+        var top = TopLevel.GetTopLevel(this);
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var done = false;
+        void Run()
+        {
+            if (done || generation != _stepMotionGeneration) return;
+            done = true;
+            settle();
+        }
+        void Frame(System.TimeSpan _)
+        {
+            if (done || generation != _stepMotionGeneration) return;
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(start) < duration) top!.RequestAnimationFrame(Frame);
+            else Run();
+        }
+        if (top is null) { Run(); return; }
+        top.RequestAnimationFrame(Frame);
+        Avalonia.Threading.DispatcherTimer.RunOnce(Run, duration + System.TimeSpan.FromMilliseconds(150));
+    }
+
+    /// <summary>
+    /// Focus that was on the step going out, or on a control the change hid (Back on step 1), lands
+    /// on the new step's button in the step bar (its name is what a screen reader then reads), shown
+    /// as keyboard focus when it was. Focus elsewhere (Next, a step button) stays where it is.
+    /// </summary>
+    private void KeepFocusOnScreen(StudioStep step, Control? leaving)
+    {
+        var focusManager = TopLevel.GetTopLevel(this)?.FocusManager;
+        if (focusManager is null || _lastFocus is not { } last) return;
+        var focused = focusManager.GetFocusedElement() as Control;
+        if (focused is not null && !ReferenceEquals(focused, last)) return;
+        var lost = focused is null || !last.IsEffectivelyVisible || leaving?.IsVisualAncestorOf(last) == true;
+        if (!lost || !this.IsVisualAncestorOf(last)) return;
+        var keyboard = last.Classes.Contains(":focus-visible");
+        StepButton(step).Focus(keyboard ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+    }
+
+    private void OnPanelGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (e.Source is Control c) _lastFocus = c;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == Noctis.Controls.TransportGlyph.ReduceMotionProperty)
+        {
+            Classes.Set("motion-off", MotionOff);
+            if (MotionOff) ShowStep(_shownStep, animate: false);
+        }
     }
 
     private void ShowSongFromTop(object? song)
