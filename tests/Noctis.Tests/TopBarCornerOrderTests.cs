@@ -613,6 +613,9 @@ public class TopBarCornerOrderTests
     [InlineData("Home", "home", 1.0)]
     [InlineData("Songs", "songs", 1.5)]
     [InlineData("Playlists", "playlists", 1.0)]
+    [InlineData("Playlists", "playlists", 1.25)]
+    [InlineData("Playlists", "playlists", 1.5)]
+    [InlineData("Playlists", "playlists", 2.0)]
     public void ViewButton_PageIcon_SitsDeadCentreInTheDisc(string page, string section, double scale)
     {
         var (window, corner) = Mount(vm =>
@@ -644,9 +647,80 @@ public class TopBarCornerOrderTests
             {
                 var (px, py) = RoundGlyphCentring1212Tests.ContentOffset(frame, button.TranslatePoint(default, window)!.Value, button.Bounds.Size, inset: 6);
                 _o.WriteLine($"   drawn ink off ({px:+0.##;-0.##;0},{py:+0.##;-0.##;0}) px");
-                if (page == "Favorites")
-                    Assert.True(Math.Abs(px) <= 0.01 && Math.Abs(py) <= 0.01, $"drawn heart off the middle by ({px},{py}) px");
+                // 12-18: the Playlists picture too (its PNG's ink sat one source pixel of 48 low, half a
+                // pixel in the disc; the PNG is re-centred).
+                if (page is "Favorites" or "Playlists")
+                    Assert.True(Math.Abs(px) <= 0.01 && Math.Abs(py) <= 0.01, $"drawn {page} icon off the middle by ({px},{py}) px");
             }
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// 12-18: the plain icons in the round corner buttons (Filter, Sort, View Options, Folder, and the
+    /// View button's geometry: Grid, Cover Flow) sat in a 15 px box in the 34 px disc. An odd box in an
+    /// even disc lands on half a device pixel, and layout rounding put it half a pixel off the middle;
+    /// inside the icon, rounding put a glyph narrower than tall (Sort) up to half a pixel left.
+    /// On device pixels at 100%, 125%, 150% and 200%: every icon's box has the disc's middle. With
+    /// NOCTIS_TEST_SKIA=1 the drawn pixels too (the ink's box, as RoundGlyphCentring1212Tests).
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Songs", 1.0)]
+    [InlineData("Songs", 1.25)]
+    [InlineData("Songs", 1.5)]
+    [InlineData("Songs", 2.0)]
+    [InlineData("Albums", 1.0)]
+    [InlineData("Albums", 1.25)]
+    [InlineData("Albums", 1.5)]
+    [InlineData("Albums", 2.0)]
+    [InlineData("Folders", 1.0)]
+    [InlineData("Folders", 1.25)]
+    [InlineData("Folders", 1.5)]
+    [InlineData("Folders", 2.0)]
+    [InlineData("CoverFlow", 1.0)]
+    [InlineData("CoverFlow", 1.25)]
+    [InlineData("CoverFlow", 1.5)]
+    [InlineData("CoverFlow", 2.0)]
+    [InlineData("Artists", 1.0)]
+    [InlineData("Artists", 1.25)]
+    [InlineData("Genres", 1.5)]
+    [InlineData("Playlists", 1.0)]
+    [InlineData("Playlists", 1.25)]
+    public void CornerButtons_PlainIcons_SitDeadCentreInTheDisc(string page, double scale)
+    {
+        var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup, scaling: scale);
+        try
+        {
+            Assert.Equal(scale, window.RenderScaling);
+            var frame = HeadlessTestApp.RealRendering ? window.CaptureRenderedFrame() : null;
+            var buttons = VisibleButtons(corner).Where(b => b.Classes.Contains("corner-icon")).ToList();
+            var checkedIcons = 0;
+            foreach (var button in buttons)
+            {
+                var icon = button.GetVisualDescendants().OfType<PathIcon>().SingleOrDefault(i => i.IsEffectivelyVisible);
+                if (icon == null) continue; // the View button's PNG mask: ViewButton_PageIcon_SitsDeadCentreInTheDisc
+                checkedIcons++;
+                var name = Kind(button);
+                var disc = new Rect(button.TranslatePoint(default, window)!.Value, button.Bounds.Size) * scale;
+                // The layout box (TranslatePoint would take in the icon's own render scale).
+                var box = new Rect(icon.GetVisualParent()!.TranslatePoint(icon.Bounds.Position, window)!.Value, icon.Bounds.Size) * scale;
+                var dx = box.Center.X - disc.Center.X;
+                var dy = box.Center.Y - disc.Center.Y;
+                var line = $"{page} {name} at {scale:P0}: disc {disc.Width:0.##} px, icon {box.Width:0.##} px, box off ({dx:+0.##;-0.##;0},{dy:+0.##;-0.##;0}) px";
+                double px = 0, py = 0;
+                if (frame != null)
+                {
+                    (px, py) = RoundGlyphCentring1212Tests.ContentOffset(frame, disc.TopLeft, disc.Size, inset: 6 * scale);
+                    line += $", drawn ink off ({px:+0.##;-0.##;0},{py:+0.##;-0.##;0}) px";
+                }
+                _o.WriteLine(line);
+                // Drawn at 14 px, a pixel under the 15 it was (the glyph fills the icon's Width, times its render scale).
+                Assert.Equal(14, icon.Width * icon.RenderTransform!.Value.M11, 2);
+                Assert.Equal(14, icon.Height * icon.RenderTransform!.Value.M22, 2);
+                Assert.True(Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01, line);
+                Assert.True(Math.Abs(px) < 0.01 && Math.Abs(py) < 0.01, line);
+            }
+            Assert.True(checkedIcons > 0, $"{page}: no plain corner icon");
         }
         finally { window.Close(); }
     }

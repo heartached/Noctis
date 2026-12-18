@@ -57,9 +57,23 @@
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style Selector="Button.corner-icon > PathIcon">
-            <Setter Property="Width" Value="15"/>
-            <Setter Property="Height" Value="15"/>
             <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <!-- The plain icons (Filter, Sort, View Options, Folder, and the View button's Grid / List /
+             Cover Flow) dead centre in the disc (12-18). They were a 15 px box: layout rounds a box to
+             whole device pixels, and an odd count in the 34 px disc sat half a pixel off at 100%. The
+             box is 13.6, which rounds to 14 / 17 / 21 / 28 device pixels at 100 / 125 / 150 / 200%, the
+             parity of the disc's 34 / 43 / 51 / 68, and a render scale (layout does not see it) draws
+             the glyph at 14 about that middle. Inside the icon the glyph is not rounded either: rounding
+             put a glyph narrower than tall (Sort) up to half a pixel to the left
+             (TopBarCornerOrderTests.CornerButtons_PlainIcons_SitDeadCentreInTheDisc). -->
+        <Style Selector="Button.corner-icon > PathIcon, Button.corner-icon > Panel.view-icon > PathIcon">
+            <Setter Property="Width" Value="13.6"/>
+            <Setter Property="Height" Value="13.6"/>
+            <Setter Property="RenderTransform" Value="scale(1.02941)"/>
+        </Style>
+        <Style Selector="Button.corner-icon > PathIcon /template/ Viewbox, Button.corner-icon > PathIcon /template/ Path, Button.corner-icon > Panel.view-icon > PathIcon /template/ Viewbox, Button.corner-icon > Panel.view-icon > PathIcon /template/ Path">
+            <Setter Property="UseLayoutRounding" Value="False"/>
         </Style>
         <Style Selector="Button.corner-icon:pointerover > PathIcon">
             <Setter Property="Opacity" Value="1"/>
@@ -74,10 +88,6 @@
         </Style>
         <Style Selector="Button.corner-icon:pointerover > Panel.view-icon">
             <Setter Property="Opacity" Value="1"/>
-        </Style>
-        <Style Selector="Button.corner-icon > Panel.view-icon > PathIcon">
-            <Setter Property="Width" Value="15"/>
-            <Setter Property="Height" Value="15"/>
         </Style>
         <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon">
             <Setter Property="Width" Value="18"/>
