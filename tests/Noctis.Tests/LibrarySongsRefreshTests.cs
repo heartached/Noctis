@@ -233,6 +233,28 @@ public class LibrarySongsRefreshTests
         Assert.True(vm.SortAscending);
     }
 
+    // ── The top bar summary ──
+
+    /// <summary>59 min 45 s rounded to "60 minutes" (the minutes branch ran for anything
+    /// under a full hour); a whole hour reads "1 hour".</summary>
+    [AvaloniaFact]
+    public async Task Summary_JustUnderAnHour_ReadsOneHour()
+    {
+        var (vm, lib) = CreateVm();
+        for (var i = 0; i < 3; i++)
+        {
+            var t = Trk($"Song {i}");
+            t.Duration = new TimeSpan(0, 19, 55);
+            lib.TrackList.Add(t);
+        }
+
+        vm.IsActive = true;
+        await PumpUntil(() => vm.FilteredTracks.Count == 3);
+
+        Assert.Equal($"{Noctis.Localization.Loc.Plural("LibrarySongs.SummarySongs", 3)} · {Noctis.Localization.Loc.T("LibrarySongs.SummaryHour")}",
+            vm.SummaryText);
+    }
+
     // ── Only favorites follows favourite changes ──
 
     /// <summary>With "Only favorites" on, a song taken out of Favorites (its row's heart, the

@@ -829,14 +829,15 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
         // Was hard-coded English (seen in German, 11-04).
         var songs = count == 1 ? Loc.T("LibrarySongs.SummarySong") : Loc.Plural("LibrarySongs.SummarySongs", count);
         string time;
-        if (total.TotalHours >= 1)
+        var minutes = (int)Math.Round(total.TotalMinutes);
+        // Minutes that round up to 60 (59 min 30 s and over) read as an hour, not "60 minutes".
+        if (total.TotalHours >= 1 || minutes >= 60)
         {
             var hours = (int)Math.Round(total.TotalHours);
             time = hours == 1 ? Loc.T("LibrarySongs.SummaryHour") : Loc.Plural("LibrarySongs.SummaryHours", hours);
         }
         else
         {
-            var minutes = (int)Math.Round(total.TotalMinutes);
             time = minutes == 1 ? Loc.T("LibrarySongs.SummaryMinute") : Loc.Plural("LibrarySongs.SummaryMinutes", minutes);
         }
 
