@@ -358,6 +358,22 @@ public class TopBarCornerOrderTests
             Assert.Equal(new[] { false, false, true }, tiles.Take(3).Select(t => t.Classes.Contains("selected")));
             Assert.Equal(new[] { "Carousel", "Cascade", "Collage" }, tiles.Skip(3).Select(t => (string)t.CommandParameter!));
             Assert.All(tiles.Skip(3), t => Assert.Equal((string)t.CommandParameter! == layout, t.Classes.Contains("selected")));
+            // Cover Flow's own tile: its two-tone drawing (owner 12-18, in the layout glyphs'
+            // family), not the one-colour PathIcon the top bar's button keeps.
+            {
+                var glyph = tiles[2].GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>()
+                    .Single(c => c.Classes.Contains("view-glyph"));
+                Assert.True(glyph.IsEffectivelyVisible);
+                Assert.True(Application.Current!.TryGetResource("CoverFlowGlyph", null, out var template));
+                Assert.Same(template, glyph.Template);
+                Assert.Equal(new Size(32, 24), glyph.Bounds.Size);
+                Assert.Equal(3, glyph.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Count());
+                Assert.DoesNotContain(tiles[2].GetVisualDescendants().OfType<PathIcon>(), i => i.IsEffectivelyVisible);
+                // The other View tiles keep their plain icons.
+                Assert.All(tiles.Take(2), t => Assert.DoesNotContain(
+                    t.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>(),
+                    c => c.Classes.Contains("view-glyph") && c.IsEffectivelyVisible));
+            }
             // The layout tiles wear the glyphs Settings > Cover Flow Layout shows (owner 12-18):
             // the one drawing in Icons.axaml, at its own 28 px.
             foreach (var (tile, name) in tiles.Skip(3).Zip(new[] { "Classic", "Cascade", "Collage" }))
