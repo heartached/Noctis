@@ -233,6 +233,30 @@ public class LibrarySongsRefreshTests
         Assert.True(vm.SortAscending);
     }
 
+    /// <summary>The top bar's search calls ApplyFilter, which sets SearchText, whose own
+    /// 250 ms debounce then applied the same query again: every search rebuilt and replaced
+    /// the whole list twice (every row re-created, see IsSearchCleared).</summary>
+    [AvaloniaFact]
+    public async Task ApplyFilter_FromTheTopBar_RebuildsOnce()
+    {
+        var (vm, lib) = CreateVm();
+        lib.TrackList.Add(Trk("Alpha"));
+        lib.TrackList.Add(Trk("Beta"));
+
+        vm.IsActive = true;
+        await PumpUntil(() => vm.FilteredTracks.Count == 2);
+        await PumpFor(100);
+
+        var rebuilds = 0;
+        vm.FilteredTracks.CollectionChanged += (_, _) => rebuilds++;
+        vm.ApplyFilter("alp");
+        await PumpUntil(() => vm.FilteredTracks.Count == 1);
+        await PumpFor(600); // past the 250 ms debounce
+
+        Assert.Equal("Alpha", Assert.Single(vm.FilteredTracks).Title);
+        Assert.Equal(1, rebuilds);
+    }
+
     // ── The top bar summary ──
 
     /// <summary>59 min 45 s rounded to "60 minutes" (the minutes branch ran for anything

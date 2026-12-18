@@ -212,7 +212,10 @@ public partial class LibrarySongsViewModel : ViewModelBase, ISearchable, IDispos
             _searchDebounce.Tick += (_, _) =>
             {
                 _searchDebounce.Stop();
-                ApplyFilter(SearchText);
+                // Already applied when ApplyFilter set it (the top bar's search): applying it
+                // again rebuilt and replaced the whole list a second time.
+                if (SearchText != _currentFilter)
+                    ApplyFilter(SearchText);
             };
         }
 
