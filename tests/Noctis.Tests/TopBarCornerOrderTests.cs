@@ -358,6 +358,18 @@ public class TopBarCornerOrderTests
             Assert.Equal(new[] { false, false, true }, tiles.Take(3).Select(t => t.Classes.Contains("selected")));
             Assert.Equal(new[] { "Carousel", "Cascade", "Collage" }, tiles.Skip(3).Select(t => (string)t.CommandParameter!));
             Assert.All(tiles.Skip(3), t => Assert.Equal((string)t.CommandParameter! == layout, t.Classes.Contains("selected")));
+            // The layout tiles wear the glyphs Settings > Cover Flow Layout shows (owner 12-18):
+            // the one drawing in Icons.axaml, at its own 28 px.
+            foreach (var (tile, name) in tiles.Skip(3).Zip(new[] { "Classic", "Cascade", "Collage" }))
+            {
+                var glyph = tile.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>()
+                    .Single(c => c.Classes.Contains("layout-glyph"));
+                Assert.True(Application.Current!.TryGetResource($"CoverFlow{name}Glyph", null, out var template));
+                Assert.Same(template, glyph.Template);
+                Assert.Equal(new Size(28, 28), glyph.Bounds.Size);
+                Assert.NotEmpty(glyph.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>());
+                Assert.Empty(tile.GetVisualDescendants().OfType<PathIcon>());
+            }
 
             var segs = card.GetVisualDescendants().OfType<Button>()
                 .Where(b => b.Classes.Contains("view-seg-item") && b.IsEffectivelyVisible).ToList();

@@ -163,6 +163,12 @@
             <Setter Property="Height" Value="22"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
+        <!-- Cover Flow's layout tiles: the glyphs Settings > Cover Flow Layout shows. -->
+        <Style Selector="Button.view-tile TemplatedControl.layout-glyph">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
         <Style Selector="Button.view-tile controls|MaskIcon">
             <Setter Property="Width" Value="25"/>
             <Setter Property="Height" Value="25"/>
@@ -1088,7 +1094,7 @@
                                                         AutomationProperties.Name="{loc:T Main.Carousel}"
                                                         Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
                                                     <StackPanel Spacing="7" VerticalAlignment="Center">
-                                                        <PathIcon Data="{StaticResource CoverFlowClassicIcon}"/>
+                                                        <TemplatedControl Classes="layout-glyph" Template="{StaticResource CoverFlowClassicGlyph}"/>
                                                         <TextBlock Text="{loc:T Main.Carousel}"/>
                                                     </StackPanel>
                                                 </Button>
@@ -1096,7 +1102,7 @@
                                                         AutomationProperties.Name="{loc:T Main.Cascade}"
                                                         Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
                                                     <StackPanel Spacing="7" VerticalAlignment="Center">
-                                                        <PathIcon Data="{StaticResource CoverFlowCascadeIcon}"/>
+                                                        <TemplatedControl Classes="layout-glyph" Template="{StaticResource CoverFlowCascadeGlyph}"/>
                                                         <TextBlock Text="{loc:T Main.Cascade}"/>
                                                     </StackPanel>
                                                 </Button>
@@ -1104,7 +1110,7 @@
                                                         AutomationProperties.Name="{loc:T Main.Collage}"
                                                         Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
                                                     <StackPanel Spacing="7" VerticalAlignment="Center">
-                                                        <PathIcon Data="{StaticResource CoverFlowCollageIcon}"/>
+                                                        <TemplatedControl Classes="layout-glyph" Template="{StaticResource CoverFlowCollageGlyph}"/>
                                                         <TextBlock Text="{loc:T Main.Collage}"/>
                                                     </StackPanel>
                                                 </Button>

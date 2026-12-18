@@ -468,13 +468,24 @@
             <Setter Property="Height" Value="28"/>
             <Setter Property="Margin" Value="4,0,0,0"/>
         </Style>
-        <Style Selector="Button.home-round PathIcon">
+        <!-- The glyph is a LineIcon as large as its circle, its chevron drawn about the middle:
+             dead centre at every display scaling. (A 14px PathIcon sat about half a pixel left
+             at 125%: its glyph is placed at the left of a box rounded up to whole pixels, and
+             the menu's 11px one in a 28px circle could not land on a pixel at all.) -->
+        <Style Selector="Button.home-round controls|LineIcon">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="StrokeThickness" Value="1.8"/>
             <Setter Property="Opacity" Value="0.75"/>
+        </Style>
+        <Style Selector="Button.home-round.home-section-menu controls|LineIcon">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
         </Style>
         <Style Selector="Button.home-round:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
         </Style>
-        <Style Selector="Button.home-round:pointerover PathIcon">
+        <Style Selector="Button.home-round:pointerover controls|LineIcon">
             <Setter Property="Opacity" Value="1"/>
         </Style>
         <Style Selector="Button.home-round:disabled">
@@ -821,16 +832,16 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="HighlightsBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronLeft}" />
                             </Button>
                             <Button x:Name="HighlightsNext" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollRight}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronRightIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronRight}" />
                             </Button>
                             <Panel DataContext="{Binding HighlightsSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1194,16 +1205,16 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="LastPlayedBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronLeft}" />
                             </Button>
                             <Button x:Name="LastPlayedNext" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollRight}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronRightIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronRight}" />
                             </Button>
                             <Panel DataContext="{Binding LastPlayedSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1244,8 +1255,8 @@
                                 <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
                                     <Run Text="{loc:T Home.ShowCount}" /><Run Text=" " /><Run Text="{Binding MostPlayedCount}" />
                                 </TextBlock>
-                                <PathIcon Data="{StaticResource ChevronDownThinIcon}"
-                                          Width="9" Height="9" Opacity="0.7" VerticalAlignment="Center" />
+                                <controls:LineIcon Data="{StaticResource MenuLineChevronDown}"
+                                                   Width="16" Height="16" StrokeThickness="3" Opacity="0.75" VerticalAlignment="Center" />
                             </StackPanel>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight"
@@ -1266,16 +1277,16 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="MostPlayedBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronLeft}" />
                             </Button>
                             <Button x:Name="MostPlayedNext" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollRight}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronRightIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronRight}" />
                             </Button>
                             <Panel DataContext="{Binding MostPlayedSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1317,16 +1328,16 @@
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="TopArtistsBack" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollLeft}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronLeft}" />
                             </Button>
                             <Button x:Name="TopArtistsNext" Classes="home-round home-shelf-arrow"
                                     AutomationProperties.Name="{loc:T A11y.ScrollRight}" Click="OnShelfArrowClick">
-                                <PathIcon Data="{StaticResource ChevronRightIcon}" Width="14" Height="14" />
+                                <controls:LineIcon Data="{StaticResource RoundChevronRight}" />
                             </Button>
                             <Panel DataContext="{Binding TopArtistsSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1365,7 +1376,7 @@
                             <Panel DataContext="{Binding TimeRotationSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1449,7 +1460,7 @@
                             <Panel DataContext="{Binding HeavyRotationSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1532,7 +1543,7 @@
                             <Panel DataContext="{Binding RediscoveredSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1628,7 +1639,7 @@
                             <Panel DataContext="{Binding LastFmSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />
@@ -1732,7 +1743,7 @@
                             <Panel DataContext="{Binding LastFmDiscoverSection}">
                                 <Button Classes="home-round home-section-menu" x:DataType="vm:HomeSection"
                                         AutomationProperties.Name="{Binding OptionsName}" ToolTip.Tip="{Binding OptionsName}">
-                                    <PathIcon Data="{StaticResource ChevronDownThinIcon}" Width="11" Height="11" />
+                                    <controls:LineIcon Data="{StaticResource RoundChevronDown}" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                             <MenuItem Header="{loc:T Settings.SidebarMoveUp}" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}" />

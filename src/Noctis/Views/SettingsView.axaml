@@ -625,7 +625,7 @@
             <Setter Property="Margin" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
         </Style>
-        <Style Selector="RadioButton.medium-card Canvas.medium-glyph">
+        <Style Selector="RadioButton.medium-card Canvas.medium-glyph, RadioButton.medium-card TemplatedControl.medium-glyph">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -4859,14 +4859,7 @@
                                      IsChecked="{Binding IsCoverFlowCarousel, Mode=TwoWay}"
                                      ToolTip.Tip="{loc:T Settings.ClassicRowPlayingCoverTip}">
                             <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="1" Canvas.Top="9" Width="6" Height="10" RadiusX="1.5" RadiusY="1.5" Opacity="0.45"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="21" Canvas.Top="9" Width="6" Height="10" RadiusX="1.5" RadiusY="1.5" Opacity="0.45"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="8" Canvas.Top="5" Width="12" Height="18" RadiusX="2.5" RadiusY="2.5"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
+                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource CoverFlowClassicGlyph}"/>
                                 <TextBlock Text="{loc:T Settings.Carousel}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -4876,16 +4869,7 @@
                                      IsChecked="{Binding IsCoverFlowCascade, Mode=TwoWay}"
                                      ToolTip.Tip="{loc:T Settings.TiltedCoversDiagonalPathTip}">
                             <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="4" Canvas.Top="1" Width="9" Height="9" RadiusX="2" RadiusY="2" Opacity="0.45"
-                                               RenderTransformOrigin="50%,50%" RenderTransform="rotate(-24deg)"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="4" Canvas.Top="18" Width="9" Height="9" RadiusX="2" RadiusY="2" Opacity="0.45"
-                                               RenderTransformOrigin="50%,50%" RenderTransform="rotate(18deg)"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="11" Canvas.Top="7" Width="14" Height="14" RadiusX="3" RadiusY="3"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
+                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource CoverFlowCascadeGlyph}"/>
                                 <TextBlock Text="{loc:T Settings.Cascade}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -4895,16 +4879,7 @@
                                      IsChecked="{Binding IsCoverFlowCollage, Mode=TwoWay}"
                                      ToolTip.Tip="{loc:T Settings.MosaicQueueSCoversTip}">
                             <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="2" Canvas.Top="2" Width="11" Height="11" RadiusX="2" RadiusY="2"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="15" Canvas.Top="2" Width="11" Height="11" RadiusX="2" RadiusY="2"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="2" Canvas.Top="15" Width="11" Height="11" RadiusX="2" RadiusY="2"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="15" Canvas.Top="15" Width="11" Height="11" RadiusX="2" RadiusY="2"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
+                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource CoverFlowCollageGlyph}"/>
                                 <TextBlock Text="{loc:T Settings.Collage}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
