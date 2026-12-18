@@ -429,7 +429,7 @@ public class ContextMenuV2ViewsTests
         => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PlaylistOptionsButton" && b.Flyout is MenuFlyout { Items.Count: 12 });
 
     private static Button SortPill(Control view)
-        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SortPill" && b.Flyout is MenuFlyout { Items.Count: 11 });
+        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SortPill" && b.Flyout is MenuFlyout { Items.Count: 15 });
 
     [AvaloniaFact]
     public async Task PlaylistPage_HeaderPills_OpenTheirMenus_WithTheOldCommands()
@@ -461,6 +461,10 @@ public class ContextMenuV2ViewsTests
         Assert.Equal(new[] { "Manual", "Title", "Artist", "Album", "Duration", "RecentlyAdded", "ReleaseDateOldest",
                 "ReleaseDateNewest", "DateModifiedNewest", "DateModifiedOldest", "Badge" },
             sortMenu.Items.OfType<MenuItem>().Select(i => { Assert.Same(vm.SetSortCommand, i.Command); return (string)i.CommandParameter!; }));
+        // 12-18 (owner): grouped by lines, Manual | Title..Duration | added / released | modified | Badge.
+        Assert.Equal("Manual | Title Artist Album Duration | RecentlyAdded ReleaseDateOldest ReleaseDateNewest | DateModifiedNewest DateModifiedOldest | Badge",
+            string.Join(" ", sortMenu.Items.Select(i => i is Separator ? "|" : (string)((MenuItem)i!).CommandParameter!)));
+        AssertSeparatorsClean(sortMenu.Items);
         sortMenu.Hide();
         win.Close();
     }

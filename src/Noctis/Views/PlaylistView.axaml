@@ -528,16 +528,22 @@
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedRight"
                                                     helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                            <!-- Grouped by lines (owner 12-18): the playlist's own order | by name and length |
+                                                 by date added or released | by date modified | by badge. -->
                                             <MenuItem Header="{loc:T Playlist.ManualPlaylistOrder}" Command="{Binding SetSortCommand}" CommandParameter="Manual" />
+                                            <Separator />
                                             <MenuItem Header="{loc:T Playlist.Title}" Command="{Binding SetSortCommand}" CommandParameter="Title" />
                                             <MenuItem Header="{loc:T Playlist.Artist}" Command="{Binding SetSortCommand}" CommandParameter="Artist" />
                                             <MenuItem Header="{loc:T Playlist.Album}" Command="{Binding SetSortCommand}" CommandParameter="Album" />
                                             <MenuItem Header="{loc:T Playlist.Duration}" Command="{Binding SetSortCommand}" CommandParameter="Duration" />
+                                            <Separator />
                                             <MenuItem Header="{loc:T Playlist.RecentlyAdded}" Command="{Binding SetSortCommand}" CommandParameter="RecentlyAdded" />
                                             <MenuItem Header="{loc:T Playlist.ReleaseDateOldest}" Command="{Binding SetSortCommand}" CommandParameter="ReleaseDateOldest" />
                                             <MenuItem Header="{loc:T Playlist.ReleaseDateNewest}" Command="{Binding SetSortCommand}" CommandParameter="ReleaseDateNewest" />
+                                            <Separator />
                                             <MenuItem Header="{loc:T Playlist.DateModifiedNewest}" Command="{Binding SetSortCommand}" CommandParameter="DateModifiedNewest" />
                                             <MenuItem Header="{loc:T Playlist.DateModifiedOldest}" Command="{Binding SetSortCommand}" CommandParameter="DateModifiedOldest" />
+                                            <Separator />
                                             <MenuItem Header="{loc:T Playlist.SortBadge}" Command="{Binding SetSortCommand}" CommandParameter="Badge" />
                                         </MenuFlyout>
                                     </Button.Flyout>
