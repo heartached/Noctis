@@ -694,7 +694,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.Logout" xml:space="preserve"><value>خروج</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.EnableScrobbling" xml:space="preserve"><value>فعال کردن اسکرابل</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScrobbleAfter" xml:space="preserve"><value>اسکرابل پس از</value><comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment></data>
-  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>آهنگ فقط وقتی فرستاده می‌شود که این مقدار از آن پخش شده باشد.</value><comment>Caption under Scrobble after</comment></data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>آهنگ را پس از پخش این مقدار می‌فرستد.</value><comment>Caption under Scrobble after</comment></data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve"><value>نیمی از آهنگ یا 4 دقیقه</value><comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment></data>
   <data name="Settings.ScrobbleAfterPercent" xml:space="preserve"><value>{0}% از آهنگ</value><comment>Scrobble after choice; {0} = percent of the song</comment></data>
   <data name="Settings.ScrobbleNowPlaying" xml:space="preserve"><value>نمایش در حال پخش</value><comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment></data>
@@ -2550,7 +2550,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>منوها و کارت‌ها</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>صفحه‌ها، نوار کناری و پخش‌کننده</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>منوها، کارت‌ها و پنل‌های کناری</value><comment>Hint under Menus and cards</comment></data>
-  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>دکمه‌ها، لغزنده‌ها و صفحهٔ انتخاب‌شده</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>دکمه‌ها و لغزنده‌ها</value><comment>Hint under Accent</comment></data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>بازنشانی</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>سه رنگ را به حالت قبل برمی‌گرداند.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>پوستهٔ سفارشی جدید</value><comment>Dialog title, new theme</comment></data>

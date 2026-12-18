@@ -1713,7 +1713,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
   </data>
   <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
-    <value>歌曲播放到这个程度后才会发送。</value>
+    <value>播放到这么多后发送歌曲。</value>
     <comment>Caption under Scrobble after</comment>
   </data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
@@ -6432,7 +6432,7 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <comment>Hint under Menus and cards</comment>
   </data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve">
-    <value>按钮、滑块和选中的页面</value>
+    <value>按钮和滑块</value>
     <comment>Hint under Accent</comment>
   </data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>重置</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>

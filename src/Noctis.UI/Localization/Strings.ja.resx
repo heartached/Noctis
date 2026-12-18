@@ -1713,7 +1713,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
   </data>
   <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
-    <value>曲がここで選んだ分だけ再生されてから送信されます。</value>
+    <value>ここまで再生すると曲を送信します。</value>
     <comment>Caption under Scrobble after</comment>
   </data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
@@ -6432,7 +6432,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Hint under Menus and cards</comment>
   </data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve">
-    <value>ボタン、スライダー、選択中のページ</value>
+    <value>ボタンとスライダー</value>
     <comment>Hint under Accent</comment>
   </data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>リセット</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>

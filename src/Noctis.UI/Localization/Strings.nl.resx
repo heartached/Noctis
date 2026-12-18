@@ -700,7 +700,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.Logout" xml:space="preserve"><value>Uitloggen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.EnableScrobbling" xml:space="preserve"><value>Scrobbelen inschakelen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScrobbleAfter" xml:space="preserve"><value>Scrobbelen na</value><comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment></data>
-  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>Een nummer wordt pas verstuurd als zoveel ervan is afgespeeld.</value><comment>Caption under Scrobble after</comment></data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>Verstuurt een nummer nadat dit deel is gespeeld.</value><comment>Caption under Scrobble after</comment></data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve"><value>Helft van het nummer of 4 minuten</value><comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment></data>
   <data name="Settings.ScrobbleAfterPercent" xml:space="preserve"><value>{0}% van het nummer</value><comment>Scrobble after choice; {0} = percent of the song</comment></data>
   <data name="Settings.ScrobbleNowPlaying" xml:space="preserve"><value>Speelt nu tonen</value><comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment></data>
@@ -2556,7 +2556,7 @@ Jaren: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Menu's en kaarten</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Pagina's, zijbalk en speler</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menu's, kaarten en zijpanelen</value><comment>Hint under Menus and cards</comment></data>
-  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Knoppen, schuifregelaars en de geselecteerde pagina</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Knoppen en schuifregelaars</value><comment>Hint under Accent</comment></data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>Herstellen</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>Zet de drie kleuren terug.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Nieuw aangepast thema</value><comment>Dialog title, new theme</comment></data>

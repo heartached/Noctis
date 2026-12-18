@@ -1713,7 +1713,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
   </data>
   <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
-    <value>노래가 이만큼 재생된 뒤에만 보냅니다.</value>
+    <value>이만큼 재생한 뒤 곡을 보냅니다.</value>
     <comment>Caption under Scrobble after</comment>
   </data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
@@ -6432,7 +6432,7 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <comment>Hint under Menus and cards</comment>
   </data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve">
-    <value>버튼, 슬라이더 및 선택한 페이지</value>
+    <value>버튼과 슬라이더</value>
     <comment>Hint under Accent</comment>
   </data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>초기화</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>

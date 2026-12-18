@@ -694,7 +694,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.Logout" xml:space="preserve"><value>Выйти</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.EnableScrobbling" xml:space="preserve"><value>Включить скробблинг</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScrobbleAfter" xml:space="preserve"><value>Скробблить после</value><comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment></data>
-  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>Песня отправляется только после того, как прозвучит эта часть.</value><comment>Caption under Scrobble after</comment></data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>Отправляет песню, когда проиграна эта часть.</value><comment>Caption under Scrobble after</comment></data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve"><value>Половина песни или 4 минуты</value><comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment></data>
   <data name="Settings.ScrobbleAfterPercent" xml:space="preserve"><value>{0}% песни</value><comment>Scrobble after choice; {0} = percent of the song</comment></data>
   <data name="Settings.ScrobbleNowPlaying" xml:space="preserve"><value>Показывать «Сейчас играет»</value><comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment></data>
@@ -2550,7 +2550,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Меню и карточки</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Страницы, боковая панель и плеер</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Меню, карточки и боковые панели</value><comment>Hint under Menus and cards</comment></data>
-  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Кнопки, ползунки и выбранная страница</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Кнопки и ползунки</value><comment>Hint under Accent</comment></data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>Сбросить</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>Возвращает три цвета.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Новая своя тема</value><comment>Dialog title, new theme</comment></data>

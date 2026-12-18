@@ -693,7 +693,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.Logout" xml:space="preserve"><value>Abmelden</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.EnableScrobbling" xml:space="preserve"><value>Scrobbeln aktivieren</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScrobbleAfter" xml:space="preserve"><value>Scrobbeln nach</value><comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment></data>
-  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>Ein Song wird erst gesendet, wenn so viel davon gespielt wurde.</value><comment>Caption under Scrobble after</comment></data>
+  <data name="Settings.ScrobbleAfterHint" xml:space="preserve"><value>Sendet einen Titel, nachdem so viel gespielt wurde.</value><comment>Caption under Scrobble after</comment></data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve"><value>Halber Song oder 4 Minuten</value><comment>Scrobble after choice: Last.fm's own rule (half the song, or 4 minutes for a long one)</comment></data>
   <data name="Settings.ScrobbleAfterPercent" xml:space="preserve"><value>{0} % des Songs</value><comment>Scrobble after choice; {0} = percent of the song</comment></data>
   <data name="Settings.ScrobbleNowPlaying" xml:space="preserve"><value>„Läuft gerade“ zeigen</value><comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment></data>
@@ -2543,7 +2543,7 @@ Jahre: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="ThemeEditor.MenusAndCards" xml:space="preserve"><value>Menüs und Karten</value><comment>Text in ThemeEditorDialog.axaml (second colour)</comment></data>
   <data name="ThemeEditor.MainBackgroundHint" xml:space="preserve"><value>Seiten, Seitenleiste und Player</value><comment>Hint under Main background</comment></data>
   <data name="ThemeEditor.MenusAndCardsHint" xml:space="preserve"><value>Menüs, Karten und Seitenbereiche</value><comment>Hint under Menus and cards</comment></data>
-  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Schaltflächen, Regler und die ausgewählte Seite</value><comment>Hint under Accent</comment></data>
+  <data name="ThemeEditor.AccentHint" xml:space="preserve"><value>Schaltflächen und Regler</value><comment>Hint under Accent</comment></data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>Zurücksetzen</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
   <data name="ThemeEditor.ResetTip" xml:space="preserve"><value>Setzt die drei Farben zurück.</value><comment>Tooltip of the Reset link</comment></data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve"><value>Neues eigenes Theme</value><comment>Dialog title, new theme</comment></data>

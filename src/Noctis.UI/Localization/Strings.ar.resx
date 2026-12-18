@@ -1713,7 +1713,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
   </data>
   <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
-    <value>لا تُرسل الأغنية إلا بعد تشغيل هذا الجزء منها.</value>
+    <value>يرسل الأغنية بعد تشغيل هذا القدر منها.</value>
     <comment>Caption under Scrobble after</comment>
   </data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
@@ -6432,7 +6432,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Hint under Menus and cards</comment>
   </data>
   <data name="ThemeEditor.AccentHint" xml:space="preserve">
-    <value>الأزرار وأشرطة التمرير والصفحة المحددة</value>
+    <value>الأزرار وأشرطة التمرير</value>
     <comment>Hint under Accent</comment>
   </data>
   <data name="ThemeEditor.Reset" xml:space="preserve"><value>إعادة تعيين</value><comment>Link above the colour tiles in ThemeEditorDialog.axaml</comment></data>
