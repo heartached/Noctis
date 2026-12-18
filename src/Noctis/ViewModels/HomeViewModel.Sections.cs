@@ -100,14 +100,24 @@ public partial class HomeViewModel
         RediscoveredSection = Make(HomeSections.Rediscovered, () => Loc.T("Home.RecentlyRediscovered"));
         LastFmSection = Make(HomeSections.LastFm, () => Loc.T("Home.LastFm.Title"));
         LastFmDiscoverSection = Make(HomeSections.LastFmDiscover, () => Loc.T("Home.LastFm.Discover"));
-        // The headings and the card lines follow a live language switch.
-        _languageChangedHandler = (_, _) =>
+        // The headings, menus and lines built here follow a live language switch ("Item": the
+        // culture or its language pack changed; Loc's binding sweeps are not a change).
+        _languageChangedHandler = (_, e) =>
         {
-            foreach (var section in _sections.Values) section.RaiseTexts();
-            UpdateHighlightTexts();
+            if (e.PropertyName is "Item" or "" or null) OnLanguageChanged();
         };
         Loc.Instance.PropertyChanged += _languageChangedHandler;
         AdoptSectionSettings();
+    }
+
+    /// <summary>Re-words every text the view model builds, from what the last build found: no
+    /// library read, no new rows. (The view's {loc:T} texts follow on their own.)</summary>
+    private void OnLanguageChanged()
+    {
+        TimeRotationTitle = Loc.T(HomeRowsBuilder.DaypartKey(_timeRotationHour));
+        foreach (var section in _sections.Values) section.RaiseTexts();
+        UpdateHighlightTexts();
+        RewordLastFm();
     }
 
     partial void OnTimeRotationTitleChanged(string value) => TimeRotationSection?.RaiseTexts();

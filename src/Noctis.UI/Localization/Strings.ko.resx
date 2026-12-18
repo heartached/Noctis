@@ -3221,6 +3221,22 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>요즘 반복 감상</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
+  <data name="Home.MorningRotation" xml:space="preserve">
+    <value>아침에 자주 듣는 곡</value>
+    <comment>Home row title: songs you play around this time of day, in the morning (5:00-12:00)</comment>
+  </data>
+  <data name="Home.AfternoonRotation" xml:space="preserve">
+    <value>오후에 자주 듣는 곡</value>
+    <comment>Home row title: songs you play around this time of day, in the afternoon (12:00-17:00)</comment>
+  </data>
+  <data name="Home.EveningRotation" xml:space="preserve">
+    <value>저녁에 자주 듣는 곡</value>
+    <comment>Home row title: songs you play around this time of day, in the evening (17:00-22:00)</comment>
+  </data>
+  <data name="Home.LateNightRotation" xml:space="preserve">
+    <value>늦은 밤에 자주 듣는 곡</value>
+    <comment>Home row title: songs you play around this time of day, late at night (22:00-5:00)</comment>
+  </data>
   <data name="Home.RepeatThesePastTwo" xml:space="preserve">
     <value>지난 두 주 동안 반복해서 들은 항목</value>
     <comment>Text in HomeView.axaml</comment>

@@ -24,8 +24,8 @@
         </LinearGradientBrush>
 
         <!-- Most Played: one numbered row (rank | cover | title + artist | album | length |
-             plays), four to a column, the columns paging sideways (Home design E). The album
-             and length columns step out on a narrow page (HomeShelfMetrics). Playing takes a
+             plays), four to a column, the columns paging sideways (Home design E). As a column
+             narrows the album steps out, then the length, then the plays (HomeShelfMetrics). Playing takes a
              DOUBLE click (user ask 09-14), as in every flat track list, so the command is invoked
              from the code-behind instead of Button.Command; right-click opens the track menu. -->
         <DataTemplate x:Key="ChartRowTemplate" x:DataType="m:TopSongRow">
@@ -83,38 +83,35 @@
                                 </Button>
                             </Panel>
                         </Border>
-                        <Panel DockPanel.Dock="Right"
-                               Width="70"
-                               Margin="12,0,0,0"
-                               VerticalAlignment="Center"
-                               Background="Transparent"
-                               ToolTip.Tip="{loc:T Home.ListenCountTip}">
-                            <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Right">
-                                <TextBlock Classes="chart-plays"
-                                           Text="{Binding Track.PlayCount}"
-                                           FontSize="13"
-                                           Opacity="0.62"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Classes="chart-plays"
-                                           IsVisible="{Binding Track.PlayCount, Converter={x:Static conv:PlayCountConverters.IsNotOne}}"
-                                           FontSize="13"
-                                           Opacity="0.62"
-                                           VerticalAlignment="Center">
-                                    <TextBlock.Text>
-                                        <MultiBinding Converter="{x:Static conv:PluralWordConverter.Instance}" ConverterParameter="Home.Plays">
-                                            <Binding Path="Track.PlayCount" />
-                                            <ReflectionBinding Path="[Home.Plays]" Source="{x:Static loc:Loc.Instance}" />
-                                        </MultiBinding>
-                                    </TextBlock.Text>
-                                </TextBlock>
-                                <TextBlock Classes="chart-plays"
-                                           Text="{loc:T Common.Play}"
-                                           IsVisible="{Binding Track.PlayCount, Converter={x:Static conv:PlayCountConverters.IsOne}}"
-                                           FontSize="13"
-                                           Opacity="0.62"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Panel>
+                        <!-- At least 70 wide, as wide as the list's widest "41 plays" (the list
+                             is the size scope): "Wiedergaben" and "مرات تشغيل" were cut at 70. -->
+                        <Grid DockPanel.Dock="Right"
+                              Margin="12,0,0,0"
+                              VerticalAlignment="Center"
+                              Background="Transparent"
+                              ToolTip.Tip="{loc:T Home.ListenCountTip}"
+                              IsVisible="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).Shelf.ChartShowsPlays, FallbackValue=True}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="70" SharedSizeGroup="ChartPlays" />
+                            </Grid.ColumnDefinitions>
+                            <!-- One line, "41 plays": a count and its word in two controls read
+                                 the wrong way round in Persian and Arabic (word, then count). -->
+                            <TextBlock Classes="chart-plays"
+                                       HorizontalAlignment="Right"
+                                       MaxWidth="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).Shelf.ChartPlaysMaxWidth, FallbackValue=120}"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="1"
+                                       FontSize="13"
+                                       Opacity="0.62"
+                                       VerticalAlignment="Center">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static conv:PluralWordConverter.Instance}" ConverterParameter="Home.PlaysCount">
+                                        <Binding Path="Track.PlayCount" />
+                                        <ReflectionBinding Path="[Home.PlaysCount]" Source="{x:Static loc:Loc.Instance}" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </Grid>
                         <TextBlock DockPanel.Dock="Right"
                                    Classes="chart-duration"
                                    Width="44"
@@ -869,17 +866,16 @@
                                                     AutomationProperties.Name="{Binding ContinueTrack.Title, FallbackValue=''}"
                                                     ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
                                                     Command="{Binding OpenContinueAlbumCommand}">
-                                                <StackPanel Orientation="Horizontal">
+                                                <Grid ColumnDefinitions="*,Auto">
                                                     <TextBlock Classes="hl-title"
                                                                FontSize="{Binding Shelf.CardTitleSize}"
-                                                               MaxWidth="{Binding Shelf.CardWidth}"
                                                                Text="{Binding ContinueTrack.Title, FallbackValue=''}" />
-                                                    <Border Classes="hl-badge"
+                                                    <Border Grid.Column="1" Classes="hl-badge"
                                                             IsVisible="{Binding ContinueTrack.IsExplicit, FallbackValue=False}"
                                                             ToolTip.Tip="{loc:T Home.ExplicitTip}">
                                                         <TextBlock Text="E" />
                                                     </Border>
-                                                </StackPanel>
+                                                </Grid>
                                             </Button>
                                             <!-- "Artist · Album · Year": each artist opens their page. -->
                                             <DockPanel>
@@ -991,15 +987,15 @@
                                                 </Viewbox>
                                                 <StackPanel VerticalAlignment="Bottom" Margin="22,0,76,22">
                                                     <TextBlock Classes="hl-cap" Text="{Binding WeekCaption}" />
-                                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,2">
+                                                    <!-- Left-aligned grid: a long title trims before the badge and the Play button. -->
+                                                    <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="0,3,0,2">
                                                         <TextBlock Classes="hl-title" FontSize="{Binding Shelf.CardTitleSize}"
-                                                                   MaxWidth="{Binding Shelf.CardWidth}"
                                                                    Text="{Binding WeekAlbum.Name, FallbackValue=''}" />
-                                                        <Border Classes="hl-badge" IsVisible="{Binding WeekAlbum.IsExplicit, FallbackValue=False}"
+                                                        <Border Grid.Column="1" Classes="hl-badge" IsVisible="{Binding WeekAlbum.IsExplicit, FallbackValue=False}"
                                                                 ToolTip.Tip="{loc:T Home.ExplicitTip}">
                                                             <TextBlock Text="E" />
                                                         </Border>
-                                                    </StackPanel>
+                                                    </Grid>
                                                     <TextBlock Classes="hl-line" FontSize="{Binding Shelf.CardLineSize}" Text="{Binding WeekLine}" />
                                                 </StackPanel>
                                             </Panel>
@@ -1041,15 +1037,15 @@
                                                 </Grid>
                                                 <StackPanel VerticalAlignment="Bottom" Margin="22,0,76,22">
                                                     <TextBlock Classes="hl-cap" Text="{loc:T Home.RecentlyAdded}" />
-                                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,2">
+                                                    <!-- Left-aligned grid: a long title trims before the badge and the Play button. -->
+                                                    <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="0,3,0,2">
                                                         <TextBlock Classes="hl-title" FontSize="{Binding Shelf.CardTitleSize}"
-                                                                   MaxWidth="{Binding Shelf.CardWidth}"
                                                                    Text="{Binding NewestAlbum.Name, FallbackValue=''}" />
-                                                        <Border Classes="hl-badge" IsVisible="{Binding NewestAlbum.IsExplicit, FallbackValue=False}"
+                                                        <Border Grid.Column="1" Classes="hl-badge" IsVisible="{Binding NewestAlbum.IsExplicit, FallbackValue=False}"
                                                                 ToolTip.Tip="{loc:T Home.ExplicitTip}">
                                                             <TextBlock Text="E" />
                                                         </Border>
-                                                    </StackPanel>
+                                                    </Grid>
                                                     <TextBlock Classes="hl-line" FontSize="{Binding Shelf.CardLineSize}" Text="{Binding NewestLine}" />
                                                 </StackPanel>
                                             </Panel>
@@ -1293,6 +1289,7 @@
                                   HorizontalScrollBarVisibility="Hidden"
                                   VerticalScrollBarVisibility="Disabled">
                         <ItemsControl x:Name="MostPlayedList"
+                                      Grid.IsSharedSizeScope="True"
                                       ItemsSource="{Binding TopSongRows}"
                                       ItemTemplate="{StaticResource ChartRowTemplate}"
                                       Margin="{Binding Shelf.ShelfPadding}">

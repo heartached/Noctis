@@ -1277,6 +1277,10 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Home.ShowCount" xml:space="preserve"><value>Toon</value><comment>Home album row size pill, followed by the number ("Show 10")</comment></data>
   <data name="Home.PlayTip" xml:space="preserve"><value>Afspelen</value><comment>ToolTip.Tip in HomeView.axaml</comment></data>
   <data name="Home.HeavyRotation" xml:space="preserve"><value>Veel gedraaid</value><comment>Text in HomeView.axaml</comment></data>
+  <data name="Home.MorningRotation" xml:space="preserve"><value>'s Ochtends gedraaid</value><comment>Home row title: songs you play around this time of day, in the morning (5:00-12:00)</comment></data>
+  <data name="Home.AfternoonRotation" xml:space="preserve"><value>'s Middags gedraaid</value><comment>Home row title: songs you play around this time of day, in the afternoon (12:00-17:00)</comment></data>
+  <data name="Home.EveningRotation" xml:space="preserve"><value>'s Avonds gedraaid</value><comment>Home row title: songs you play around this time of day, in the evening (17:00-22:00)</comment></data>
+  <data name="Home.LateNightRotation" xml:space="preserve"><value>'s Nachts gedraaid</value><comment>Home row title: songs you play around this time of day, late at night (22:00-5:00)</comment></data>
   <data name="Home.RepeatThesePastTwo" xml:space="preserve"><value>Steeds opnieuw gedraaid in de afgelopen twee weken</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.RecentlyRediscovered" xml:space="preserve"><value>Onlangs herontdekt</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Na een lange pauze weer in je oren</value><comment>Text in HomeView.axaml</comment></data>

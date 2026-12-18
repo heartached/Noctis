@@ -12,6 +12,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Noctis.Localization;
 using Noctis.Models;
 using Noctis.ViewModels;
 using Noctis.Views;
@@ -23,7 +24,11 @@ namespace Noctis.Tests;
 /// Explicit only: real Skia renders of Home design E (owner 12-18) with a seeded library, to
 /// compare with the mockup. Runs when NOCTIS_TEST_SKIA=1, NOCTIS_HOME_SHOTS_DIR names the
 /// output folder and NOCTIS_HOME_SHOTS_ART the mockup's img folder (its covers and portraits).
+/// Drawn with the app's fonts (Inter, the bundled Vazirmatn for Persian and Arabic) and its
+/// TextBlock direction rule; also Liquid Glass in the main window on Ink, Persian and Arabic,
+/// and the page at the minimum window (780) with the sidebar open and as a rail.
 /// </summary>
+[Collection("Localization")] // switches Loc.Instance's language
 public class HomeDesignEShotsTests
 {
     private readonly ITestOutputHelper _o;
@@ -56,6 +61,22 @@ public class HomeDesignEShotsTests
         if (!HeadlessTestApp.RealRendering || string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(art)) return;
         Directory.CreateDirectory(dir);
         ArtistOverviewShotsTests.EnsureAppStyles();
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        // App.axaml's TextBlock rule (the test app does not load App.axaml): a Persian or Arabic
+        // text reads from the right.
+        var app0 = Application.Current!;
+        if (!app0.Styles.OfType<Style>().Any(st => st.Setters.OfType<Setter>().Any(x => x.Property == Noctis.Controls.AutoTextDirection.IsEnabledProperty)))
+        {
+            app0.Styles.Add(new Style(x => x.OfType<TextBlock>()) { Setters = { new Setter(Noctis.Controls.AutoTextDirection.IsEnabledProperty, true) } });
+            app0.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.AccessText>()) { Setters = { new Setter(Noctis.Controls.AutoTextDirection.IsEnabledProperty, true) } });
+        }
+        PersianLyricsFontTests.WithFontManager(
+            PersianLyricsFontTests.SkiaFontManager(Noctis.Helpers.ScriptFonts.Options()),
+            () => Render(dir, art));
+    }
+
+    private void Render(string dir, string art)
+    {
         try { FontManager.Current.AddFontCollection(new Avalonia.Fonts.Inter.InterFontCollection()); }
         catch (ArgumentException) { }
         string Img(string name) => Path.Combine(art, name);
@@ -146,42 +167,80 @@ public class HomeDesignEShotsTests
             player.DurationText = "3:40";
             player.CurrentTrack = respuesta;
 
-            foreach (var (w, h, tag, variant) in new[]
+            // (window width, height, tag, theme, language, glass: the main window with Liquid Glass
+            // over the theme's own tint or over a white desktop;
+            // a page width under 780 is the page beside the sidebar at the minimum window: 780
+            // less 76 for the rail, 236 for the sidebar open at 220, 376 at its widest).
+            foreach (var (w, h, tag, variant, culture, glass) in new[]
                      {
-                         (1920.0, 1080.0, "1920", Noctis.App.ThemeGray),
-                         (1920.0, 2600.0, "1920tall", Noctis.App.ThemeGray),
-                         (2560.0, 2600.0, "2560tall", Noctis.App.ThemeGray),
-                         (1280.0, 2700.0, "1280tall", Noctis.App.ThemeGray),
-                         (1920.0, 1400.0, "1920light", Noctis.App.ThemeLight),
+                         (1920.0, 1080.0, "1920", Noctis.App.ThemeGray, "en", ""),
+                         (1920.0, 2600.0, "1920tall", Noctis.App.ThemeGray, "en", ""),
+                         (2560.0, 2600.0, "2560tall", Noctis.App.ThemeGray, "en", ""),
+                         (1280.0, 2700.0, "1280tall", Noctis.App.ThemeGray, "en", ""),
+                         (1920.0, 2600.0, "1920light", Noctis.App.ThemeLight, "en", ""),
+                         (1920.0, 2600.0, "1920ink-glass", Noctis.App.ThemeInk, "en", "theme"),
+                         // The worst desktop behind the glass: white.
+                         (1920.0, 2600.0, "1920ink-glass-white-desktop", Noctis.App.ThemeInk, "en", "white"),
+                         (1920.0, 2600.0, "1920fa", Noctis.App.ThemeGray, "fa", ""),
+                         (1920.0, 2600.0, "1920ar", Noctis.App.ThemeGray, "ar", ""),
+                         (704.0, 2900.0, "780-rail", Noctis.App.ThemeGray, "en", ""),
+                         (544.0, 2900.0, "780-sidebar", Noctis.App.ThemeGray, "en", ""),
+                         (404.0, 2900.0, "780-widest-sidebar", Noctis.App.ThemeGray, "en", ""),
+                         (404.0, 2900.0, "780-widest-sidebar-de", Noctis.App.ThemeGray, "de", ""),
+                         (544.0, 2900.0, "780-sidebar-fa", Noctis.App.ThemeGray, "fa", ""),
                      })
             {
                 app.SetTheme(variant);
+                Loc.Instance.SetCulture(culture);
                 var home = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib), playHistory: log);
                 Wait(home.RefreshAsync());
                 var view = new HomeView { DataContext = home };
-                var surface = new Border { Child = view };
-                surface.Bind(Border.BackgroundProperty, surface.GetResourceObservable("AppMainBackground"));
-                var window = new Window
+                Window window;
+                if (glass.Length > 0)
                 {
-                    Width = w, Height = h, Content = surface,
-                    RequestedThemeVariant = variant == Noctis.App.ThemeLight ? ThemeVariant.Light : ThemeVariant.Dark,
-                };
+                    var main = new MainWindow { Width = w, Height = h };
+                    main.FindControl<ContentControl>("PageHost")!.Content = view;
+                    window = main;
+                }
+                else
+                {
+                    var surface = new Border { Child = view };
+                    surface.Bind(Border.BackgroundProperty, surface.GetResourceObservable("AppMainBackground"));
+                    window = new Window { Width = w, Height = h, Content = surface };
+                }
+                window.RequestedThemeVariant = variant == Noctis.App.ThemeLight ? ThemeVariant.Light : ThemeVariant.Dark;
                 window.Show();
+                if (glass.Length > 0)
+                {
+                    ApplyLiquidGlass((MainWindow)window, true);
+                    // The headless window has no desktop behind it; the acrylic's fallback stands in.
+                    if (glass == "white")
+                        window.FindControl<ExperimentalAcrylicBorder>("LiquidGlassAcrylic")!.Material = new ExperimentalAcrylicMaterial
+                        {
+                            TintColor = Colors.White, TintOpacity = 1, MaterialOpacity = 1, FallbackColor = Colors.White,
+                        };
+                }
                 Pump(600);
                 // The colour pass decodes covers off the UI thread.
                 Pump(900);
                 var path = Path.Combine(dir, $"home-e-{tag}.png");
                 window.CaptureRenderedFrame()!.Save(path);
                 _o.WriteLine(path);
+                if (glass.Length > 0) ApplyLiquidGlass((MainWindow)window, false);
                 window.Close();
                 home.Dispose();
             }
         }
         finally
         {
+            Loc.Instance.SetCulture("en");
             foreach (var layer in host.Resources.MergedDictionaries.OfType<Noctis.Helpers.ResourceLayer>().ToList())
                 host.Resources.MergedDictionaries.Remove(layer);
             host.RequestedThemeVariant = oldVariant;
         }
     }
+
+    private static void ApplyLiquidGlass(MainWindow w, bool on) =>
+        typeof(MainWindow).GetMethod("ApplyLiquidGlass", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(w, new object[] { on });
 }

@@ -14,13 +14,14 @@ public static class HomeRowsBuilder
     /// </summary>
     public const int MinRowItems = 4;
 
-    /// <summary>Row title for the time-of-day rotation, based on the current hour.</summary>
-    public static string DaypartLabel(int hour) => hour switch
+    /// <summary>The string key of the time-of-day rotation's title for the current hour
+    /// ("Morning rotation"); the app reads it in its language.</summary>
+    public static string DaypartKey(int hour) => hour switch
     {
-        >= 5 and < 12 => "Morning rotation",
-        >= 12 and < 17 => "Afternoon rotation",
-        >= 17 and < 22 => "Evening rotation",
-        _ => "Late night rotation",
+        >= 5 and < 12 => "Home.MorningRotation",
+        >= 12 and < 17 => "Home.AfternoonRotation",
+        >= 17 and < 22 => "Home.EveningRotation",
+        _ => "Home.LateNightRotation",
     };
 
     /// <summary>

@@ -158,8 +158,11 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     /// <summary>Tracks recently played again after a long break.</summary>
     public BulkObservableCollection<Track> RediscoveredTracks { get; } = new();
 
-    /// <summary>Title of the time-of-day row ("Morning rotation" etc.).</summary>
-    [ObservableProperty] private string _timeRotationTitle = HomeRowsBuilder.DaypartLabel(DateTime.Now.Hour);
+    /// <summary>The hour the time-of-day row was built for (its title follows the language).</summary>
+    private int _timeRotationHour = DateTime.Now.Hour;
+
+    /// <summary>Title of the time-of-day row ("Morning rotation" etc.), in the app language.</summary>
+    [ObservableProperty] private string _timeRotationTitle = Loc.T(HomeRowsBuilder.DaypartKey(DateTime.Now.Hour));
 
     [ObservableProperty] private string _greeting = GetGreeting();
 
@@ -508,7 +511,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         if (_playHistory == null) return;
 
         var now = DateTime.Now;
-        TimeRotationTitle = HomeRowsBuilder.DaypartLabel(now.Hour);
+        _timeRotationHour = now.Hour;
+        TimeRotationTitle = Loc.T(HomeRowsBuilder.DaypartKey(now.Hour));
 
         var events = _playHistory.Events;
 
