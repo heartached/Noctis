@@ -179,14 +179,22 @@ public class HomeDesignEShotsTests
                          (1280.0, 2700.0, "1280tall", Noctis.App.ThemeGray, "en", ""),
                          (1920.0, 2600.0, "1920light", Noctis.App.ThemeLight, "en", ""),
                          (1920.0, 2600.0, "1920ink-glass", Noctis.App.ThemeInk, "en", "theme"),
-                         // The worst desktop behind the glass: white.
+                         // A white, a mid-grey and a dark desktop behind the glass (12-18: the
+                         // material's own luminosity and tint layers over it, as on screen).
                          (1920.0, 2600.0, "1920ink-glass-white-desktop", Noctis.App.ThemeInk, "en", "white"),
+                         (1920.0, 2600.0, "1920ink-glass-grey-desktop", Noctis.App.ThemeInk, "en", "grey"),
+                         (1920.0, 2600.0, "1920ink-glass-dark-desktop", Noctis.App.ThemeInk, "en", "dark"),
+                         (1920.0, 2600.0, "1920gray-glass-white-desktop", Noctis.App.ThemeGray, "en", "white"),
+                         (1920.0, 2600.0, "1920light-glass-white-desktop", Noctis.App.ThemeLight, "en", "white"),
+                         (1920.0, 2600.0, "1920light-glass-dark-desktop", Noctis.App.ThemeLight, "en", "dark"),
                          (1920.0, 2600.0, "1920fa", Noctis.App.ThemeGray, "fa", ""),
                          (1920.0, 2600.0, "1920ar", Noctis.App.ThemeGray, "ar", ""),
                          (704.0, 2900.0, "780-rail", Noctis.App.ThemeGray, "en", ""),
                          (544.0, 2900.0, "780-sidebar", Noctis.App.ThemeGray, "en", ""),
                          (404.0, 2900.0, "780-widest-sidebar", Noctis.App.ThemeGray, "en", ""),
                          (404.0, 2900.0, "780-widest-sidebar-de", Noctis.App.ThemeGray, "de", ""),
+                         (404.0, 2900.0, "780-widest-sidebar-ru", Noctis.App.ThemeGray, "ru", ""),
+                         (404.0, 2900.0, "780-widest-sidebar-tr", Noctis.App.ThemeGray, "tr", ""),
                          (544.0, 2900.0, "780-sidebar-fa", Noctis.App.ThemeGray, "fa", ""),
                      })
             {
@@ -213,19 +221,39 @@ public class HomeDesignEShotsTests
                 if (glass.Length > 0)
                 {
                     ApplyLiquidGlass((MainWindow)window, true);
-                    // The headless window has no desktop behind it; the acrylic's fallback stands in.
-                    if (glass == "white")
-                        window.FindControl<ExperimentalAcrylicBorder>("LiquidGlassAcrylic")!.Material = new ExperimentalAcrylicMaterial
+                    // The headless window has no desktop behind it: the acrylic's opaque fallback
+                    // stands in for everything under the content grid, composited as on screen:
+                    // the desktop, the window's background (the theme's colour at 35 %), then the
+                    // material's luminosity and tint layers (the 1.8 render dropped those two and
+                    // painted the acrylic plain white, much lighter than the real glass).
+                    if (glass != "theme")
+                    {
+                        var acrylic = window.FindControl<ExperimentalAcrylicBorder>("LiquidGlassAcrylic")!;
+                        var real = (ExperimentalAcrylicMaterial)acrylic.Material!;
+                        var desk = glass switch { "white" => Colors.White, "grey" => Color.FromRgb(128, 128, 128), _ => Color.FromRgb(16, 16, 16) };
+                        var under = GlassUnderContent(desk, real);
+                        acrylic.Material = new ExperimentalAcrylicMaterial
                         {
-                            TintColor = Colors.White, TintOpacity = 1, MaterialOpacity = 1, FallbackColor = Colors.White,
+                            TintColor = under, TintOpacity = 1, MaterialOpacity = 1, FallbackColor = under,
                         };
+                    }
                 }
                 Pump(600);
                 // The colour pass decodes covers off the UI thread.
                 Pump(900);
                 var path = Path.Combine(dir, $"home-e-{tag}.png");
-                window.CaptureRenderedFrame()!.Save(path);
+                var frame = window.CaptureRenderedFrame()!;
+                frame.Save(path);
                 _o.WriteLine(path);
+                if (glass.Length > 0)
+                {
+                    // The page's own surface beside the shelves (its left margin), and its
+                    // secondary text (the foreground at the page's 0.62 and 0.5) over it.
+                    var at = view.TranslatePoint(new Point(10, 300), window)!.Value;
+                    var bg = PixelAt(frame, (int)at.X, (int)at.Y);
+                    var fg = view.TryFindResource("SystemControlForegroundBaseHighBrush", view.ActualThemeVariant, out var f) && f is ISolidColorBrush fb ? fb.Color : Colors.White;
+                    _o.WriteLine($"  page {bg}: secondary 0.62 {Contrast(Over(bg, fg, 0.62), bg):0.00}:1, 0.5 {Contrast(Over(bg, fg, 0.5), bg):0.00}:1");
+                }
                 if (glass.Length > 0) ApplyLiquidGlass((MainWindow)window, false);
                 window.Close();
                 home.Dispose();
@@ -238,6 +266,41 @@ public class HomeDesignEShotsTests
                 host.Resources.MergedDictionaries.Remove(layer);
             host.RequestedThemeVariant = oldVariant;
         }
+    }
+
+    /// <summary>What the content grid sits on with Liquid Glass over <paramref name="desk"/>:
+    /// the window's background (the theme's colour at 35 %), then the material's luminosity and
+    /// tint layers as Avalonia paints them.</summary>
+    internal static Color GlassUnderContent(Color desk, ExperimentalAcrylicMaterial material)
+    {
+        var m = (IExperimentalAcrylicMaterial)material;
+        var c = Over(desk, material.TintColor, 0.35);
+        c = Over(c, m.MaterialColor, m.MaterialColor.A / 255.0);
+        return Over(c, m.TintColor, m.TintColor.A / 255.0);
+    }
+
+    internal static Color Over(Color under, Color top, double alpha) => Color.FromRgb(
+        (byte)Math.Round(under.R * (1 - alpha) + top.R * alpha),
+        (byte)Math.Round(under.G * (1 - alpha) + top.G * alpha),
+        (byte)Math.Round(under.B * (1 - alpha) + top.B * alpha));
+
+    private static double Lin(double c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+
+    private static double Luminance(Color c) => 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+
+    internal static double Contrast(Color a, Color b)
+    {
+        var (x, y) = (Luminance(a), Luminance(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    private static Color PixelAt(Avalonia.Media.Imaging.Bitmap bitmap, int x, int y)
+    {
+        var px = new byte[4];
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(px, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try { bitmap.CopyPixels(new PixelRect(x, y, 1, 1), handle.AddrOfPinnedObject(), 4, 4); }
+        finally { handle.Free(); }
+        return Color.FromRgb(px[2], px[1], px[0]); // BGRA
     }
 
     private static void ApplyLiquidGlass(MainWindow w, bool on) =>
