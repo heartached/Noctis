@@ -5002,7 +5002,7 @@ Create a playlist named "{0}" with these tracks?</value><comment>Drag-and-drop i
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>Artist Videos</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>Plays an artist's Apple Music video behind their page.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>Artist Video Quality</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Sets how sharp artist videos are.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>Sharper artist videos (1080p, 2160p / 4K) use more memory.</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistLogos" xml:space="preserve"><value>Artist Logos</value><comment>Settings › Appearance › Artwork › artist page options: title of the Artist Logos row</comment></data>
   <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>Shows the artist's own lettering and a wide header on their page.</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
   <data name="Settings.ArtistLogoSource" xml:space="preserve"><value>Main Source</value><comment>Settings › Appearance › Artwork › artist page options: main source picker</comment></data>

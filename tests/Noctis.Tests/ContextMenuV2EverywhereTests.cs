@@ -308,7 +308,9 @@ public class ContextMenuV2EverywhereTests
         var reachable = Reachable(menu);
         foreach (var command in new ICommand[]
                  {
-                     vm.PlaySongCommand, vm.ShufflePopularCommand, albumsVm.PlayNextTrackCommand, albumsVm.AddTrackToQueueCommand,
+                     // Play is no longer vm.PlaySongCommand: 12-17 it plays the row in its own list, like a
+                     // double click (ArtistSongsTabLag1217eTests covers what it queues).
+                     vm.ShufflePopularCommand, albumsVm.PlayNextTrackCommand, albumsVm.AddTrackToQueueCommand,
                      albumsVm.AddTrackToNewPlaylistCommand, albumsVm.ToggleTrackFavoriteCommand, albumsVm.OpenTrackMetadataCommand,
                      vm.SearchLyricsCommand, albumsVm.ShowInExplorerTrackCommand, albumsVm.RemoveTrackFromLibraryCommand,
                      SpectrogramLauncher.OpenCommand, LyricsBackgroundOverrides.ChooseForTrackCommand,
