@@ -545,11 +545,11 @@ public class GenreWallAndPageTests : IDisposable
     [Fact]
     public void HeaderWall_FillsEverySlot_EvenForAOneAlbumGenre()
     {
-        Assert.Empty(GenreDetailViewModel.BuildWall([], 10, 3));
-        var one = GenreDetailViewModel.BuildWall(["a.jpg"], 10, 3);
+        Assert.Empty(CoverWall.BuildWall([], 10, 3));
+        var one = CoverWall.BuildWall(["a.jpg"], 10, 3);
         Assert.Equal(30, one.Count);
         Assert.All(one, c => Assert.Equal("a.jpg", c));
-        var few = GenreDetailViewModel.BuildWall(["a", "b", "c", "d", "e"], 6, 3);
+        var few = CoverWall.BuildWall(["a", "b", "c", "d", "e"], 6, 3);
         // Lines start on different covers, so the same cover does not stack in a column.
         Assert.NotEqual(few[0], few[6]);
     }

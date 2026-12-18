@@ -86,40 +86,9 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
 
     public bool HasHeaderCovers => HeaderCovers.Count > 0;
 
-    /// <summary>Lines of the header wall, from the band's size (the view).</summary>
-    public int HeaderWallRows { get; private set; } = 3;
-
-    /// <summary>Covers a line of the header wall, from the band's size (the view).</summary>
-    public int HeaderWallColumns { get; private set; } = 10;
-
-    public void SetHeaderWallSize(int columns, int rows)
-    {
-        if (columns == HeaderWallColumns && rows == HeaderWallRows) return;
-        HeaderWallColumns = columns;
-        HeaderWallRows = rows;
-        OnPropertyChanged(nameof(HeaderWallRows));
-        OnPropertyChanged(nameof(HeaderWallColumns));
-        OnPropertyChanged(nameof(HeaderWall));
-    }
-
-    /// <summary>The header wall's slots, every one filled: the covers in turn, each line starting
-    /// a few covers on, so a genre of few albums does not show columns of one cover.</summary>
-    public IReadOnlyList<string> HeaderWall => BuildWall(HeaderCovers, HeaderWallColumns, HeaderWallRows);
-
-    internal static IReadOnlyList<string> BuildWall(IReadOnlyList<string> covers, int columns, int rows)
-    {
-        if (covers.Count == 0) return Array.Empty<string>();
-        var wall = new string[columns * rows];
-        for (var r = 0; r < rows; r++)
-            for (var c = 0; c < columns; c++)
-                wall[r * columns + c] = covers[(r * columns + c + r * 3) % covers.Count];
-        return wall;
-    }
-
     partial void OnHeaderCoversChanged(IReadOnlyList<string> value)
     {
         OnPropertyChanged(nameof(HasHeaderCovers));
-        OnPropertyChanged(nameof(HeaderWall));
     }
 
 

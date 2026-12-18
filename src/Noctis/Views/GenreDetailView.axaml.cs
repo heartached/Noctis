@@ -33,9 +33,6 @@ public partial class GenreDetailView : UserControl
     private string? _albumMenuCulture, _trackMenuCulture;
     private Control? _menuOwner;
 
-    /// <summary>A header cover and its margin (GenreDetailView.axaml: 200 + 2 × 5).</summary>
-    internal const double WallTile = 210;
-
     public GenreDetailView()
     {
         InitializeComponent();
@@ -79,11 +76,7 @@ public partial class GenreDetailView : UserControl
     {
         // The artist page's header height (owner 12-17, design A); the wall fills it.
         var height = ArtistDetailView.HeroHeightFor(e.NewSize.Height, e.NewSize.Width);
-        if (Hero.Height != height)
-        {
-            Hero.Height = height;
-            LayoutWall(e.NewSize.Width);
-        }
+        if (Hero.Height != height) Hero.Height = height;
         if (e.WidthChanged) UpdateWidthLayout(e.NewSize.Width);
     }
 
@@ -99,35 +92,9 @@ public partial class GenreDetailView : UserControl
         var savedY = PageScrollViewer.Offset.Y;
         vm.UpdateLayout(columns, tile, section, section);
         vm.TopSongColumns = ArtistDetailView.SongColumnsFor(section);
-        LayoutWall(viewerWidth);
         if (savedY > 0)
             Dispatcher.UIThread.Post(() => PageScrollViewer.Offset = new Vector(0,
                 Math.Min(savedY, Math.Max(0, PageScrollViewer.Extent.Height - PageScrollViewer.Viewport.Height))), DispatcherPriority.Background);
-    }
-
-    /// <summary>The wall's turn (GenreDetailView.axaml, rotate(-5deg)).</summary>
-    private const double WallTurn = 5 * Math.PI / 180;
-
-    /// <summary>Covers a line and lines of the header wall: a grid that, turned 5°, still covers
-    /// the whole band (its bounding box: w·cos + h·sin across, w·sin + h·cos down), one cover spare.</summary>
-    internal static (int Columns, int Rows) WallSizeFor(double bandWidth, double bandHeight)
-    {
-        var across = bandWidth * Math.Cos(WallTurn) + bandHeight * Math.Sin(WallTurn);
-        var down = bandWidth * Math.Sin(WallTurn) + bandHeight * Math.Cos(WallTurn);
-        return (Math.Clamp((int)Math.Ceiling(across / WallTile) + 1, 3, 40), Math.Clamp((int)Math.Ceiling(down / WallTile) + 1, 2, 16));
-    }
-
-    /// <summary>Sizes the wall for the band and centres it on the band (the turn is about its centre).</summary>
-    private void LayoutWall(double bandWidth)
-    {
-        if (bandWidth <= 0 || DataContext is not GenreDetailViewModel vm) return;
-        var bandHeight = Hero.Height;
-        var (columns, rows) = WallSizeFor(bandWidth, bandHeight);
-        vm.SetHeaderWallSize(columns, rows);
-        HeroWallItems.Width = columns * WallTile;
-        HeroWallItems.Height = rows * WallTile;
-        Canvas.SetLeft(HeroWallItems, (bandWidth - HeroWallItems.Width) / 2);
-        Canvas.SetTop(HeroWallItems, (bandHeight - HeroWallItems.Height) / 2);
     }
 
     // ── Back lands where the page was; a tab switch lands under the header ──
