@@ -10241,7 +10241,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>الخطوة {0} من {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>تم التحقق من {0} من {1}</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>متبقٍ {0}</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>سيُوقَّت {0}</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} للحفظ</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>لم يُتحقق من {0}</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} أغانٍ جاهزة للحفظ</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -10264,9 +10263,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
 
 الحفظ يستبدلها بالكلمات التي تحققت منها. أي ملف كلمات لم يكتبه Noctis ينتقل أولًا إلى {2}.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>إضافة أغانٍ</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>توقيت الأغاني المنتظرة عند المتابعة</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>يواصل Lullaby العمل بينما تتحقق من الجاهزة.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>إيقاف: افتحها واحدة تلو الأخرى ووقّت أغنية في كل مرة.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>جارٍ توقيت كل كلمة</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>جارٍ توقيت الأسطر</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>كل كلمة موقّتة</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

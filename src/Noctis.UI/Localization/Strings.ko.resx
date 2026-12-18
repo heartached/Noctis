@@ -10241,7 +10241,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>{1}단계 중 {0}단계</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{1}곡 중 {0}곡 확인</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>{0}곡 남음</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0}곡 타이밍 맞춤</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>저장할 곡 {0}</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0}곡 미확인</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>저장할 준비가 된 곡 {0}곡</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -10264,9 +10263,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
 
 저장하면 확인한 가사로 바뀌어요. Noctis가 쓰지 않은 가사 파일은 먼저 {2}(으)로 옮겨져요.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>곡 추가</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>다음으로 넘어갈 때 대기 중인 곡 타이밍 맞추기</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>준비된 곡을 확인하는 동안 Lullaby가 계속 작업해요.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>끄기: 하나씩 열고 한 곡씩 타이밍을 맞춰요.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>모든 단어 타이밍 중</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>줄 타이밍 중</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>모든 단어 타이밍 완료</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

@@ -115,7 +115,6 @@ public class LyricsStudioDesignATests : IDisposable
     {
         var vm = Studio(new[] { Song("One", Lrc()), Song("Two", Lrc()), Song("Three", Lrc()) });
         vm.Step = StudioStep.Pick;
-        vm.TimeOnNext = false;
 
         // Step 1: no Back; Next (owner 12-18: just "Next", the screen reader hears where) goes to checking.
         Assert.False(vm.CanGoBack);
@@ -173,28 +172,258 @@ public class LyricsStudioDesignATests : IDisposable
         Assert.Equal(StudioStep.Pick, vm.Step);
     }
 
+    /// <summary>Owner 12-18: going on to step 2 (Next, or the step bar) only opens it; nothing is timed
+    /// until the user asks there. The song on screen shows its own lyrics state and the explicit buttons.</summary>
     [AvaloniaFact]
-    public async Task Step1Next_WithTheSwitchOn_TimesTheWaitingSongs_Off_OnlyOpensThem()
+    public async Task EnteringStep2_ByNextOrTheStepBar_TimesNothing()
+    {
+        var engine = new Engine(_root);
+        var vm = Studio(new[] { Song("One"), Song("Two", Lrc()) }, engine);
+        vm.Step = StudioStep.Pick;
+        Assert.DoesNotContain(L("LyricsStudio.TimeAll", 2), vm.FooterRest);
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(StudioStep.Check, vm.Step);
+        Assert.Same(vm.Queue[0], vm.Selected);
+
+        vm.GoToPickCommand.Execute(null);
+        vm.GoToCheckCommand.Execute(null);
+        vm.GoToSaveCommand.Execute(null);
+        vm.BackCommand.Execute(null);
+        Assert.Equal(StudioStep.Check, vm.Step);
+        await Task.Delay(50);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(vm.IsRunning);
+        Assert.Equal(0, engine.Runs);
+        Assert.Equal(Status.Waiting, vm.Queue[1].Status);
+        // The explicit ask is there: "Time 2 songs" (the open one has no lyrics yet and still waits), the footer counts every song.
+        Assert.Equal(Status.Waiting, vm.Queue[0].Status);
+        Assert.True(vm.ShowTimeAll);
+        Assert.Equal(L("LyricsStudio.TimeAll", 2), vm.TimeAllText);
+        Assert.Contains(L("LyricsStudio.ToGo", 2), vm.FooterRest);
+        Assert.False(vm.ShowRunIdleStatus);
+    }
+
+    /// <summary>The explicit asks still time: step 2's "Time N songs" (Start) and TimeAll.</summary>
+    [AvaloniaFact]
+    public async Task TheExplicitButtons_StillStartARun()
+    {
+        var engine = new Engine(_root);
+        var vm = Studio(new[] { Song("One"), Song("Two") }, engine);
+        vm.Step = StudioStep.Pick;
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(0, engine.Runs);
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.Equal(2, engine.Runs);
+        Assert.All(vm.Queue, i => Assert.Equal(Status.Ready, i.Status));
+
+        var engine2 = new Engine(_root);
+        var other = Studio(new[] { Song("Three") }, engine2);
+        other.Step = StudioStep.Pick;
+        await other.TimeAllCommand.ExecuteAsync(null);
+        Assert.Equal(1, engine2.Runs);
+        Assert.Equal(StudioStep.Check, other.Step);
+    }
+
+    /// <summary>A run going on is neither restarted nor stopped by moving between the steps.</summary>
+    [AvaloniaFact]
+    public async Task ARunInProgress_SurvivesStepSwitches()
     {
         var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
         var vm = Studio(new[] { Song("One"), Song("Two") }, engine);
-        vm.Step = StudioStep.Pick;
-        Assert.True(vm.TimeOnNext);
-        Assert.True(vm.ShowTimeOnNext);
-        Assert.Contains(L("LyricsStudio.GetTimed", 2), vm.FooterRest);
-        var run = vm.NextCommand.ExecuteAsync(null);
-        await Until(() => vm.IsRunning, "Next started the run");
-        Assert.Equal(StudioStep.Check, vm.Step);
+        vm.GoToCheckCommand.Execute(null);
+        var run = vm.StartCommand.ExecuteAsync(null);
+        await Until(() => vm.IsRunning, "the run started");
+        foreach (var go in new Action[]
+        {
+            () => vm.GoToPickCommand.Execute(null), () => vm.NextCommand.Execute(null), () => vm.NextCommand.Execute(null),
+            () => vm.BackCommand.Execute(null), () => vm.GoToSaveCommand.Execute(null), () => vm.GoToCheckCommand.Execute(null),
+        })
+        {
+            go();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsRunning);
+        }
         engine.Gate.SetResult();
         await run;
+        Assert.Equal(2, engine.Runs);
+        Assert.All(vm.Queue, i => Assert.Equal(Status.Ready, i.Status));
+    }
 
-        var off = Studio(new[] { Song("Three"), Song("Four") });
-        off.Step = StudioStep.Pick;
-        off.TimeOnNext = false;
-        Assert.DoesNotContain(L("LyricsStudio.GetTimed", 2), off.FooterRest);
-        await off.NextCommand.ExecuteAsync(null);
-        Assert.Equal(StudioStep.Check, off.Step);
-        Assert.False(off.IsRunning);
+    // ── Step changes glide (owner 12-18) ───────────────────────────────────
+
+    private static double OffsetX(Visual v) => v.RenderTransform?.Value.M31 ?? 0;
+
+    private static Control Page(LyricsStudioPanel panel, string name) =>
+        panel.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
+
+    /// <summary>After the glides: only the step on screen shows, every step at rest (opaque, no offset, takes clicks).</summary>
+    private static void AssertStepsAtRest(LyricsStudioPanel panel, string shown)
+    {
+        foreach (var name in new[] { "PickStep", "CheckStep", "SaveStep" })
+        {
+            var page = Page(panel, name);
+            Assert.Equal(name == shown, page.IsVisible);
+            Assert.Equal(1, page.Opacity, 3);
+            Assert.Equal(0, OffsetX(page), 3);
+            Assert.True(page.IsHitTestVisible);
+            // A step not on screen is settled (no glide armed, nothing holding it); the one shown may keep its glide armed.
+            if (name != shown) Assert.Null(page.Transitions);
+        }
+    }
+
+    /// <summary>The step bar after the cross-fade: the step on screen has the accent dot and number, a step
+    /// behind it the done dot and the check, a step ahead the plain dot and number; the joins behind are filled.</summary>
+    private static void AssertStepBar(LyricsStudioPanel panel, StudioStep step)
+    {
+        foreach (var (name, s) in new[] { ("StepPickButton", StudioStep.Pick), ("StepCheckButton", StudioStep.Check), ("StepSaveButton", StudioStep.Save) })
+        {
+            var button = Named(panel, name);
+            double Layer(string cls) => button.GetVisualDescendants().OfType<Control>().Single(c => c.Classes.Contains(cls) && (cls != "step-num" || !c.Classes.Contains("on"))).Opacity;
+            double OnNumber() => button.GetVisualDescendants().OfType<TextBlock>().Single(c => c.Classes.Contains("step-num") && c.Classes.Contains("on")).Opacity;
+            var current = s == step;
+            var done = s < step;
+            Assert.Equal(current ? 1 : 0, Layer("step-dot-on"), 3);
+            Assert.Equal(current ? 1 : 0, OnNumber(), 3);
+            Assert.Equal(current || done ? 0 : 1, Layer("step-num"), 3);
+            Assert.Equal(current || done ? 0 : 1, Layer("step-dot"), 3);
+            if (s != StudioStep.Save)
+            {
+                Assert.Equal(done ? 1 : 0, Layer("step-dot-done"), 3);
+                Assert.Equal(done ? 1 : 0, Layer("step-check"), 3);
+            }
+            Assert.Equal(current ? 1 : 0.6, button.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("step-name")).Opacity, 3);
+        }
+        var fills = panel.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("step-line-fill")).ToList();
+        Assert.Equal(2, fills.Count);
+        Assert.Equal(step > StudioStep.Pick ? 1 : 0, fills[0].RenderTransform!.Value.M11, 3);
+        Assert.Equal(step > StudioStep.Check ? 1 : 0, fills[1].RenderTransform!.Value.M11, 3);
+    }
+
+    /// <summary>Lets the glides run out (the Settings switch tests' pump: the short sleeps let the dispatcher's
+    /// timers come due); the step's first layout can take a while here, and its glide only starts after it.</summary>
+    private static void Land(Window win)
+    {
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 3000)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Thread.Sleep(5);
+            var pages = win.GetVisualDescendants().OfType<Control>().Where(c => c.Name is "PickStep" or "CheckStep" or "SaveStep").ToList();
+            // The step bar's layers sit at an end value (0, the names' 0.6, or 1), its joins empty or full.
+            var bar = win.GetVisualDescendants().OfType<Control>().Where(c => c.Classes.Any(k => k.StartsWith("step-"))).ToList();
+            var barAtRest = bar.All(c => c.Opacity is 0 or 0.6 or 1)
+                && bar.Where(c => c.Classes.Contains("step-line-fill")).All(c => c.RenderTransform?.Value.M11 is 0 or 1);
+            if (barAtRest && pages.Count(p => p.IsVisible) == 1 && pages.All(p => p.Opacity == 1 && OffsetX(p) == 0))
+                break;
+        }
+        Settle(win, 100);
+    }
+
+    [AvaloniaFact]
+    public void StepChange_Forward_GlidesInFromTheRight_TheOldStepFadesOut_AndAllEndsAtRest()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var vm = Studio(new[] { Song("One", Lrc()), Song("Two", Lrc()) });
+        vm.Step = StudioStep.Pick;
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        var win = Show(panel, 1400, 900);
+        try
+        {
+            AssertStepsAtRest(panel, "PickStep");
+            AssertStepBar(panel, StudioStep.Pick);
+            var footer = Named(panel, "StudioNextButton");
+            var footerAt = footer.TranslatePoint(default, panel);
+
+            vm.NextCommand.Execute(null);
+            var pick = Page(panel, "PickStep");
+            var check = Page(panel, "CheckStep");
+            // The new step starts transparent, a few px to the right; the old one is still drawn, takes no clicks, fading out.
+            Assert.True(check.IsVisible);
+            Assert.Equal(0, check.Opacity);
+            Assert.Equal(LyricsStudioPanel.StepEnterOffset, OffsetX(check), 3);
+            Assert.True(pick.IsVisible);
+            Assert.False(pick.IsHitTestVisible);
+            Assert.Equal(0, pick.GetBaseValue(Visual.OpacityProperty).Value);
+
+            Dispatcher.UIThread.RunJobs(); // after the step's layout: the glide is armed toward rest
+            Assert.Equal(2, check.Transitions?.Count);
+            Assert.Equal(1, check.GetBaseValue(Visual.OpacityProperty).Value);
+            Assert.True(check.Opacity < 1, "the glide jumped straight to its end");
+
+            Land(win);
+            AssertStepsAtRest(panel, "CheckStep");
+            AssertStepBar(panel, StudioStep.Check);
+            Assert.Equal(footerAt, footer.TranslatePoint(default, panel)); // the footer never moved
+
+            vm.GoToSaveCommand.Execute(null); // the step bar's Save
+            Assert.Equal(LyricsStudioPanel.StepEnterOffset, OffsetX(Page(panel, "SaveStep")), 3);
+            Land(win);
+            AssertStepsAtRest(panel, "SaveStep");
+            AssertStepBar(panel, StudioStep.Save);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void StepChange_Back_GlidesInFromTheLeft_AndFocusOnAHiddenBackLandsOnTheStep()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var vm = Studio(new[] { Song("One", Lrc()), Song("Two", Lrc()) });
+        vm.Step = StudioStep.Check;
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        var win = Show(panel, 1400, 900);
+        try
+        {
+            var back = Named(panel, "StudioBackButton");
+            back.Focus();
+            vm.BackCommand.Execute(null);
+            var pick = Page(panel, "PickStep");
+            Assert.Equal(-LyricsStudioPanel.StepEnterOffset, OffsetX(pick), 3);
+            Assert.Equal(0, pick.Opacity);
+            Assert.False(back.IsVisible); // step 1 has no Back
+            Assert.True(Named(panel, "StepPickButton").IsFocused);
+            Land(win);
+            AssertStepsAtRest(panel, "PickStep");
+            AssertStepBar(panel, StudioStep.Pick);
+
+            // Quick clicks: a change mid-glide settles the moving steps and glides from the new start.
+            vm.GoToSaveCommand.Execute(null);
+            Settle(win, 30);
+            vm.GoToCheckCommand.Execute(null);
+            Assert.Equal(-LyricsStudioPanel.StepEnterOffset, OffsetX(Page(panel, "CheckStep")), 3);
+            Assert.False(Page(panel, "PickStep").IsVisible);
+            Land(win);
+            AssertStepsAtRest(panel, "CheckStep");
+            AssertStepBar(panel, StudioStep.Check);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void StepChange_WithReduceMotion_IsInstant()
+    {
+        LyricsStudioPageShotsHelpers.EnsureAppStyles();
+        var vm = Studio(new[] { Song("One", Lrc()) });
+        vm.Step = StudioStep.Pick;
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
+        var win = Show(panel, 1400, 900);
+        try
+        {
+            Noctis.Controls.TransportGlyph.SetReduceMotion(win, true);
+            Settle(win);
+            Assert.Contains("motion-off", panel.Classes);
+            vm.NextCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            AssertStepsAtRest(panel, "CheckStep");
+            AssertStepBar(panel, StudioStep.Check);
+            vm.BackCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            AssertStepsAtRest(panel, "PickStep");
+            AssertStepBar(panel, StudioStep.Pick);
+        }
+        finally { win.Close(); }
     }
 
     // ── Next song is not next step ─────────────────────────────────────────
@@ -744,7 +973,7 @@ public class LyricsStudioDesignATests : IDisposable
         var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
         var vm = Studio(new[] { Song("No lyrics") }, engine);
         vm.Step = StudioStep.Pick;
-        var run = vm.NextCommand.ExecuteAsync(null);
+        var run = vm.TimeAllCommand.ExecuteAsync(null);
         await Until(() => vm.Selected is { Status: Status.Working }, "the song runs");
         Assert.False(vm.IsReviewFrozen);
         Assert.True(vm.ShowStageView);

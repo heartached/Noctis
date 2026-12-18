@@ -5156,7 +5156,6 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Schritt {0} von {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{0} von {1} geprüft</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>noch {0}</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0} werden getimt</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} zu speichern</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} nicht geprüft</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} Songs bereit zum Speichern</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -5179,9 +5178,6 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
 
 Speichern ersetzt sie durch die geprüften Songtexte. Eine Songtext-Datei, die Noctis nicht geschrieben hat, kommt zuerst in den {2}.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>Songs hinzufügen</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>Wartende Songs beim Weitergehen timen</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Lullaby macht weiter, während du die fertigen prüfst.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>Aus: einzeln öffnen und Song für Song timen.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>Jedes Wort wird getimt</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>Zeilen werden getimt</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>Jedes Wort getimt</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

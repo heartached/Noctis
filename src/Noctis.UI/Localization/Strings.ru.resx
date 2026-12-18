@@ -5165,7 +5165,6 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Шаг {0} из {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>Проверено: {0} из {1}</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>осталось: {0}</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>будет расставлено: {0}</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>к сохранению: {0}</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>не проверено: {0}</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>Готово к сохранению: {0}</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -5188,9 +5187,6 @@ LRCLIB — открытая база текстов песен. Текст со�
 
 Сохранение заменит его проверенным текстом. Файл текста, который записал не Noctis, сначала попадёт в {2}.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>Добавить песни</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>Расставлять тайминг ожидающих песен при переходе</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Lullaby продолжает работу, пока вы проверяете готовые.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>Выкл.: открывайте по одной и расставляйте тайминг по одной песне.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>Расстановка тайминга слов</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>Расстановка тайминга строк</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>Тайминг слов расставлен</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

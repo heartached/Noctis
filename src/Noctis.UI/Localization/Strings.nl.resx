@@ -5165,7 +5165,6 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Stap {0} van {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{0} van {1} gecontroleerd</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>nog {0}</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0} worden getimed</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} op te slaan</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} niet gecontroleerd</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} nummers klaar om op te slaan</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -5188,9 +5187,6 @@ Een afspeellijst met de naam "{0}" maken met deze nummers?</value><comment>Drag-
 
 Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat Noctis niet schreef, gaat eerst naar de {2}.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>Nummers toevoegen</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>Wachtende nummers timen als ik verder ga</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Lullaby gaat door terwijl jij de klare nummers controleert.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>Uit: open ze één voor één en time één nummer tegelijk.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>Elk woord wordt getimed</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>Regels worden getimed</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>Elk woord getimed</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

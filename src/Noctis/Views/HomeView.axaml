@@ -506,9 +506,16 @@
         </Style>
 
         <!-- ── Highlights: tall cards with the caption, title and one line over the art. ── -->
+        <!-- The card's fill draws its own rounded corners; nothing in the card reaches them but the
+             cover and its scrim, which are cut together, once, after they are drawn (hl-art,
+             RoundedLayerClip). ClipToBounds here cut the cover and the scrim over it each on its
+             own, and on the curve's edge pixels the cover showed through the scrim as a light rim
+             (owner 12-18). The text stays out of that layer and keeps its sharp edges. -->
         <Style Selector="Border.hl-clip">
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+        <Style Selector="Panel.hl-art">
+            <Setter Property="(helpers:RoundedLayerClip.Radius)" Value="12"/>
         </Style>
         <!-- The faint inner edge every card and cover has (rgba 255,255,255,.06). -->
         <Style Selector="Border.hl-stroke">
@@ -849,20 +856,22 @@
                                    IsVisible="{Binding ContinueTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <Border Classes="hl-clip" Background="{Binding ContinueBackground}">
                                     <Panel>
-                                        <Button x:Name="ContinueArtButton"
-                                                Classes="hl-card-button"
-                                                AutomationProperties.Name="{Binding ContinueTrack.Album, FallbackValue=''}"
-                                                ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
-                                                Command="{Binding OpenContinueAlbumCommand}">
-                                            <controls:CachedImage x:Name="ContinueArt"
-                                                                  SourcePath="{Binding ContinueTrack.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                                                  DecodeWidth="768"
-                                                                  Stretch="UniformToFill"
-                                                                  RenderOptions.BitmapInterpolationMode="HighQuality" />
-                                        </Button>
-                                        <Grid RowDefinitions="34*,66*" IsHitTestVisible="False">
-                                            <Border Grid.Row="1" Background="{Binding ContinueScrim}" />
-                                        </Grid>
+                                        <Panel Classes="hl-art">
+                                            <Button x:Name="ContinueArtButton"
+                                                    Classes="hl-card-button"
+                                                    AutomationProperties.Name="{Binding ContinueTrack.Album, FallbackValue=''}"
+                                                    ToolTip.Tip="{loc:T ArtistDetail.OpenAlbumTip}"
+                                                    Command="{Binding OpenContinueAlbumCommand}">
+                                                <controls:CachedImage x:Name="ContinueArt"
+                                                                      SourcePath="{Binding ContinueTrack.AlbumArtworkPath, FallbackValue={x:Null}}"
+                                                                      DecodeWidth="768"
+                                                                      Stretch="UniformToFill"
+                                                                      RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                            </Button>
+                                            <Grid RowDefinitions="34*,66*" IsHitTestVisible="False">
+                                                <Border Grid.Row="1" Background="{Binding ContinueScrim}" />
+                                            </Grid>
+                                        </Panel>
                                         <StackPanel x:Name="ContinueText" VerticalAlignment="Bottom" Margin="22,0,22,26">
                                             <TextBlock Classes="hl-cap" Text="{loc:T Home.ContinueListening}" />
                                             <Button x:Name="ContinueTitleButton"
@@ -1014,13 +1023,15 @@
                                                 <TextBlock Text="{loc:T Home.Text}" FontSize="64" Opacity="0.2"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            IsVisible="{Binding NewestAlbum.ArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue=False}" />
-                                                <controls:CachedImage SourcePath="{Binding NewestAlbum.ArtworkPath, FallbackValue={x:Null}}"
-                                                                      DecodeWidth="768"
-                                                                      Stretch="UniformToFill"
-                                                                      RenderOptions.BitmapInterpolationMode="HighQuality" />
-                                                <Grid RowDefinitions="42*,58*">
-                                                    <Border Grid.Row="1" Background="{StaticResource HomeCardScrim}" />
-                                                </Grid>
+                                                <Panel Classes="hl-art">
+                                                    <controls:CachedImage SourcePath="{Binding NewestAlbum.ArtworkPath, FallbackValue={x:Null}}"
+                                                                          DecodeWidth="768"
+                                                                          Stretch="UniformToFill"
+                                                                          RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                                    <Grid RowDefinitions="42*,58*">
+                                                        <Border Grid.Row="1" Background="{StaticResource HomeCardScrim}" />
+                                                    </Grid>
+                                                </Panel>
                                                 <StackPanel VerticalAlignment="Bottom" Margin="22,0,76,22">
                                                     <TextBlock Classes="hl-cap" Text="{loc:T Home.RecentlyAdded}" />
                                                     <!-- Left-aligned grid: a long title trims before the badge and the Play button. -->
@@ -1126,28 +1137,30 @@
                                                 AutomationProperties.Name="{loc:T Nav.Favorites}"
                                                 Command="{Binding OpenFavoritesCommand}">
                                             <Panel>
-                                                <ItemsControl ItemsSource="{Binding FavoriteCovers}" IsHitTestVisible="False">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <UniformGrid Columns="2" Rows="3" />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="x:String">
-                                                            <Panel ClipToBounds="True">
-                                                                <TextBlock Text="{loc:T Home.Text}" FontSize="28" Opacity="0.2"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                <controls:CachedImage SourcePath="{Binding}"
-                                                                                      DecodeWidth="384"
-                                                                                      Stretch="UniformToFill"
-                                                                                      RenderOptions.BitmapInterpolationMode="HighQuality" />
-                                                            </Panel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <Grid RowDefinitions="42*,58*">
-                                                    <Border Grid.Row="1" Background="{StaticResource HomeCardScrim}" />
-                                                </Grid>
+                                                <Panel Classes="hl-art">
+                                                    <ItemsControl ItemsSource="{Binding FavoriteCovers}" IsHitTestVisible="False">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <UniformGrid Columns="2" Rows="3" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <Panel ClipToBounds="True">
+                                                                    <TextBlock Text="{loc:T Home.Text}" FontSize="28" Opacity="0.2"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                    <controls:CachedImage SourcePath="{Binding}"
+                                                                                          DecodeWidth="384"
+                                                                                          Stretch="UniformToFill"
+                                                                                          RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                                                </Panel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <Grid RowDefinitions="42*,58*">
+                                                        <Border Grid.Row="1" Background="{StaticResource HomeCardScrim}" />
+                                                    </Grid>
+                                                </Panel>
                                                 <StackPanel VerticalAlignment="Bottom" Margin="22,0,76,22">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <PathIcon Data="{StaticResource HeartFillIcon}" Width="12" Height="12"
