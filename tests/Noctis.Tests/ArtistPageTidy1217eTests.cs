@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -168,5 +169,302 @@ public class ArtistPageTidy1217eTests
             else Assert.Same(expected[i], rows[i]);
         }
         Assert.Contains("danger", menu.RemoveImage.Classes);
+    }
+
+    // ── 1. Video | Picture on the tab row ──
+
+    private static Rect InWindow(Visual v, Window win) => new(v.TranslatePoint(new Point(0, 0), win)!.Value, v.Bounds.Size);
+
+    private static string LongName(string seed) => seed + " and the Extraordinarily Long Named Orchestra";
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Switch_AtTheTabRowsTrailingEnd_InTheStripsHeight_TheStripDoesNotMove(bool rtl)
+    {
+        var (view, win, vm) = Mount(rtl: rtl, albums: MakeAlbum("Phases", "Chase Atlantic", 2019));
+        try
+        {
+            var bubble = view.FindControl<Border>("TabBubble")!;
+            var row = view.FindControl<Noctis.Controls.CentreEndPanel>("TabRow")!;
+            var pill = view.FindControl<Border>("HeroVideoSwitch")!;
+            var hero = view.FindControl<Grid>("Hero")!;
+            Assert.False(pill.IsVisible);
+            var stripAlone = bubble.Bounds;
+
+            vm.ArtistVideoPath = Path.Combine(Path.GetTempPath(), "NoctisTests", "no-such-artist-video.mp4");
+            vm.CanSwitchArtistVideo = true;
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.True(pill.IsVisible);
+            // Off the picture: on the tab row, which is under the hero.
+            Assert.Same(row, pill.GetVisualParent());
+            Assert.False(hero.GetVisualDescendants().Contains(pill));
+            // The strip stays where it was; the switch is at the row's trailing end (layout space:
+            // a right-to-left page mirrors the whole row, so its trailing end is the left there).
+            Assert.Equal(stripAlone, bubble.Bounds);
+            Assert.False(row.IsStacked);
+            Assert.Equal(row.Bounds.Width - 8, pill.Bounds.Right, 0.5);
+            Assert.True(pill.Bounds.X >= bubble.Bounds.Right + row.Gap - 0.5);
+            // The same pill look and height, on the strip's centre line.
+            Assert.Equal(bubble.Bounds.Height, pill.Bounds.Height, 0.5);
+            Assert.Equal(bubble.Bounds.Center.Y, pill.Bounds.Center.Y, 0.5);
+            Assert.Equal(bubble.CornerRadius, pill.CornerRadius);
+            Assert.Equal(bubble.Padding, pill.Padding);
+            // On screen, the trailing end is the right in LTR and the left in RTL.
+            var r = InWindow(row, win);
+            var p = InWindow(pill, win);
+            if (!rtl) Assert.True(p.Center.X > r.Center.X, $"pill {p} row {r}");
+
+            // Gone again: the strip does not move either.
+            vm.CanSwitchArtistVideo = false;
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.Equal(stripAlone, bubble.Bounds);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>The narrowest page (MainWindow's MinWidth is 780 and the page has less, with the
+    /// sidebar; Interface Size 200 % halves it again): the switch goes under the strip, at the
+    /// same end, and never lies over a tab.</summary>
+    [AvaloniaTheory]
+    [InlineData(520, "en")]
+    [InlineData(780, "en")]
+    [InlineData(780, "de")]
+    [InlineData(1280, "ru")]
+    [InlineData(2400, "en")]
+    public void Switch_NeverOverlapsTheStrip_GoingUnderItWhereTheyWouldMeet(int width, string culture)
+    {
+        Noctis.Localization.Loc.Instance.SetCulture(culture);
+        var (view, win, vm) = Mount(width: width, albums: new[]
+        {
+            MakeAlbum("Phases", "Chase Atlantic", 2019), MakeAlbum("Swim", "Chase Atlantic", 2022, trackCount: 1),
+        });
+        try
+        {
+            vm.ArtistVideoPath = Path.Combine(Path.GetTempPath(), "NoctisTests", "no-such-artist-video.mp4");
+            vm.CanSwitchArtistVideo = true;
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            var row = view.FindControl<Noctis.Controls.CentreEndPanel>("TabRow")!;
+            var bubble = InWindow(view.FindControl<Border>("TabBubble")!, win);
+            var pill = InWindow(view.FindControl<Border>("HeroVideoSwitch")!, win);
+            Assert.False(pill.Intersects(bubble), $"pill {pill} over the strip {bubble} at {width}px ({culture})");
+            foreach (var tab in view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("page-tab") && b.IsEffectivelyVisible))
+                Assert.False(pill.Intersects(InWindow(tab, win)));
+            if (row.IsStacked) Assert.True(pill.Y >= bubble.Bottom);
+            else Assert.Equal(bubble.Center.Y, pill.Center.Y, 0.5);
+            if (width >= 1280) Assert.False(row.IsStacked);
+            if (width <= 520) Assert.True(row.IsStacked);
+        }
+        finally
+        {
+            win.Close();
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+
+    [Fact]
+    public void CentreEndPanel_Fits_OnlyWithTheGapClearOnBothSides()
+    {
+        Assert.True(Noctis.Controls.CentreEndPanel.Fits(1000, 600, 188, 12));
+        Assert.False(Noctis.Controls.CentreEndPanel.Fits(1000, 600, 189, 12));
+        Assert.True(Noctis.Controls.CentreEndPanel.Fits(double.PositiveInfinity, 600, 500, 12));
+    }
+
+    // ── 4. The sliding tab pill ──
+
+    private static Noctis.Controls.SlidingPillStrip Strip(Control view) => view.FindControl<Noctis.Controls.SlidingPillStrip>("TabStrip")!;
+
+    private static Button Tab(Control view, string parameter)
+        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("page-tab") && (string?)b.CommandParameter == parameter);
+
+    private static void Click(Button tab) => tab.Command!.Execute(tab.CommandParameter);
+
+    private static Album[] ThreeTabsWorth() => new[]
+    {
+        MakeAlbum("Phases", "Chase Atlantic", 2019, trackCount: 12),
+        MakeAlbum("Beauty in Death", "Chase Atlantic", 2021, trackCount: 10),
+        MakeAlbum("Swim", "Chase Atlantic", 2022, trackCount: 1),
+    };
+
+    [AvaloniaFact]
+    public void Pill_IsUnderTheSelectedTab_FromTheFirstLayout_NoSlideIn()
+    {
+        var (view, win, _) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            // No render tick has run: a slide would still be at its start (0 wide at 0).
+            var strip = Strip(view);
+            Assert.Equal(Tab(view, "overview").Bounds, strip.IndicatorRect);
+            Assert.True(strip.IndicatorRect.Width > 0);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Pill_OpenedOnAnotherTab_IsThereAtOnce()
+    {
+        var (view, win, _) = Mount(before: vm => vm.SelectTabCommand.Execute("songs"), albums: ThreeTabsWorth());
+        try
+        {
+            var strip = Strip(view);
+            Assert.Equal(Tab(view, "songs").Bounds, strip.IndicatorRect);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Pill_SlidesToTheClickedTab_GrowingToItsWidth()
+    {
+        var (view, win, _) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            var strip = Strip(view);
+            var from = Tab(view, "overview").Bounds;
+            var songs = Tab(view, "songs");
+            Click(songs);
+            // On its way: between the two tabs, and between their widths, for a while.
+            var between = 0;
+            for (var i = 0; i < 30 && strip.IndicatorRect != songs.Bounds; i++)
+            {
+                ArtistOverviewShotsTests.Pump(8);
+                Assert.Equal(songs.Bounds, strip.TargetRect);
+                var x = strip.IndicatorX;
+                if (x > from.X + 0.5 && x < songs.Bounds.X - 0.5) between++;
+                Assert.InRange(x, from.X - 0.01, songs.Bounds.X + 0.01);
+                Assert.InRange(strip.IndicatorWidth, Math.Min(from.Width, songs.Bounds.Width) - 0.01, Math.Max(from.Width, songs.Bounds.Width) + 0.01);
+            }
+            Assert.True(between >= 2, $"the pill jumped ({between} frames on the way)");
+            // Arrived, at the tab's own width.
+            ArtistOverviewShotsTests.Pump(400);
+            Assert.Equal(songs.Bounds, strip.IndicatorRect);
+            // And back.
+            Click(Tab(view, "overview"));
+            ArtistOverviewShotsTests.Pump(400);
+            Assert.Equal(from, strip.IndicatorRect);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Pill_QuickClicks_CarryOnFromWhereItIs_NeverJumpingBack()
+    {
+        var (view, win, _) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            var strip = Strip(view);
+            var xs = new List<double> { strip.IndicatorX };
+            foreach (var tab in new[] { "albums", "singles", "songs" })
+            {
+                Click(Tab(view, tab));
+                for (var i = 0; i < 3; i++)
+                {
+                    ArtistOverviewShotsTests.Pump(20);
+                    xs.Add(strip.IndicatorX);
+                }
+            }
+            ArtistOverviewShotsTests.Pump(400);
+            xs.Add(strip.IndicatorX);
+            for (var i = 1; i < xs.Count; i++)
+                Assert.True(xs[i] >= xs[i - 1] - 0.01, $"went back from {xs[i - 1]} to {xs[i]}: {string.Join(", ", xs.Select(x => x.ToString("0.0")))}");
+            Assert.Equal(Tab(view, "songs").Bounds, strip.IndicatorRect);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Pill_FollowsTheTabAtOnce_AfterAResize_ALanguage_OrATabComingBeforeIt()
+    {
+        var (view, win, vm) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            var strip = Strip(view);
+            Click(Tab(view, "songs"));
+            ArtistOverviewShotsTests.Pump(400);
+            var songs = Tab(view, "songs");
+
+            win.Width = 900;
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.Equal(songs.Bounds, strip.IndicatorRect);
+
+            Noctis.Localization.Loc.Instance.SetCulture("de");
+            Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.Equal(songs.Bounds, strip.IndicatorRect);
+
+            // A tab before it goes (as Live Albums or Compilations do when the library changes).
+            var singles = Tab(view, "singles");
+            singles.IsVisible = false;
+            win.UpdateLayout();
+            Assert.Equal(songs.Bounds, strip.IndicatorRect);
+            singles.IsVisible = true;
+            win.UpdateLayout();
+            Assert.Equal(songs.Bounds, strip.IndicatorRect);
+        }
+        finally
+        {
+            win.Close();
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+
+    [AvaloniaFact]
+    public void Pill_RightToLeft_AndTheKeyboard_LandUnderTheTab()
+    {
+        var (view, win, _) = Mount(rtl: true, albums: ThreeTabsWorth());
+        try
+        {
+            var strip = Strip(view);
+            Assert.Equal(Tab(view, "overview").Bounds, strip.IndicatorRect);
+            // Keyboard: focus the tab and press Enter (a Button runs its command).
+            var albums = Tab(view, "albums");
+            albums.Focus(Avalonia.Input.NavigationMethod.Tab);
+            win.KeyPressQwerty(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.None);
+            ArtistOverviewShotsTests.Pump(400);
+            Assert.Contains("selected", albums.Classes);
+            Assert.Equal(albums.Bounds, strip.IndicatorRect);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Pill_Transitions_AreTheSlide_AndTheLabelsCrossFade()
+    {
+        var (view, win, _) = Mount(albums: ThreeTabsWorth());
+        try
+        {
+            var strip = Strip(view);
+            var slide = strip.Transitions!.OfType<Avalonia.Animation.DoubleTransition>().ToList();
+            Assert.Equal(new[] { Noctis.Controls.SlidingPillStrip.IndicatorXProperty, Noctis.Controls.SlidingPillStrip.IndicatorWidthProperty },
+                slide.Select(t => t.Property));
+            Assert.All(slide, t =>
+            {
+                Assert.InRange(t.Duration.TotalMilliseconds, 200, 250);
+                Assert.IsType<Noctis.Helpers.CubicBezierEase>(t.Easing);
+                // Ease-out, no bounce: never past the end on the way.
+                for (var p = 0.0; p <= 1.0; p += 0.05) Assert.InRange(t.Easing.Ease(p), 0, 1);
+                Assert.True(t.Easing.Ease(0.5) > 0.5);
+            });
+            Assert.Contains(Tab(view, "albums").Transitions!.OfType<Avalonia.Animation.BrushTransition>(), t => t.Property == Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty);
+            // The selected tab paints no fill of its own (the pill is the strip's).
+            Assert.Equal(Avalonia.Media.Colors.Transparent, Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(Tab(view, "overview").Background).Color);
+            // The same strip on the Video | Picture switch.
+            var switchStrip = view.FindControl<Border>("HeroVideoSwitch")!.Child;
+            Assert.IsType<Noctis.Controls.SlidingPillStrip>(switchStrip);
+        }
+        finally { win.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void GenrePage_TabsSlideToo()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var view = new GenreDetailView();
+        var strip = view.FindControl<Noctis.Controls.SlidingPillStrip>("TabStrip");
+        Assert.NotNull(strip);
+        Assert.Contains(strip!.Children, c => c.Classes.Contains("page-tab"));
     }
 }

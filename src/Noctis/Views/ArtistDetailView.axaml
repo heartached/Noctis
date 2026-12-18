@@ -86,14 +86,12 @@
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
-        <!-- The hero's Video | Picture pill (owner 12-07: "the same as the Overview/Albums/
-             Singles"): the tab strip's bubble, the chip surface with the picked segment the
-             selected tab's pill and the other plain text, in the tabs' size and weight. It sits over a
-             picture or a video, so the chip surface is laid on the page colour made opaque
-             (code-behind, HeroSwitchUnderBrush): it then has the tab strip's exact colour and
-             reads over anything. It was the island's black pill in every theme. -->
-        <Style Selector="Border.hero-switch">
-            <Setter Property="CornerRadius" Value="999" />
+        <!-- The Video | Picture switch (owner 12-07: "the same as the Overview/Albums/Singles"):
+             the tab strip's bubble, the picked segment under the strip's sliding pill and the
+             other plain text, in the tabs' size and weight. Since 12-17 on the tab row, at its
+             trailing end (it lay over the hero's picture, on the page colour made opaque). -->
+        <Style Selector="Border.video-switch">
+            <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
         <Style Selector="RadioButton.hero-seg">
             <Setter Property="MinHeight" Value="0" />
@@ -106,6 +104,12 @@
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <!-- The label's colour crosses over as the strip's pill slides (SlidingPillStrip). -->
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.22" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border x:Name="SegFill"
@@ -127,12 +131,12 @@
         <Style Selector="RadioButton.hero-seg:pointerover /template/ Border#SegFill">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
         </Style>
+        <!-- The picked one's fill is the strip's pill, which slides; the segment paints none. -->
         <Style Selector="RadioButton.hero-seg:checked">
-            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
         </Style>
         <Style Selector="RadioButton.hero-seg:checked:pointerover /template/ Border#SegFill">
-            <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="RadioButton.hero-seg:focus-visible /template/ Border#SegFill">
             <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
@@ -902,9 +906,10 @@
                      taller band (12-12, HeroHeightFor) keeps the video clear above it instead
                      of fading from 40% down. -->
                 <Border x:Name="HeroPageFade" Height="400" VerticalAlignment="Bottom" IsHitTestVisible="False" />
-                <!-- The hero's top right corner: the loading mark, then the Video / Picture pill.
-                     Clear of the name and buttons (bottom left) and of the page's scroll bar,
-                     which the hero runs under (its 16px column, the -16 margin above). -->
+                <!-- The hero's top right corner: the loading mark while the artist's video is looked
+                     up (the Video | Picture switch beside it moved to the tab row, owner 12-17).
+                     Clear of the page's scroll bar, which the hero runs under (its 16px column,
+                     the -16 margin above). -->
                 <StackPanel x:Name="HeroTopRight" Orientation="Horizontal" Spacing="10"
                             HorizontalAlignment="Right" VerticalAlignment="Top"
                             Margin="0,16,36,0">
@@ -923,28 +928,6 @@
                                        FontSize="12" FontWeight="SemiBold" Foreground="#E6FFFFFF"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                    </Border>
-                    <!-- Video | Picture (Discord 12-03): this artist's hero shows the video or the
-                         normal picture; remembered per artist (ArtistVideoAutoFetcher.ShowsPicture).
-                         The tab strip's bubble (hero-switch above) on the opaque page colour,
-                         which stays readable over a bright or a dark video in every theme. -->
-                    <Border x:Name="HeroVideoSwitch" Classes="hero-switch"
-                            VerticalAlignment="Center"
-                            IsVisible="{Binding CanSwitchArtistVideo}">
-                        <Border Classes="tab-bubble">
-                        <StackPanel Orientation="Horizontal" Spacing="2">
-                            <RadioButton x:Name="HeroVideoSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
-                                         Content="{loc:T ArtistDetail.HeroVideo}"
-                                         ToolTip.Tip="{loc:T ArtistDetail.HeroVideoTip}"
-                                         AutomationProperties.Name="{loc:T ArtistDetail.HeroVideoTip}"
-                                         IsChecked="{Binding ShowsArtistVideo, Mode=TwoWay}" />
-                            <RadioButton x:Name="HeroPictureSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
-                                         Content="{loc:T ArtistDetail.HeroPicture}"
-                                         ToolTip.Tip="{loc:T ArtistDetail.HeroPictureTip}"
-                                         AutomationProperties.Name="{loc:T ArtistDetail.HeroPictureTip}"
-                                         IsChecked="{Binding ShowsArtistPicture, Mode=TwoWay}" />
-                        </StackPanel>
-                        </Border>
                     </Border>
                 </StackPanel>
 
@@ -1227,58 +1210,82 @@
             </Panel>
 
             <!-- ── Tabs ─────────────────────────────────────────────── -->
-            <StackPanel Margin="40,24,24,0">
+            <!-- The strip in the middle, where it always was; the Video | Picture switch (owner 12-17:
+                 off the picture, by the tabs) at the row's trailing end, in the strip's look and
+                 height. It takes no room from the strip, which stays put whether it shows or not;
+                 where the two would meet (a narrow page, a long language) it goes under the strip,
+                 at the same end (CentreEndPanel). The row scrolls with the page; only the Songs
+                 tab's toolbar stays at the top. -->
+            <ctrl:CentreEndPanel x:Name="TabRow" Margin="40,24,24,0">
                 <Border x:Name="TabBubble" Classes="tab-bubble" HorizontalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabOverview}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="overview"
-                            AutomationProperties.Name="{loc:T ArtistDetail.Overview}">
-                        <TextBlock Text="{loc:T ArtistDetail.Overview}" />
-                    </Button>
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabAlbums}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="albums"
-                            AutomationProperties.Name="{loc:T ArtistDetail.Albums}">
-                        <TextBlock Text="{loc:T ArtistDetail.Albums}" />
-                    </Button>
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabSingles}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="singles"
-                            AutomationProperties.Name="{loc:T ArtistDetail.SinglesEPs}">
-                        <TextBlock Text="{loc:T ArtistDetail.SinglesEPs}" />
-                    </Button>
-                    <!-- Live Albums / Compilations (GitHub #122): only for an artist who has any. -->
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabLive}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="live"
-                            IsVisible="{Binding ShowLiveTab}"
-                            AutomationProperties.Name="{loc:T ArtistDetail.LiveAlbums}">
-                        <TextBlock Text="{loc:T ArtistDetail.LiveAlbums}" />
-                    </Button>
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabCompilations}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="compilations"
-                            IsVisible="{Binding ShowCompilationsTab}"
-                            AutomationProperties.Name="{loc:T ArtistDetail.Compilations}">
-                        <TextBlock Text="{loc:T ArtistDetail.Compilations}" />
-                    </Button>
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabSongs}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="songs"
-                            AutomationProperties.Name="{loc:T ArtistDetail.Songs}">
-                        <TextBlock Text="{loc:T ArtistDetail.Songs}" />
-                    </Button>
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabSimilar}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="similar"
-                            IsVisible="{Binding ShowSimilarTab}"
-                            AutomationProperties.Name="{loc:T ArtistDetail.SimilarArtists}">
-                        <TextBlock Text="{loc:T ArtistDetail.SimilarArtists}" />
-                    </Button>
-                    <!-- GitHub #277: the artist's releases the library lacks (Deezer), loaded on open. -->
-                    <Button Classes="page-tab" Classes.selected="{Binding IsTabMissing}"
-                            Command="{Binding SelectTabCommand}" CommandParameter="missing"
-                            IsVisible="{Binding ShowMissingTab}"
-                            AutomationProperties.Name="{loc:T ArtistDetail.NotInLibraryTab}">
-                        <TextBlock Text="{loc:T ArtistDetail.NotInLibraryTab}" />
-                    </Button>
-                </StackPanel>
+                    <ctrl:SlidingPillStrip x:Name="TabStrip" Spacing="2">
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabOverview}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="overview"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Overview}">
+                            <TextBlock Text="{loc:T ArtistDetail.Overview}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabAlbums}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="albums"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Albums}">
+                            <TextBlock Text="{loc:T ArtistDetail.Albums}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabSingles}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="singles"
+                                AutomationProperties.Name="{loc:T ArtistDetail.SinglesEPs}">
+                            <TextBlock Text="{loc:T ArtistDetail.SinglesEPs}" />
+                        </Button>
+                        <!-- Live Albums / Compilations (GitHub #122): only for an artist who has any. -->
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabLive}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="live"
+                                IsVisible="{Binding ShowLiveTab}"
+                                AutomationProperties.Name="{loc:T ArtistDetail.LiveAlbums}">
+                            <TextBlock Text="{loc:T ArtistDetail.LiveAlbums}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabCompilations}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="compilations"
+                                IsVisible="{Binding ShowCompilationsTab}"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Compilations}">
+                            <TextBlock Text="{loc:T ArtistDetail.Compilations}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabSongs}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="songs"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Songs}">
+                            <TextBlock Text="{loc:T ArtistDetail.Songs}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabSimilar}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="similar"
+                                IsVisible="{Binding ShowSimilarTab}"
+                                AutomationProperties.Name="{loc:T ArtistDetail.SimilarArtists}">
+                            <TextBlock Text="{loc:T ArtistDetail.SimilarArtists}" />
+                        </Button>
+                        <!-- GitHub #277: the artist's releases the library lacks (Deezer), loaded on open. -->
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabMissing}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="missing"
+                                IsVisible="{Binding ShowMissingTab}"
+                                AutomationProperties.Name="{loc:T ArtistDetail.NotInLibraryTab}">
+                            <TextBlock Text="{loc:T ArtistDetail.NotInLibraryTab}" />
+                        </Button>
+                    </ctrl:SlidingPillStrip>
                 </Border>
-            </StackPanel>
+                <!-- Video | Picture (Discord 12-03): this artist's hero shows the video or the normal
+                     picture; remembered per artist (ArtistVideoAutoFetcher.ShowsPicture). Its trailing
+                     edge lines up with the sections' (32 from the page's edge). -->
+                <Border x:Name="HeroVideoSwitch" Classes="tab-bubble video-switch"
+                        IsVisible="{Binding CanSwitchArtistVideo}">
+                    <ctrl:SlidingPillStrip Spacing="2">
+                        <RadioButton x:Name="HeroVideoSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
+                                     Content="{loc:T ArtistDetail.HeroVideo}"
+                                     ToolTip.Tip="{loc:T ArtistDetail.HeroVideoTip}"
+                                     AutomationProperties.Name="{loc:T ArtistDetail.HeroVideoTip}"
+                                     IsChecked="{Binding ShowsArtistVideo, Mode=TwoWay}" />
+                        <RadioButton x:Name="HeroPictureSegment" Classes="hero-seg" GroupName="HeroVideoOrPicture"
+                                     Content="{loc:T ArtistDetail.HeroPicture}"
+                                     ToolTip.Tip="{loc:T ArtistDetail.HeroPictureTip}"
+                                     AutomationProperties.Name="{loc:T ArtistDetail.HeroPictureTip}"
+                                     IsChecked="{Binding ShowsArtistPicture, Mode=TwoWay}" />
+                    </ctrl:SlidingPillStrip>
+                </Border>
+            </ctrl:CentreEndPanel>
 
             <!-- ── Overview ─────────────────────────────────────────── -->
             <StackPanel x:Name="OverviewPanel" Classes="tab-page" IsVisible="{Binding IsTabOverview}">

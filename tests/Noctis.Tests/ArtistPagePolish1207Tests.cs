@@ -12,7 +12,8 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Owner 12-07, the artist page: the Video | Picture pill is the tab strip's bubble; the star and
+/// Owner 12-07, the artist page: the Video | Picture pill is the tab strip's bubble (on the tab
+/// row since 12-17); the star and
 /// the dots beside Play and Shuffle are two round buttons of one size; the About card's title is
 /// not underlined under the pointer.
 /// </summary>
@@ -36,33 +37,28 @@ public class ArtistPagePolish1207Tests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TheVideoPicturePill_IsTheTabStripsBubble_OnTheOpaquePageColour(bool light)
+    public void TheVideoPicturePill_IsTheTabStripsBubble(bool light)
     {
         var (view, win, vm) = Mount(light);
         try
         {
             vm.CanSwitchArtistVideo = true;
+            ArtistOverviewShotsTests.Pump(100);
+            // Picked once the switch is on screen, as a click does (a colour glide that starts on
+            // a control not yet laid out stops half-way in Avalonia).
             vm.ShowsArtistPicture = true;
-            Dispatcher.UIThread.RunJobs();
+            ArtistOverviewShotsTests.Pump(400); // the labels' colours cross over (220 ms)
             win.UpdateLayout();
             var pill = view.FindControl<Border>("HeroVideoSwitch")!;
             var tabs = view.FindControl<Border>("TabBubble")!;
             Assert.True(pill.IsVisible);
 
-            // The same bubble: the chip surface, the same corners and inner room.
-            var bubble = Assert.IsType<Border>(pill.Child);
-            Assert.Contains("tab-bubble", bubble.Classes);
-            Assert.Equal(ColourOf(tabs.Background), ColourOf(bubble.Background));
-            Assert.Equal((tabs.CornerRadius, tabs.Padding), (bubble.CornerRadius, bubble.Padding));
-            Assert.Equal(tabs.CornerRadius, pill.CornerRadius);
-            Assert.Equal(default, pill.BorderThickness);
-            // Under it the page colour, opaque, so it looks like the tab strip over any video.
-            Assert.True(view.TryFindResource("AppMainBackground", win.ActualThemeVariant, out var page));
-            var under = ColourOf(pill.Background);
-            var pageColour = ColourOf(page as IBrush);
-            Assert.Equal(Color.FromRgb(pageColour.R, pageColour.G, pageColour.B), under);
+            // The same bubble (12-17: on the tab row beside it, no page colour laid under it).
+            Assert.Contains("tab-bubble", pill.Classes);
+            Assert.Equal(ColourOf(tabs.Background), ColourOf(pill.Background));
+            Assert.Equal((tabs.CornerRadius, tabs.Padding), (pill.CornerRadius, pill.Padding));
 
-            // The segments are tabs: the picked one the accent pill, the other plain text.
+            // The segments are tabs: the picked one under the strip's pill, the other plain text.
             var picked = view.FindControl<RadioButton>("HeroPictureSegment")!;
             var other = view.FindControl<RadioButton>("HeroVideoSegment")!;
             var tabButtons = tabs.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("page-tab")).ToList();
@@ -71,7 +67,9 @@ public class ArtistPagePolish1207Tests
             Assert.True(picked.IsChecked);
             foreach (var seg in new[] { picked, other })
                 Assert.Equal((plainTab.FontSize, plainTab.FontWeight, plainTab.Padding), (seg.FontSize, seg.FontWeight, seg.Padding));
-            Assert.Equal(ColourOf(selectedTab.Background), ColourOf(picked.Background));
+            var strips = new[] { tabs, pill }.Select(b => b.GetVisualDescendants().OfType<Noctis.Controls.SlidingPillStrip>().First()).ToList();
+            Assert.Equal(ColourOf(strips[0].IndicatorBrush), ColourOf(strips[1].IndicatorBrush));
+            Assert.Equal(picked.Bounds, strips[1].IndicatorRect);
             Assert.Equal(ColourOf(selectedTab.Foreground), ColourOf(picked.Foreground));
             Assert.Equal(Colors.Transparent, ColourOf(other.Background));
             Assert.Equal(ColourOf(plainTab.Foreground), ColourOf(other.Foreground));
@@ -80,16 +78,6 @@ public class ArtistPagePolish1207Tests
             Assert.Equal(tabs.Bounds.Height, pill.Bounds.Height, 0.5);
         }
         finally { win.Close(); }
-    }
-
-    [Fact]
-    public void ThePillsUnderlay_IsThePageColourWithoutItsTransparency()
-    {
-        var glass = new SolidColorBrush(Color.Parse("#99202428"));
-        Assert.Equal(Color.Parse("#FF202428"), ColourOf(ArtistDetailView.HeroSwitchUnderBrush(glass)));
-        var gradient = new LinearGradientBrush();
-        Assert.Same(gradient, ArtistDetailView.HeroSwitchUnderBrush(gradient));
-        Assert.Null(ArtistDetailView.HeroSwitchUnderBrush(null));
     }
 
     [AvaloniaTheory]

@@ -75,8 +75,6 @@ public partial class ArtistDetailView : UserControl
     private readonly PageColourBrushCache _fade = new(HeroFadeBrush);
     private readonly PageColourBrushCache _afterFade = new(HeroAfterFadeBrush);
     private readonly PageColourBrushCache _nameScrim = new(HeroNameScrimBrush);
-    // The Video | Picture pill: the tab strip's chip surface on the page colour made opaque.
-    private readonly PageColourBrushCache _switchUnder = new(HeroSwitchUnderBrush);
 
     /// <summary>The theme's page colour (AppMainBackground), at load and on every theme change.</summary>
     private IBrush? _themePage;
@@ -132,7 +130,6 @@ public partial class ArtistDetailView : UserControl
         HeroPageFade.Background = _fade.For(page);
         HeroAfterFade.Background = _afterFade.For(page);
         HeroNameScrim.Fill = _nameScrim.For(page);
-        HeroVideoSwitch.Background = _switchUnder.For(page);
         SongsToolbar.Background = null; // painted again in the new colour if it is at the top
         UpdateSongsToolbar();
         OnPageColour(page);
@@ -203,16 +200,6 @@ public partial class ArtistDetailView : UserControl
         _backdropMade = false;
         old?.Dispose();
     }
-
-    // ── The Video | Picture pill ──
-
-    /// <summary>What the pill's chip surface lies on: the page colour without its transparency
-    /// (a see-through page, Liquid Glass or Smoke, would let the video through the pill). With
-    /// the chip surface over it the pill has the colour of the tab strip under the hero.</summary>
-    internal static IBrush? HeroSwitchUnderBrush(IBrush? page)
-        => page is ISolidColorBrush solid
-            ? new SolidColorBrush(Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B))
-            : page;
 
     // ── The band's height ──
 
