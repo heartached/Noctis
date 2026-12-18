@@ -156,6 +156,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.Language)] = _ => "de",
         [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",
+        [nameof(AppSettings.CoverFlowSource)] = _ => nameof(CoverFlowSource.Albums), // 12-17: unknown names load as "UpNext"
         [nameof(AppSettings.Borders)] = _ => "Subtle", // unknown names load as "Normal"
         [nameof(AppSettings.PlayCountThresholdPercent)] = _ => 75,
         [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
