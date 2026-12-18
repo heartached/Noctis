@@ -76,7 +76,7 @@
     <value>言語</value>
   </data>
   <data name="Settings.Language.Description" xml:space="preserve">
-    <value>アプリの言語を変更します。翻訳はコミュニティによるものです。</value>
+    <value>アプリの言語を変更します。</value>
   </data>
   <data name="Settings.Language.System" xml:space="preserve">
     <value>システムの言語</value>
@@ -327,15 +327,15 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SidebarStartPage" xml:space="preserve"><value>起動時のページ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SidebarStartPageHint" xml:space="preserve"><value>Noctis を開いたときのページを選びます。そのページが非表示の場合はホームが開きます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SidebarStartPageHint" xml:space="preserve"><value>Noctis を開いたときのページを選びます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SidebarPages" xml:space="preserve"><value>ページ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SidebarPagesHint" xml:space="preserve"><value>サイドバーのページを表示、非表示、並べ替えします。設定は常に残ります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SidebarPagesHint" xml:space="preserve"><value>サイドバーのページを表示、非表示、並べ替えします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NewPlaylistPosition" xml:space="preserve"><value>新しいプレイリストとフォルダーの位置</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.NewPlaylistPositionHint" xml:space="preserve"><value>新しいプレイリストとフォルダーをサイドバーのどこに表示するかを選びます。</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.NewPlaylistPositionTop" xml:space="preserve"><value>上</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.NewPlaylistPositionBottom" xml:space="preserve"><value>下</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.RemoveEmptyFolders" xml:space="preserve"><value>空のフォルダーを削除</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
-  <data name="Settings.RemoveEmptyFoldersHint" xml:space="preserve"><value>最後のプレイリストがなくなったプレイリストフォルダーを削除します。新しい空のフォルダーは残ります。</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
+  <data name="Settings.RemoveEmptyFoldersHint" xml:space="preserve"><value>最後のプレイリストがなくなったプレイリストフォルダーを削除します。</value><comment>Text in SettingsView.axaml (Discord 11-24, sina)</comment></data>
   <data name="Settings.SidebarMoveUp" xml:space="preserve"><value>上へ移動</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SidebarMoveDown" xml:space="preserve"><value>下へ移動</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.CollapseAlbumEditions" xml:space="preserve">
@@ -343,13 +343,13 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowOneTilePer" xml:space="preserve">
-    <value>各アルバムを1回だけ表示します。他のエディションは「他のバージョン」に表示されます。</value>
+    <value>各アルバムを1回だけ表示し、他のエディションは「他のバージョン」に表示します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumGrouping" xml:space="preserve"><value>タグのないアルバムをまとめる</value><comment>Text in SettingsView.axaml (GitHub #193)</comment></data>
-  <data name="Settings.AlbumGroupingHint" xml:space="preserve"><value>アルバムアーティストがなく、同じフォルダーで同じアルバム名を持つ曲を1枚のアルバムとして表示します。</value><comment>Text in SettingsView.axaml (GitHub #193)</comment></data>
+  <data name="Settings.AlbumGroupingHint" xml:space="preserve"><value>同じフォルダーで同じアルバム名を持つ曲を1枚のアルバムにまとめます。</value><comment>Text in SettingsView.axaml (GitHub #193)</comment></data>
   <data name="Settings.AlbumGroupingWriteTags" xml:space="preserve"><value>まとめた結果をファイルに保存</value><comment>Text in SettingsView.axaml (GitHub #190)</comment></data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve"><value>まとめた結果をファイルに保存し、ほかのプレイヤーでも1枚のアルバムとして表示されるようにします。ファイルが変更されます。</value><comment>Text in SettingsView.axaml (GitHub #190)</comment></data>
+  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve"><value>まとめた結果をファイルに保存し、ほかのプレイヤーでも表示されるようにします。</value><comment>Text in SettingsView.axaml (GitHub #190)</comment></data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve"><value>アルバムをまとめています…</value><comment>Settings status line (GitHub #193/#190)</comment></data>
   <data name="Settings.AlbumGroupingSplitting" xml:space="preserve"><value>まとめたアルバムを分割しています…</value><comment>Settings status line (GitHub #193/#190)</comment></data>
   <data name="Settings.AlbumGroupingMoved" xml:space="preserve"><value>{0:N0}曲を別のアルバムに移動しました。</value><comment>Settings status line (GitHub #193/#190); {0} song count</comment></data>
@@ -360,7 +360,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.AlbumGroupingWrittenSome" xml:space="preserve"><value>{0:N0}個のファイルにアルバムアーティストを保存しました。{1:N0}個は保存できませんでした。</value><comment>Settings status line (GitHub #193/#190); {0} files written, {1} files not written</comment></data>
   <data name="Settings.AlbumGroupingNotWritten" xml:space="preserve"><value>{0}個のファイルを保存できませんでした (ファイルがない、読み取り専用、または別のアプリで開かれています)。Noctis 内ではまとめたままになります。Noctis は次回起動時に再試行します。今すぐ保存するには「今すぐファイルに保存」を使ってください。</value><comment>{0} file count; list of file names follows (GitHub #190)</comment></data>
   <data name="Settings.AlbumGroupingSaveNow" xml:space="preserve"><value>今すぐファイルに保存</value><comment>Button in SettingsView.axaml (GitHub #201)</comment></data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve"><value>以前にまとめたアルバムを一度だけファイルに書き込み、ほかのプレイヤーでも1枚のアルバムとして表示されるようにします。</value><comment>Text in SettingsView.axaml (GitHub #201)</comment></data>
+  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve"><value>以前にまとめたアルバムをファイルに書き込みます。</value><comment>Text in SettingsView.axaml (GitHub #201)</comment></data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve"><value>まとめたファイルにはすべてアルバムが保存済みです。</value><comment>Settings status line (GitHub #201)</comment></data>
   <data name="Settings.MergeFeaturedArtistsFrom" xml:space="preserve">
     <value>タイトルのフィーチャリングをまとめる</value>
@@ -371,13 +371,13 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve"><value>アーティストをタグの表記どおりに表示</value><comment>Text in SettingsView.axaml (GitHub #187)</comment></data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve"><value>アーティストを「Kraak &amp; Smaak」や「A feat. B」のように、タグに書かれたとおりに表示します。</value><comment>Text in SettingsView.axaml (GitHub #187)</comment></data>
+  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve"><value>アーティストをタグに書かれたとおりに表示します。</value><comment>Text in SettingsView.axaml (GitHub #187)</comment></data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
     <value>アーティストの分類基準</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WhichTagArtistsSection" xml:space="preserve">
-    <value>アーティストページで使うタグを選びます。アルバムアーティストではコンピレーションがまとまります。</value>
+    <value>アーティストページで使うタグを選びます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FirstCreditedArtistEachTip" xml:space="preserve">
@@ -409,7 +409,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>1つのアーティストタグを複数に分割します。「Simon &amp; Garfunkel」のような名前をそのまま残すには、区切り文字を1つ削除してください。</value>
+    <value>1つのアーティストタグを複数に分割します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -437,7 +437,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Content in SettingsView.axaml</comment>
   </data>
   <data name="Settings.IgnoreLeadingWordsInArtistSort" xml:space="preserve"><value>アーティストの並べ替えで先頭の単語を無視</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve"><value>「The Beatles」を B の位置に並べます。名前は省略せずに表示されます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.IgnoreLeadingWordsInArtistSortHint" xml:space="preserve"><value>「The Beatles」を B の位置に並べます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemoveWordTip" xml:space="preserve"><value>単語を削除</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.AddWordEG" xml:space="preserve"><value>単語を追加 (例: A、Los)</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.Noctis" xml:space="preserve">
@@ -465,8 +465,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AutoInstallUpdates" xml:space="preserve"><value>自動的にアップデート</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve"><value>アップデートをバックグラウンドでダウンロードし、次に Noctis を開いたときにインストールします。</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve"><value>アップデートをバックグラウンドでダウンロードします。準備ができたら「インストールして再起動」をクリックしてください。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve"><value>アップデートをダウンロードし、次に Noctis を開いたときにインストールします。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve"><value>アップデートをバックグラウンドでダウンロードします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Postpone" xml:space="preserve"><value>後で</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WhatsNew" xml:space="preserve"><value>新機能</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="WhatsNew.Title" xml:space="preserve"><value>{0} の新機能</value></data>
@@ -495,7 +495,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Settings › Lyrics › Lyrics Background Video: toggle title (12-08). A video that follows the song is read into memory</comment>
   </data>
   <data name="Settings.PreloadVideoIntoMemoryDesc" xml:space="preserve">
-    <value>ビデオをメモリに読み込み、遅いドライブでもずれないようにします。メモリを最大 256 MB 多く使います。</value>
+    <value>ビデオをメモリに読み込み、遅いドライブでもずれないようにします。</value>
     <comment>Settings › Lyrics › Lyrics Background Video: description of Preload Video Into Memory</comment>
   </data>
   <data name="AlbumDetail.LyricsBackgroundVideo" xml:space="preserve">
@@ -544,7 +544,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.DownloadInstallAnyRelease" xml:space="preserve">
-    <value>GitHub から任意の Noctis リリースをインストールします。インストールのため Noctis は終了します。</value>
+    <value>GitHub から任意の Noctis リリースをインストールします。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoReleasesFound" xml:space="preserve">
@@ -663,7 +663,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment>
   </data>
   <data name="Settings.Borders" xml:space="preserve"><value>枠線</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
-  <data name="Settings.BordersHint" xml:space="preserve"><value>再生バー、サイドバー、ポップアップ、メニューの輪郭の見え方。</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
+  <data name="Settings.BordersHint" xml:space="preserve"><value>アプリ内の輪郭の見え方を設定します。</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-15)</comment></data>
   <data name="Settings.BordersNone" xml:space="preserve"><value>なし</value><comment>Borders picker option: no outlines</comment></data>
   <data name="Settings.BordersSubtle" xml:space="preserve"><value>控えめ</value><comment>Borders picker option: faint outlines</comment></data>
   <data name="Settings.BordersNormal" xml:space="preserve"><value>標準</value><comment>Borders picker option: the theme's own outlines (default)</comment></data>
@@ -723,7 +723,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HowCoverAppearsLyrics" xml:space="preserve">
-    <value>歌詞ページでのカバーの表示方法を選びます。ディスクは再生中に回転します。</value>
+    <value>歌詞ページでのカバーの表示方法を選びます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumCoverAsTip" xml:space="preserve">
@@ -800,11 +800,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HowMiniPlayerLooks" xml:space="preserve">
-    <value>ミニプレイヤーの外観を選びます。クラシックはサイズに合わせて変わり、ピルとスリーブは変わりません。</value>
+    <value>ミニプレイヤーの外観を選びます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MiniPlayerWindow" xml:space="preserve"><value>ミニプレイヤーのウィンドウ</value><comment>Settings ▸ Mini Player row title: where the mini player sits among other windows (GitHub #272)</comment></data>
-  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>ミニプレイヤーを常に手前に表示するか、通常のウィンドウにするか、デスクトップに置くかを設定します。</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
+  <data name="Settings.MiniPlayerWindowHint" xml:space="preserve"><value>ミニプレイヤーのウィンドウをほかのウィンドウに対してどう配置するかを設定します。</value><comment>Settings ▸ Mini Player ▸ Mini Player Window hint (choices: On top, Normal, Desktop)</comment></data>
   <data name="Settings.ResizableGlassCardIconTip" xml:space="preserve">
     <value>サイズ変更できるガラスのカード。アイコン、バー、カード、大アイコン、歌詞の形態</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
@@ -862,7 +862,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.1ButtonOpensSpeed" xml:space="preserve">
-    <value>0.75× から 2× の速度で再生するメニューを追加します。Noctis を再起動するとリセットされます。</value>
+    <value>0.75× から 2× の速度で再生するメニューを追加します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimer" xml:space="preserve">
@@ -884,9 +884,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.EqualizerButton" xml:space="preserve"><value>イコライザー</value><comment>Player Island Buttons row: EQ on/off button (GitHub #94)</comment></data>
   <data name="Settings.EqualizerButtonHint" xml:space="preserve"><value>イコライザーのオンとオフを切り替えるボタンを追加します。</value><comment>Player Island Buttons row hint</comment></data>
   <data name="Settings.PlaybackTime" xml:space="preserve"><value>再生時間</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PlaybackTimeInTrackBox" xml:space="preserve"><value>経過時間と残り時間を表示します。時間をクリックすると全体の長さを表示します。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PlaybackTimeInTrackBox" xml:space="preserve"><value>経過時間と残り時間を表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.InlineVolumeSlider" xml:space="preserve"><value>音量スライダーを常に表示</value><comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment></data>
-  <data name="Settings.InlineVolumeSliderHint" xml:space="preserve"><value>音量スライダーを音量ボタンの横に表示します。ボタンをクリックするとミュートします。</value><comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment></data>
+  <data name="Settings.InlineVolumeSliderHint" xml:space="preserve"><value>音量スライダーを音量ボタンの横に表示します。</value><comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment></data>
   <data name="Settings.WaveformSeekBar" xml:space="preserve"><value>波形シークバー</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.WaveformSeekBarHint" xml:space="preserve"><value>シークバーに曲の波形を表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TrackBoxOpacity" xml:space="preserve">
@@ -902,7 +902,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RepeatButtonNextToForward" xml:space="preserve">
-    <value>「次へ」の後ろにリピートボタンを追加します。クリックするとオフ、すべて、1曲が切り替わります。</value>
+    <value>「次へ」の後ろにリピートボタンを追加します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FavoriteButton" xml:space="preserve">
@@ -916,23 +916,23 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.MiniPlayerButton" xml:space="preserve"><value>ミニプレイヤー</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerButtonHint" xml:space="preserve"><value>ミニプレイヤーに切り替えるボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsButton" xml:space="preserve"><value>歌詞ボタン</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsButtonHint" xml:space="preserve"><value>歌詞ページを開くボタンを追加します。ボタンがなくても、ショートカットかアートワークのクリックで開けます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsButtonHint" xml:space="preserve"><value>歌詞ページを開くボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QuickPlaylistButton" xml:space="preserve"><value>プレイリストにすばやく追加</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve"><value>再生中の曲を下で選んだプレイリストに入れるボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.QuickPlaylistButtonHint" xml:space="preserve"><value>再生中の曲を選んだプレイリストに入れるボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QuickPlaylist1" xml:space="preserve"><value>クイックプレイリスト 1</value><comment>Accessible name of the first quick playlist picker (GitHub #186, SettingsView.axaml)</comment></data>
   <data name="Settings.QuickPlaylist2" xml:space="preserve"><value>クイックプレイリスト 2</value><comment>Accessible name of the second quick playlist picker (GitHub #186, SettingsView.axaml)</comment></data>
   <data name="Settings.QuickPlaylist3" xml:space="preserve"><value>クイックプレイリスト 3</value><comment>Accessible name of the third quick playlist picker (GitHub #186, SettingsView.axaml)</comment></data>
   <data name="Settings.QuickPlaylistNone" xml:space="preserve"><value>なし</value><comment>Empty quick playlist slot in the pickers (GitHub #186, SettingsViewModel)</comment></data>
   <data name="Settings.TrashButton" xml:space="preserve"><value>ごみ箱に移動</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve"><value>再生中の曲を下のごみ箱フォルダー、またはシステムのごみ箱に移動するボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TrashButtonHint" xml:space="preserve"><value>再生中の曲をごみ箱フォルダーに移動するボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ChaptersButton" xml:space="preserve"><value>チャプター</value><comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment></data>
-  <data name="Settings.ChaptersButtonHint" xml:space="preserve"><value>チャプター付きのオーディオブックの再生中に、チャプター一覧を開くボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ChaptersButtonHint" xml:space="preserve"><value>オーディオブックのチャプター一覧を開くボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StopButton" xml:space="preserve"><value>停止ボタン</value><comment>Text in SettingsView.axaml: the island Stop button toggle (Discord)</comment></data>
   <data name="Settings.StopButtonHint" xml:space="preserve"><value>再生/一時停止の隣に停止ボタンを追加します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.StopOnlyInExclusive" xml:space="preserve"><value>排他モードのときだけ</value><comment>Text in SettingsView.axaml: sub-toggle under the island Stop button</comment></data>
   <data name="Settings.StopOnlyInExclusiveHint" xml:space="preserve"><value>スペースを節約するため、排他モードがオンのときだけ停止ボタンを表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TrashFolder" xml:space="preserve"><value>ごみ箱フォルダー</value><comment>Text in SettingsView.axaml; also the folder picker title</comment></data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve"><value>音楽フォルダーの外にあるフォルダーを選んでください。そうしないと、次回のスキャンで曲が再び追加されます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.TrashFolderHint" xml:space="preserve"><value>音楽フォルダーの外にあるフォルダーを選んでください。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve"><value>未設定: ごみ箱</value><comment>Watermark of the empty Trash folder box (SettingsView.axaml)</comment></data>
   <data name="Settings.TrashFolderMissing" xml:space="preserve"><value>このフォルダーが見つからないため、フォルダーが戻るまで曲はごみ箱に移動されます。</value><comment>Shown when the Trash folder set is not on disk (SettingsView.axaml)</comment></data>
   <data name="Settings.ArtworkClick" xml:space="preserve"><value>アートワークのクリック</value><comment>Text in SettingsView.axaml</comment></data>
@@ -940,7 +940,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.ArtworkClick.MiniPlayer" xml:space="preserve"><value>ミニプレイヤー</value><comment>Clicking the artwork choice (GitHub #183, SettingsViewModel)</comment></data>
   <data name="Settings.ArtworkClick.LyricsPage" xml:space="preserve"><value>歌詞ページ</value><comment>Clicking the artwork choice (GitHub #183, SettingsViewModel)</comment></data>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve"><value>全画面の歌詞</value><comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment></data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve"><value>歌詞ボタンが非表示になっています。ここから歌詞を開くには、「歌詞ページ」または「全画面の歌詞」を選んでください。</value><comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment></data>
+  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve"><value>歌詞ボタンが非表示のため、「歌詞ページ」または「全画面の歌詞」を選んでください。</value><comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment></data>
   <data name="Settings.IdleQueuePill" xml:space="preserve"><value>停止中のキューピル</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.IdleQueuePillHint" xml:space="preserve"><value>何も再生していないときに、小さなキューのピルを表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlayerIslandWidth" xml:space="preserve">
@@ -948,7 +948,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HowWidePlayerIsland" xml:space="preserve">
-    <value>プレイヤーの幅を設定します。ノブをダブルクリックするとリセットされます。</value>
+    <value>プレイヤーの幅を設定します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetPlayerIslandWidth" xml:space="preserve"><value>プレイヤーアイランドの幅をリセット</value><comment>Accessible name of the Reset button beside the Player Island Width slider (SettingsView.axaml)</comment></data>
@@ -965,7 +965,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ShowHowFarAlong" xml:space="preserve">
-    <value>タスクバーのボタンに曲の進行状況を表示します。一時停止中は琥珀色になります。</value>
+    <value>タスクバーのボタンに曲の進行状況を表示します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MediaControlsTaskbar" xml:space="preserve">
@@ -982,7 +982,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   </data>
   <data name="Settings.AlbumCoverSize" xml:space="preserve"><value>アルバムカバーのサイズ</value><comment>Accessible name of the cover size slider (Smaller / Larger) in SettingsView.axaml</comment></data>
   <data name="Settings.FiveCoversPerRow" xml:space="preserve">
-    <value>一列に五枚のカバーを表示します。オフにすると好きなサイズを選べます。</value>
+    <value>一列に五枚のカバーを表示します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AlbumGridMasonry" xml:space="preserve"><value>メイソンリー形式のアルバムグリッド</value><comment>Settings toggle (GitHub #213)</comment></data>
@@ -1022,7 +1022,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TintBarsCurrentCover" xml:space="preserve">
-    <value>バーをカバーの色で色付けします。オフにすると白いバーになります。</value>
+    <value>バーをカバーの色で色付けします。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullSpectrum" xml:space="preserve"><value>フルスペクトラム</value><comment>Text in SettingsView.axaml (GitHub #205)</comment></data>
@@ -1056,7 +1056,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Lyrics Studio card in LyricsStudioView.axaml</comment>
   </data>
   <data name="Settings.MusicVideosHint" xml:space="preserve">
-    <value>曲のフォルダーか videos フォルダーにある、曲と同じ名前のビデオをカバーの代わりに表示します。</value>
+    <value>曲と同じ名前のビデオをカバーの代わりに表示します。</value>
     <comment>Lyrics Studio card hint</comment>
   </data>
   <data name="Settings.MusicVideoRounded" xml:space="preserve">
@@ -1072,7 +1072,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Options menu toggle in PlaybackBarView.axaml</comment>
   </data>
   <data name="PlaybackBar.MusicVideoAudio" xml:space="preserve"><value>ミュージックビデオの音声</value><comment>Options menu toggle in PlaybackBarView.axaml, under Music video</comment></data>
-  <data name="Settings.MusicVideoAudioHint" xml:space="preserve"><value>曲のファイルではなく、ビデオ自体の音声を再生します。次の曲から適用されます。</value><comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment></data>
+  <data name="Settings.MusicVideoAudioHint" xml:space="preserve"><value>曲のファイルではなく、ビデオ自体の音声を再生します。</value><comment>Music video audio toggle tooltip (Lyrics Studio card and options menu)</comment></data>
   <data name="PlaybackBar.WatchMusicVideo" xml:space="preserve"><value>ミュージックビデオを観る</value><comment>Options menu toggle in PlaybackBarView.axaml: the lyrics page plays the clip full size</comment></data>
   <data name="MusicVideo.OffsetMenu" xml:space="preserve"><value>ビデオのオフセット</value><comment>Options menu submenu in PlaybackBarView.axaml, under Watch music video: shifts the song's YouTube video against the song</comment></data>
   <data name="MusicVideo.OffsetTip" xml:space="preserve"><value>このミュージックビデオを曲に対してずらします（イントロを飛ばすときなど）。このビデオにだけ保存されます。</value><comment>Tooltip of the Video offset submenu (PlaybackBarView.axaml)</comment></data>
@@ -1112,7 +1112,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
   <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>なし。専用のビデオがない曲はぼかしたカバーを表示します。</value>
+    <value>なしのため、専用のビデオがない曲はぼかしたカバーを表示します。</value>
     <comment>Picker: no default clip</comment>
   </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
@@ -1136,7 +1136,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Picker: empty state</comment>
   </data>
   <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>上で検索して、曲やアルバムのビデオを選んでください。それ以外は既定のビデオが再生されます。</value>
+    <value>上で検索して、曲やアルバムのビデオを選んでください。</value>
     <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
@@ -1214,11 +1214,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsFullScreenHideIslandHint" xml:space="preserve">
-    <value>全画面では進行バーだけを表示します。キーボード操作はそのまま使えます。</value>
+    <value>全画面では進行バーだけを表示します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.FullScreenHidePointer" xml:space="preserve"><value>全画面ではマウスポインターを隠す</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
-  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>歌詞ページと Cover Flow で、3 秒間動きがないとポインターを隠します。</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
+  <data name="Settings.FullScreenHidePointerHint" xml:space="preserve"><value>操作がないとき、歌詞ページと Cover Flow でポインターを隠します。</value><comment>Settings &gt; Lyrics, full-screen pointer hiding (Discord 12-08, SettingsView.axaml)</comment></data>
   <data name="Settings.LyricsMinLineOpacity" xml:space="preserve">
     <value>行の最小不透明度</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1244,7 +1244,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsRenderer" xml:space="preserve"><value>歌詞のレンダラー</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsRendererHint" xml:space="preserve"><value>プラグインで歌詞の行を描画します。スクロールとタイミングは変わりません。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsRendererHint" xml:space="preserve"><value>プラグインで歌詞の行を描画します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsRendererBuiltIn" xml:space="preserve"><value>Noctis</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsRendererOff" xml:space="preserve"><value>{0} (プラグインはオフ)</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsCenterWhenNoLyrics" xml:space="preserve">
@@ -1264,11 +1264,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Lyrics Page toggle hint in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsPanelDocked" xml:space="preserve"><value>歌詞パネルを開いたままにする</value><comment>Lyrics Page toggle in SettingsView.axaml (Discord 12-08: lyrics panel kept docked)</comment></data>
-  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>ブラウズ中も歌詞パネルを右側に開いたままにします。再起動後も開きます。</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelDockedHint" xml:space="preserve"><value>ブラウズ中も歌詞パネルを右側に開いたままにします。</value><comment>Lyrics Page toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebar" xml:space="preserve"><value>サイドバーの背後にも背景を表示</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsBackgroundBehindSidebarHint" xml:space="preserve"><value>歌詞ページの背景をサイドバーの背後まで広げます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPanelPlainBackground" xml:space="preserve"><value>歌詞パネルの背景をシンプルにする</value><comment>Lyrics background toggle in SettingsView.axaml (Discord 12-08)</comment></data>
-  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>歌詞パネルの背後に無地のテーマカラーを使います。グラフィックカードへの負荷が減ります。</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsPanelPlainBackgroundHint" xml:space="preserve"><value>歌詞パネルの背後に無地のテーマカラーを使います。</value><comment>Lyrics background toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBar" xml:space="preserve"><value>波形プログレスバー</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsWaveformSeekBarHint" xml:space="preserve"><value>プログレスバーに曲の波形を表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowTranslations" xml:space="preserve"><value>翻訳を表示</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1286,14 +1286,14 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.BackgroundBlur" xml:space="preserve"><value>背景のぼかし</value><comment>Settings slider title: blur of the app behind pop-ups and Settings</comment></data>
-  <data name="Settings.BackgroundBlurHint" xml:space="preserve"><value>ポップアップや設定の背後でアプリをどれだけぼかすかを設定します。左端まで動かすとオフになります。</value><comment>Settings slider description (Background Blur)</comment></data>
+  <data name="Settings.BackgroundBlurHint" xml:space="preserve"><value>ポップアップや設定の背後でアプリをどれだけぼかすかを設定します。</value><comment>Settings slider description (Background Blur)</comment></data>
   <data name="Settings.BackgroundBlurOff" xml:space="preserve"><value>オフ</value><comment>Background Blur slider readout at 0 (blur turned off)</comment></data>
   <data name="Settings.UiScale" xml:space="preserve"><value>インターフェイスのサイズ</value><comment>Settings heading (Appearance): scale of the whole interface, GitHub #145</comment></data>
   <data name="Settings.UiScaleHint" xml:space="preserve"><value>テキスト、ボタン、アイコンを大きくしたり小さくしたりします。</value><comment>Settings description (Interface Size)</comment></data>
   <data name="Settings.UiScalePercent" xml:space="preserve"><value>{0}%</value><comment>Interface Size choice; {0} = percent of the normal size (SettingsViewModel)</comment></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}% (デフォルト)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar" xml:space="preserve"><value>タイトルバー</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
-  <data name="Settings.TitleBarHint" xml:space="preserve"><value>「既定」はシステムのタイトルバーをそのまま使います。ほかの選択肢ではタイトルバーをウィンドウに溶け込ませ、Windows 風または Mac 風のボタンを表示します。</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
+  <data name="Settings.TitleBarHint" xml:space="preserve"><value>システムのタイトルバーをそのまま使うか、ウィンドウに溶け込ませます。</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
   <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>「既定」は標準のタイトルバーをそのまま使います。「Mac のボタン」ではタイトルバーをウィンドウに溶け込ませ、ボタンをページの上に表示します。</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
   <data name="Settings.TitleBar.Default" xml:space="preserve"><value>既定</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>Windows のボタン</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
@@ -1307,10 +1307,10 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MiniPlayerFrostedBackground" xml:space="preserve"><value>すりガラスの背景</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>Windows の透明効果がオフのため、デスクトップはぼかされません。Windows の設定 &gt; 個人用設定 &gt; 色 でオンにするか、ミニプレイヤーの不透明度を上げてテキストを読みやすくしてください。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve"><value>ここでデスクトップをぼかすには、Windows の透明効果をオンにしてください。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BlurDesktopBehindMiniPlayer" xml:space="preserve"><value>ミニプレイヤーの背後のデスクトップをぼかします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MiniPlayerScaleControls" xml:space="preserve"><value>ウィンドウサイズに合わせてコントロールを拡大縮小</value><comment>Settings ▸ Mini Player toggle: Full Artwork / Lyrics controls grow and shrink with the window (Discord 12-08)</comment></data>
-  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>フルアートワークと歌詞で、タイトル、ボタン、シークバーをミニプレイヤーに合わせて拡大します。</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
+  <data name="Settings.MiniPlayerScaleControlsHint" xml:space="preserve"><value>タイトル、ボタン、シークバーをミニプレイヤーに合わせて拡大します。</value><comment>Settings ▸ Mini Player ▸ Scale Controls With Window Size hint</comment></data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>再生</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1320,7 +1320,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SongsBlendSmoothlyInto" xml:space="preserve">
-    <value>曲を次の曲へなめらかにつなげます。同じアルバムの曲はそのまま再生されます。</value>
+    <value>曲を次の曲へなめらかにつなげます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnavailableWhileExclusiveMode" xml:space="preserve">
@@ -1395,20 +1395,20 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeepShuffleOn" xml:space="preserve"><value>シャッフルをオンのままにする</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>アルバム、プレイリスト、曲を再生してもシャッフルをオンのままにし、新しい音楽をシャッフルします。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.KeepShuffleOnHint" xml:space="preserve"><value>新しい音楽を再生してもシャッフルをオンのままにします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PreviousRestartsSong" xml:space="preserve"><value>前へで曲を最初から再生</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>最初の3秒を過ぎてから前へを押すと、曲を最初から再生します。オフにすると、前へは常に前の曲に戻ります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreviousRestartsSongHint" xml:space="preserve"><value>最初の3秒を過ぎてから前へを押すと、曲を最初から再生します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipSilence" xml:space="preserve"><value>無音をスキップ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>曲の最初と最後の無音をスキップします。ファイルは変更されません。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipSilenceHint" xml:space="preserve"><value>曲の最初と最後の無音をスキップします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SilenceLevel" xml:space="preserve"><value>無音レベル</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SilenceLevelHint" xml:space="preserve"><value>これより小さい音は無音とみなします。高くするとヒスノイズや環境音もカットします。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SilenceLevelHint" xml:space="preserve"><value>これより小さい音は無音とみなします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="PlaybackBar.PlayingFrom" xml:space="preserve"><value>{0}から再生中</value><comment>Queue drawer link and island title tooltip (Discord 11-24). {0} = album, playlist, artist or page name</comment></data>
   <data name="Settings.ShowPlaySource" xml:space="preserve"><value>再生元を表示</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ShowPlaySourceHint" xml:space="preserve"><value>キューの音楽の再生元を表示します。クリックするとそこに戻ります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ShowPlaySourceHint" xml:space="preserve"><value>キューの音楽の再生元を表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TitleOpensPlaySource" xml:space="preserve"><value>曲名をクリックして再生元を開く</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.TitleOpensPlaySourceHint" xml:space="preserve"><value>曲名をクリックすると、アルバムではなく再生元のページを開きます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MissingSongs" xml:space="preserve"><value>見つからない曲</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MissingSongsHint" xml:space="preserve"><value>ファイルがなくなったキュー内の曲の扱いを選びます。Noctis はその曲を必ずスキップします。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MissingSongsHint" xml:space="preserve"><value>ファイルがなくなったキュー内の曲の扱いを選びます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MissingSongsMark" xml:space="preserve"><value>見つからないとマーク</value><comment>Missing Songs picker option: keep the song in the queue, dimmed and marked</comment></data>
   <data name="Settings.MissingSongsRemove" xml:space="preserve"><value>キューから削除</value><comment>Missing Songs picker option: take the song off the queue</comment></data>
   <data name="Queue.MissingBadge" xml:space="preserve"><value>見つかりません</value><comment>Badge on a queue row whose file can't be found</comment></data>
@@ -1437,7 +1437,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AllowExplicitSongsWhen" xml:space="preserve">
-    <value>エクスプリシットな曲を再生します。オフにすると、自分で再生した場合を除いてスキップします。</value>
+    <value>エクスプリシットな曲を再生します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.OutputDevice" xml:space="preserve">
@@ -1465,7 +1465,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
   </data>
   <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>選択したデバイスは現在接続されていません。再接続されるまで、再生はシステムの既定の出力に切り替わります。</value>
+    <value>このデバイスは接続されていないため、Noctis はシステムの既定の出力を使います。</value>
     <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
@@ -1473,7 +1473,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.BitPerfectOutputBypasses" xml:space="preserve">
-    <value>加工しない音をデバイスに直接送ります。他のアプリは無音になり、トランジションはオフになります。</value>
+    <value>加工しない音をデバイスに直接送ります。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnalyzeTempoKey" xml:space="preserve">
@@ -1489,7 +1489,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WriteBPMKeyInto" xml:space="preserve">
-    <value>テンポとキーを曲のファイルに保存します。ファイルが変更されます。</value>
+    <value>テンポとキーを曲のファイルに保存します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Equalizer" xml:space="preserve">
@@ -1556,7 +1556,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UsedByAudioConverter" xml:space="preserve">
-    <value>コンバーター、スペクトログラム、歌詞スタジオで使用されます。空欄にすると自動で見つけます。</value>
+    <value>コンバーター、スペクトログラム、歌詞スタジオで使用されます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AutoDetect" xml:space="preserve">
@@ -1572,7 +1572,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RightClickSongOpen" xml:space="preserve">
-    <value>右クリックメニューから、曲のファイルをこのプログラムで開きます。空欄にすると毎回選択します。</value>
+    <value>右クリックメニューから、曲のファイルをこのプログラムで開きます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NotSet" xml:space="preserve">
@@ -1612,7 +1612,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ControlPlaybackFromPhone" xml:space="preserve">
-    <value>スマートフォンのブラウザーから Noctis を操作できます。信頼できる Wi-Fi でのみ使ってください。</value>
+    <value>スマートフォンのブラウザーから Noctis を操作できます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TapEnlargeTip" xml:space="preserve">
@@ -1636,7 +1636,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>スマートフォンを待っています。コードをタップすると大きく表示されます。</value>
+    <value>スマートフォンがコードをスキャンするのを待っています。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1713,7 +1713,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Settings › Integrations › Scrobbling card shared by Last.fm and ListenBrainz: row title (GitHub #291)</comment>
   </data>
   <data name="Settings.ScrobbleAfterHint" xml:space="preserve">
-    <value>曲がここで選んだ分だけ再生されてから Last.fm と ListenBrainz に送信されます。</value>
+    <value>曲がここで選んだ分だけ再生されてから送信されます。</value>
     <comment>Caption under Scrobble after</comment>
   </data>
   <data name="Settings.ScrobbleAfterLastFm" xml:space="preserve">
@@ -1729,7 +1729,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Scrobbling card: switch title (tell Last.fm and ListenBrainz the song playing now)</comment>
   </data>
   <data name="Settings.ScrobbleNowPlayingHint" xml:space="preserve">
-    <value>今再生中の曲を Last.fm と ListenBrainz に表示します。再生し終えた曲はどちらの場合も送信されます。</value>
+    <value>今再生中の曲を Last.fm と ListenBrainz に表示します。</value>
     <comment>Caption under Show Now Playing</comment>
   </data>
   <data name="Settings.NotScrobbled" xml:space="preserve">
@@ -1808,7 +1808,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.StreamLibraryFromJellyfin" xml:space="preserve">
-    <value>Jellyfin、Navidrome、Airsonic、Gonic、または任意の Subsonic サーバーから音楽をストリーミング再生します。</value>
+    <value>Jellyfin または任意の Subsonic サーバーから音楽をストリーミング再生します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TYPE" xml:space="preserve">
@@ -1880,20 +1880,20 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Musixmatch" xml:space="preserve"><value>Musixmatch</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.MusixmatchHint" xml:space="preserve"><value>単語ごとに同期した歌詞を探します。人間であることの確認を求められる場合があります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MusixmatchHint" xml:space="preserve"><value>単語ごとに同期した歌詞を探します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Kugou" xml:space="preserve"><value>Kugou</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.KugouHint" xml:space="preserve"><value>単語ごとに同期した歌詞を探します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LrcRed" xml:space="preserve"><value>lrc.red</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.LrcRedHint" xml:space="preserve"><value>デュエットを含む、単語ごとに同期した歌詞を探します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Unison" xml:space="preserve"><value>Unison</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.UnisonHint" xml:space="preserve"><value>Better Lyrics コミュニティが共有した歌詞を探します。 Lyrics from Unison (unison.boidu.dev)</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
+  <data name="Settings.UnisonHint" xml:space="preserve"><value>Better Lyrics コミュニティの歌詞を Unison (unison.boidu.dev) 経由で取得します。</value><comment>Text in SettingsView.axaml; keep "Lyrics from Unison (unison.boidu.dev)": the attribution Unison's ODbL licence asks for</comment></data>
   <data name="Settings.LrcMux" xml:space="preserve"><value>lrcmux</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.LrcMuxHint" xml:space="preserve"><value>他のソースの後に、Deezer、KuGou、YouTube Music、Musixmatch にまとめて問い合わせます。</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
+  <data name="Settings.LrcMuxHint" xml:space="preserve"><value>Deezer、KuGou、YouTube Music、Musixmatch にまとめて問い合わせます。</value><comment>Text in SettingsView.axaml (GitHub #219)</comment></data>
   <data name="Settings.Genius" xml:space="preserve"><value>Genius</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
-  <data name="Settings.GeniusHint" xml:space="preserve"><value>他のソースにない同期なしの歌詞を探します。歌詞スタジオで同期できます。</value><comment>Text in SettingsView.axaml (GitHub #265)</comment></data>
+  <data name="Settings.GeniusHint" xml:space="preserve"><value>他のソースにない同期なしの歌詞を探します。</value><comment>Text in SettingsView.axaml (GitHub #265)</comment></data>
   <data name="Settings.YouTubeMusicLyrics" xml:space="preserve"><value>YouTube Music</value><comment>Text in SettingsView.axaml — lyrics provider name</comment></data>
   <data name="Settings.YouTubeMusicLyricsHint" xml:space="preserve"><value>同期歌詞を探しますが、検索に時間がかかります。</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>ここでオフにしたソースも、歌詞ページの「ソースを選択」で選べます。</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
+  <data name="Settings.LyricsSourcesPickerHint" xml:space="preserve"><value>ここでオフにしたソースも、歌詞ページで選べます。</value><comment>Text in SettingsView.axaml, under the online lyrics providers</comment></data>
   <data name="Settings.METADATA" xml:space="preserve">
     <value>メタデータ</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1927,16 +1927,16 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HiddenFolders" xml:space="preserve"><value>非表示のフォルダー</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.HiddenFoldersHint" xml:space="preserve"><value>「フォルダー」ページ以外のすべての場所でこれらのフォルダーを非表示にします。何も削除されません。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.HiddenFoldersHint" xml:space="preserve"><value>「フォルダー」ページ以外のすべての場所でこれらのフォルダーを非表示にします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ShowHiddenFolder" xml:space="preserve"><value>表示</value><comment>Button in SettingsView.axaml (Hidden Folders list)</comment></data>
   <data name="Settings.AddFolder" xml:space="preserve">
     <value>フォルダーを追加</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ImportDroppedFiles" xml:space="preserve"><value>ドロップしたファイルを取り込む</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Noctis にドロップしたファイルを取り込み用フォルダーに移動します。オフの場合、ファイルは元の場所に残ります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ImportDroppedFilesHint" xml:space="preserve"><value>Noctis にドロップしたファイルを取り込み用フォルダーに移動します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SkipKnownSongs" xml:space="preserve"><value>既にある曲をスキップ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>ライブラリに同じリリースで既にある曲の新しいファイルは追加されません。ファイルが移動・削除されることはありません。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SkipKnownSongsHint" xml:space="preserve"><value>同じリリースですでにある曲の新しいファイルをスキップします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Library.SkippedKnownSongs" xml:space="preserve"><value>既にある曲を {0:N0} 曲スキップしました。</value><comment>Settings status line and drop pill after a scan or drop; count with plural forms (see Loc.Plural)</comment></data>
   <data name="Settings.Section.PlaylistPage" xml:space="preserve"><value>プレイリストページ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PlaylistAlbumHeaders" xml:space="preserve"><value>アルバムの見出し</value><comment>Text in SettingsView.axaml</comment></data>
@@ -1949,7 +1949,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.PlaylistFavoriteColumnHint" xml:space="preserve"><value>各行にハートを表示します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Section.AlbumPage" xml:space="preserve"><value>アルバムページ</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AlbumSongHearts" xml:space="preserve"><value>すべての曲にハート</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.AlbumSongHeartsHint" xml:space="preserve"><value>すべての曲にハートを表示し、ワンクリックでお気に入りにできます。オフにすると、お気に入りの曲にだけ表示されます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.AlbumSongHeartsHint" xml:space="preserve"><value>すべての曲にハートを表示し、ワンクリックでお気に入りにできます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LibraryScan" xml:space="preserve">
     <value>ライブラリのスキャン</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2023,9 +2023,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HideDisconnectedDrives" xml:space="preserve"><value>切断されたドライブの曲を隠す</value><comment>Settings › Library switch (Discord, jfoifs)</comment></data>
-  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>接続されていない SD カード、USB ドライブ、ネットワークフォルダーの曲は、戻るまでライブラリから外れます。何も削除されません。</value><comment>Settings › Library switch hint</comment></data>
+  <data name="Settings.HideDisconnectedDrivesHint" xml:space="preserve"><value>接続されていないドライブの曲を、戻るまで非表示にします。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.Inbox" xml:space="preserve"><value>新しい音楽の受信トレイ</value><comment>Settings › Library switch</comment></data>
-  <data name="Settings.InboxHint" xml:space="preserve"><value>新しい曲を、追加または削除するまで受信トレイに置きます。オフにすると、そのままライブラリに追加されます。</value><comment>Settings › Library switch hint</comment></data>
+  <data name="Settings.InboxHint" xml:space="preserve"><value>新しい曲を、追加または削除するまで受信トレイに置きます。</value><comment>Settings › Library switch hint</comment></data>
   <data name="Settings.UseEmbeddedArtwork" xml:space="preserve">
     <value>埋め込みアートワークを使用</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -2055,7 +2055,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve">
-    <value>これらの曲はライブラリから削除されましたが、ファイルはディスクに残っています。「復元」でライブラリに戻せます。</value>
+    <value>これらの曲はライブラリから削除されましたが、ファイルはディスクに残っています。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve">
@@ -2132,11 +2132,11 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.DeleteCachedArtworkWill" xml:space="preserve">
-    <value>保存されたカバーとアーティスト写真を削除します。ファイル内のカバーは戻り、写真は再ダウンロードされます。</value>
+    <value>保存されたカバーとアーティスト写真を削除します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.NoteRemovesAllArtwork" xml:space="preserve">
-    <value>注意: 自分で選んだアーティスト写真と、Noctis にだけあるカバーは失われます。</value>
+    <value>自分で選んだアーティスト写真と、Noctis にだけあるカバーは失われます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ClearCache" xml:space="preserve">
@@ -2148,7 +2148,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>キーをクリックして変更します。Esc でキャンセル、Backspace で割り当てを解除します。</value>
+    <value>キーをクリックして変更します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetAll" xml:space="preserve">
@@ -3131,7 +3131,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
   <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>既存のフォルダーを選ぶか、新しい名前を入力してサイドバーでプレイリストをまとめます。</value>
+    <value>フォルダーを選ぶか、新しい名前を入力してサイドバーでプレイリストをまとめます。</value>
     <comment>Text in EditPlaylistDialog.axaml</comment>
   </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
@@ -3304,7 +3304,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
   </data>
   <data name="Home.LibraryEmpty" xml:space="preserve"><value>ライブラリは空です</value><comment>Home empty-library state title</comment></data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>Noctis はこのコンピューター上のフォルダーにある音楽を再生します。まずフォルダーを追加してください。</value><comment>Home empty-library state body</comment></data>
+  <data name="Home.LibraryEmptyBody" xml:space="preserve"><value>まずこのコンピューター上の音楽フォルダーを追加してください。</value><comment>Home empty-library state body</comment></data>
   <data name="Home.AddMusicFolder" xml:space="preserve"><value>音楽フォルダーを追加</value><comment>Home empty-library state primary button</comment></data>
   <data name="Home.OpenSettings" xml:space="preserve"><value>設定を開く</value><comment>Home empty-library state link to Settings › Library</comment></data>
   <data name="Home.Scanning" xml:space="preserve"><value>音楽をスキャンしています…</value><comment>Home state while the first library scan runs</comment></data>
@@ -3441,14 +3441,14 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="LibraryFolders.ShowInLibrary" xml:space="preserve"><value>ライブラリに表示する</value><comment>Folder context menu in the Folders view (FolderContextMenuBuilder)</comment></data>
   <data name="LibraryFolders.HiddenTag" xml:space="preserve"><value>非表示</value><comment>Tag after a hidden folder's name in LibraryFoldersView.axaml</comment></data>
   <data name="LibraryFolders.HiddenFolderNote" xml:space="preserve"><value>ライブラリで非表示</value><comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment></data>
-  <data name="Inbox.Subtitle" xml:space="preserve"><value>音楽フォルダーで見つかった新しい曲です。確認してから、ライブラリに追加するか削除してください。</value><comment>InboxView.axaml header</comment></data>
+  <data name="Inbox.Subtitle" xml:space="preserve"><value>音楽フォルダーで見つかった新しい曲がここで待機します。</value><comment>InboxView.axaml header</comment></data>
   <data name="Inbox.SongCountOne" xml:space="preserve"><value>1曲</value><comment>InboxView.axaml header count</comment></data>
   <data name="Inbox.SongCount" xml:space="preserve"><value>{0}曲</value><comment>InboxView.axaml header count, {0} = number of songs</comment></data>
   <data name="Inbox.AddSelected" xml:space="preserve"><value>ライブラリに追加</value><comment>InboxView.axaml button, row button and menu item: the selected songs</comment></data>
   <data name="Inbox.AddAll" xml:space="preserve"><value>すべて追加</value><comment>InboxView.axaml button: every song in the Inbox</comment></data>
   <data name="Inbox.Delete" xml:space="preserve"><value>削除…</value><comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment></data>
-  <data name="Inbox.Empty" xml:space="preserve"><value>待機中の曲はありません。音楽フォルダーで見つかった新しい曲がここに表示されます。</value><comment>InboxView.axaml empty state</comment></data>
-  <data name="Wishlist.Subtitle" xml:space="preserve"><value>手に入れたいアルバム、シングル、EP、曲です。名前をワンクリックでコピーして検索できます。</value><comment>WishlistView.axaml header</comment></data>
+  <data name="Inbox.Empty" xml:space="preserve"><value>音楽フォルダーで見つかった新しい曲がここに表示されます。</value><comment>InboxView.axaml empty state</comment></data>
+  <data name="Wishlist.Subtitle" xml:space="preserve"><value>手に入れたいアルバム、シングル、EP、曲です。</value><comment>WishlistView.axaml header</comment></data>
   <data name="Wishlist.Count" xml:space="preserve"><value>{0:N0} 件のリリース</value><comment>WishlistView.axaml header count. Plural forms, see Mobile.Count.Songs.</comment></data>
   <data name="Wishlist.Albums" xml:space="preserve"><value>アルバム</value><comment>WishlistView.axaml group title</comment></data>
   <data name="Wishlist.SinglesAndEps" xml:space="preserve"><value>シングルと EP</value><comment>WishlistView.axaml group title</comment></data>
@@ -3460,7 +3460,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Wishlist.CopyName" xml:space="preserve"><value>名前をコピー</value><comment>WishlistView.axaml row menu</comment></data>
   <data name="Wishlist.GoToArtist" xml:space="preserve"><value>アーティストへ移動</value><comment>WishlistView.axaml row menu (artist in the library)</comment></data>
   <data name="Wishlist.Remove" xml:space="preserve"><value>ほしいものリストから削除</value><comment>WishlistView.axaml row menu and button tooltip</comment></data>
-  <data name="Wishlist.Empty" xml:space="preserve"><value>まだ何もありません。アーティストのページで「ライブラリにないもの」を開き、欲しいリリースで「ほしいものリストに追加」を選んでください。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
+  <data name="Wishlist.Empty" xml:space="preserve"><value>アーティストのページの「ライブラリにないもの」から、ここにリリースを追加できます。</value><comment>WishlistView.axaml empty state; names the artist page's tab and button (GitHub #277)</comment></data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
     <value>再生</value>
@@ -4099,7 +4099,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Main.QuickPlaylist" xml:space="preserve"><value>ジャンルやアーティストからプレイリスト</value><comment>Playlists page New menu</comment></data>
   <data name="Main.QuickPlaylistSub" xml:space="preserve"><value>すべての曲、またはライブラリから作るミックス</value><comment>Playlists page New menu</comment></data>
   <data name="QuickPlaylist.Title" xml:space="preserve"><value>ジャンルやアーティストからプレイリストを作成</value></data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve"><value>すべての曲、またはライブラリの似た曲を集めたミックスを作ります。この PC 上で作成され、どこにも送信されません。</value></data>
+  <data name="QuickPlaylist.Subtitle" xml:space="preserve"><value>すべての曲、またはライブラリの似た曲を集めたミックスを作ります。</value></data>
   <data name="QuickPlaylist.Genres" xml:space="preserve"><value>ジャンル</value></data>
   <data name="QuickPlaylist.Artists" xml:space="preserve"><value>アーティスト</value></data>
   <data name="QuickPlaylist.SearchGenres" xml:space="preserve"><value>ジャンルを検索</value></data>
@@ -4251,7 +4251,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Title in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>欠けているタグや間違ったタグを修正します。適用する前に確認してください。</value>
+    <value>欠けているタグや間違ったタグを、確認してから修正します。</value>
     <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
@@ -4681,7 +4681,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>他のタブで扱わないタグをここに表示します。カスタムのキーと値のペアを追加して、あらゆるメタデータを保存できます。</value>
+    <value>他のタブで扱わないタグと、追加したタグです。</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Artwork" xml:space="preserve">
@@ -4832,7 +4832,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>同期歌詞はまだありません。「歌詞を検索」で追加してください。</value>
+    <value>同期歌詞はまだないため、「歌詞を検索」で追加してください。</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
@@ -4872,7 +4872,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>同期歌詞はまだありません。「同期歌詞」タブの「歌詞を検索」で追加してください。</value>
+    <value>同期歌詞はまだないため、「同期歌詞」タブで追加してください。</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
@@ -5927,7 +5927,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in ServerView.axaml</comment>
   </data>
   <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>設定 → 連携で Jellyfin または Subsonic 互換サーバー (Navidrome、Airsonic、Gonic…) を接続すると、ここで音楽をストリーミングできます。</value>
+    <value>設定 → 連携で Jellyfin または Subsonic サーバーを追加してください。</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
   <data name="Server.Loading" xml:space="preserve">
@@ -6697,7 +6697,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>プラグインはまだインストールされていません。</value>
   </data>
   <data name="Plugins.CommunityTitle" xml:space="preserve"><value>コミュニティプラグイン</value></data>
-  <data name="Plugins.CommunityLine" xml:space="preserve"><value>ほかの人が作ったプラグインの実行を許可します。公式プラグインはどちらの設定でも動作します。</value></data>
+  <data name="Plugins.CommunityLine" xml:space="preserve"><value>ほかの人が作ったプラグインの実行を許可します。</value></data>
   <data name="Plugins.CustomTitle" xml:space="preserve"><value>カスタムカテゴリ</value></data>
   <data name="Plugins.CustomNone" xml:space="preserve"><value>ファイルから追加したプラグインがここに表示されます。</value></data>
   <data name="Plugins.InstallFromFile" xml:space="preserve"><value>ファイルからインストール</value></data>
@@ -6710,9 +6710,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.NoPermissions" xml:space="preserve"><value>再生中の曲の参照以外はありません</value></data>
   <data name="Plugins.Settings" xml:space="preserve"><value>設定</value></data>
   <data name="Plugins.LegacyBadge" xml:space="preserve"><value>レガシー</value></data>
-  <data name="Plugins.LegacyNote" xml:space="preserve"><value>この古いプラグインには plugin.json がないため、作成者が追加するまで新しい機能はオフのままです。</value></data>
+  <data name="Plugins.LegacyNote" xml:space="preserve"><value>この古いプラグインには plugin.json がないため、新しい機能はオフのままです。</value></data>
   <data name="Plugins.ContentBadge" xml:space="preserve"><value>コンテンツパック</value></data>
-  <data name="Plugins.ContentNote" xml:space="preserve"><value>このプラグインはテーマ、プリセット、翻訳を追加するだけです。コードを実行しないため、承認は不要です。</value></data>
+  <data name="Plugins.ContentNote" xml:space="preserve"><value>このプラグインはコードを実行しないため、承認は不要です。</value></data>
   <data name="Plugins.ByPack" xml:space="preserve"><value>作成: {0}</value></data>
   <data name="Plugins.Content.Theme" xml:space="preserve"><value>テーマ1個</value></data>
   <data name="Plugins.Content.Themes" xml:space="preserve"><value>テーマ{0}個</value></data>
@@ -6722,7 +6722,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.Content.Languages" xml:space="preserve"><value>言語{0}個</value></data>
   <data name="Plugins.InstalledContent" xml:space="preserve"><value>{0} {1} をインストールしました。テーマとプリセットをすぐに使えます。</value></data>
   <data name="Settings.LyricsPresets.Title" xml:space="preserve"><value>スタイルプリセット</value></data>
-  <data name="Settings.LyricsPresets.Description" xml:space="preserve"><value>歌詞ページに既成のデザインを適用します。適用後も各設定を変更できます。</value></data>
+  <data name="Settings.LyricsPresets.Description" xml:space="preserve"><value>歌詞ページに既成のデザインを適用します。</value></data>
   <data name="Settings.LyricsPresets.Apply" xml:space="preserve"><value>適用</value></data>
   <data name="Settings.LyricsPresets.Applied" xml:space="preserve"><value>{0}を適用しました。</value></data>
   <data name="Plugins.Status.Running" xml:space="preserve"><value>実行中</value></data>
@@ -6755,7 +6755,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.EnableBody" xml:space="preserve"><value>{0} {1} が次の許可を求めています:</value></data>
   <data name="Plugins.EnableBodyBy" xml:space="preserve"><value>{2} による {0} {1} が次の許可を求めています:</value></data>
   <data name="Plugins.EnableConfirm" xml:space="preserve"><value>有効にする</value></data>
-  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET プラグインは Noctis の内部で動作し、アプリ本体と同じようにファイル、ネットワーク、コンピューターにアクセスできます。アクセス許可は Noctis を通じてできることを制限するだけで、サンドボックスではありません。信頼できる人のプラグインだけを有効にしてください。</value></data>
+  <data name="Plugins.SafetyNote" xml:space="preserve"><value>.NET プラグインはファイル、ネットワーク、コンピューターに完全にアクセスできます。</value></data>
   <data name="Plugins.TurnOnTitle" xml:space="preserve"><value>コミュニティプラグインをオンにしますか？</value></data>
   <data name="Plugins.TurnOnBody" xml:space="preserve"><value>コミュニティプラグインは Noctis ではなく、ほかの人が作ったものです。プラグインはコンピューター上で Noctis と同じことが何でもできるため、信頼できる人のものだけを使ってください。</value></data>
   <data name="Plugins.TurnOnConfirm" xml:space="preserve"><value>オンにする</value></data>
@@ -6791,9 +6791,9 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.Get.By" xml:space="preserve"><value>作成: {0}</value></data>
   <data name="Plugins.Submit" xml:space="preserve"><value>プラグインを申請</value></data>
   <data name="Plugins.Make.Title" xml:space="preserve"><value>自分でプラグインを作る</value></data>
-  <data name="Plugins.Make.Line" xml:space="preserve"><value>プラグインを作って共有しましょう。審査に通ると「コミュニティ」に表示されます。</value></data>
+  <data name="Plugins.Make.Line" xml:space="preserve"><value>プラグインを作って「コミュニティ」で共有しましょう。</value></data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve"><value>作る</value></data>
-  <data name="Plugins.Make.Step1" xml:space="preserve"><value>ガイドに従ってください。無料の .NET SDK とコードエディターが必要です。</value></data>
+  <data name="Plugins.Make.Step1" xml:space="preserve"><value>無料の .NET SDK とコードエディターを用意して、ガイドに従ってください。</value></data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve"><value>申請する</value></data>
   <data name="Plugins.Make.Step2" xml:space="preserve"><value>GitHub で公開してから、フォームでリンクを送ってください。</value></data>
   <data name="Plugins.Make.Step3Title" xml:space="preserve"><value>掲載される</value></data>
@@ -6829,7 +6829,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Plugins.Detail.Enabled" xml:space="preserve"><value>有効</value></data>
   <data name="Plugins.Detail.EnableLine" xml:space="preserve"><value>オフにすると、削除せずにプラグインを停止できます。</value></data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve"><value>使用するにはコミュニティプラグインをオンにしてください。</value></data>
-  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>このコピーは未確認のため、コミュニティプラグインがオフの間はオフのままです。使用するには公式版に置き換えてください。</value></data>
+  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve"><value>このコピーは未確認のため、コミュニティプラグインがオフの間はオフのままです。</value></data>
   <data name="Plugins.Detail.Files" xml:space="preserve"><value>プラグインのファイル</value></data>
   <data name="Plugins.Detail.FilesLine" xml:space="preserve"><value>削除しても、別の選択をしない限り設定とデータは残ります。</value></data>
   <data name="Plugins.Detail.More" xml:space="preserve"><value>その他</value></data>
@@ -6931,7 +6931,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>API キーの対象</value>
   </data>
   <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>今すぐコピーしてください。あとから表示することはできません。</value>
+    <value>あとから表示できないため、今すぐコピーしてください。</value>
   </data>
   <data name="Server.Done" xml:space="preserve">
     <value>完了</value>
@@ -7001,7 +7001,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="LibrarySongs.SummaryMinute" xml:space="preserve"><value>1分</value><comment>Songs page top bar summary</comment></data>
   <data name="LibrarySongs.SummaryMinutes" xml:space="preserve"><value>{0}分</value><comment>Songs page top bar summary</comment></data>
   <data name="Settings.PlayCountImport.Title" xml:space="preserve"><value>再生回数を読み込む</value><comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment></data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve"><value>再生履歴を Noctis の再生回数に取り込みます。相手側には何も送信されません。</value><comment>Settings › Integrations: what Import Play Counts does</comment></data>
+  <data name="Settings.PlayCountImport.Line" xml:space="preserve"><value>再生履歴を Noctis の再生回数に取り込みます。</value><comment>Settings › Integrations: what Import Play Counts does</comment></data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve"><value>読み込む</value><comment>Settings › Integrations: starts the play count import</comment></data>
   <data name="Settings.PlayCountImport.Cancel" xml:space="preserve"><value>キャンセル</value><comment>Settings › Integrations: stops a running play count import</comment></data>
   <data name="Settings.PlayCountImport.ModeName" xml:space="preserve"><value>回数が異なる場合</value><comment>Screen-reader name of the play count import mode list</comment></data>
@@ -7022,7 +7022,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.PlayCountImport.Sync.Line" xml:space="preserve"><value>Noctis の起動時に、新しい再生をバックグラウンドで取り込みます。</value><comment>Settings › Integrations: what Keep Play Counts in Sync does</comment></data>
   <data name="Settings.PlayCountImport.Synced" xml:space="preserve"><value>同期しました。新しい再生 {0}回 · {1}曲を更新</value><comment>Background play count sync summary; {0} = new plays read since the last sync, {1} = songs changed</comment></data>
   <data name="Features.Section" xml:space="preserve"><value>内蔵機能</value><comment>Plugins page: section title above the switches for features that ship with Noctis</comment></data>
-  <data name="Features.SectionLine" xml:space="preserve"><value>これらは Noctis に組み込まれています。不要なものはオフにしてください。</value><comment>Plugins page: line under the Built-in Features title</comment></data>
+  <data name="Features.SectionLine" xml:space="preserve"><value>不要な組み込み機能はオフにしてください。</value><comment>Plugins page: line under the Built-in Features title</comment></data>
   <data name="Features.TurnedOffHint" xml:space="preserve"><value>「プラグイン」の「内蔵機能」でオフになっています。</value><comment>Settings: line under a setting whose feature is switched off in Plugins › Built-in Features</comment></data>
   <data name="Features.MiniPlayer.Title" xml:space="preserve"><value>ミニプレイヤー</value><comment>Settings › Plugins › Built-in Features</comment></data>
   <data name="Features.MiniPlayer.Line" xml:space="preserve"><value>常に手前に表示される小さなプレイヤーを、ボタンとショートカットと一緒に追加します。</value><comment>Settings › Plugins › Built-in Features</comment></data>
@@ -7162,7 +7162,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="BulkLyrics.HasPlain" xml:space="preserve"><value>通常の歌詞</value><comment>Row status in the bulk lyrics dialog: the song has plain lyrics only (GitHub #216)</comment></data>
   <data name="BulkLyrics.HasNone" xml:space="preserve"><value>歌詞なし</value><comment>Row status in the bulk lyrics dialog: the song has no lyrics (GitHub #216)</comment></data>
   <data name="BulkArtwork.Title" xml:space="preserve"><value>アニメーションアートワーク</value><comment>Dialog title (window)</comment></data>
-  <data name="BulkArtwork.Subtitle" xml:space="preserve"><value>Apple Music の動くカバーを追加します。確実に一致したものだけが保存されます。</value></data>
+  <data name="BulkArtwork.Subtitle" xml:space="preserve"><value>Apple Music の動くカバーを追加します。</value></data>
   <data name="BulkArtwork.Recheck" xml:space="preserve"><value>以前の実行で見つからなかったアルバムも再検索する</value><comment>Checkbox</comment></data>
   <data name="BulkArtwork.Find" xml:space="preserve"><value>検索</value><comment>Button: starts the run</comment></data>
   <data name="Settings.FindLibraryLyrics" xml:space="preserve"><value>歌詞を探す</value><comment>Settings Tools row</comment></data>
@@ -7218,7 +7218,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Upmix mode hint</comment>
   </data>
   <data name="Upmix.Note" xml:space="preserve">
-    <value>内蔵のオーディオエンジンでのみ動作します。排他モードはファイル独自のスピーカー配置を保持します。</value>
+    <value>内蔵のオーディオエンジンでのみ動作します。</value>
     <comment>Upmix footnote</comment>
   </data>
   <data name="Settings.HeadphoneSurround" xml:space="preserve">
@@ -7226,7 +7226,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>5.1ch や 7.1ch のファイルを、ヘッドホンでサラウンドのように聞こえるようにします。ステレオの曲は変わりません。</value>
+    <value>5.1ch や 7.1ch のファイルを、ヘッドホンでサラウンドのように聞こえるようにします。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
@@ -7234,7 +7234,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
   </data>
   <data name="Settings.MultichannelOutput" xml:space="preserve"><value>マルチチャンネル出力</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.MultichannelOutputDesc" xml:space="preserve"><value>5.1ch と 7.1ch のファイルをすべてのスピーカーで再生します。ヘッドホンサラウンドがオンの間はオフになります。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.MultichannelOutputDesc" xml:space="preserve"><value>5.1ch と 7.1ch のファイルをすべてのスピーカーで再生します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.MultichannelOutputRestart" xml:space="preserve"><value>変更を反映するには Noctis を再起動してください。</value><comment>Shown under Multichannel Output after a change, in SettingsView.axaml</comment></data>
   <data name="Server.AccountsMoved" xml:space="preserve">
     <value>アカウントとデバイスの同期は、アカウントと同期で管理されます。</value>
@@ -7253,7 +7253,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>No-account state title</comment>
   </data>
   <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>スマートフォンからはこのアカウントでサインインします。パスワードがこのPCの外に出ることはありません。</value>
+    <value>スマートフォンからはこのアカウントでサインインします。</value>
     <comment>No-account state help</comment>
   </data>
   <data name="AccountSync.Name" xml:space="preserve">
@@ -7327,7 +7327,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Sync card title</comment>
   </data>
   <data name="Sync.Description" xml:space="preserve">
-    <value>お気に入り、評価、再生回数、プレイリストがスマートフォンと PC で同じに保たれます。</value>
+    <value>お気に入り、評価、再生回数、プレイリストをスマートフォンと同じに保ちます。</value>
     <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
@@ -7437,7 +7437,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>歌詞スタジオ</value>
     <comment>Dialog title</comment>
   </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve"><value>歌詞を録音のタイミングに合わせます。歌詞のない曲には歌詞を貼り付けてください。</value><comment>Dialog subtitle</comment></data>
+  <data name="LyricsStudio.Subtitle" xml:space="preserve"><value>歌詞を録音のタイミングに合わせます。</value><comment>Dialog subtitle</comment></data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>モデル</value>
     <comment>Footer label</comment>
@@ -7486,7 +7486,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Footer button</comment>
   </data>
   <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>オーディオのデコードには ffmpeg が必要です。設定 › 詳細 › ヘルパープログラムでパスを設定してください。</value>
+    <value>設定 › 詳細 › ヘルパープログラムで ffmpeg のパスを設定してください。</value>
     <comment>Banner</comment>
   </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
@@ -7546,7 +7546,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Picker empty state</comment>
   </data>
   <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>ローカルの曲はすべてすでにこの形式です。アルバムを選ぶと収録曲がすべて追加されます。曲のピルは現在の形式を示します。</value>
+    <value>ローカルの曲はすべてすでにこの形式です。</value>
     <comment>Picker empty state (also shown when nothing is missing)</comment>
   </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
@@ -7586,7 +7586,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="LyricsStudio.LoadingLyrics" xml:space="preserve"><value>曲の歌詞を読み込んでいます…</value></data>
   <data name="LyricsStudio.TagWriteFailed" xml:space="preserve"><value>「{0}」のタグに歌詞を書き込めませんでした。</value></data>
   <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>リストから曲を選択してください。歌詞のある曲は「開始」を押すとタイミングを付けられます。歌詞のない曲は貼り付け用のボックスが開きます。</value>
+    <value>リストから曲を選択して、「開始」を押してください。</value>
     <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
@@ -7657,7 +7657,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LyricsStudio.MusicVideoBehindLyrics" xml:space="preserve"><value>歌詞の背後に表示</value><comment>Music videos card: play the clip behind the lyrics toggle label</comment></data>
   <data name="LyricsStudio.ComposeEmpty" xml:space="preserve"><value>歌詞はまだありません。歌詞を貼り付けるか、トラックを聴き取らせてください。</value><comment>Lyrics box empty state</comment></data>
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve"><value>下の歌詞を確認してください (歌われる1行につき1行)。それから「タイミングを合わせる」を押してください。</value><comment>Lyrics box hint when text is present</comment></data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve"><value>試験的な書き起こしです。歌声はうまく書き起こせないことが多いため、下の言葉を修正してから「タイミングを合わせる」を押してください。</value><comment>Lyrics box banner after a transcription</comment></data>
+  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve"><value>試験的な書き起こしのため、下の言葉を修正してから「タイミングを合わせる」を押してください。</value><comment>Lyrics box banner after a transcription</comment></data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve"><value>ここに歌詞を貼り付けてください (歌われる1行につき1行)…</value><comment>Lyrics box watermark</comment></data>
   <data name="LyricsStudio.LyricsBox" xml:space="preserve"><value>歌詞</value><comment>Accessible name of the lyrics box (its watermark disappears once text is in)</comment></data>
   <data name="LyricsStudio.ImportFile" xml:space="preserve"><value>ファイルを読み込む…</value><comment>Lyrics box button</comment></data>
@@ -7805,7 +7805,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Settings page description</comment>
   </data>
   <data name="Settings.Desc.Shortcuts" xml:space="preserve">
-    <value>ショートカットをクリックして変更します。Backspace で消去します。</value>
+    <value>ショートカットをクリックして変更します。</value>
     <comment>Settings page description</comment>
   </data>
   <data name="Settings.Desc.Audio" xml:space="preserve">
@@ -7913,13 +7913,13 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.LyricsSaveTarget.Embedded" xml:space="preserve"><value>オーディオファイル内</value><comment>Save lyrics to choice: the audio file's own tags (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsSaveTarget.Both" xml:space="preserve"><value>両方</value><comment>Save lyrics to choice: files and the audio file's tags (SettingsViewModel)</comment></data>
   <data name="Settings.LyricsAutoDownload" xml:space="preserve"><value>歌詞を自動でダウンロード</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>歌詞のない曲の歌詞を保存します。既存の歌詞は置き換えません。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>歌詞のない曲の歌詞を保存します。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredType" xml:space="preserve"><value>優先する歌詞の種類</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredTypeHint" xml:space="preserve"><value>Noctis が歌詞を見つけたときに優先する種類を選びます。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>通常の歌詞をアップグレード</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>曲に通常の歌詞しかないとき、同期歌詞を探します。見つからなければ通常の歌詞のままです。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>曲に通常の歌詞しかないとき、同期歌詞を探します。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve"><value>新しい曲の歌詞を探す</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>追加した曲の歌詞を探します。同期歌詞のある曲はスキップします。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>追加した曲の歌詞を探します。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>ライブラリ全体の歌詞を探す</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibraryHint" xml:space="preserve"><value>同期歌詞のないすべての曲の歌詞を探します。</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindStatus.Starting" xml:space="preserve"><value>数分後に開始します。</value></data>
@@ -8063,7 +8063,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Profile avatar X tooltip</comment>
   </data>
   <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>3色を選択してください。プレビューはライブで更新されます。</value>
+    <value>3色を選択すると、ライブで確認できます。</value>
     <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">
@@ -8160,7 +8160,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
   <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>このコードをスキャンした人は誰でもあなたのアカウントにサインインできます。自分のスマートフォンにだけ見せてください。</value>
+    <value>このコードをスキャンした人は誰でもあなたのアカウントにサインインできます。</value>
     <comment>Under the sign-in QR code: who can use it and for how long</comment>
   </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
@@ -8212,7 +8212,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
   <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>今は QR コードを表示できません。上でアカウントを作成するか、「手動で入力」を使ってください。</value>
+    <value>今は QR コードを表示できません。</value>
     <comment>Connect a phone, QR way, when no code can be shown</comment>
   </data>
   <data name="Phone.AdvancedDesc" xml:space="preserve">
@@ -8238,7 +8238,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.LocalApiRegenerate" xml:space="preserve"><value>トークンを再生成</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve"><value>新しいトークンを作成します。古いトークンを使っているアプリは動作しなくなります。</value><comment>ToolTip.Tip in SettingsView.axaml</comment></data>
   <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>このトークンを持つアプリはすべて Noctis を操作できます。信頼できるアプリにだけ渡してください。</value>
+    <value>このトークンを持つアプリはすべて Noctis を操作できます。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
@@ -8267,7 +8267,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   </data>
   <data name="Settings.Section.OtherComputers" xml:space="preserve"><value>ほかのコンピューター</value><comment>Settings section label, Account &amp; Devices tab</comment></data>
   <data name="PcSync.Title" xml:space="preserve"><value>別のコンピューターと同期</value><comment>Sync with another computer card title</comment></data>
-  <data name="PcSync.Description" xml:space="preserve"><value>お気に入り、評価、再生回数、プレイリストを両方のコンピューターで同じに保ちます。音楽ファイルはコピーされません。</value><comment>Sync with another computer card subtitle</comment></data>
+  <data name="PcSync.Description" xml:space="preserve"><value>お気に入り、評価、再生回数、プレイリストを両方のコンピューターで同じに保ちます。</value><comment>Sync with another computer card subtitle</comment></data>
   <data name="PcSync.Help" xml:space="preserve"><value>別のコンピューターで「{0}」と「{1}」をオンにし、{2} › {3} に表示されるアドレスとアカウントをここに入力します。</value><comment>Sync with another computer, where to start on the other computer; {0} = the phone card title, {1} = the phone sync switch title, {2} = Connect a phone, {3} = Enter manually (filled from those strings)</comment></data>
   <data name="PcSync.Address" xml:space="preserve"><value>別のコンピューターに表示されたアドレス</value><comment>Address box watermark</comment></data>
   <data name="PcSync.User" xml:space="preserve"><value>メールアドレスまたはユーザー名</value><comment>Email or username box watermark</comment></data>
@@ -8289,7 +8289,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="PcSync.ErrorOther" xml:space="preserve"><value>同期できませんでした: {0}</value><comment>Error; {0} = error message</comment></data>
   <data name="PcSync.SignedOutThere" xml:space="preserve"><value>別のコンピューターがこのコンピューターをサインアウトさせました。同期を続けるには、もう一度サインインしてください。</value><comment>The other computer removed this one</comment></data>
   <data name="PcSync.AccountTitle" xml:space="preserve"><value>{0} としてサインイン中</value><comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment></data>
-  <data name="PcSync.AccountHelp" xml:space="preserve"><value>アカウントは {0} にあり、このコンピューターはそれと同期しています。アカウントの変更はそちらで行ってください。</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
+  <data name="PcSync.AccountHelp" xml:space="preserve"><value>アカウントは {0} にあり、このコンピューターはそれと同期しています。</value><comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment></data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>先に上でアカウントを作成してください。</value>
     <comment>Phone app card, shown when there is no account</comment>
@@ -8612,7 +8612,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
   <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>正しいアーティストを選んでください。画像、ファン数、紹介が選択に従います。</value>
+    <value>画像、ファン数、紹介に使う正しいアーティストを選んでください。</value>
     <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
   </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
@@ -8672,7 +8672,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Title of the App Icon card in Settings &gt; Appearance (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.AppIconDesc" xml:space="preserve">
-    <value>タイトルバー、タスクバー、通知領域のアイコンを変更します。デスクトップのショートカットは変わりません。</value>
+    <value>タイトルバー、タスクバー、通知領域のアイコンを変更します。</value>
     <comment>Subtitle of the App Icon card in Settings &gt; Appearance: the pick applies live to windows/taskbar/tray; the exe icon cannot change</comment>
   </data>
   <data name="Settings.AppIcon.Classic" xml:space="preserve">
@@ -8717,7 +8717,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.BalanceLeftFormat" xml:space="preserve"><value>左 {0}</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.BalanceRightFormat" xml:space="preserve"><value>右 {0}</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve"><value>排他モード (ファイルをビットパーフェクトで再生) がオンの間は無効です。</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve"><value>現在のオーディオ出力では利用できません。元に戻すには Noctis を再起動してください。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve"><value>Noctis を再起動するまで、このオーディオ出力では利用できません。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve"><value>スリープタイマーのフェードアウト</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SleepTimerFadeOutDesc" xml:space="preserve"><value>スリープタイマーの終了時に音楽をフェードアウトします。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SleepFadeOff" xml:space="preserve"><value>オフ</value><comment>Text in SettingsView.axaml</comment></data>
@@ -8734,7 +8734,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.QueueSecondLineExtra" xml:space="preserve"><value>2行目の追加項目</value><comment>Accessible name of a picker in SettingsView.axaml</comment></data>
   <data name="Settings.QueueRightSide" xml:space="preserve"><value>右側</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QueueWidth" xml:space="preserve"><value>キューの幅</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.QueueWidthHint" xml:space="preserve"><value>キューを開いたときの幅を設定します。つまみをダブルクリックするとリセットされます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.QueueWidthHint" xml:space="preserve"><value>キューを開いたときの幅を設定します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.QueueField.None" xml:space="preserve"><value>なし</value><comment>Queue row field choice (SettingsViewModel)</comment></data>
   <data name="Settings.QueueField.Title" xml:space="preserve"><value>タイトル</value><comment>Queue row field choice (SettingsViewModel)</comment></data>
   <data name="Settings.QueueField.Artist" xml:space="preserve"><value>アーティスト</value><comment>Queue row field choice (SettingsViewModel)</comment></data>
@@ -8788,7 +8788,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnimArtCacheSizeDesc" xml:space="preserve">
-    <value>動くカバーとアーティスト動画が使える容量を設定します。いっぱいになると古いものから削除されます。</value>
+    <value>動くカバーとアーティスト動画が使える容量を設定します。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnimArtCacheUsedOf" xml:space="preserve">
@@ -8796,11 +8796,11 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.AnimArtQuality" xml:space="preserve"><value>アニメーションアートワークの画質</value><comment>Settings › Appearance › Artwork: quality fetched loops are downloaded at (GitHub #185)</comment></data>
-  <data name="Settings.AnimArtQualityDesc" xml:space="preserve"><value>動くカバーの鮮明さを設定します。2160p が最も鮮明ですが、容量は約3倍になります。</value><comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment></data>
+  <data name="Settings.AnimArtQualityDesc" xml:space="preserve"><value>動くカバーの鮮明さを設定します。</value><comment>Settings › Appearance › Artwork › Animated Artwork Quality hint</comment></data>
   <data name="Settings.AnimArtQuality2160" xml:space="preserve"><value>2160p (最高)</value><comment>Animated Artwork Quality option</comment></data>
   <data name="Metadata.CancelDownload" xml:space="preserve"><value>ダウンロードをキャンセル</value><comment>Edit Info artwork chooser: the download bar's Cancel button (accessible name and tooltip)</comment></data>
   <data name="Settings.DataFolder" xml:space="preserve"><value>データフォルダー</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
-  <data name="Settings.DataFolderHint" xml:space="preserve"><value>ライブラリのデータ、カバー、保存したファイルの保存場所です。別のドライブに移して容量を節約できます。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
+  <data name="Settings.DataFolderHint" xml:space="preserve"><value>ライブラリのデータ、カバー、保存したファイルの保存場所です。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderChange" xml:space="preserve"><value>フォルダーを変更</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderUseDefault" xml:space="preserve"><value>デフォルトに戻す</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderPickTitle" xml:space="preserve"><value>Noctis のデータを保存する場所を選択</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
@@ -8815,7 +8815,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.DataFolderMoved" xml:space="preserve"><value>データは {0} からここに移動されました。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.DataFolderMoveFailed" xml:space="preserve"><value>データを移動できなかったため、何も変更されていません: {0}</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
   <data name="Settings.SettingsFile" xml:space="preserve"><value>設定ファイル</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
-  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>設定をファイルに保存、またはファイルから読み込みます。音楽フォルダーとアカウントは含まれません。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.SettingsFileHint" xml:space="preserve"><value>設定をファイルに保存、またはファイルから読み込みます。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExport" xml:space="preserve"><value>エクスポート</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImport" xml:space="preserve"><value>インポート</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExportPickTitle" xml:space="preserve"><value>設定をエクスポート</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
@@ -9585,7 +9585,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="BulkLyrics.SumFailed" xml:space="preserve"><value>失敗 {0:N0}</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SumKeptOwnFile" xml:space="preserve"><value>自分の歌詞ファイルを保持 {0:N0}</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SumBusy" xml:space="preserve"><value>{0} は混雑中です。後でもう一度お試しください</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve"><value>別のアーティスト名で検索します。タグは変更されません。</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
+  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve"><value>別のアーティスト名で検索します。</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve"><value>{0}を次の名前で検索</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SearchAsTooMany" xml:space="preserve"><value>別のアーティスト名での検索は、選択したアーティストが{0}組以下の場合に利用できます。</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
   <data name="BulkLyrics.SumStillBusy" xml:space="preserve"><value>未検索 {0} (ソースが混雑中: 次回の実行で再度問い合わせます)</value><comment>Fetch / remove lyrics in bulk dialog</comment></data>
@@ -9604,9 +9604,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LibraryArtists.AllArtistsHidden" xml:space="preserve"><value>フィルターですべてのアーティストが非表示になっています</value><comment>Artists page empty state when Hide Small Artists hides everyone</comment></data>
   <data name="LibraryArtists.AllArtistsHiddenHint" xml:space="preserve"><value>フィルターメニューで「すべてのアーティスト」を選ぶか、名前で検索してください</value><comment>Artists page empty state hint when Hide Small Artists hides everyone</comment></data>
   <data name="Settings.HideSmallArtists" xml:space="preserve"><value>小規模なアーティストを隠す</value><comment>Settings > Library > Artists toggle (GitHub #233)</comment></data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve"><value>曲数の少ないアーティストをアーティストページで非表示にします。検索では引き続き見つかります。</value><comment>Description under Hide small artists</comment></data>
+  <data name="Settings.HideSmallArtistsHint" xml:space="preserve"><value>曲数の少ないアーティストをアーティストページで非表示にします。</value><comment>Description under Hide small artists</comment></data>
   <data name="Settings.ShowStarRatings" xml:space="preserve"><value>星の評価を表示</value><comment>Settings > Library toggle (Discord 11-24)</comment></data>
-  <data name="Settings.ShowStarRatingsHint" xml:space="preserve"><value>曲を評価する星を表示します。オフにすると非表示になりますが、評価は保持されます。</value><comment>Description under Show star ratings</comment></data>
+  <data name="Settings.ShowStarRatingsHint" xml:space="preserve"><value>曲を評価する星を表示します。</value><comment>Description under Show star ratings</comment></data>
   <data name="Settings.HideArtistsFewerThan" xml:space="preserve"><value>次の曲数未満のアーティストを隠す</value><comment>Label before the song-count picker ("3 songs")</comment></data>
   <data name="Settings.HideSidebarUntilHover" xml:space="preserve"><value>ホバーするまでサイドバーを隠す</value><comment>Settings > General > Sidebar toggle (GitHub #233)</comment></data>
   <data name="Settings.HideSidebarUntilHoverHint" xml:space="preserve"><value>ポインターを左端に移動するまでサイドバーを隠します。</value><comment>Description under Hide sidebar until hover</comment></data>
@@ -9628,7 +9628,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.FileTypesFailed" xml:space="preserve"><value>ファイルの種類を更新できませんでした: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.RegroupingArtists" xml:space="preserve"><value>アーティストを再グループ化中…</value><comment>Settings status line</comment></data>
   <data name="Settings.GenreTagSeparators" xml:space="preserve"><value>ジャンルタグの区切り文字</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.GenreTagSeparatorsHint" xml:space="preserve"><value>1つのジャンルタグを複数に分け、「Rock, Pop」が両方に表示されるようにします。ファイルは変更されません。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.GenreTagSeparatorsHint" xml:space="preserve"><value>1つのジャンルタグを複数に分けます。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AddGenreSeparatorEG" xml:space="preserve"><value>区切り文字を追加 (例: /)</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.RegroupingGenres" xml:space="preserve"><value>ジャンルを再グループ化中…</value><comment>Settings status line</comment></data>
   <data name="Settings.RestoringArtistCredits" xml:space="preserve"><value>元のアーティスト表記を復元中…</value><comment>Settings status line</comment></data>
@@ -9674,7 +9674,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.FolderContainsExisting" xml:space="preserve"><value>「{0}」はそのフォルダー内にあります。先に削除してください。</value><comment>Settings status line</comment></data>
   <data name="Settings.RemoveFolderTitle" xml:space="preserve"><value>この音楽フォルダーを削除しますか？</value><comment>Settings › Library: confirm title for a media folder's ✕</comment></data>
   <data name="Settings.RemoveFolderBody" xml:space="preserve"><value>「{1}」の{0}がライブラリから外れます。ファイルはそのまま残ります。</value><comment>Remove-folder confirm. {0} = song count (Count.Songs), {1} = folder</comment></data>
-  <data name="Settings.RemoveFolderNote" xml:space="preserve"><value>フォルダーを再度追加すると、再生回数、評価、お気に入りとともに元に戻ります。</value><comment>Remove-folder confirm note</comment></data>
+  <data name="Settings.RemoveFolderNote" xml:space="preserve"><value>フォルダーを再度追加すると、再生回数、評価、お気に入りが元に戻ります。</value><comment>Remove-folder confirm note</comment></data>
   <data name="Settings.ScanningLibrary" xml:space="preserve"><value>ライブラリをスキャン中</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>ライブラリをスキャン中 {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>ライブラリのインデックスを再構築中</value><comment>Settings status line</comment></data>
@@ -9809,7 +9809,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Home.LastFm.AlbumYouPlay" xml:space="preserve"><value>{0} · Last.fm のトップアルバム</value><comment>Discover album entry detail; {0} = the album's artist</comment></data>
   <data name="Home.LastFm.ArtistYouPlay" xml:space="preserve"><value>Last.fm のトップアーティスト</value><comment>Discover artist entry detail: a top artist with no songs in the library</comment></data>
   <data name="Settings.LastFmTaste.Title" xml:space="preserve"><value>ミックスとおすすめ</value><comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment></data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve"><value>Last.fm をもとに、ミックスと新しく出会えるアーティストをホームに表示します。相手側には何も送信されません。</value><comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment></data>
+  <data name="Settings.LastFmTaste.Line" xml:space="preserve"><value>Last.fm をもとに、ミックスと新しく出会えるアーティストをホームに表示します。</value><comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment></data>
   <data name="Mobile.LastFm.Title" xml:space="preserve"><value>あなたのLast.fmから</value></data>
   <data name="Mobile.LastFm.TopSongs" xml:space="preserve"><value>あなたのLast.fmトップソング</value></data>
   <data name="Mobile.LastFm.Loved" xml:space="preserve"><value>Last.fmでお気に入り</value></data>
@@ -9907,7 +9907,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="MoveToAlbum.CurrentAlbum" xml:space="preserve"><value>現在のアルバム</value><comment>Row note: the songs are on this album already</comment></data>
   <data name="MoveToAlbum.AlbumName" xml:space="preserve"><value>アルバム名</value><comment>Field label</comment></data>
   <data name="MoveToAlbum.AlbumArtist" xml:space="preserve"><value>アルバムアーティスト</value><comment>Field label</comment></data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve"><value>アルバムは曲のタグから作られるため、移動した曲から新しいアルバムが始まります。</value><comment>Hint under the new album fields</comment></data>
+  <data name="MoveToAlbum.NewExplain" xml:space="preserve"><value>移動した曲から新しいアルバムが始まります。</value><comment>Hint under the new album fields</comment></data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve"><value>アルバムを選ぶか、新しいアルバムを作成してください。</value><comment>Footer line before an album is picked</comment></data>
   <data name="MoveToAlbum.NewHint" xml:space="preserve"><value>新しいアルバムの名前を入力してください。</value><comment>Footer line while the new album has no name</comment></data>
   <data name="MoveToAlbum.ConfirmExisting" xml:space="preserve"><value>{2}を「{1}」に移動します。ファイルのアルバムタグ (アルバム、アルバムアーティスト、トラック番号とディスク番号、年) が変更されます。</value><comment>{0} song count, {1} album name</comment></data>
@@ -9917,7 +9917,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="AddToPlaylist.Add" xml:space="preserve"><value>追加</value><comment>Footer button in AddToPlaylistDialog: adds the songs to the ticked playlist</comment></data>
   <data name="AddToPlaylist.AddToCount" xml:space="preserve"><value>{0:N0} 件のプレイリストに追加</value><comment>Footer button in AddToPlaylistDialog when several playlists are ticked; {0} = how many (2 or more)</comment></data>
   <data name="AddToPlaylist.AddedToPlaylists" xml:space="preserve"><value>{0:N0} 件のプレイリストに追加しました</value><comment>Confirmation pill above the playback island after Add to Playlist put songs in several playlists; {0} = how many (2 or more)</comment></data>
-  <data name="Settings.PlaylistNewBadgeHintDays" xml:space="preserve"><value>最近プレイリストに追加された曲に印を付けます。新着として表示する期間を選べます。</value><comment>Hint under Settings › Playlist page › NEW badge; the duration picker sits beside it</comment></data>
+  <data name="Settings.PlaylistNewBadgeHintDays" xml:space="preserve"><value>最近プレイリストに追加された曲に印を付けます。</value><comment>Hint under Settings › Playlist page › NEW badge; the duration picker sits beside it</comment></data>
   <data name="Settings.PlaylistNewBadgeDuration" xml:space="preserve"><value>NEW を表示する期間</value><comment>Screen-reader name of the NEW badge duration picker in Settings › Playlist page</comment></data>
   <data name="Settings.NewBadgeDays1" xml:space="preserve"><value>1日</value><comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment></data>
   <data name="Settings.NewBadgeDays3" xml:space="preserve"><value>3日</value><comment>NEW badge duration choice in Settings › Playlist page; also fills {0} of Playlist.AddedInLastTip</comment></data>
@@ -9940,7 +9940,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.TrashFolderMissingMac" xml:space="preserve"><value>このフォルダーが見つからないため、フォルダーが戻るまで曲は macOS のゴミ箱に移動されます。</value><comment>macOS wording of Settings.TrashFolderMissing (Loc.Platform)</comment></data>
   <data name="Settings.RightClickSongOpenMac" xml:space="preserve"><value>右クリックメニューから、曲のファイルをこのアプリで開きます。空欄にするとメニュー項目を非表示にします。</value><comment>macOS wording of Settings.RightClickSongOpen (Loc.Platform)</comment></data>
   <data name="Settings.ClickKeyChangePressMac" xml:space="preserve"><value>キーをクリックして変更します。Esc でキャンセル、Delete で割り当てを解除します。</value><comment>macOS wording of Settings.ClickKeyChangePress (Loc.Platform)</comment></data>
-  <data name="Settings.Desc.ShortcutsMac" xml:space="preserve"><value>ショートカットをクリックして変更します。Delete で消去します。</value><comment>macOS wording of Settings.Desc.Shortcuts (Loc.Platform)</comment></data>
+  <data name="Settings.Desc.ShortcutsMac" xml:space="preserve"><value>ショートカットをクリックして変更します。</value><comment>macOS wording of Settings.Desc.Shortcuts (Loc.Platform)</comment></data>
   <data name="Settings.AppIconDescMac" xml:space="preserve"><value>メニューバーのアイコンを変更します。Dock のアイコンは変わりません。</value><comment>macOS wording of Settings.AppIconDesc (Loc.Platform)</comment></data>
   <data name="GroupAlbums.SelectHintMac" xml:space="preserve"><value>同じ名前のアルバムはほかにありません。アルバムのグリッドで、まとめたいアルバムを ⌘ を押しながらクリックし、そのうちの1つを右クリックしてください。</value><comment>GroupAlbums.SelectHint on macOS, where Ctrl-click is a right-click and ⌘-click adds to the selection</comment></data>
   <data name="Metadata.Of" xml:space="preserve"><value>/</value><comment>Between the two boxes of Track / Disc / Movement "3 of 12" in MetadataWindow.axaml</comment></data>
@@ -9981,7 +9981,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="DiscogsGenres.Attribution" xml:space="preserve"><value>データ提供: Discogs</value><comment>Required by the Discogs API terms, shown under the results</comment></data>
   <data name="DiscogsGenres.Menu" xml:space="preserve"><value>Discogs からジャンルを取得</value><comment>Album / song menu (Tools) and album page menu: GitHub #267</comment></data>
   <data name="Settings.DiscogsGenres" xml:space="preserve"><value>Discogs からジャンルを取得</value></data>
-  <data name="Settings.DiscogsGenresSub" xml:space="preserve"><value>Discogs のスタイルからアルバムのジャンルを設定します。各変更は事前に確認できます。</value></data>
+  <data name="Settings.DiscogsGenresSub" xml:space="preserve"><value>Discogs のスタイルからアルバムのジャンルを設定します。</value></data>
   <data name="Palette.DiscogsGenres" xml:space="preserve"><value>Discogs からジャンルを取得…</value><comment>Command palette (Ctrl+K)</comment></data>
   <data name="Palette.DiscogsGenresSub" xml:space="preserve"><value>アルバムのジャンルを Discogs のスタイルでタグ付け</value><comment>Command palette (Ctrl+K)</comment></data>
   <data name="Settings.Server.Add" xml:space="preserve"><value>サーバーを追加</value><comment>Music Server (GitHub #268)</comment></data>
@@ -9989,10 +9989,10 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.Server.UseServer" xml:space="preserve"><value>このサーバーを使う</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.NameLabel" xml:space="preserve"><value>名前（任意）</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Server.NameWatermark" xml:space="preserve"><value>自宅のサーバー</value><comment>Music Server (GitHub #268)</comment></data>
-  <data name="Settings.Server.AmpacheHint" xml:space="preserve"><value>Ampache では、ログイン用パスワードではなく、Subsonic パスワードまたは API キーでサインインしてください。</value><comment>Music Server (GitHub #268)</comment></data>
+  <data name="Settings.Server.AmpacheHint" xml:space="preserve"><value>Ampache では、Subsonic パスワードまたは API キーを使ってください。</value><comment>Music Server (GitHub #268)</comment></data>
   <data name="Settings.Section.MusicVideos" xml:space="preserve"><value>ミュージックビデオ</value><comment>Settings section label (Lyrics tab)</comment></data>
   <data name="Settings.MusicVideoAutoFind" xml:space="preserve"><value>ミュージックビデオを自動で探す</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (Discord 11-25)</comment></data>
-  <data name="Settings.MusicVideoAutoFindHint" xml:space="preserve"><value>歌詞の後ろで YouTube の動画をミュートで再生します。アーティスト名とタイトルが YouTube に送信されます。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoAutoFindHint" xml:space="preserve"><value>アーティスト名とタイトルで見つけた YouTube の動画を、歌詞の後ろでミュート再生します。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoToolNeeded" xml:space="preserve"><value>YouTube で動画を探すには yt-dlp が必要です。</value><comment>Shown when yt-dlp is missing for music video search/streaming</comment></data>
   <data name="YtDlp.BotCheck" xml:space="preserve"><value>YouTube からボットではないことの確認を求められました。「ブラウザの YouTube ログインを使用」をオンにするか、しばらくしてからもう一度お試しください。</value><comment>Music video lookup refused by YouTube's bot check, no browser sign-in in use</comment></data>
   <data name="YtDlp.BotCheckSignedIn" xml:space="preserve"><value>YouTube から引き続きボットではないことの確認を求められています。{0} で YouTube にログインしているか確認するか、しばらくしてからもう一度お試しください。</value><comment>Bot check even with the browser sign-in; {0} = browser name (Firefox, Chrome…)</comment></data>
@@ -10001,7 +10001,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="YtDlp.CookiesFailed" xml:space="preserve"><value>{0} の YouTube ログインを使用できませんでした: {1}</value><comment>yt-dlp could not use the browser sign-in, in a wording Noctis does not know; {0} = browser name, {1} = yt-dlp's own error line</comment></data>
   <data name="MusicVideo.LastLookupFailed" xml:space="preserve"><value>前回のミュージックビデオの検索に失敗しました: {0}</value><comment>Settings ▸ Lyrics ▸ Music videos note: the last lookup failed for a reason Noctis has no message for; {0} = yt-dlp's own error line</comment></data>
   <data name="Settings.MusicVideoBrowserSignIn" xml:space="preserve"><value>ブラウザの YouTube ログインを使用</value><comment>Settings ▸ Lyrics ▸ Music videos toggle</comment></data>
-  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>ブラウザーのサインインを使って YouTube のボット確認を通過します。Firefox がいちばん確実で、Chrome、Edge、Brave は完全に閉じておく必要があります。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoBrowserSignInHint" xml:space="preserve"><value>ブラウザーのサインインを使って YouTube のボット確認を通過します。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoBrowser" xml:space="preserve"><value>ブラウザ</value><comment>Settings ▸ Lyrics ▸ Music videos: label of the browser picker</comment></data>
   <data name="MusicVideo.OnlySavedPick" xml:space="preserve"><value>現在は保存した動画だけが再生されます。表示するにはこの動画を保存してください。</value><comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment></data>
   <data name="MusicVideo.SaveVideo" xml:space="preserve"><value>パソコンに保存</value><comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment></data>
@@ -10014,11 +10014,11 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.MusicVideoSavedNone" xml:space="preserve"><value>保存した動画はまだありません。</value><comment>Settings ▸ Lyrics ▸ Music videos: no saved videos yet</comment></data>
   <data name="Settings.MusicVideoSavedCount" xml:space="preserve"><value>保存した動画: {0} ({1})</value><comment>Settings ▸ Lyrics ▸ Music videos: {0} = number of saved videos, {1} = their size ("412 MB")</comment></data>
   <data name="Settings.MusicVideoQuality" xml:space="preserve"><value>動画の画質</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality picker</comment></data>
-  <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>ミュージックビデオの鮮明さを設定します。高くするときれいになりますが、CPU とメモリの使用量が増えます。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
+  <data name="Settings.MusicVideoQualityHint" xml:space="preserve"><value>ミュージックビデオの鮮明さを設定します。</value><comment>Settings ▸ Lyrics ▸ Music videos: Video quality hint</comment></data>
   <data name="Settings.MusicVideoPauseInBackground" xml:space="preserve"><value>Noctis がバックグラウンドのときは一時停止</value><comment>Settings ▸ Lyrics ▸ Music videos toggle (12-01)</comment></data>
-  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>ほかのアプリを使っている間は、Noctis が画面に見えていても動画を止めます。オフのときは、Noctis を最小化したときだけ止まります。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
+  <data name="Settings.MusicVideoPauseInBackgroundHint" xml:space="preserve"><value>ほかのアプリを使っている間は動画を止めます。</value><comment>Settings ▸ Lyrics ▸ Music videos toggle hint</comment></data>
   <data name="Settings.MusicVideoCookiesProfile" xml:space="preserve"><value>プロファイルフォルダー</value><comment>Settings ▸ Lyrics ▸ Music videos: optional browser profile folder for the YouTube sign-in</comment></data>
-  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>一覧にないブラウザーの場合だけ必要です。Chromium を選んで、そのプロファイルフォルダーを入力してください。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
+  <data name="Settings.MusicVideoCookiesProfileHint" xml:space="preserve"><value>一覧にないブラウザーの場合だけ必要です。</value><comment>Settings ▸ Lyrics ▸ Music videos: profile folder hint</comment></data>
   <data name="YtDlp.CookiesEncrypted" xml:space="preserve"><value>{0} はサインインを Windows 上の yt-dlp が読み取れない方法で暗号化しているため、閉じても解決しません。Firefox を選んでください。</value><comment>yt-dlp could not decrypt a Chromium browser's cookies on Windows (DPAPI / app-bound encryption); {0} = browser name</comment></data>
   <data name="MusicVideo.Title" xml:space="preserve"><value>YouTube のミュージックビデオ</value><comment>Music Video from YouTube dialog title</comment></data>
   <data name="MusicVideo.PasteLink" xml:space="preserve"><value>YouTube のリンクを貼り付け</value><comment>Music video dialog: label of the link box</comment></data>
@@ -10065,28 +10065,28 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Lyrics.WrongVideo" xml:space="preserve"><value>動画が違う？</value><comment>Lyrics page button next to the Audio / Video switch while a YouTube video streams</comment></data>
   <data name="Lyrics.WrongVideoTip" xml:space="preserve"><value>別の動画を選ぶ、リンクを貼り付ける、またはこの曲の動画をオフにします</value><comment>Tooltip of Wrong video?</comment></data>
   <data name="Settings.ArtistVideos" xml:space="preserve"><value>アーティストビデオ</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>アーティストの Apple Music ビデオをページの背景で再生します。アーティストを開くと Noctis が検索します。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ArtistVideosDesc" xml:space="preserve"><value>アーティストの Apple Music ビデオをページの背景で再生します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ArtistVideoQuality" xml:space="preserve"><value>アーティストビデオの画質</value><comment>Settings › Appearance › Artwork: the stream artist videos are saved and shown at</comment></data>
-  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>アーティスト動画の鮮明さを設定します (1080p, 2160p / 4K)。2160p は約 1 GB のメモリを使い、CPU の負荷も増えます。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
+  <data name="Settings.ArtistVideoQualityDesc" xml:space="preserve"><value>アーティスト動画の鮮明さを設定します。</value><comment>Settings › Appearance › Artwork › Artist Video Quality hint</comment></data>
   <data name="Settings.ArtistLogos" xml:space="preserve"><value>アーティストロゴ</value><comment>Settings › Appearance › Artwork › artist page options: title of the Artist Logos row</comment></data>
-  <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>アーティストページで名前の代わりにアーティスト自身のロゴを表示し、Apple Music にない場合はワイドなヘッダー画像も表示します。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
+  <data name="Settings.ArtistLogosDesc" xml:space="preserve"><value>アーティストページにアーティスト自身のロゴとワイドなヘッダーを表示します。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Logos hint</comment></data>
   <data name="Settings.ArtistLogoSource" xml:space="preserve"><value>メインのソース</value><comment>Settings › Appearance › Artwork › artist page options: main source picker</comment></data>
   <data name="Settings.ArtistLogoSourceDesc" xml:space="preserve"><value>ロゴを最初に取得する場所です。</value><comment>Settings › Appearance › Artwork › artist page options: main source hint</comment></data>
   <data name="Settings.ArtistLogoFallback" xml:space="preserve"><value>予備のソース</value><comment>Settings › Appearance › Artwork › artist page options: fallback source picker</comment></data>
-  <data name="Settings.ArtistLogoFallbackDesc" xml:space="preserve"><value>メインのソースにアーティストの情報がないときだけ使います。</value><comment>Settings › Appearance › Artwork › artist page options: fallback hint</comment></data>
+  <data name="Settings.ArtistLogoFallbackDesc" xml:space="preserve"><value>メインのソースにアーティストの情報がないときに使います。</value><comment>Settings › Appearance › Artwork › artist page options: fallback hint</comment></data>
   <data name="Settings.ArtistLogoSourceOff" xml:space="preserve"><value>オフ</value><comment>Settings › Appearance › Artwork › artist page options: main source choice that turns logos off</comment></data>
   <data name="Settings.ArtistLogoFallbackNone" xml:space="preserve"><value>なし</value><comment>Settings › Appearance › Artwork › artist page options: fallback choice for no fallback</comment></data>
   <data name="Settings.FanartApiKey" xml:space="preserve"><value>fanart.tv API キー</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key box (name of the service stays as is)</comment></data>
-  <data name="Settings.FanartApiKeyDesc" xml:space="preserve"><value>fanart.tv にはキーが必要です。fanart.tv にサインインし、fanart.tv/get-an-api-key で無料の個人キーを作成してここに貼り付けてください。ロゴは fanart.tv のユーザーが作成したものです。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint (address stays as is)</comment></data>
-  <data name="Settings.FanartApiKeyOptionalDesc" xml:space="preserve"><value>任意: Noctis には独自の fanart.tv キーが含まれています。fanart.tv/get-an-api-key で作成した個人キーを追加することもできます。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint when the build carries its own key (address stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyDesc" xml:space="preserve"><value>fanart.tv には fanart.tv/get-an-api-key で作成する無料の個人キーが必要です。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint (address stays as is)</comment></data>
+  <data name="Settings.FanartApiKeyOptionalDesc" xml:space="preserve"><value>Noctis には独自の fanart.tv キーがあるため任意です。</value><comment>Settings › Appearance › Artwork › artist page options: fanart.tv key hint when the build carries its own key (address stays as is)</comment></data>
   <data name="Settings.TheAudioDbApiKey" xml:space="preserve"><value>TheAudioDB API キー</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key box (name of the service stays as is)</comment></data>
-  <data name="Settings.TheAudioDbApiKeyDesc" xml:space="preserve"><value>TheAudioDB には有料アカウントのご自身のキーが必要です (無料キーはアプリ開発専用です)。theaudiodb.com のプロフィールで確認できます。</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key hint</comment></data>
+  <data name="Settings.TheAudioDbApiKeyDesc" xml:space="preserve"><value>TheAudioDB には有料アカウントのご自身のキーが必要です。</value><comment>Settings › Appearance › Artwork › artist page options: TheAudioDB key hint</comment></data>
   <data name="Settings.ArtistPicture" xml:space="preserve"><value>アーティスト写真</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture picker</comment></data>
-  <data name="Settings.ArtistPictureDesc" xml:space="preserve"><value>Apple Music のような円形、またはアーティストにワイド画像がないときにヘッダー全体に広げた写真です。小さい写真はぼやけないように円形のままです。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture hint</comment></data>
+  <data name="Settings.ArtistPictureDesc" xml:space="preserve"><value>アーティスト写真を円形、またはヘッダー全体に広げて表示します。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture hint</comment></data>
   <data name="Settings.ArtistPictureCircle" xml:space="preserve"><value>円形</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, the round picture</comment></data>
   <data name="Settings.ArtistPictureFullWidth" xml:space="preserve"><value>全幅</value><comment>Settings › Appearance › Artwork › artist page options: Artist Picture choice, across the whole header</comment></data>
   <data name="Settings.ArtistPageColour" xml:space="preserve"><value>アーティストページの色</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour switch</comment></data>
-  <data name="Settings.ArtistPageColourDesc" xml:space="preserve"><value>Apple Music のように、アーティストページを写真の色で少し色付けします。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour hint</comment></data>
+  <data name="Settings.ArtistPageColourDesc" xml:space="preserve"><value>アーティストページを写真の色で少し色付けします。</value><comment>Settings › Appearance › Artwork › artist page options: Artist Page Colour hint</comment></data>
   <data name="ArtistDetail.ArtFrom" xml:space="preserve"><value>提供: {0}</value><comment>Tooltip on the artist page's logo or wide picture from another service: {0} is the service (fanart.tv, TheAudioDB)</comment></data>
   <data name="Settings.ArtistVideoQualityStandard" xml:space="preserve"><value>標準</value><comment>Artist Video Quality option: the light stream the app always used</comment></data>
   <data name="ArtistDetail.RemoveArtistVideo" xml:space="preserve"><value>アーティストビデオを削除</value><comment>Header in ArtistDetailView.axaml</comment></data>
@@ -10116,7 +10116,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LyricsVideo.InStep" xml:space="preserve"><value>曲に合わせて再生</value><comment>Song menu ▸ Lyrics Background Video, lyrics background picker: the song's own video follows the song (checked) or loops</comment></data>
   <data name="LyricsVideo.InStepTip" xml:space="preserve"><value>動画が曲の位置・一時停止・速度に合わせて再生されます。オフにすると単独でループします。</value><comment>Tooltip of In step with the song</comment></data>
   <data name="Settings.Section.LyricsBackground" xml:space="preserve"><value>歌詞の背景</value><comment>Settings › Lyrics: section title of everything behind the lyrics (colour, flowing style, videos)</comment></data>
-  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>ぼかしたカバー、単色、グラデーションなど、歌詞の背後に表示するものを選びます。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
+  <data name="Settings.LyricsBackgroundColorHint" xml:space="preserve"><value>歌詞の背後に表示するものを選びます。</value><comment>Settings › Lyrics › Lyrics background › Background Color: hint</comment></data>
   <data name="PlaybackBar.LyricsBackgroundSettings" xml:space="preserve"><value>歌詞の背景の設定</value><comment>Lyrics page island ⋯ menu and Lyrics Studio: opens Settings › Lyrics at the Lyrics background section</comment></data>
   <data name="Metadata.SegAnimated" xml:space="preserve"><value>アニメーション</value><comment>Edit Info artwork page switch: the animated cover (beside Artwork)</comment></data>
   <data name="Metadata.SegPlain" xml:space="preserve"><value>通常</value><comment>Edit Info lyrics page switch: plain (untimed) lyrics</comment></data>
@@ -10125,7 +10125,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Metadata.Search" xml:space="preserve"><value>検索</value><comment>Edit Info artwork page: search button (artwork or animated artwork, per the switch)</comment></data>
   <data name="Settings.Section.Guests" xml:space="preserve"><value>ゲスト</value><comment>Settings section label, Account &amp; Devices tab: guest accounts</comment></data>
   <data name="Guests.Title" xml:space="preserve"><value>ゲストアカウント</value><comment>Guests card title</comment></data>
-  <data name="Guests.Description" xml:space="preserve"><value>友だちが自分の Noctis や Subsonic 対応アプリからあなたのライブラリを聴けるようにします。ゲストは音楽の閲覧と再生ができますが、何も変更できません。</value><comment>Guests card subtitle</comment></data>
+  <data name="Guests.Description" xml:space="preserve"><value>友だちが自分のアプリからあなたのライブラリを聴けるようにします。</value><comment>Guests card subtitle</comment></data>
   <data name="Guests.Add" xml:space="preserve"><value>ゲストを追加</value><comment>Guests card button: opens the add form</comment></data>
   <data name="Guests.Name" xml:space="preserve"><value>ゲストの名前</value><comment>Guest name box watermark</comment></data>
   <data name="Guests.Password" xml:space="preserve"><value>パスワード (8文字以上)</value><comment>Guest password box watermark</comment></data>
@@ -10143,7 +10143,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="AccountSync.AccountGone" xml:space="preserve"><value>このアカウントはもう存在しません。</value><comment>Account card error: the account was removed meanwhile (change password, new API key)</comment></data>
   <data name="Guests.NameTooLong" xml:space="preserve"><value>名前が長すぎます（最大 {0} 文字）。</value><comment>Add guest form error; {0} = most characters (64)</comment></data>
   <data name="Phone.PublicAddress" xml:space="preserve"><value>公開アドレス</value><comment>Phone app card, Advanced: label of the optional public address box</comment></data>
-  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>任意。この PC の前に自分の HTTPS リバースプロキシを置いている場合は、そのアドレスを入力してください。QR コードが外出先でも使えるようになります。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
+  <data name="Phone.PublicAddressDesc" xml:space="preserve"><value>外出先でも QR コードが使えるようにする、HTTPS リバースプロキシのアドレスです。</value><comment>Phone app card, Advanced: what the public address is for</comment></data>
   <data name="Phone.PublicAddressInvalid" xml:space="preserve"><value>music.example.com のような https のドメイン名を入力してください。</value><comment>Phone app card, Advanced: the typed public address is not an https domain name</comment></data>
   <data name="Settings.DiscordShowWhenPaused" xml:space="preserve"><value>一時停止中の曲を Discord に表示</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
   <data name="Settings.DiscordShowWhenPausedHint" xml:space="preserve"><value>一時停止中も曲を Discord カードに残します。</value><comment>Settings &gt; Discord (GitHub #294), SettingsView.axaml</comment></data>
@@ -10154,11 +10154,11 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.ResetToDefault" xml:space="preserve"><value>デフォルトに戻す</value><comment>Accessible name of the per-setting Reset button in SettingsView.axaml</comment></data>
   <data name="Settings.System" xml:space="preserve"><value>システム</value><comment>Theme tile that follows the OS dark/light mode, in SettingsView.axaml</comment></data>
   <data name="Settings.SystemDarkTheme" xml:space="preserve"><value>ダークモードのテーマ</value><comment>Label of the picker shown under the System theme tile, in SettingsView.axaml</comment></data>
-  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>コンピューターがダークモードのときに使うテーマ。ライトモードではライトを使います。</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
+  <data name="Settings.SystemDarkThemeHint" xml:space="preserve"><value>コンピューターがダークモードのときに使うテーマ。</value><comment>Hint under the System theme's dark theme picker, in SettingsView.axaml</comment></data>
   <data name="Settings.SpreadControls" xml:space="preserve"><value>コントロールを広げる</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>アイランドを広くすると、ボタンが両端に移動し、その間を曲ボックスが埋めます。</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SpreadControlsHint" xml:space="preserve"><value>アイランドを広くすると、ボタンが両端に移動します。</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocation" xml:space="preserve"><value>歌詞の場所</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>新しい歌詞ファイルの保存先。すでにディスクにある歌詞は、どこにあっても引き続き見つかります。</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsLocationHint" xml:space="preserve"><value>新しい歌詞ファイルの保存先。</value><comment>Settings &gt; Lyrics (GitHub #302), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsLocation.Beside" xml:space="preserve"><value>曲と同じ場所</value><comment>Lyrics location option</comment></data>
   <data name="Settings.LyricsLocation.Subfolder" xml:space="preserve"><value>各曲のフォルダー内のサブフォルダー</value><comment>Lyrics location option</comment></data>
   <data name="Settings.LyricsLocation.CentralMirrored" xml:space="preserve"><value>1 つのフォルダー（ミュージックフォルダーと同じ構成）</value><comment>Lyrics location option: one central folder that repeats the music folders' subfolders</comment></data>
@@ -10195,13 +10195,13 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="AlbumDetail.AddAllToWishlist" xml:space="preserve"><value>すべてほしいものリストに追加</value><comment>Album page: button beside the songs not in the library (Discord 12-15)</comment></data>
   <data name="Wishlist.Songs" xml:space="preserve"><value>曲</value><comment>WishlistView.axaml group title: songs added from an album page (Discord 12-15)</comment></data>
   <data name="Settings.AlbumMissingSongs" xml:space="preserve"><value>ライブラリにない曲</value><comment>Settings › Album page switch (Discord 12-15)</comment></data>
-  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>一部の曲しかないアルバムの下に、ほかの曲を表示してほしいものリストに追加できます。アルバムを開いたときに Deezer で調べます。メタデータソースで Deezer がオフのときは調べません。</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
+  <data name="Settings.AlbumMissingSongsHint" xml:space="preserve"><value>アルバムの持っていない曲を Deezer で調べて表示します。</value><comment>Settings › Album page: line under Songs not in your library; names Settings › Metadata sources › Deezer</comment></data>
   <data name="LyricsStudio.StepPick" xml:space="preserve"><value>曲を選ぶ</value><comment>Lyrics Studio step bar: step 1</comment></data>
   <data name="LyricsStudio.StepCheck" xml:space="preserve"><value>タイミングを確認</value><comment>Lyrics Studio step bar: step 2; also step 1's main button when nothing waits to be timed</comment></data>
   <data name="LyricsStudio.StepSave" xml:space="preserve"><value>保存</value><comment>Lyrics Studio step bar: step 3</comment></data>
   <data name="LyricsStudio.SongsToTime" xml:space="preserve"><value>タイミングを付ける曲</value><comment>Lyrics Studio step 1: title of the song list</comment></data>
   <data name="LyricsStudio.NothingQueuedTitle" xml:space="preserve"><value>まだ何も入っていません</value><comment>Lyrics Studio step 1: empty list title</comment></data>
-  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>タイミングを付ける曲やアルバムを選んでください。選んだ形式がない曲が先に表示されます。</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
+  <data name="LyricsStudio.NothingQueuedBody" xml:space="preserve"><value>タイミングを付ける曲やアルバムを選んでください。</value><comment>Lyrics Studio step 1: empty list hint</comment></data>
   <data name="LyricsStudio.TimeAll" xml:space="preserve"><value>{0}曲にタイミングを付ける</value><comment>Lyrics Studio step 1: main button, {0} = number of songs (more than one)</comment></data>
   <data name="LyricsStudio.TimeOne" xml:space="preserve"><value>1曲にタイミングを付ける</value><comment>Lyrics Studio step 1: main button with one song</comment></data>
   <data name="LyricsStudio.TimeAllTip" xml:space="preserve"><value>Lullaby が待機中の曲を1曲ずつ、離席中でも処理します。できた曲から確認してください。確認するまで何も保存されません。</value><comment>Lyrics Studio step 1: tooltip of the main button</comment></data>
@@ -10301,9 +10301,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.AddSlashGenreSeparator" xml:space="preserve"><value>「/」を追加</value><comment>Settings &gt; Library &gt; Genre Tag Separators: one-click add of "/" (Discord 12-17)</comment></data>
   <data name="Settings.AddSlashGenreSeparatorTip" xml:space="preserve"><value>「Hip-Hop/Rap」を Hip-Hop と Rap に分けます。「Singer/Songwriter」は 1 つのジャンルのままです。</value><comment>Tooltip of the one-click "/" genre separator</comment></data>
   <data name="Settings.MergeGenreSpellings" xml:space="preserve"><value>ジャンルのハイフンとスペースを無視</value><comment>Settings &gt; Library switch (Discord 12-17): genres that differ only in hyphens, spaces and case are one</comment></data>
-  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop、Hip Hop、hip hop を 1 つのジャンルとして、いちばん多くの曲で使われている表記で表示します。ファイルは変更されません。</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
+  <data name="Settings.MergeGenreSpellingsHint" xml:space="preserve"><value>Hip-Hop、Hip Hop、hip hop を 1 つのジャンルとして表示します。</value><comment>Hint under the Ignore Hyphens and Spaces in Genres switch</comment></data>
   <data name="Settings.GenreAliases" xml:space="preserve"><value>ジャンルの名前変更と統合</value><comment>Settings &gt; Library (Discord 12-17): the list of genre renames and merges</comment></data>
-  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>ジャンルページでジャンルを右クリックして作成します。Noctis 内だけの変更で、ファイルのジャンルタグはそのままです。</value><comment>Hint under Genre Renames and Merges</comment></data>
+  <data name="Settings.GenreAliasesHint" xml:space="preserve"><value>ジャンルページでジャンルを右クリックして作成します。</value><comment>Hint under Genre Renames and Merges</comment></data>
   <data name="Settings.GenreAliasesEmpty" xml:space="preserve"><value>まだありません。</value><comment>Genre Renames and Merges when there is none</comment></data>
   <data name="Settings.RemoveGenreAliasTip" xml:space="preserve"><value>この名前変更を削除</value><comment>Tooltip of the x on a genre rename chip</comment></data>
   <data name="LyricsBg.Title" xml:space="preserve"><value>歌詞の背景</value><comment>Lyrics Background pop-up title, the island ⋯ menu row and the Settings › Lyrics row (Discord 12-17)</comment></data>
@@ -10327,7 +10327,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LyricsBg.BehindLyrics" xml:space="preserve"><value>歌詞の背後</value><comment>Lyrics Background pop-up: a song's music video plays behind the lyrics (segment)</comment></data>
   <data name="LyricsBg.PutInCoverTip" xml:space="preserve"><value>ミュージックビデオをジャケット内で再生する</value><comment>Lyrics Background pop-up top line: tooltip of In Cover (the Behind lyrics setting off)</comment></data>
   <data name="LyricsBg.DefaultVideoHint" xml:space="preserve"><value>専用の動画がない曲すべての背後で再生されます。</value><comment>Lyrics Background pop-up, Video: under the default video's name</comment></data>
-  <data name="LyricsBg.NoDefaultVideo" xml:space="preserve"><value>まだ動画が選ばれていません。選ぶとすべての曲の背後で再生されます。</value><comment>Lyrics Background pop-up, Video: no default video yet (the page keeps its current background meanwhile)</comment></data>
+  <data name="LyricsBg.NoDefaultVideo" xml:space="preserve"><value>すべての曲の背後で再生する動画を選んでください。</value><comment>Lyrics Background pop-up, Video: no default video yet (the page keeps its current background meanwhile)</comment></data>
   <data name="LyricsBg.MusicVideos" xml:space="preserve"><value>ミュージックビデオ</value><comment>Lyrics Background pop-up, Video: row title, where a song's music video plays</comment></data>
   <data name="LyricsBg.MusicVideosHint" xml:space="preserve"><value>曲のミュージックビデオを再生する場所。</value><comment>Lyrics Background pop-up, Video: under Music Videos (same setting as Settings › Music videos › Behind lyrics)</comment></data>
   <data name="LyricsBg.OwnVideos" xml:space="preserve"><value>専用の動画がある曲とアルバム</value><comment>Lyrics Background pop-up, Video: row that opens the picker of songs and albums with their own video</comment></data>
