@@ -76,4 +76,40 @@ public class LibraryPlaylistsScrollbarTests
 
         Assert.True(unstable.Count == 0, "grid viewport oscillated: " + string.Join("; ", unstable));
     }
+
+    /// <summary>12-18 (owner): a tile is the artwork and the name only, no "31 songs · 1 hr 47 min"
+    /// under it, and the gap under a row's names to the next row's artwork is the gap between two
+    /// artworks side by side (no empty line left where the count was).</summary>
+    [AvaloniaFact]
+    public void PlaylistTiles_NameOnly_RowGapMatchesColumnGap()
+    {
+        EnsureAppStyles();
+        var lib = new FakeLibraryService();
+        var persistence = new TestPersistenceService();
+        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+        var sidebar = new SidebarViewModel(persistence, lib);
+        var vm = new LibraryPlaylistsViewModel(sidebar, player, lib, persistence);
+        for (var i = 0; i < 7; i++)
+            sidebar.PlaylistItems.Add(new PlaylistNavItem { Key = $"playlist:{i}", Label = $"Playlist {i}", MetaText = "31 songs · 1 hr 47 min" });
+        var view = new LibraryPlaylistsView { DataContext = vm };
+        var window = new Window { Width = 1400, Height = 900, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var tiles = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("album-tile")).ToList();
+        Assert.Equal(7, tiles.Count);
+        Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && (t.Text ?? "").Contains("31 songs"));
+        var body = (StackPanel)tiles[0].Content!;
+        Assert.Equal(2, body.Children.Count);
+        Assert.IsType<Noctis.Controls.HighlightTextBlock>(body.Children[1]);
+
+        Rect Box(Visual v) => new(v.TranslatePoint(default, window)!.Value, v.Bounds.Size);
+        Border Art(Button t) => (Border)((StackPanel)t.Content!).Children[0];
+        var columnGap = Box(Art(tiles[1])).X - Box(Art(tiles[0])).Right;
+        var rowGap = Box(Art(tiles[5])).Y - Box(body.Children[1]).Bottom;
+        Assert.True(columnGap > 0);
+        Assert.Equal(columnGap, rowGap, 1);
+        Assert.All(tiles, t => Assert.Equal(tiles[0].Bounds.Height, t.Bounds.Height, 1));
+    }
 }

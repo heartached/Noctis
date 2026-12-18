@@ -112,14 +112,8 @@
                                                              TextTrimming="CharacterEllipsis"
                                                              MaxLines="1"
                                                              Margin="2,6,2,0" />
-                                    <!-- "16 tracks · 54 min" -->
-                                    <TextBlock Text="{Binding MetaText}"
-                                               FontSize="12"
-                                               Opacity="0.55"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxLines="1"
-                                               Margin="2,2,2,0"
-                                               IsVisible="{Binding MetaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <!-- 12-18 (owner): the name only, no "31 songs · 1 hr 47 min" under it
+                                         (MetaText stays for the Add to Playlist and Edit Playlist dialogs). -->
                                 </StackPanel>
                             </Button>
                         </DataTemplate>
