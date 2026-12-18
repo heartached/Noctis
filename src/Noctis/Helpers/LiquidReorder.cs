@@ -130,6 +130,17 @@ public sealed class LiquidReorder
         RequestFrame();
     }
 
+    /// <summary>The card's panel scrolled by <paramref name="dy"/> under a held card (the playlist
+    /// page's card is laid out in the page it scrolls): the card and where it heads move with it,
+    /// at once, so on screen it stays under the pointer instead of chasing the scroll.</summary>
+    public void ShiftCard(double dy)
+    {
+        if (!IsDragging) return;
+        _cardY += dy;
+        _cardTargetY += dy;
+        ApplyCard();
+    }
+
     /// <summary>Release: glide into <paramref name="landingY"/>, then run <paramref name="onLanded"/>
     /// (the caller's commit) as the rows snap home.</summary>
     public void Settle(double landingY, Action onLanded)
