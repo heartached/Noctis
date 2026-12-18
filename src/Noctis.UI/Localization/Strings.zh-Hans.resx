@@ -10241,7 +10241,6 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>第 {0} 步，共 {1} 步</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>已检查 {0}/{1}</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>还剩 {0} 首</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>将为 {0} 首计时</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>待保存 {0} 首</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} 首未检查</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} 首歌曲可以保存</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -10264,9 +10263,6 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
 
 保存会用你检查过的歌词替换它们。不是 Noctis 写入的歌词文件会先移到{2}。</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>添加歌曲</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>继续时为等待中的歌曲计时</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>你检查已完成的歌曲时，Lullaby 会继续工作。</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>关闭：逐首打开，一次为一首计时。</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>正在为每个字计时</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>正在为歌词行计时</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>每个字都已计时</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

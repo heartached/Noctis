@@ -5165,7 +5165,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>Paso {0} de {1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{0} de {1} revisadas</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>faltan {0}</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>se sincronizarán {0}</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>{0} por guardar</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>{0} sin revisar</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0} canciones listas para guardar</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -5188,9 +5187,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
 
 Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noctis no escribió va antes a la {2}.</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>Añadir canciones</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>Sincronizar las canciones en espera al continuar</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>Lullaby sigue mientras revisas las que ya están listas.</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>Desactivado: ábrelas una a una y sincroniza de una en una.</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>Sincronizando cada palabra</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>Sincronizando las líneas</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>Cada palabra sincronizada</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

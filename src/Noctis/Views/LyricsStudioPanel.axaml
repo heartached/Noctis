@@ -869,11 +869,6 @@
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="Border.time-on-next">
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="16,12" />
-            <Setter Property="Background" Value="{DynamicResource MenuV2TileBrush}" />
-        </Style>
 
         <!-- Step 2's song card: the song's head, the Time every word card, the tools, the lyrics. -->
         <Style Selector="Border.song-card">
@@ -1291,9 +1286,9 @@
              less), set from the code-behind as plain classes. -->
         <Grid x:Name="StudioBody" SizeChanged="OnStudioBodySizeChanged">
 
-            <!-- ── Step 1: Pick songs ── the format as two cards, the list (or the library to add from), and
-                 whether Next times the waiting songs. -->
-            <Grid x:Name="PickStep" Classes="studio-column" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" IsVisible="{Binding IsPickStep}">
+            <!-- ── Step 1: Pick songs ── the format as two cards and the list (or the library to add from).
+                 Next only opens step 2; nothing is timed until asked there (owner 12-18). -->
+            <Grid x:Name="PickStep" Classes="studio-column" RowDefinitions="Auto,Auto,*" RowSpacing="12" IsVisible="{Binding IsPickStep}">
                 <Grid ColumnDefinitions="*,12,*">
                     <RadioButton x:Name="WordTimingsSegment" Classes="format-card" GroupName="StudioFormat" IsChecked="{Binding WordTimings}" IsEnabled="{Binding !IsRunning}"
                                  AutomationProperties.Name="{loc:T LyricsStudio.WordTimings}">
@@ -1408,17 +1403,6 @@
                                       IsVisible="{Binding $parent[views:LyricsStudioPanel].CoverageContent, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <ContentPresenter Grid.Row="1" Classes="library-host" Content="{Binding $parent[views:LyricsStudioPanel].LibraryContent}" />
                 </Grid>
-                <!-- Next times the waiting songs too (on), or only opens them one by one (off). -->
-                <Border Grid.Row="3" Classes="time-on-next" IsVisible="{Binding ShowTimeOnNext}">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T LyricsStudio.TimeOnNext}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding TimeOnNextDetail}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <controls:LottieToggle x:Name="TimeOnNextToggle" Grid.Column="1" IsChecked="{Binding TimeOnNext}" VerticalAlignment="Center"
-                                               AutomationProperties.Name="{loc:T LyricsStudio.TimeOnNext}" />
-                    </Grid>
-                </Border>
             </Grid>
 
             <!-- ── Step 2: Check the timing ── a strip of the songs, then one song's card: its head with Skip

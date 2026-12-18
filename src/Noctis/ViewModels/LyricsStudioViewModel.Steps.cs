@@ -108,7 +108,6 @@ public partial class LyricsStudioViewModel
             case nameof(CanStart):
             case nameof(OnlineLyrics):
             case nameof(SkipAlreadyTimed):
-            case nameof(TimeOnNext):
             case nameof(IsSavingChecked):
                 RaiseQueueState();
                 break;
@@ -150,8 +149,6 @@ public partial class LyricsStudioViewModel
         OnPropertyChanged(nameof(CanGoNext));
         OnPropertyChanged(nameof(NextShowsArrow));
         OnPropertyChanged(nameof(SaveStepDone));
-        OnPropertyChanged(nameof(ShowTimeOnNext));
-        OnPropertyChanged(nameof(TimeOnNextDetail));
     }
 
     partial void OnStepChanging(StudioStep oldValue, StudioStep newValue)
@@ -233,7 +230,7 @@ public partial class LyricsStudioViewModel
         _ => HasChecked ? Loc("LyricsStudio.ToSave", CheckedCount) : Loc("LyricsStudio.SavedCount", SavedInQueue),
     };
 
-    /// <summary>The rest of the footer's line: the format and the run (step 1), how far the checking is (step 2), what is left (step 3).</summary>
+    /// <summary>The rest of the footer's line: the format (step 1), how far the checking is (step 2), what is left (step 3).</summary>
     public string FooterRest
     {
         get
@@ -243,7 +240,6 @@ public partial class LyricsStudioViewModel
             {
                 case StudioStep.Pick:
                     parts.Add(Loc(WordTimings ? "LyricsStudio.WordTimings" : "LyricsStudioSettings.CountLine"));
-                    if (TimeOnNext && ShowTimeAll) parts.Add(Loc("LyricsStudio.GetTimed", WaitingCount));
                     break;
                 case StudioStep.Check:
                     parts.Add(Loc("LyricsStudio.CheckedOf", CheckedCount + SavedInQueue, Queue.Count));
@@ -302,9 +298,10 @@ public partial class LyricsStudioViewModel
     {
         switch (Step)
         {
+            // Next only opens step 2: nothing is timed until the user asks there (owner 12-18:
+            // "Time N songs", a song's Time every word or Align lyrics).
             case StudioStep.Pick:
-                if (TimeOnNext) await TimeAll();
-                else GoToCheck();
+                GoToCheck();
                 break;
             case StudioStep.Check:
                 GoToSave();
@@ -323,15 +320,6 @@ public partial class LyricsStudioViewModel
 
     /// <summary>The waiting songs can be timed now (the batch run, unattended).</summary>
     public bool ShowTimeAll => CanStart && WaitingCount > 0;
-
-    /// <summary>Step 1's switch: Next times the waiting songs too (on), or only opens them one by one (off).
-    /// For this Studio only; it starts on.</summary>
-    [ObservableProperty] private bool _timeOnNext = true;
-
-    /// <summary>The switch shows while there are songs a run would time.</summary>
-    public bool ShowTimeOnNext => ShowTimeAll;
-
-    public string TimeOnNextDetail => Loc(TimeOnNext ? "LyricsStudio.TimeOnNextOn" : "LyricsStudio.TimeOnNextOff");
 
     /// <summary>The one line beside the format pill: what the chosen format does.</summary>
     public string FormatHint => Loc(WordTimings ? "StudioPicker.HintWord" : "StudioPicker.HintLine");
@@ -366,7 +354,7 @@ public partial class LyricsStudioViewModel
         }
     }
 
-    /// <summary>Run every waiting song and go on to checking them as they come in (step 1's Next with the switch on).</summary>
+    /// <summary>Run every waiting song and go on to checking them as they come in (an explicit ask; Next never runs).</summary>
     [RelayCommand]
     private async Task TimeAll()
     {

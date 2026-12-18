@@ -10241,7 +10241,6 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LyricsStudio.StepOf" xml:space="preserve"><value>ステップ {0}/{1}</value><comment>Lyrics Studio footer: Step 2 of 3</comment></data>
   <data name="LyricsStudio.CheckedOf" xml:space="preserve"><value>{1}曲中{0}曲を確認済み</value><comment>Lyrics Studio footer on step 2: {0} of {1} songs checked (or saved)</comment></data>
   <data name="LyricsStudio.ToGo" xml:space="preserve"><value>残り{0}曲</value><comment>Lyrics Studio footer on step 2: songs still to check</comment></data>
-  <data name="LyricsStudio.GetTimed" xml:space="preserve"><value>{0}曲にタイミングを付けます</value><comment>Lyrics Studio footer on step 1: how many waiting songs Next will time</comment></data>
   <data name="LyricsStudio.ToSave" xml:space="preserve"><value>保存待ち{0}曲</value><comment>Lyrics Studio footer on step 3: checked songs a save writes</comment></data>
   <data name="LyricsStudio.NotChecked" xml:space="preserve"><value>未確認{0}曲</value><comment>Lyrics Studio footer on step 3: songs not checked (not written by Save)</comment></data>
   <data name="LyricsStudio.ReadyToSave" xml:space="preserve"><value>{0}曲を保存できます</value><comment>Lyrics Studio step 3 title: {0} checked songs (2 or more)</comment></data>
@@ -10264,9 +10263,6 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
 
 保存すると確認した歌詞に置き換わります。Noctisが書いていない歌詞ファイルは先に{2}へ移動します。</value><comment>Lyrics Studio step 3: asked once before a save replaces lyrics; {0} = songs with lyrics, {1} = songs to save, {2} = Recycle Bin / Trash</comment></data>
   <data name="LyricsStudio.AddSongs" xml:space="preserve"><value>曲を追加</value><comment>Lyrics Studio step 1: tab with the library to add songs from</comment></data>
-  <data name="LyricsStudio.TimeOnNext" xml:space="preserve"><value>次へ進むときに待機中の曲にタイミングを付ける</value><comment>Lyrics Studio step 1: switch, Next also times the waiting songs</comment></data>
-  <data name="LyricsStudio.TimeOnNextOn" xml:space="preserve"><value>準備できた曲を確認している間もLullabyは続けます。</value><comment>Lyrics Studio step 1: the switch on</comment></data>
-  <data name="LyricsStudio.TimeOnNextOff" xml:space="preserve"><value>オフ：1曲ずつ開いて、1曲ずつタイミングを付けます。</value><comment>Lyrics Studio step 1: the switch off</comment></data>
   <data name="LyricsStudio.WordsTiming" xml:space="preserve"><value>全単語にタイミング中</value><comment>Lyrics Studio step 2 card: Lullaby is timing every word of this song</comment></data>
   <data name="LyricsStudio.LinesTiming" xml:space="preserve"><value>行にタイミング中</value><comment>Lyrics Studio step 2 card: Lullaby is timing the lines of this song</comment></data>
   <data name="LyricsStudio.WordsDone" xml:space="preserve"><value>全単語にタイミング済み</value><comment>Lyrics Studio step 2 card: every word has its time</comment></data>

@@ -115,7 +115,6 @@ public class LyricsStudioDesignATests : IDisposable
     {
         var vm = Studio(new[] { Song("One", Lrc()), Song("Two", Lrc()), Song("Three", Lrc()) });
         vm.Step = StudioStep.Pick;
-        vm.TimeOnNext = false;
 
         // Step 1: no Back; Next (owner 12-18: just "Next", the screen reader hears where) goes to checking.
         Assert.False(vm.CanGoBack);
@@ -173,28 +172,82 @@ public class LyricsStudioDesignATests : IDisposable
         Assert.Equal(StudioStep.Pick, vm.Step);
     }
 
+    /// <summary>Owner 12-18: going on to step 2 (Next, or the step bar) only opens it; nothing is timed
+    /// until the user asks there. The song on screen shows its own lyrics state and the explicit buttons.</summary>
     [AvaloniaFact]
-    public async Task Step1Next_WithTheSwitchOn_TimesTheWaitingSongs_Off_OnlyOpensThem()
+    public async Task EnteringStep2_ByNextOrTheStepBar_TimesNothing()
+    {
+        var engine = new Engine(_root);
+        var vm = Studio(new[] { Song("One"), Song("Two", Lrc()) }, engine);
+        vm.Step = StudioStep.Pick;
+        Assert.DoesNotContain(L("LyricsStudio.TimeAll", 2), vm.FooterRest);
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(StudioStep.Check, vm.Step);
+        Assert.Same(vm.Queue[0], vm.Selected);
+
+        vm.GoToPickCommand.Execute(null);
+        vm.GoToCheckCommand.Execute(null);
+        vm.GoToSaveCommand.Execute(null);
+        vm.BackCommand.Execute(null);
+        Assert.Equal(StudioStep.Check, vm.Step);
+        await Task.Delay(50);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(vm.IsRunning);
+        Assert.Equal(0, engine.Runs);
+        Assert.Equal(Status.Waiting, vm.Queue[1].Status);
+        // The explicit ask is there: "Time 2 songs" (the open one has no lyrics yet and still waits), the footer counts every song.
+        Assert.Equal(Status.Waiting, vm.Queue[0].Status);
+        Assert.True(vm.ShowTimeAll);
+        Assert.Equal(L("LyricsStudio.TimeAll", 2), vm.TimeAllText);
+        Assert.Contains(L("LyricsStudio.ToGo", 2), vm.FooterRest);
+        Assert.False(vm.ShowRunIdleStatus);
+    }
+
+    /// <summary>The explicit asks still time: step 2's "Time N songs" (Start) and TimeAll.</summary>
+    [AvaloniaFact]
+    public async Task TheExplicitButtons_StillStartARun()
+    {
+        var engine = new Engine(_root);
+        var vm = Studio(new[] { Song("One"), Song("Two") }, engine);
+        vm.Step = StudioStep.Pick;
+        await vm.NextCommand.ExecuteAsync(null);
+        Assert.Equal(0, engine.Runs);
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.Equal(2, engine.Runs);
+        Assert.All(vm.Queue, i => Assert.Equal(Status.Ready, i.Status));
+
+        var engine2 = new Engine(_root);
+        var other = Studio(new[] { Song("Three") }, engine2);
+        other.Step = StudioStep.Pick;
+        await other.TimeAllCommand.ExecuteAsync(null);
+        Assert.Equal(1, engine2.Runs);
+        Assert.Equal(StudioStep.Check, other.Step);
+    }
+
+    /// <summary>A run going on is neither restarted nor stopped by moving between the steps.</summary>
+    [AvaloniaFact]
+    public async Task ARunInProgress_SurvivesStepSwitches()
     {
         var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
         var vm = Studio(new[] { Song("One"), Song("Two") }, engine);
-        vm.Step = StudioStep.Pick;
-        Assert.True(vm.TimeOnNext);
-        Assert.True(vm.ShowTimeOnNext);
-        Assert.Contains(L("LyricsStudio.GetTimed", 2), vm.FooterRest);
-        var run = vm.NextCommand.ExecuteAsync(null);
-        await Until(() => vm.IsRunning, "Next started the run");
-        Assert.Equal(StudioStep.Check, vm.Step);
+        vm.GoToCheckCommand.Execute(null);
+        var run = vm.StartCommand.ExecuteAsync(null);
+        await Until(() => vm.IsRunning, "the run started");
+        foreach (var go in new Action[]
+        {
+            () => vm.GoToPickCommand.Execute(null), () => vm.NextCommand.Execute(null), () => vm.NextCommand.Execute(null),
+            () => vm.BackCommand.Execute(null), () => vm.GoToSaveCommand.Execute(null), () => vm.GoToCheckCommand.Execute(null),
+        })
+        {
+            go();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsRunning);
+        }
         engine.Gate.SetResult();
         await run;
-
-        var off = Studio(new[] { Song("Three"), Song("Four") });
-        off.Step = StudioStep.Pick;
-        off.TimeOnNext = false;
-        Assert.DoesNotContain(L("LyricsStudio.GetTimed", 2), off.FooterRest);
-        await off.NextCommand.ExecuteAsync(null);
-        Assert.Equal(StudioStep.Check, off.Step);
-        Assert.False(off.IsRunning);
+        Assert.Equal(2, engine.Runs);
+        Assert.All(vm.Queue, i => Assert.Equal(Status.Ready, i.Status));
     }
 
     // ── Next song is not next step ─────────────────────────────────────────
@@ -744,7 +797,7 @@ public class LyricsStudioDesignATests : IDisposable
         var engine = new Engine(_root) { Gate = new TaskCompletionSource() };
         var vm = Studio(new[] { Song("No lyrics") }, engine);
         vm.Step = StudioStep.Pick;
-        var run = vm.NextCommand.ExecuteAsync(null);
+        var run = vm.TimeAllCommand.ExecuteAsync(null);
         await Until(() => vm.Selected is { Status: Status.Working }, "the song runs");
         Assert.False(vm.IsReviewFrozen);
         Assert.True(vm.ShowStageView);
