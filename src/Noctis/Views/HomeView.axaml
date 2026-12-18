@@ -1042,7 +1042,11 @@
                                 <Border Classes="hl-stroke" />
                             </Panel>
 
-                            <!-- 4 · Your top artist: their round portrait, the next two smaller beside it. -->
+                            <!-- 4 · Your top artist: their round portrait, the next two smaller beside it.
+                                 One 300 x 400 drawing scaled to the card (3 : 4), so the gaps scale
+                                 with it: centres (111,111) r 90, (229.5,199.5) r 49.5 and
+                                 (118.5,250.5) r 40.5 leave at least 8 between each pair (the second
+                                 sat 4.6 inside the first and the third touched it, owner 12-18). -->
                             <Panel x:Name="TopArtistCard" Classes="hl-card"
                                    Width="{Binding Shelf.CardWidth}" Height="{Binding Shelf.CardHeight}"
                                    IsVisible="{Binding TopArtist, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -1055,7 +1059,7 @@
                                             <Panel>
                                                 <Viewbox Stretch="Uniform" VerticalAlignment="Top">
                                                     <Canvas Width="300" Height="400">
-                                                        <Border Canvas.Left="21" Canvas.Top="21" Width="180" Height="180"
+                                                        <Border x:Name="TopArtistPortrait" Canvas.Left="21" Canvas.Top="21" Width="180" Height="180"
                                                                 CornerRadius="999" ClipToBounds="True" Background="#33000000">
                                                             <Panel>
                                                                 <PathIcon Data="{StaticResource ArtistsIcon}" Width="64" Height="64" Opacity="0.3" Foreground="White" />
@@ -1064,7 +1068,7 @@
                                                                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
                                                             </Panel>
                                                         </Border>
-                                                        <Border Canvas.Left="180" Canvas.Top="126" Width="99" Height="99"
+                                                        <Border x:Name="TopArtistSecondPortrait" Canvas.Left="180" Canvas.Top="150" Width="99" Height="99"
                                                                 CornerRadius="999" ClipToBounds="True" Background="#33000000"
                                                                 IsVisible="{Binding TopArtistSecond, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                             <Panel>
@@ -1074,7 +1078,7 @@
                                                                                       RenderOptions.BitmapInterpolationMode="HighQuality" />
                                                             </Panel>
                                                         </Border>
-                                                        <Border Canvas.Left="78" Canvas.Top="201" Width="81" Height="81"
+                                                        <Border x:Name="TopArtistThirdPortrait" Canvas.Left="78" Canvas.Top="210" Width="81" Height="81"
                                                                 CornerRadius="999" ClipToBounds="True" Background="#33000000"
                                                                 IsVisible="{Binding TopArtistThird, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                             <Panel>
