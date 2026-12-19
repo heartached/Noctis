@@ -1745,6 +1745,8 @@ public partial class SettingsViewModel : ViewModelBase
         RelabelScrobbleRules();
         MissingSongsOptions = BuildMissingSongsOptions();
         OnPropertyChanged(nameof(SelectedMissingSongsOption));
+        ReplayGainModeChoices = BuildReplayGainModeChoices();
+        OnPropertyChanged(nameof(SelectedReplayGainModeOption));
         NewPlaylistPositionOptions = BuildNewPlaylistPositionOptions();
         OnPropertyChanged(nameof(SelectedNewPlaylistPositionOption));
         UiScaleOptions = BuildUiScaleOptions();
@@ -3249,12 +3251,44 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private string _externalOpenAppPath = string.Empty;
 
-    public string[] ReplayGainModeOptions { get; } = { "Off", "Track", "Album", "Auto" };
-    [ObservableProperty] private string _replayGainMode = "Off";
+    /// <summary>One row of the ReplayGain Mode picker: the stored mode and its name in the app
+    /// language (the picker listed the raw "Off" / "Track" / "Album" / "Auto" in every language).</summary>
+    public sealed record ReplayGainModeOption(string Mode, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<ReplayGainModeOption> ReplayGainModeChoices
+    {
+        get => _replayGainModeChoices;
+        private set => SetProperty(ref _replayGainModeChoices, value);
+    }
+    private IReadOnlyList<ReplayGainModeOption> _replayGainModeChoices = BuildReplayGainModeChoices();
+
+    private static IReadOnlyList<ReplayGainModeOption> BuildReplayGainModeChoices() =>
+        new[] { "Off", "Track", "Album", "Auto" }
+            .Select(m => new ReplayGainModeOption(m, Loc.T("Settings.ReplayGainMode" + m)))
+            .ToList();
+
+    public ReplayGainModeOption? SelectedReplayGainModeOption
+    {
+        get => ReplayGainModeChoices.FirstOrDefault(o => string.Equals(o.Mode, ReplayGainMode, StringComparison.OrdinalIgnoreCase));
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            ReplayGainMode = value.Mode;
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedReplayGainModeOption))]
+    private string _replayGainMode = "Off";
     [ObservableProperty] private double _replayGainPreampDb;
     /// <summary>On/off mirror of <see cref="ReplayGainMode"/> for the Settings toggle.</summary>
     [ObservableProperty] private bool _replayGainEnabled;
-    private string _lastActiveReplayGainMode = "Auto";
+    private const string FirstReplayGainMode = "Auto";
+    private string _lastActiveReplayGainMode = FirstReplayGainMode;
     private bool _suppressRgNotify;
 
     [ObservableProperty] private bool _gaplessPlaybackEnabled = true;
@@ -8932,6 +8966,9 @@ public partial class SettingsViewModel : ViewModelBase
         if (idx < 0) return;
 
         _suppressEqNotify = true;
+        // "Custom" picked over a built-in plays its bands on the Custom path: fold the
+        // built-in's pre-amp in first, as a band edit does, or the level jumps (+7 dB on Rock).
+        if (idx == 0) FoldBuiltInPreampIntoUserPreamp();
         SelectedEqPresetIndex = idx;
         _suppressEqNotify = false;
 
@@ -10486,6 +10523,8 @@ public partial class SettingsViewModel : ViewModelBase
             BpmKeyAnalysisEnabled = defaultSettings.BpmKeyAnalysisEnabled;
             WriteAnalysisToTags = defaultSettings.WriteAnalysisToTags;
             AutoReplayGainScanEnabled = defaultSettings.AutoReplayGainScanEnabled;
+            // The mode the switch brings back, as on a fresh install (it kept the last one used).
+            _lastActiveReplayGainMode = FirstReplayGainMode;
             ReplayGainMode = defaultSettings.ReplayGainMode;
             TrackTitleMarqueeEnabled = true;
             ArtistMarqueeEnabled = true;
