@@ -55,6 +55,15 @@ public class SlidingPillStrip : StackPanel
     public static readonly StyledProperty<string?> HandoffGroupProperty =
         AvaloniaProperty.Register<SlidingPillStrip, string?>(nameof(HandoffGroup));
 
+    /// <summary>
+    /// The segments share the strip's whole width (Settings' sub-tabs, owner 12-19): each gets at
+    /// least an equal share, a label longer than that keeps its own width and the others share
+    /// what is left; when even the labels do not fit, the longest ones give way first (their
+    /// labels trim). Off (the default): a plain row of segments at their own widths.
+    /// </summary>
+    public static readonly StyledProperty<bool> FillWidthProperty =
+        AvaloniaProperty.Register<SlidingPillStrip, bool>(nameof(FillWidth));
+
     /// <summary>How soon after a strip of the group left the next one has to come for its pill to
     /// carry on from there (a page swap is one layout pass; a later visit starts in place).</summary>
     internal static readonly TimeSpan HandoffWindow = TimeSpan.FromMilliseconds(500);
@@ -67,6 +76,13 @@ public class SlidingPillStrip : StackPanel
     static SlidingPillStrip()
     {
         OrientationProperty.OverrideDefaultValue<SlidingPillStrip>(Avalonia.Layout.Orientation.Horizontal);
+        AffectsMeasure<SlidingPillStrip>(FillWidthProperty);
+    }
+
+    public bool FillWidth
+    {
+        get => GetValue(FillWidthProperty);
+        set => SetValue(FillWidthProperty, value);
     }
 
     public string? HandoffGroup
@@ -125,9 +141,84 @@ public class SlidingPillStrip : StackPanel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        var size = base.MeasureOverride(availableSize);
+        var size = FillWidth && double.IsFinite(availableSize.Width) ? MeasureFilled(availableSize) : base.MeasureOverride(availableSize);
         _pill.Measure(size);
         return size;
+    }
+
+    /// <summary>Each shown segment's width from the last <see cref="FillWidth"/> measure.</summary>
+    private readonly List<double> _slots = new();
+
+    private Size MeasureFilled(Size available)
+    {
+        var shown = new List<Control>();
+        foreach (var child in Children)
+            if (child.IsVisible) shown.Add(child);
+        var natural = new double[shown.Count];
+        for (var i = 0; i < shown.Count; i++)
+        {
+            shown[i].Measure(new Size(double.PositiveInfinity, available.Height));
+            natural[i] = shown[i].DesiredSize.Width;
+        }
+        var room = Math.Max(0, available.Width - Spacing * Math.Max(0, shown.Count - 1));
+        var widths = ShareWidth(natural, room);
+        if (UseLayoutRounding) widths = WholePixels(widths, Avalonia.Layout.LayoutHelper.GetLayoutScale(this));
+        _slots.Clear();
+        double height = 0;
+        for (var i = 0; i < shown.Count; i++)
+        {
+            shown[i].Measure(new Size(widths[i], available.Height));
+            height = Math.Max(height, shown[i].DesiredSize.Height);
+            _slots.Add(widths[i]);
+        }
+        return new Size(available.Width, height);
+    }
+
+    /// <summary>
+    /// Shares <paramref name="room"/> between segments of the given natural widths (see
+    /// <see cref="FillWidthProperty"/>): with room to spare every segment is at least
+    /// room / n wide (the ones wider than that keep their width); without, every segment is at
+    /// most one cap wide, the cap where the widths add up to the room.
+    /// </summary>
+    internal static double[] ShareWidth(IReadOnlyList<double> natural, double room)
+    {
+        var n = natural.Count;
+        var widths = new double[n];
+        if (n == 0) return widths;
+        var sorted = new List<double>(natural);
+        double total = 0;
+        foreach (var w in natural) total += w;
+        if (total <= room)
+        {
+            // The floor: widest first, each one wider than an equal share of what is left keeps
+            // its own width.
+            sorted.Sort((a, b) => b.CompareTo(a));
+            var left = room;
+            var floor = room / n;
+            for (var i = 0; i < n; i++)
+            {
+                floor = left / (n - i);
+                if (sorted[i] <= floor) break;
+                left -= sorted[i];
+            }
+            for (var i = 0; i < n; i++) widths[i] = Math.Max(natural[i], floor);
+        }
+        else
+        {
+            // The cap: narrowest first, each one within an equal share of what is left keeps its
+            // own width; the rest share the remainder.
+            sorted.Sort();
+            var left = room;
+            var cap = 0.0;
+            for (var i = 0; i < n; i++)
+            {
+                cap = left / (n - i);
+                if (sorted[i] > cap) break;
+                left -= sorted[i];
+            }
+            for (var i = 0; i < n; i++) widths[i] = Math.Min(natural[i], cap);
+        }
+        return widths;
     }
 
     /// <summary>The pill's rect where it is drawn now (mid-slide included); empty when none is picked.</summary>
@@ -222,10 +313,52 @@ public class SlidingPillStrip : StackPanel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var size = base.ArrangeOverride(finalSize);
+        var size = FillWidth && _slots.Count > 0 ? ArrangeFilled(finalSize) : base.ArrangeOverride(finalSize);
         _pill.Arrange(new Rect(size));
         Place();
         return size;
+    }
+
+    private Size ArrangeFilled(Size finalSize)
+    {
+        double x = 0;
+        var slot = 0;
+        foreach (var child in Children)
+        {
+            if (!child.IsVisible) continue;
+            var width = slot < _slots.Count ? _slots[slot++] : child.DesiredSize.Width;
+            child.Arrange(new Rect(x, 0, width, finalSize.Height));
+            x += width + Spacing;
+        }
+        return finalSize;
+    }
+
+    /// <summary>
+    /// The shares on whole device pixels with the same total: each rounded down, the pixels left
+    /// over to the ones that lost the most. A share is never below its own rounded-down width, so
+    /// a label that fit its share still fits (rounding each edge on its own could take a pixel off
+    /// a label that needed all of it, and trim it).
+    /// </summary>
+    internal static double[] WholePixels(IReadOnlyList<double> shares, double scale)
+    {
+        var n = shares.Count;
+        var result = new double[n];
+        if (n == 0 || scale <= 0) return result;
+        var floors = new double[n];
+        double total = 0, floored = 0;
+        for (var i = 0; i < n; i++)
+        {
+            total += shares[i] * scale;
+            floors[i] = Math.Floor(shares[i] * scale + 1e-6);
+            floored += floors[i];
+        }
+        var left = (int)Math.Round(total - floored);
+        var order = new List<int>();
+        for (var i = 0; i < n; i++) order.Add(i);
+        order.Sort((a, b) => (shares[b] * scale - floors[b]).CompareTo(shares[a] * scale - floors[a]));
+        for (var k = 0; k < left && k < n; k++) floors[order[k]]++;
+        for (var i = 0; i < n; i++) result[i] = floors[i] / scale;
+        return result;
     }
 
     private void Place()
