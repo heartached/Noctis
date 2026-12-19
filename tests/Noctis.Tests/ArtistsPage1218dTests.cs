@@ -69,6 +69,62 @@ public class ArtistsPage1218dTests
         finally { CultureInfo.CurrentCulture = previous; }
     }
 
+    /// <summary>What the culture compare costs the rebuild's worker over 4,000 artists. A report.</summary>
+    [Fact]
+    public void NameSort_OverFourThousandArtists_Report()
+    {
+        var artists = Enumerable.Range(0, 4000).Select(i => A($"{(char)('A' + i % 26)}rtist {i * 7919 % 4000}")).ToList();
+        LibraryArtistsViewModel.BuildRows(artists, string.Empty, "name", ascending: true); // JIT, counts lines
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var rows = LibraryArtistsViewModel.BuildRows(artists, string.Empty, "name", ascending: true);
+        TestContext.Current.TestOutputHelper?.WriteLine($"PROBE name sort: {artists.Count} artists, {sw.Elapsed.TotalMilliseconds:F1} ms");
+        Assert.Equal(4000, rows.Sum(r => r.Artists.Count));
+    }
+
+    // ── Every selected artist's songs (Ctrl+A, then Add to Playlist / Play Next) ──
+
+    /// <summary>The owner's library size: 7,200 songs on 900 albums by 1,500 artists, all selected.</summary>
+    private static (FakeLibraryService lib, List<Artist> artists) OwnerSizedLibrary()
+    {
+        var lib = new FakeLibraryService();
+        var albums = new List<Album>();
+        var artists = new List<Artist>();
+        for (var i = 0; i < 1500; i++) artists.Add(A($"Artist {i:D4}"));
+        for (var a = 0; a < 900; a++)
+        {
+            var albumArtist = $"Artist {a % 1500:D4}";
+            var album = new Album { Id = Track.ComputeAlbumId(albumArtist, $"Album {a}"), Name = $"Album {a}", Artist = albumArtist };
+            for (var n = 0; n < 8; n++)
+            {
+                var i = a * 8 + n;
+                var credit = n == 7 ? $"{albumArtist} feat. Artist {(a + 700) % 1500:D4}" : albumArtist;
+                var t = new Track
+                {
+                    Id = Guid.NewGuid(), Title = $"Song {i}", Artist = credit, AlbumArtist = albumArtist, Album = album.Name,
+                    AlbumId = album.Id, TrackNumber = n + 1, Duration = TimeSpan.FromMinutes(3),
+                };
+                album.Tracks.Add(t);
+                lib.TrackList.Add(t);
+            }
+            albums.Add(album);
+        }
+        lib.Albums = albums;
+        lib.ArtistList.AddRange(artists);
+        return (lib, artists);
+    }
+
+    [AvaloniaFact]
+    public void TracksOfEveryArtist_OverAnOwnerSizedLibrary_Report()
+    {
+        var (lib, artists) = OwnerSizedLibrary();
+        var vm = new LibraryArtistsViewModel(lib);
+        vm.TracksOfArtists(artists.Take(20)); // JIT
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var tracks = vm.TracksOfArtists(artists);
+        TestContext.Current.TestOutputHelper?.WriteLine($"PROBE all artists' songs: {artists.Count} artists, {tracks.Count} songs, {sw.Elapsed.TotalMilliseconds:F0} ms");
+        Assert.Equal(lib.TrackList.Count, tracks.Count);
+    }
+
     // ── List view: the keyboard place survives a rebuild ──
 
     private static void EnsureAppStyles()
