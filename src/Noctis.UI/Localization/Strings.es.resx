@@ -3287,6 +3287,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="LyricsStudio.EngineUnavailableWindows" xml:space="preserve"><value>No se pudo iniciar: este PC no puede cargar el motor de voz. Instala Microsoft Visual C++ Redistributable (x64) y reinicia Noctis.</value><comment>Lyrics Studio status line on Windows when the speech engine (Whisper) fails to load. Keep "Microsoft Visual C++ Redistributable (x64)" in English: it is the download's name</comment></data>
   <data name="Settings.Desc.General" xml:space="preserve"><value>Configura el idioma, cómo se inicia Noctis y cómo funciona la barra lateral.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Appearance" xml:space="preserve"><value>Cambia el aspecto de Noctis, desde los temas y colores hasta las portadas.</value><comment>Settings page description</comment></data>
+  <data name="Settings.Desc.Pages" xml:space="preserve"><value>Elige qué muestra cada página: Inicio, álbumes, artistas, canciones y playlists.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Player" xml:space="preserve"><value>Configura el reproductor, el minirreproductor, Cover Flow y la cola.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Lyrics" xml:space="preserve"><value>Define cómo se ven las letras y dónde las busca Noctis.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Shortcuts" xml:space="preserve"><value>Haz clic en un atajo para cambiarlo.</value><comment>Settings page description</comment></data>
@@ -3376,6 +3377,7 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Escoge tres colores y mira la vista previa.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>General</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Apariencia</value><comment>Settings rail</comment></data>
+  <data name="Settings.Tab.Pages" xml:space="preserve"><value>Páginas</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Player" xml:space="preserve"><value>Reproductor</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Lyrics" xml:space="preserve"><value>Letras</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Shortcuts" xml:space="preserve"><value>Atajos</value><comment>Settings rail</comment></data>
@@ -3392,6 +3394,41 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.Group.Library" xml:space="preserve"><value>Biblioteca</value><comment>Settings rail</comment></data>
   <data name="Settings.Group.Connect" xml:space="preserve"><value>Conectar</value><comment>Settings rail</comment></data>
   <data name="Settings.Group.More" xml:space="preserve"><value>Más</value><comment>Settings rail</comment></data>
+  <data name="Settings.Sub.General.Basics" xml:space="preserve"><value>Básico</value><comment>Settings › General section name (layout B)</comment></data>
+  <data name="Settings.Sub.Appearance.Colours" xml:space="preserve"><value>Colores</value><comment>Settings sub-tab strip label and name (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.Window" xml:space="preserve"><value>Ventana</value><comment>Settings sub-tab strip label, short for Window and glass (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.WindowGlass" xml:space="preserve"><value>Ventana y cristal</value><comment>Settings sub-tab name (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.Text" xml:space="preserve"><value>Texto</value><comment>Settings sub-tab strip label, short for Scrolling text (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.ScrollingText" xml:space="preserve"><value>Texto desplazable</value><comment>Settings sub-tab name (Appearance): titles and names that scroll when too long</comment></data>
+  <data name="Settings.Sub.Appearance.MovingArtwork" xml:space="preserve"><value>Portadas en movimiento</value><comment>Settings sub-tab name (Appearance): animated artwork</comment></data>
+  <data name="Settings.Sub.Pages.Albums" xml:space="preserve"><value>Álbumes</value><comment>Settings sub-tab strip label and name (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.ArtistPage" xml:space="preserve"><value>Página de artista</value><comment>Settings sub-tab strip label and name (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.Playlists" xml:space="preserve"><value>Playlists</value><comment>Settings sub-tab strip label, short for Songs and playlists (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.SongsPlaylists" xml:space="preserve"><value>Canciones y playlists</value><comment>Settings sub-tab name (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.AlbumPageStrip" xml:space="preserve"><value>Álbum</value><comment>Settings sub-tab strip label for Album page (Pages); a shorter word where the language needs it</comment></data>
+  <data name="Settings.Sub.Pages.ArtistPageStrip" xml:space="preserve"><value>Artista</value><comment>Settings sub-tab strip label for Artist page (Pages); a shorter word where the language needs it</comment></data>
+  <data name="Settings.Sub.Player.QueueStrip" xml:space="preserve"><value>Cola</value><comment>Settings sub-tab strip label for Queue (Player); a shorter word where the language needs it</comment></data>
+  <data name="Settings.Sub.Player.Buttons" xml:space="preserve"><value>Botones</value><comment>Settings sub-tab strip label and name (Player): the island buttons</comment></data>
+  <data name="Settings.Sub.Player.Island" xml:space="preserve"><value>Isla</value><comment>Settings sub-tab strip label, short for Player island (Player)</comment></data>
+  <data name="Settings.Sub.Player.Mini" xml:space="preserve"><value>Mini</value><comment>Settings sub-tab strip label, short for Mini player (Player)</comment></data>
+  <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve"><value>Cover Flow</value><comment>Settings sub-tab strip label and name (Player); a feature name</comment></data>
+  <data name="Settings.Sub.Lyrics.Look" xml:space="preserve"><value>Aspecto</value><comment>Settings sub-tab strip label and name (Lyrics): how lyrics look</comment></data>
+  <data name="Settings.Sub.Lyrics.Behaviour" xml:space="preserve"><value>Uso</value><comment>Settings sub-tab strip label and name (Lyrics): how the lyrics page behaves</comment></data>
+  <data name="Settings.Sub.Lyrics.Background" xml:space="preserve"><value>Fondo</value><comment>Settings sub-tab strip label and name (Lyrics)</comment></data>
+  <data name="Settings.Sub.Lyrics.Sources" xml:space="preserve"><value>Fuentes</value><comment>Settings sub-tab strip label, short for Online lyrics (Lyrics)</comment></data>
+  <data name="Settings.Sub.Lyrics.Saving" xml:space="preserve"><value>Guardado</value><comment>Settings sub-tab strip label, short for Saving lyrics (Lyrics)</comment></data>
+  <data name="Settings.Sub.Lyrics.Videos" xml:space="preserve"><value>Vídeos</value><comment>Settings sub-tab strip label, short for Music videos (Lyrics)</comment></data>
+  <data name="Settings.Sub.Audio.Transitions" xml:space="preserve"><value>Transiciones</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
+  <data name="Settings.Sub.Audio.Volume" xml:space="preserve"><value>Volumen</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
+  <data name="Settings.Sub.Audio.Surround" xml:space="preserve"><value>ENVOLVENTE</value><comment>Small heading in Settings › Audio › Output over the 5.1 / 7.1 and headphone rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.Folders" xml:space="preserve"><value>Carpetas</value><comment>Settings sub-tab strip label, short for Folders and scanning (Library)</comment></data>
+  <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve"><value>Álbumes y artistas</value><comment>Settings sub-tab name (Library)</comment></data>
+  <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Agrupación</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>
+  <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Géneros</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
+  <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Etiquetas y herramientas</value><comment>Settings sub-tab name (Library)</comment></data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Ocultas</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve"><value>Programas y actualizaciones</value><comment>Settings › Advanced section name (layout B)</comment></data>
+  <data name="Settings.Sub.Advanced.Developer" xml:space="preserve"><value>Desarrollador</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>No hacer scrobbling de esta canción</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontAlbum" xml:space="preserve"><value>No hacer scrobbling de este álbum</value><comment>Album menu: keep this album off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontArtist" xml:space="preserve"><value>No hacer scrobbling de este artista</value><comment>Artist menu: keep this artist off Last.fm / ListenBrainz</comment></data>

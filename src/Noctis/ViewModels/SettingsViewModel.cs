@@ -91,6 +91,8 @@ public partial class SettingsViewModel : ViewModelBase
     public const string TabPlayer = "Player";
     public const string TabLyrics = "Lyrics";
     public const string TabAdvanced = "Advanced";
+    /// <summary>What each page shows (owner 12-19, layout B): Home, albums, artists, songs, playlists.</summary>
+    public const string TabPages = "Pages";
 
     [ObservableProperty] private string _selectedSettingsTab = TabGeneral;
 
@@ -112,7 +114,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             // Rail* keys are one icon family (Fluent regular) so every page reads at the same weight;
             // RailFolderIcon is the open-folder shape the sidebar's Folders entry uses.
-            G("App", (TabGeneral, "RailSettingsIcon"), (TabAppearance, "RailPaletteIcon"), (TabPlayer, "RailPlayIcon"), (TabLyrics, "LyricsBubbleIcon"), (TabShortcuts, "RailKeyboardIcon")),
+            G("App", (TabGeneral, "RailSettingsIcon"), (TabAppearance, "RailPaletteIcon"), (TabPages, "RailPagesIcon"), (TabPlayer, "RailPlayIcon"), (TabLyrics, "LyricsBubbleIcon"), (TabShortcuts, "RailKeyboardIcon")),
             G("Playback", (TabAudio, "RailSpeakerIcon")),
             G("Library", (TabLibrary, "RailFolderIcon"), (TabAdvanced, "RailWrenchIcon")),
             G("Connect", (TabAccountDevices, "RailPersonIcon"), (TabIntegrations, "RailPlugIcon"), (TabPlugins, "RailPuzzleIcon")),
@@ -155,6 +157,8 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsLyricsTabVisible => IsLyricsTabSelected;
     public bool IsAdvancedTabSelected => SelectedSettingsTab == TabAdvanced;
     public bool IsAdvancedTabVisible => IsAdvancedTabSelected;
+    public bool IsPagesTabSelected => SelectedSettingsTab == TabPages;
+    public bool IsPagesTabVisible => IsPagesTabSelected;
 
     // ── Plugins tab ──
     /// <summary>The plugin host, attached by MainWindowViewModel once the player exists.</summary>
@@ -456,6 +460,9 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsLyricsTabVisible));
         OnPropertyChanged(nameof(IsAdvancedTabSelected));
         OnPropertyChanged(nameof(IsAdvancedTabVisible));
+        OnPropertyChanged(nameof(IsPagesTabSelected));
+        OnPropertyChanged(nameof(IsPagesTabVisible));
+        OnSubTabsTabChanged();
         OnPropertyChanged(nameof(SelectedTabTitle));
         OnPropertyChanged(nameof(SelectedTabDescription));
         OnFeatureTabOpened(value);
@@ -658,7 +665,7 @@ public partial class SettingsViewModel : ViewModelBase
     /// backdrops button: the Lyrics tab, scrolled to its Lyrics background section.</summary>
     public void RequestLyricsBackgroundSection()
     {
-        SelectSettingsTab(TabLyrics);
+        ShowSettingsTab(TabLyrics, SubLyricsBackground);
         LyricsBackgroundScrollRequest++;
     }
 
@@ -666,7 +673,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         // The media-folders card lives on the Library tab; switch there so the
         // scroll anchor is actually in the visual tree before the view scrolls.
-        SelectSettingsTab(TabLibrary);
+        ShowSettingsTab(TabLibrary, SubLibraryFolders);
         MediaFoldersScrollRequest++;
     }
 
@@ -1750,6 +1757,7 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedTabDescription));
         OnPropertyChanged(nameof(ShowOlderVersionsLabel));
         foreach (var group in SectionGroups) group.Relabel();
+        RelabelSubTabs();
         RelabelSidebarPages();
         RefreshFlowingStyleOptions();
         RefreshLyricsRendererOptions(); // "Noctis", "<name> (plugin off)"

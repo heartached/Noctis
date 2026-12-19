@@ -437,6 +437,46 @@
             <Setter Property="Margin" Value="0,0,0,10"/>
         </Style>
 
+        <!-- Layout B (owner 12-19): sub-tabs. The strip under the page title is the app's
+             segmented switch (SegmentedPillStyles: a white pill with dark text that slides to the
+             pick, no fill on the picked one under the pointer), at the mockup's size: 3 px track
+             padding, 30 px segments, 12.5 px labels; the segments share the strip's width
+             (SlidingPillStrip.FillWidth) and a label trims only when even that is too narrow. -->
+        <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml"/>
+        <Style Selector="Border.seg-track.settings-subtabs">
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Border.settings-subtabs RadioButton.seg">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <!-- A sub-tab's name over its cards: only while a search shows every sub-tab, or on a tab
+             without a strip (the view sets "titled" on the container then). -->
+        <Style Selector="sv|SettingsSubTabPage:not(.titled) > TextBlock.subtab-title">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <!-- A small heading inside a card, over the rows it groups ("SURROUND" in Audio › Output):
+             the mockup's .subh. The row under it draws no hairline (give it Classes "first"). -->
+        <Style Selector="TextBlock.card-heading">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="LetterSpacing" Value="0.7"/>
+            <Setter Property="Opacity" Value="0.45"/>
+            <Setter Property="Margin" Value="0,14,0,0"/>
+        </Style>
+        <!-- A one-line note at the top of a card (the mockup's .note), above its first row. -->
+        <Style Selector="TextBlock.card-note">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Opacity" Value="0.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,12,0,4"/>
+        </Style>
+
         <!-- A setting row gated by another toggle: dim it while disabled so it
              visibly reads as not-yet-available (e.g. "Start minimized to tray"
              before "Open Noctis when computer starts" is on). -->
@@ -2498,7 +2538,7 @@
     </Border>
 
     <!-- Content column: page title + description + close, then the pages. -->
-    <Grid Grid.Column="1" RowDefinitions="Auto,*">
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="28,20,20,6">
         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
             <TextBlock Text="{Binding SelectedTabTitle}" FontSize="24" FontWeight="Bold"/>
@@ -2517,12 +2557,19 @@
         </Button>
     </Grid>
 
+    <!-- Layout B (owner 12-19): the shown tab's sub-tabs, under its title, lined up with the cards
+         (the scroller's 40 px right margin holds its bar). The strip itself is built per tab in
+         code (SettingsView.SubTabs.cs); hidden for a tab without sub-tabs and while a search is
+         typed (every sub-tab shows then). -->
+    <Border x:Name="SubTabStripHost" Grid.Row="1" Classes="seg-track settings-subtabs"
+            Margin="28,6,40,6" IsVisible="{Binding IsSubTabStripVisible}"/>
+
     <!-- Vertical bar always reserved, never Auto: Fluent puts it in its own template column, so
          under Auto it took its width only once a page grew tall enough to scroll. Toggling a
          sub-block (Audio Visualizer picker) then re-flowed EVERY row: the bar jumped in and the
          Flowing Lyrics description re-wrapped (09-12). The bar itself still auto-hides its thumb. -->
     <ScrollViewer x:Name="SettingsScrollViewer"
-                  Grid.Row="1"
+                  Grid.Row="2"
                   IsVisible="{Binding !IsPluginViewOpen}"
                   Focusable="True"
                   HorizontalScrollBarVisibility="Disabled"
@@ -4142,6 +4189,29 @@
             </Border>
             </StackPanel>
 
+            <!-- ═══════════════════════════════════════════════════ -->
+            <!-- PAGES (owner 12-19, layout B): what each page shows. One SettingsSubTabPage per
+                 sub-tab (SettingsViewModel.SubTabTabs), in strip order; the rows come from
+                 Appearance, Player and Library (G:/NoctisWT/SETTINGS_B_LAYOUT.md). -->
+            <!-- ═══════════════════════════════════════════════════ -->
+            <StackPanel x:Name="PagesTabPanel" Classes="tab-page" IsVisible="{Binding IsPagesTabVisible}" Spacing="4">
+            <sv:SettingsSubTabPage SubTab="home" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Home}" Margin="0,2,0,8"/>
+            </sv:SettingsSubTabPage>
+            <sv:SettingsSubTabPage SubTab="albums" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.Albums}" Margin="0,16,0,8"/>
+            </sv:SettingsSubTabPage>
+            <sv:SettingsSubTabPage SubTab="album-page" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.AlbumPage}" Margin="0,16,0,8"/>
+            </sv:SettingsSubTabPage>
+            <sv:SettingsSubTabPage SubTab="artist-page" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.ArtistPage}" Margin="0,16,0,8"/>
+            </sv:SettingsSubTabPage>
+            <sv:SettingsSubTabPage SubTab="playlists" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.SongsPlaylists}" Margin="0,16,0,8"/>
+            </sv:SettingsSubTabPage>
+            </StackPanel>
+
             <StackPanel x:Name="PlayerTabPanel" Classes="tab-page" IsVisible="{Binding IsPlayerTabVisible}" Spacing="4">
             <TextBlock Classes="section-title" Text="{loc:T Settings.Section.PlayerIsland}" Margin="0,2,0,8"/>
             <Border Classes="setting-card group-card">
@@ -5016,6 +5086,89 @@
             </StackPanel>
             </Border>
 
+            <!-- Layout B (owner 12-19): Playback, moved from Audio as they were. The agent converting
+                 Player wraps the tab's other rows into their sub-tabs (SETTINGS_B_HOWTO.md). -->
+            <sv:SettingsSubTabPage SubTab="playback" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Playback}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <!-- GitHub #101: how much of a song has to be heard before it counts as played. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.PlayCountAfter}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlayCountAfterHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.PlayCountAfter}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding PlayCountThresholdOptions}"
+                              SelectedItem="{Binding SelectedPlayCountThresholdOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.Autoplay}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.WhenQueueEndsKeep}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.Autoplay}"
+                                          IsChecked="{Binding AutoplayEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 11-23: starting new music keeps Shuffle on (PlayerViewModel.KeepShuffleOn). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.KeepShuffleOn}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.KeepShuffleOnHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.KeepShuffleOn}"
+                                          IsChecked="{Binding KeepShuffleOn}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-16: Previous past 3 s starts the song over, or goes back (PlayerViewModel.Previous). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.PreviousRestartsSong}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PreviousRestartsSongHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}"
+                                          IsChecked="{Binding PreviousRestartsSong}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ExplicitContent}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AllowExplicitSongsWhen}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ExplicitContent}"
+                                          IsChecked="{Binding AllowExplicitContent}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
             <!-- GitHub #147: the Queue panel's rows and width. -->
             <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Queue}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
@@ -5116,6 +5269,40 @@
                                 AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
                     </Grid>
                 </StackPanel>
+            </Border>
+            <!-- Layout B (owner 12-19): Keep Played Songs and Missing Songs, moved from Audio as they were. -->
+            <!-- GitHub #124: list played songs in the queue and keep the last one loaded. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueue}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueueHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.KeepPlayedInQueue}"
+                                          IsChecked="{Binding KeepPlayedInQueue}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- GitHub #154: what a queued song whose file is gone does when playback passes it. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MissingSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MissingSongsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.MissingSongs}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding MissingSongsOptions}"
+                              SelectedItem="{Binding SelectedMissingSongsOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
             </Border>
             </StackPanel>
             </Border>
@@ -6198,7 +6385,10 @@
             <!-- ═══════════════════════════════════════════════════ -->
 
             <StackPanel x:Name="AudioTabPanel" Classes="tab-page" IsVisible="{Binding IsAudioTabVisible}" Spacing="4">
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Playback}" Margin="0,2,0,8"/>
+            <!-- Layout B (owner 12-19): one SettingsSubTabPage per sub-tab, in strip order
+                 (SettingsViewModel.SubTabTabs); only the picked one shows. -->
+            <sv:SettingsSubTabPage SubTab="transitions" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Audio.Transitions}" Margin="0,2,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row"
@@ -6303,17 +6493,34 @@
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.SoundCheck}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.KeepSongVolumeAt}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.SoundCheck}"
-                                          IsChecked="{Binding SoundCheckEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.AnalyzeTempoKey}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.DetectBPMKeyAutoMix}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.AnalyzeTempoKey}"
+                                              IsChecked="{Binding BpmKeyAnalysisEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- Tags are only written by a running analysis (AudioAnalysisCoordinator), so this
+                         folds away while the switch above is off (owner 12-17; it used to stay, greyed). -->
+                    <controls:CollapsibleContent x:Name="SaveAnalysisFold" Classes="search-while-folded" IsOpen="{Binding BpmKeyAnalysisEnabled}" Lift="10" Motion="Glide">
+                    <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.SaveAnalysisFileTags}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.WriteBPMKeyInto}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.SaveAnalysisFileTags}"
+                                              IsChecked="{Binding WriteAnalysisToTags}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    </controls:CollapsibleContent>
+                </StackPanel>
             </Border>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
@@ -6406,292 +6613,29 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-            <!-- GitHub #101: how much of a song has to be heard before it counts as played. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.PlayCountAfter}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlayCountAfterHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.PlayCountAfter}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding PlayCountThresholdOptions}"
-                              SelectedItem="{Binding SelectedPlayCountThresholdOption}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.Autoplay}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.WhenQueueEndsKeep}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.Autoplay}"
-                                          IsChecked="{Binding AutoplayEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #124: list played songs in the queue and keep the last one loaded. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueue}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueueHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.KeepPlayedInQueue}"
-                                          IsChecked="{Binding KeepPlayedInQueue}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Discord 11-23: starting new music keeps Shuffle on (PlayerViewModel.KeepShuffleOn). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.KeepShuffleOn}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.KeepShuffleOnHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.KeepShuffleOn}"
-                                          IsChecked="{Binding KeepShuffleOn}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Discord 12-16: Previous past 3 s starts the song over, or goes back (PlayerViewModel.Previous). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.PreviousRestartsSong}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PreviousRestartsSongHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}"
-                                          IsChecked="{Binding PreviousRestartsSong}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #154: what a queued song whose file is gone does when playback passes it. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.MissingSongs}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.MissingSongsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.MissingSongs}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding MissingSongsOptions}"
-                              SelectedItem="{Binding SelectedMissingSongsOption}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ExplicitContent}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AllowExplicitSongsWhen}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ExplicitContent}"
-                                          IsChecked="{Binding AllowExplicitContent}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Output}" Margin="0,16,0,8"/>
+            <sv:SettingsSubTabPage SubTab="volume" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Audio.Volume}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
-            <Border Classes="setting-row" IsVisible="{Binding IsExclusiveAudioSupported}">
-                <StackPanel Spacing="8">
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.OutputDevice}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.OutputDeviceDesc}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ComboBox x:Name="OutputDeviceCombo"
-                                  Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.OutputDevice}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding OutputDeviceOptions}"
-                                  SelectedItem="{Binding SelectedOutputDevice}"
-                                  MinWidth="260"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                    </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding OutputDeviceMissing}" Lift="10" Motion="Glide">
-                    <TextBlock Margin="0,8,0,0" Text="{loc:T Settings.OutputDeviceMissingHint}"
-                               FontSize="12" Opacity="0.8" TextWrapping="Wrap"/>
-                    </controls:CollapsibleContent>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-            <Border Classes="setting-row" IsVisible="{Binding IsExclusiveAudioSupported}">
+            <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ExclusiveMode}" FontSize="15" FontWeight="SemiBold"/>
-                        <StackPanel>
-                        <TextBlock Text="{loc:T Settings.BitPerfectOutputBypasses}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <controls:CollapsibleContent IsOpen="{Binding ExclusiveAudioStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{Binding ExclusiveAudioStatus}"
-                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        </controls:CollapsibleContent>
-                        </StackPanel>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ExclusiveMode}"
-                                          IsChecked="{Binding ExclusiveAudioEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #200: 5.1/7.1 discrete on a surround device (MultichannelLayout). Applies at
-                 launch, like Headphone Surround, which overrides it. -->
-            <Border Classes="setting-row" IsVisible="{Binding IsUpmixSupported}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.MultichannelOutput}" FontSize="15" FontWeight="SemiBold"/>
-                        <StackPanel>
-                        <TextBlock Text="{loc:T Settings.MultichannelOutputDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <controls:CollapsibleContent IsOpen="{Binding MultichannelOutputNeedsRestart}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{loc:T Settings.MultichannelOutputRestart}"
-                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        </controls:CollapsibleContent>
-                        </StackPanel>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.MultichannelOutput}"
-                                          IsChecked="{Binding MultichannelOutput}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row" IsVisible="{Binding IsUpmixSupported}">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Upmix.Title}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Upmix.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                        <RadioButton Grid.Column="0" Classes="transition-card medium-card" GroupName="UpmixMode"
-                                     AutomationProperties.Name="{loc:T Upmix.Off}"
-                                     IsChecked="{Binding IsUpmixOff, Mode=TwoWay}">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:T Upmix.Off}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="{loc:T Upmix.OffHint}" FontSize="11" Opacity="0.55" TextWrapping="Wrap" TextAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="1" Classes="transition-card medium-card" GroupName="UpmixMode"
-                                     AutomationProperties.Name="{loc:T Upmix.Duplicate}"
-                                     IsChecked="{Binding IsUpmixDuplicate, Mode=TwoWay}">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:T Upmix.Duplicate}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="{loc:T Upmix.DuplicateHint}" FontSize="11" Opacity="0.55" TextWrapping="Wrap" TextAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="2" Classes="transition-card medium-card" GroupName="UpmixMode"
-                                     AutomationProperties.Name="{loc:T Upmix.Surround}"
-                                     IsChecked="{Binding IsUpmixSurround, Mode=TwoWay}">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:T Upmix.Surround}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="{loc:T Upmix.SurroundHint}" FontSize="11" Opacity="0.55" TextWrapping="Wrap" TextAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                    </Grid>
-                    <TextBlock Text="{loc:T Upmix.Note}" FontSize="11" Opacity="0.45" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-            <Border Classes="setting-row" IsVisible="{Binding IsHeadphoneSurroundSupported}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.HeadphoneSurround}" FontSize="15" FontWeight="SemiBold"/>
-                        <StackPanel>
-                        <TextBlock Text="{loc:T Settings.HeadphoneSurroundDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <controls:CollapsibleContent IsOpen="{Binding HeadphoneSurroundNeedsRestart}" Lift="10" Motion="Glide">
-                        <TextBlock Text="{loc:T Settings.HeadphoneSurroundRestart}"
-                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        </controls:CollapsibleContent>
-                        </StackPanel>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.HeadphoneSurround}"
-                                          IsChecked="{Binding HeadphoneSurround}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Accessibility: Mono Audio and Balance, applied in the output's sample stage
-                 (ChannelMixProvider). Bypassed in bit-perfect Exclusive Mode. Two rows (owner
-                 12-18: in one row Balance read as a part of Mono Audio): balance applies to
-                 stereo too, so it stays shown with Mono Audio off. -->
-            <Border x:Name="MonoAudioRow" Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}"
-                    Classes.first="{Binding !IsExclusiveAudioSupported}">
-                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding IsChannelMixEnabled}">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.MonoAudio}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.MonoAudioDesc}"
+                        <TextBlock Text="{loc:T Settings.SoundCheck}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.KeepSongVolumeAt}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.MonoAudio}"
-                                          IsChecked="{Binding MonoAudio}"
+                                          AutomationProperties.Name="{loc:T Settings.SoundCheck}"
+                                          IsChecked="{Binding SoundCheckEnabled}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <!-- Balance; the note under it (Exclusive Mode, no sample stage) is about both rows. -->
-            <Border x:Name="BalanceRow" Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}">
-                <StackPanel>
-                <StackPanel Spacing="6" IsEnabled="{Binding IsChannelMixEnabled}">
-                    <TextBlock Text="{loc:T Settings.Balance}" FontSize="15" FontWeight="SemiBold"/>
-                    <TextBlock Text="{loc:T Settings.BalanceDesc}"
-                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    <Grid ColumnDefinitions="*,Auto,Auto">
-                        <controls:SmoothSlider x:Name="AudioBalanceSlider" Grid.Column="0"
-                                AutomationProperties.Name="{loc:T Settings.Balance}"
-                                Classes="accent-slider" Step="1"
-                                Minimum="-100" Maximum="100"
-                                SteppedValue="{Binding AudioBalance, Mode=TwoWay}"
-                                VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding AudioBalanceLabel}"
-                                   FontSize="12" Opacity="0.7"
-                                   VerticalAlignment="Center"
-                                   MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
-                        <controls:SettingResetButton Grid.Column="2" Value="{Binding AudioBalance, Mode=TwoWay}" DefaultValue="0"
-                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
-                    </Grid>
-                </StackPanel>
-                <controls:CollapsibleContent IsOpen="{Binding ChannelMixNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                <TextBlock Margin="0,14,0,0" Text="{Binding ChannelMixNote}"
-                           FontSize="12" FontWeight="SemiBold"
-                           Foreground="{DynamicResource AccentColorBrush}"
-                           TextWrapping="Wrap"/>
-                </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            <!-- The Output card's first row where every row above is gated off (macOS: no
-                 output device, exclusive, upmix, surround or channel mix there). The rows
-                 above it are Windows-only except Mono/Balance, which Linux also shows. -->
-            <Border Classes="setting-row" Classes.first="{Binding !IsChannelMixSupported}">
+            <!-- Volume card's second row, under Sound Check (layout B, owner 12-19). -->
+            <Border Classes="setting-row">
                 <!-- Spacing-free: Mode and Pre-amp fold (below), and a StackPanel's Spacing would
                      snap the rows under them up on the fold's last frame. Each 10 px gap lives on
                      a margin instead, the fold's inside its animated height. -->
@@ -6782,43 +6726,191 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
+            <sv:SettingsSubTabPage SubTab="output" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Output}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card" IsVisible="{Binding HasAudioOutputRows}">
             <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel>
+            <Border Classes="setting-row" IsVisible="{Binding IsExclusiveAudioSupported}">
+                <StackPanel Spacing="8">
+                    <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.AnalyzeTempoKey}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.DetectBPMKeyAutoMix}"
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.OutputDevice}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.OutputDeviceDesc}"
                                        FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnalyzeTempoKey}"
-                                              IsChecked="{Binding BpmKeyAnalysisEnabled}"
-                                              VerticalAlignment="Center"/>
+                        <ComboBox x:Name="OutputDeviceCombo"
+                                  Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.OutputDevice}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding OutputDeviceOptions}"
+                                  SelectedItem="{Binding SelectedOutputDevice}"
+                                  MinWidth="260"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
                     </Grid>
-                    <!-- Tags are only written by a running analysis (AudioAnalysisCoordinator), so this
-                         folds away while the switch above is off (owner 12-17; it used to stay, greyed). -->
-                    <controls:CollapsibleContent x:Name="SaveAnalysisFold" Classes="search-while-folded" IsOpen="{Binding BpmKeyAnalysisEnabled}" Lift="10" Motion="Glide">
-                    <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.SaveAnalysisFileTags}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.WriteBPMKeyInto}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.SaveAnalysisFileTags}"
-                                              IsChecked="{Binding WriteAnalysisToTags}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
+                    <controls:CollapsibleContent IsOpen="{Binding OutputDeviceMissing}" Lift="10" Motion="Glide">
+                    <TextBlock Margin="0,8,0,0" Text="{loc:T Settings.OutputDeviceMissingHint}"
+                               FontSize="12" Opacity="0.8" TextWrapping="Wrap"/>
                     </controls:CollapsibleContent>
+                    </StackPanel>
                 </StackPanel>
+            </Border>
+            <Border Classes="setting-row" IsVisible="{Binding IsExclusiveAudioSupported}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ExclusiveMode}" FontSize="15" FontWeight="SemiBold"/>
+                        <StackPanel>
+                        <TextBlock Text="{loc:T Settings.BitPerfectOutputBypasses}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <controls:CollapsibleContent IsOpen="{Binding ExclusiveAudioStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                        <TextBlock Text="{Binding ExclusiveAudioStatus}"
+                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </controls:CollapsibleContent>
+                        </StackPanel>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ExclusiveMode}"
+                                          IsChecked="{Binding ExclusiveAudioEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Accessibility: Mono Audio and Balance, applied in the output's sample stage
+                 (ChannelMixProvider). Bypassed in bit-perfect Exclusive Mode. Two rows (owner
+                 12-18: in one row Balance read as a part of Mono Audio): balance applies to
+                 stereo too, so it stays shown with Mono Audio off. -->
+            <Border x:Name="MonoAudioRow" Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}"
+                    Classes.first="{Binding !IsExclusiveAudioSupported}">
+                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding IsChannelMixEnabled}">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MonoAudio}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MonoAudioDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.MonoAudio}"
+                                          IsChecked="{Binding MonoAudio}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Balance; the note under it (Exclusive Mode, no sample stage) is about both rows. -->
+            <Border x:Name="BalanceRow" Classes="setting-row" IsVisible="{Binding IsChannelMixSupported}">
+                <StackPanel>
+                <StackPanel Spacing="6" IsEnabled="{Binding IsChannelMixEnabled}">
+                    <TextBlock Text="{loc:T Settings.Balance}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:T Settings.BalanceDesc}"
+                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <controls:SmoothSlider x:Name="AudioBalanceSlider" Grid.Column="0"
+                                AutomationProperties.Name="{loc:T Settings.Balance}"
+                                Classes="accent-slider" Step="1"
+                                Minimum="-100" Maximum="100"
+                                SteppedValue="{Binding AudioBalance, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding AudioBalanceLabel}"
+                                   FontSize="12" Opacity="0.7"
+                                   VerticalAlignment="Center"
+                                   MinWidth="74" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding AudioBalance, Mode=TwoWay}" DefaultValue="0"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                    </Grid>
+                </StackPanel>
+                <controls:CollapsibleContent IsOpen="{Binding ChannelMixNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                <TextBlock Margin="0,14,0,0" Text="{Binding ChannelMixNote}"
+                           FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentColorBrush}"
+                           TextWrapping="Wrap"/>
+                </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            <!-- Surround: the rows for a 5.1 / 7.1 system or headphones (all Windows-only). -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Audio.Surround}" IsVisible="{Binding IsUpmixSupported}"/>
+            <!-- GitHub #200: 5.1/7.1 discrete on a surround device (MultichannelLayout). Applies at
+                 launch, like Headphone Surround, which overrides it. -->
+            <Border Classes="setting-row first" IsVisible="{Binding IsUpmixSupported}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MultichannelOutput}" FontSize="15" FontWeight="SemiBold"/>
+                        <StackPanel>
+                        <TextBlock Text="{loc:T Settings.MultichannelOutputDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <controls:CollapsibleContent IsOpen="{Binding MultichannelOutputNeedsRestart}" Lift="10" Motion="Glide">
+                        <TextBlock Text="{loc:T Settings.MultichannelOutputRestart}"
+                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </controls:CollapsibleContent>
+                        </StackPanel>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.MultichannelOutput}"
+                                          IsChecked="{Binding MultichannelOutput}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row" IsVisible="{Binding IsUpmixSupported}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Upmix.Title}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Upmix.Description}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <RadioButton Grid.Column="0" Classes="transition-card medium-card" GroupName="UpmixMode"
+                                     AutomationProperties.Name="{loc:T Upmix.Off}"
+                                     IsChecked="{Binding IsUpmixOff, Mode=TwoWay}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{loc:T Upmix.Off}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{loc:T Upmix.OffHint}" FontSize="11" Opacity="0.55" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="1" Classes="transition-card medium-card" GroupName="UpmixMode"
+                                     AutomationProperties.Name="{loc:T Upmix.Duplicate}"
+                                     IsChecked="{Binding IsUpmixDuplicate, Mode=TwoWay}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{loc:T Upmix.Duplicate}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{loc:T Upmix.DuplicateHint}" FontSize="11" Opacity="0.55" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="2" Classes="transition-card medium-card" GroupName="UpmixMode"
+                                     AutomationProperties.Name="{loc:T Upmix.Surround}"
+                                     IsChecked="{Binding IsUpmixSurround, Mode=TwoWay}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{loc:T Upmix.Surround}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{loc:T Upmix.SurroundHint}" FontSize="11" Opacity="0.55" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </Grid>
+                    <TextBlock Text="{loc:T Upmix.Note}" FontSize="11" Opacity="0.45" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-row" IsVisible="{Binding IsHeadphoneSurroundSupported}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.HeadphoneSurround}" FontSize="15" FontWeight="SemiBold"/>
+                        <StackPanel>
+                        <TextBlock Text="{loc:T Settings.HeadphoneSurroundDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <controls:CollapsibleContent IsOpen="{Binding HeadphoneSurroundNeedsRestart}" Lift="10" Motion="Glide">
+                        <TextBlock Text="{loc:T Settings.HeadphoneSurroundRestart}"
+                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </controls:CollapsibleContent>
+                        </StackPanel>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.HeadphoneSurround}"
+                                          IsChecked="{Binding HeadphoneSurround}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <Border Classes="setting-card" Padding="22,16,38,16" ClipToBounds="False" Margin="0,14,0,10">
+            <sv:SettingsSubTabPage SubTab="equalizer" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Equalizer}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card" Padding="22,16,38,16" ClipToBounds="False" Margin="0,0,0,10">
                 <!-- Spacing-free: the body folds (below); its 16 px gap is on its margin. -->
                 <StackPanel>
                     <!-- Header row: title + master switch (GitHub #94). Off bypasses the EQ but
@@ -7061,6 +7153,7 @@
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
             </StackPanel>
 
             <StackPanel x:Name="LibraryTabPanel" Classes="tab-page" IsVisible="{Binding IsLibraryTabVisible}" Spacing="4">
@@ -9968,7 +10061,7 @@
          plugin's page (plugin-subpage) while MainWindow grows the card to the size the view asks
          for (CardSizeRequested). Back returns to the page; the icon opens the view in its own
          window instead. The view wears the plugin-window theme (PluginViewTheme on PluginViewHost). -->
-    <DockPanel x:Name="PluginViewPage" Grid.Row="1" Classes="plugin-subpage from-right"
+    <DockPanel x:Name="PluginViewPage" Grid.Row="2" Classes="plugin-subpage from-right"
                Margin="28,8,28,24" IsVisible="{Binding IsPluginViewOpen}">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
             <Button x:Name="PluginViewBackButton" Classes="pill-action plugin-back" HorizontalAlignment="Left"
@@ -10009,7 +10102,7 @@
          button on close (SettingsView.axaml.cs). Each page: icon, name, one line, the fields or
          options in a scroller (it fits the smallest window), and at the bottom right only the one
          action a form needs (Connect, Create, Sign in); a page of options has no footer. -->
-    <Panel x:Name="IntegrationPopupLayer" Grid.Row="0" Grid.RowSpan="2" IsVisible="False">
+    <Panel x:Name="IntegrationPopupLayer" Grid.Row="0" Grid.RowSpan="3" IsVisible="False">
         <Border x:Name="IntegrationPopupDim" Background="{StaticResource IntegrationPopupScrimBrush}"/>
         <Border x:Name="IntegrationPopupCard" KeyboardNavigation.TabNavigation="Cycle" Focusable="True" FocusAdorner="{x:Null}">
             <Panel>

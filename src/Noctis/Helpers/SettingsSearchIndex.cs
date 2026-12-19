@@ -19,6 +19,11 @@ public sealed class SettingsSearchIndex
     public const string CardClass = "setting-card";
     public const string HiddenClass = "search-hidden";
 
+    /// <summary>On a sub-tab's container (SettingsSubTabPage, layout B): hidden because another
+    /// sub-tab is picked, not because the page gates its cards off, so its cards still count
+    /// (the rail's badges count hits in every sub-tab).</summary>
+    public const string SubTabPageClass = "settings-subtab";
+
     /// <summary>On every fold that a switch in the same card opens (Song Transitions, Discord Rich
     /// Presence, Skip Silence, Music Videos, ...): its rows stay searchable while it is shut, so
     /// "AutoMix" or a Discord option finds the card and its switch (12-13: they found nothing
@@ -80,6 +85,8 @@ public sealed class SettingsSearchIndex
                     if (visual.IsVisible) continue;
                     // Hidden by us, not by the page: still a real card.
                     if (ReferenceEquals(v, Card) && Card.Classes.Contains(HiddenClass)) continue;
+                    // In a sub-tab that is not picked: still a real card.
+                    if (visual.Classes.Contains(SubTabPageClass)) continue;
                     return false;
                 }
                 return true;

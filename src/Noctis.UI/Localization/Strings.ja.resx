@@ -7811,6 +7811,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <value>テーマや色からアートワークまで、Noctis の見た目を変更します。</value>
     <comment>Settings page description</comment>
   </data>
+  <data name="Settings.Desc.Pages" xml:space="preserve">
+    <value>各ページの表示内容を設定します：ホーム、アルバム、アーティスト、曲、プレイリスト。</value>
+  </data>
   <data name="Settings.Desc.Player" xml:space="preserve">
     <value>プレイヤー、ミニプレイヤー、Cover Flow、キューを設定します。</value>
     <comment>Settings page description</comment>
@@ -8094,6 +8097,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>外観</value>
   </data>
+  <data name="Settings.Tab.Pages" xml:space="preserve">
+    <value>ページ</value>
+  </data>
   <data name="Settings.Tab.Player" xml:space="preserve">
     <value>プレイヤー</value>
   </data>
@@ -8141,6 +8147,111 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   </data>
   <data name="Settings.Group.More" xml:space="preserve">
     <value>その他</value>
+  </data>
+  <data name="Settings.Sub.General.Basics" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Colours" xml:space="preserve">
+    <value>色</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Window" xml:space="preserve">
+    <value>ウィンドウ</value>
+  </data>
+  <data name="Settings.Sub.Appearance.WindowGlass" xml:space="preserve">
+    <value>ウィンドウとガラス</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Text" xml:space="preserve">
+    <value>テキスト</value>
+  </data>
+  <data name="Settings.Sub.Appearance.ScrollingText" xml:space="preserve">
+    <value>スクロールするテキスト</value>
+  </data>
+  <data name="Settings.Sub.Appearance.MovingArtwork" xml:space="preserve">
+    <value>動くアートワーク</value>
+  </data>
+  <data name="Settings.Sub.Pages.Albums" xml:space="preserve">
+    <value>アルバム</value>
+  </data>
+  <data name="Settings.Sub.Pages.ArtistPage" xml:space="preserve">
+    <value>アーティストページ</value>
+  </data>
+  <data name="Settings.Sub.Pages.Playlists" xml:space="preserve">
+    <value>プレイリスト</value>
+  </data>
+  <data name="Settings.Sub.Pages.SongsPlaylists" xml:space="preserve">
+    <value>曲とプレイリスト</value>
+  </data>
+  <data name="Settings.Sub.Pages.AlbumPageStrip" xml:space="preserve">
+    <value>アルバムページ</value>
+  </data>
+  <data name="Settings.Sub.Pages.ArtistPageStrip" xml:space="preserve">
+    <value>アーティストページ</value>
+  </data>
+  <data name="Settings.Sub.Player.QueueStrip" xml:space="preserve">
+    <value>キュー</value>
+  </data>
+  <data name="Settings.Sub.Player.Buttons" xml:space="preserve">
+    <value>ボタン</value>
+  </data>
+  <data name="Settings.Sub.Player.Island" xml:space="preserve">
+    <value>アイランド</value>
+  </data>
+  <data name="Settings.Sub.Player.Mini" xml:space="preserve">
+    <value>ミニ</value>
+  </data>
+  <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve">
+    <value>Cover Flow</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Look" xml:space="preserve">
+    <value>見た目</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Behaviour" xml:space="preserve">
+    <value>動作</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Background" xml:space="preserve">
+    <value>背景</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Sources" xml:space="preserve">
+    <value>ソース</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Saving" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Videos" xml:space="preserve">
+    <value>ビデオ</value>
+  </data>
+  <data name="Settings.Sub.Audio.Transitions" xml:space="preserve">
+    <value>トランジション</value>
+  </data>
+  <data name="Settings.Sub.Audio.Volume" xml:space="preserve">
+    <value>音量</value>
+  </data>
+  <data name="Settings.Sub.Audio.Surround" xml:space="preserve">
+    <value>サラウンド</value>
+  </data>
+  <data name="Settings.Sub.Library.Folders" xml:space="preserve">
+    <value>フォルダー</value>
+  </data>
+  <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve">
+    <value>アルバムとアーティスト</value>
+  </data>
+  <data name="Settings.Sub.Library.Grouping" xml:space="preserve">
+    <value>グループ化</value>
+  </data>
+  <data name="Settings.Sub.Library.Genres" xml:space="preserve">
+    <value>ジャンル</value>
+  </data>
+  <data name="Settings.Sub.Library.TagsTools" xml:space="preserve">
+    <value>タグとツール</value>
+  </data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
+    <value>非表示</value>
+  </data>
+  <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve">
+    <value>プログラムとアップデート</value>
+  </data>
+  <data name="Settings.Sub.Advanced.Developer" xml:space="preserve">
+    <value>開発者</value>
   </data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>この曲をスクロブルしない</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontAlbum" xml:space="preserve"><value>このアルバムをスクロブルしない</value><comment>Album menu: keep this album off Last.fm / ListenBrainz</comment></data>

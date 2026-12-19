@@ -37,7 +37,7 @@ public class BalanceOwnRow1218Tests
         AddToPlaylistDialogTests.EnsureAppStyles();
         var vm = new SettingsViewModel(new TestPersistenceService(), new FakeLibraryService(), new FakeHistoryLog());
         vm.MonoAudio = false;
-        vm.SelectedSettingsTab = SettingsViewModel.TabAudio;
+        vm.ShowSettingsTab(SettingsViewModel.TabAudio, SettingsViewModel.SubAudioOutput);
         var view = new SettingsView { DataContext = vm };
         var window = new Window { Width = 920, Height = 900, Content = view };
         window.Show();
@@ -61,8 +61,9 @@ public class BalanceOwnRow1218Tests
             // A hairline above Balance, the same paddings as its neighbours.
             Assert.Equal(1, balanceRow.BorderThickness.Top);
             Assert.Equal(monoRow.Padding, balanceRow.Padding);
-            var next = parent.Children[parent.Children.IndexOf(balanceRow) + 1];
-            Assert.Equal(((Border)next).Padding, balanceRow.Padding);
+            // The next row (layout B, 12-19: past the SURROUND heading that follows Balance on Windows).
+            var next = parent.Children.Skip(parent.Children.IndexOf(balanceRow) + 1).OfType<Border>().First(b => b.Classes.Contains("setting-row"));
+            Assert.Equal(next.Padding, balanceRow.Padding);
             Assert.True(balanceRow.Bounds.Top >= monoRow.Bounds.Bottom - 0.5);
 
             // Mono Audio off: Balance is still there and usable; switching mono on or off never moves it away.

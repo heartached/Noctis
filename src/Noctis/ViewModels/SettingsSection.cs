@@ -41,6 +41,42 @@ public sealed partial class SettingsSection : ObservableObject
 }
 
 /// <summary>
+/// One sub-tab of a long Settings tab (owner 12-19, layout B: a strip of sub-tabs under the page
+/// title; only the picked one's cards show). <see cref="Key"/> is the identity (the
+/// <c>SettingsSubTabPage.SubTab</c> of its container in SettingsView); <see cref="Label"/> the
+/// short word on the strip; <see cref="Title"/> the sub-tab's full name, shown as a section title
+/// over its cards while a search shows every sub-tab, and read out as the segment's name.
+/// </summary>
+public sealed partial class SettingsSubTab : ObservableObject
+{
+    public string Tab { get; }
+    public string Key { get; }
+    /// <summary>Resx key of the strip's short label.</summary>
+    public string LabelKey { get; }
+    /// <summary>Resx key of the full name (the container's section title).</summary>
+    public string TitleKey { get; }
+    public string Label => Loc.T(LabelKey);
+    public string Title => Loc.T(TitleKey);
+
+    [ObservableProperty] private bool _isSelected;
+
+    public SettingsSubTab(string tab, string key, string labelKey, string titleKey)
+    {
+        Tab = tab;
+        Key = key;
+        LabelKey = labelKey;
+        TitleKey = titleKey;
+    }
+
+    /// <summary>After a language switch: the texts re-read, the key never changes.</summary>
+    public void Relabel()
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(Title));
+    }
+}
+
+/// <summary>
 /// A rail group: its header and the pages under it, in display order. <see cref="Name"/> is the
 /// English identity ("App", "Playback", …); <see cref="Label"/> the localized header.
 /// </summary>

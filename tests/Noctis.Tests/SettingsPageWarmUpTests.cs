@@ -196,7 +196,15 @@ public class SettingsPageWarmUpTests : IDisposable
             var (warmView, warmVm, warmWindow) = await OpenAsync();
             WarmEverything(warmView);
             var (coldView, coldVm, coldWindow) = await OpenAsync();
-            foreach (var tab in Tabs) { coldVm.SelectedSettingsTab = tab; Pump(10); }
+            foreach (var tab in Tabs)
+            {
+                coldVm.SelectedSettingsTab = tab; Pump(10);
+                // Layout B (12-19): the warm-up builds a page's hidden sub-tabs too, so the first
+                // visit to compare with is one to each sub-tab, ending on the first as the warm page.
+                if (!coldVm.HasSubTabStrip(tab)) continue;
+                var subs = coldVm.SubTabsOf(tab);
+                foreach (var sub in subs.Skip(1).Concat(subs.Take(1))) { coldVm.SelectSubTab(tab, sub.Key); Pump(10); }
+            }
 
             foreach (var tab in Tabs)
             {

@@ -7811,6 +7811,9 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
     <value>테마와 색상부터 아트워크까지 Noctis의 모습을 바꿉니다.</value>
     <comment>Settings page description</comment>
   </data>
+  <data name="Settings.Desc.Pages" xml:space="preserve">
+    <value>각 페이지에 표시할 내용을 설정합니다: 홈, 앨범, 아티스트, 노래, 재생목록.</value>
+  </data>
   <data name="Settings.Desc.Player" xml:space="preserve">
     <value>플레이어, 미니 플레이어, Cover Flow, 대기열을 설정합니다.</value>
     <comment>Settings page description</comment>
@@ -8094,6 +8097,9 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>모양</value>
   </data>
+  <data name="Settings.Tab.Pages" xml:space="preserve">
+    <value>페이지</value>
+  </data>
   <data name="Settings.Tab.Player" xml:space="preserve">
     <value>플레이어</value>
   </data>
@@ -8141,6 +8147,111 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   </data>
   <data name="Settings.Group.More" xml:space="preserve">
     <value>더 보기</value>
+  </data>
+  <data name="Settings.Sub.General.Basics" xml:space="preserve">
+    <value>기본</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Colours" xml:space="preserve">
+    <value>색상</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Window" xml:space="preserve">
+    <value>창</value>
+  </data>
+  <data name="Settings.Sub.Appearance.WindowGlass" xml:space="preserve">
+    <value>창 및 유리</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Text" xml:space="preserve">
+    <value>텍스트</value>
+  </data>
+  <data name="Settings.Sub.Appearance.ScrollingText" xml:space="preserve">
+    <value>스크롤 텍스트</value>
+  </data>
+  <data name="Settings.Sub.Appearance.MovingArtwork" xml:space="preserve">
+    <value>움직이는 아트워크</value>
+  </data>
+  <data name="Settings.Sub.Pages.Albums" xml:space="preserve">
+    <value>앨범</value>
+  </data>
+  <data name="Settings.Sub.Pages.ArtistPage" xml:space="preserve">
+    <value>아티스트 페이지</value>
+  </data>
+  <data name="Settings.Sub.Pages.Playlists" xml:space="preserve">
+    <value>재생목록</value>
+  </data>
+  <data name="Settings.Sub.Pages.SongsPlaylists" xml:space="preserve">
+    <value>노래 및 재생목록</value>
+  </data>
+  <data name="Settings.Sub.Pages.AlbumPageStrip" xml:space="preserve">
+    <value>앨범 페이지</value>
+  </data>
+  <data name="Settings.Sub.Pages.ArtistPageStrip" xml:space="preserve">
+    <value>아티스트 페이지</value>
+  </data>
+  <data name="Settings.Sub.Player.QueueStrip" xml:space="preserve">
+    <value>대기열</value>
+  </data>
+  <data name="Settings.Sub.Player.Buttons" xml:space="preserve">
+    <value>버튼</value>
+  </data>
+  <data name="Settings.Sub.Player.Island" xml:space="preserve">
+    <value>아일랜드</value>
+  </data>
+  <data name="Settings.Sub.Player.Mini" xml:space="preserve">
+    <value>미니</value>
+  </data>
+  <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve">
+    <value>Cover Flow</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Look" xml:space="preserve">
+    <value>모양</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Behaviour" xml:space="preserve">
+    <value>동작</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Background" xml:space="preserve">
+    <value>배경</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Sources" xml:space="preserve">
+    <value>소스</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Saving" xml:space="preserve">
+    <value>저장</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Videos" xml:space="preserve">
+    <value>비디오</value>
+  </data>
+  <data name="Settings.Sub.Audio.Transitions" xml:space="preserve">
+    <value>전환</value>
+  </data>
+  <data name="Settings.Sub.Audio.Volume" xml:space="preserve">
+    <value>음량</value>
+  </data>
+  <data name="Settings.Sub.Audio.Surround" xml:space="preserve">
+    <value>서라운드</value>
+  </data>
+  <data name="Settings.Sub.Library.Folders" xml:space="preserve">
+    <value>폴더</value>
+  </data>
+  <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve">
+    <value>앨범 및 아티스트</value>
+  </data>
+  <data name="Settings.Sub.Library.Grouping" xml:space="preserve">
+    <value>그룹화</value>
+  </data>
+  <data name="Settings.Sub.Library.Genres" xml:space="preserve">
+    <value>장르</value>
+  </data>
+  <data name="Settings.Sub.Library.TagsTools" xml:space="preserve">
+    <value>태그 및 도구</value>
+  </data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
+    <value>숨김</value>
+  </data>
+  <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve">
+    <value>프로그램 및 업데이트</value>
+  </data>
+  <data name="Settings.Sub.Advanced.Developer" xml:space="preserve">
+    <value>개발자</value>
   </data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>이 노래 스크로블 안 함</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontAlbum" xml:space="preserve"><value>이 앨범 스크로블 안 함</value><comment>Album menu: keep this album off Last.fm / ListenBrainz</comment></data>
