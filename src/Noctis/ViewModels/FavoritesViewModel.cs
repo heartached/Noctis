@@ -262,6 +262,10 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
         }
     }
 
+    /// <summary>Favourites stamped closer together than this were given in one go (one loop
+    /// over a selection); far below two separate heart clicks.</summary>
+    private static readonly TimeSpan BatchGap = TimeSpan.FromMilliseconds(500);
+
     /// <summary>Forces the next Refresh() call to rebuild even if data hasn't changed.</summary>
     public void MarkDirty() => _isDirty = true;
 
@@ -314,8 +318,20 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
         // Newest favorites first. OrderByDescending is a stable sort: items with
         // equal timestamps (legacy favorites, album batch-favorites) keep their
         // library order instead of reshuffling on every refresh like List.Sort did.
+        // A batch (a selection's Add to Favorites, an album's heart, a sync) is not
+        // stamped equal though: the setter stamps each song a few ticks after the one
+        // before, which showed the batch backwards. Stamps less than BatchGap apart
+        // count as one moment, the newest of the run.
+        var moments = new Dictionary<DateTime, DateTime>();
+        DateTime run = default, previous = default;
+        foreach (var key in items.Select(x => x.sortKey).Distinct().OrderByDescending(k => k))
+        {
+            if (moments.Count == 0 || previous - key > BatchGap) run = key;
+            moments[key] = run;
+            previous = key;
+        }
         _allFavoriteItems = items
-            .OrderByDescending(x => x.sortKey)
+            .OrderByDescending(x => moments[x.sortKey])
             .Select(x => x.item)
             .ToList();
         ApplyFilter(_currentFilter);
