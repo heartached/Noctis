@@ -414,9 +414,10 @@ public static partial class RecapPainter
         var x = ctx.X;
         var st = s.Stats;
         if (st.Previous is not { } prev) return;
-        Heading(ctx, t, x.CompareTitle, null);
+        // The short title, the compared range on the line under it; everything below moves down by that line.
+        Heading(ctx, t, x.CompareTitle, x.CompareSub);
         var titleLines = ctx.Lines(x.CompareTitle, 32, 700, ContentW, 2).Count;
-        var shift = titleLines > 1 ? 34f : 0f;
+        var shift = titleLines > 1 ? 66f : 34f;
         var delta = x.Delta;
         var shown = Count(ctx, t, Math.Abs(Math.Round(delta)), 700, 1100);
         var sign = Math.Round(delta) > 0 ? "+" : Math.Round(delta) < 0 ? "−" : string.Empty;

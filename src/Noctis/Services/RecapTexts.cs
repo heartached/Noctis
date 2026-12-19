@@ -52,7 +52,7 @@ public sealed class RecapTexts
         ListenedFor = Loc.T("Recap.ListenedFor");
         MinutesWord = Loc.Plural("Recap.MinutesWord", s.TotalMinutes);
         var chips = new List<string>();
-        var hours = (long)Math.Round(s.TotalMinutes / 60.0);
+        var hours = WholeHours(s.TotalMinutes);
         if (hours > 0) chips.Add(Loc.Plural("Recap.Hours", hours));
         if (s.DaysCovered > 0) chips.Add(Loc.T("Recap.DaysOf", s.ActiveDays.ToString("N0", c), s.DaysCovered.ToString("N0", c)));
         if (s.DaysCovered > 0) chips.Add(Loc.T("Recap.MinADay", Math.Round(s.AverageMinutesPerDay).ToString("N0", c)));
@@ -95,7 +95,8 @@ public sealed class RecapTexts
         if (story.Artists.Count > 0)
         {
             var a = story.Artists[0];
-            var aHours = (long)Math.Round(a.Minutes / 60.0);
+            // "about N hours": the nearest hour, from an hour and a half (never "about 1 hour" for 39 minutes).
+            var aHours = a.Minutes >= 90 ? (long)Math.Round(a.Minutes / 60.0) : 0;
             TopArtistHours = aHours > 0 ? Loc.Plural("Recap.AboutHours", aHours) : string.Empty;
             var lines = new List<string>();
             if (a.FirstPlayed is { } since) lines.Add(Loc.T("Recap.WithYouSince", LocalDateFormat.Date(since, c, shortMonth: true)));
@@ -109,7 +110,7 @@ public sealed class RecapTexts
         if (story.Album is { } al)
         {
             var albumChips = new List<string> { Loc.Plural("Recap.Plays", al.Plays) };
-            var alHours = (long)Math.Round(al.Minutes / 60.0);
+            var alHours = WholeHours(al.Minutes);
             if (alHours > 0) albumChips.Add(Loc.Plural("Recap.Hours", alHours));
             if (al.SongCount > 0 && al.SongsHeard > 0)
                 albumChips.Add(al.SongsHeard >= al.SongCount
@@ -141,7 +142,10 @@ public sealed class RecapTexts
             var prevLabel = WrapViewModel.PreviousLabel(prev, p, c);
             Delta = (s.TotalMinutes - prev.Minutes) * 100.0 / prev.Minutes;
             var rounded = Math.Round(Delta);
-            CompareTitle = Loc.T(rounded > 0 ? "Recap.MoreThan" : rounded < 0 ? "Recap.LessThan" : "Recap.SameAs", prevLabel);
+            // A short fixed title; the exact range compared with goes on the small line under it
+            // (the title with the range in it ran over two lines: "More than Jan 1 – Dec 19, 2025").
+            CompareTitle = Loc.T(rounded > 0 ? "Recap.MoreThanLastTime" : rounded < 0 ? "Recap.LessThanLastTime" : "Recap.AboutTheSame");
+            CompareSub = Loc.T("Recap.ComparedWith", prevLabel);
             CompareNow = p.Label(c, withYear: false);
             ComparePrev = prevLabel;
             CompareNowMinutes = Loc.T("Recap.MinutesShort", s.TotalMinutes.ToString("N0", c));
@@ -189,6 +193,10 @@ public sealed class RecapTexts
             ? at.ToString("h tt", c).Trim()
             : at.ToString("HH:mm", c);
     }
+
+    /// <summary>Whole hours in <paramref name="minutes"/>, the minutes cut (DurationText's rule on the
+    /// Statistics page): 0 under an hour, never rounded up ("39 minutes" read "1 hour").</summary>
+    public static long WholeHours(double minutes) => minutes >= 60 ? (long)Math.Floor(minutes / 60.0) : 0;
 
     public string Number(double value) => Math.Round(value).ToString("N0", Culture);
 
@@ -240,6 +248,8 @@ public sealed class RecapTexts
     public string HiResRow { get; }
     public double Delta { get; }
     public string CompareTitle { get; } = string.Empty;
+    /// <summary>The small line under the comparison's title: the exact range compared with.</summary>
+    public string CompareSub { get; } = string.Empty;
     public string CompareNow { get; } = string.Empty;
     public string ComparePrev { get; } = string.Empty;
     public string CompareNowMinutes { get; } = string.Empty;

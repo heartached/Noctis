@@ -1276,6 +1276,14 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Uzun bir aradan sonra yeniden kulaklarında</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Dinlemeye devam et</value><comment>Home hero kicker above the last played track</comment></data>
   <data name="Home.Highlights" xml:space="preserve"><value>Öne çıkanlar</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>Noctis'te {0} yılın hazır</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>Yılın en çok dinlediğin şarkıları, sanatçıları ve saatleri kısa bir hikâyede.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>Yılın şimdiye kadarki en çok dinlediğin şarkıları, sanatçıları ve saatleri kısa bir hikâyede.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>Hikâyeyi oynat</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>Sonra</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>Gelecek yıla kadar gizle</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>Bir haftalığına gizlendi. Hikâye İstatistikler'de duruyor.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>Gelecek aralığa kadar gizlendi. Hikâye İstatistikler'de duruyor.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Bu hafta en çok çalınan</value><comment>Home card caption: the album played most in the last seven days</comment></data>
   <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>En çok çalınan</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
   <data name="Home.PlaysThisWeek" xml:space="preserve"><value>bu hafta {0} çalma|bu hafta {0} çalma</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
@@ -3338,6 +3346,8 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Kapak</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>Sık Dinlenenler</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Ana Sayfa'da &quot;Son iki haftadır tekrarda&quot; satırını gösterir.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>Yıllık hikâye kartı</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>Yılının hikâyesi hazır olduğunda aralıkta Ana Sayfa'da bir kart gösterir.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Gizli bölümler</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
   <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Ana Sayfa'da gizlediğin bölümleri geri getirir.</value><comment>Settings › Home row description</comment></data>
   <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Yeniden göster</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
@@ -5363,9 +5373,10 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.HiResLine" xml:space="preserve"><value>hi-res idi, CD kalitesinin üstünde</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Diğer</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Hi-res olarak en çok çalınan</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>{0} döneminden fazla</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>{0} döneminden az</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>{0} ile aynı</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>Geçen seferden fazla</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Geçen seferden az</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>Aşağı yukarı aynı</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>Karşılaştırılan: {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} dk</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Zaman içinde dakikalar</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>En yoğun: {0}</value></data>
