@@ -3250,6 +3250,10 @@
                                                 AutomationProperties.Name="{Binding Name}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyAccentPresetCommand}"
                                                 CommandParameter="{Binding}">
+                                            <!-- Shrinks with its cell in a narrow window (the 12 columns
+                                                 got narrower than 44 px and the discs ran into each other);
+                                                 never grows past 44. -->
+                                            <Viewbox StretchDirection="DownOnly">
                                             <Panel Width="44" Height="44">
                                                 <Border Width="40" Height="40" CornerRadius="20"
                                                         Background="{Binding Hex}"
@@ -3265,6 +3269,7 @@
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         IsVisible="{Binding IsActive}"/>
                                             </Panel>
+                                            </Viewbox>
                                         </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -3275,8 +3280,10 @@
                                  12n-1 colours, guarded by a test), on a grid with the same 12 columns,
                                  so it reads as the next slot instead of starting a row of its own. -->
                             <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*">
-                            <Panel Grid.Column="11" Width="44" Height="44"
-                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,4,4">
+                            <!-- Shrinks with the swatches in a narrow window (see the swatch's Viewbox). -->
+                            <Viewbox Grid.Column="11" StretchDirection="DownOnly"
+                                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,4,4">
+                            <Panel Width="44" Height="44">
                                 <controls:ColorPickerFlyout Hex="{Binding CustomAccentHex, Mode=TwoWay}"
                                                             SwatchSize="44"
                                                             HorizontalAlignment="Center"
@@ -3317,6 +3324,7 @@
                                     </controls:ColorPickerFlyout.SwatchContent>
                                 </controls:ColorPickerFlyout>
                             </Panel>
+                            </Viewbox>
                             </Grid>
                         </Grid>
                     </StackPanel>
@@ -3413,7 +3421,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                         <TextBlock Text="{loc:T Settings.TitleBar}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.TitleBarHint, MacVariant=True}"
+                        <TextBlock Text="{loc:T Settings.TitleBarHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1"

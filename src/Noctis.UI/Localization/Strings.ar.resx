@@ -1294,7 +1294,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}% (افتراضي)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar" xml:space="preserve"><value>شريط العنوان</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
   <data name="Settings.TitleBarHint" xml:space="preserve"><value>يُبقي شريط عنوان النظام أو يدمجه في النافذة.</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
-  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>الافتراضي يُبقي شريط العنوان العادي. أزرار Mac يدمجه في النافذة، مع بقاء الأزرار فوق الصفحة.</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
   <data name="Settings.TitleBar.Default" xml:space="preserve"><value>افتراضي</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>أزرار Windows</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
   <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>أزرار Mac</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>

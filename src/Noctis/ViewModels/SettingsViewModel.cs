@@ -6155,11 +6155,19 @@ public partial class SettingsViewModel : ViewModelBase
             {
                 Name = p.Name,
                 Hex = p.Hex,
-                IsActive = string.Equals(p.Name, ActiveAccentName, StringComparison.OrdinalIgnoreCase),
+                IsActive = IsAccentSwatch(p.Name, p.Hex, ActiveAccentName, ActiveAccentHex),
             });
         }
-        IsCustomAccentSelected = string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase);
+        IsCustomAccentSelected = !AccentSwatches.Any(s => s.IsActive);
     }
+
+    /// <summary>Whether the accent (<paramref name="name"/>, <paramref name="hex"/>) is this swatch:
+    /// its name and its colour both. The 08-31 palette dropped names ("Red") and recoloured kept ones
+    /// ("Navy"), so a saved name alone ringed no swatch, or one showing another colour; such an
+    /// accent is a custom colour.</summary>
+    private static bool IsAccentSwatch(string swatchName, string swatchHex, string? name, string? hex) =>
+        string.Equals(swatchName, name, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(swatchHex, hex, StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
     private void ApplyAccentPreset(AccentSwatch? swatch)
@@ -6188,8 +6196,8 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AccentColorHex = hex;
         _settings.AccentPresetName = presetName;
         foreach (var s in AccentSwatches)
-            s.IsActive = string.Equals(s.Name, presetName, StringComparison.OrdinalIgnoreCase);
-        IsCustomAccentSelected = string.Equals(presetName, "Custom", StringComparison.OrdinalIgnoreCase);
+            s.IsActive = IsAccentSwatch(s.Name, s.Hex, presetName, hex);
+        IsCustomAccentSelected = !AccentSwatches.Any(s => s.IsActive);
 
         // Keep the custom picker in sync when the change comes from a preset click,
         // without re-entering OnPickerColorChanged and stomping the preset name.
