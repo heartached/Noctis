@@ -312,7 +312,7 @@ public class SettingsPlayerGeneralB1219Tests : IDisposable
             new[] { "Settings.Language.Title", "Settings.SidebarStartPage" },
             new[]
             {
-                "Settings.StartupWindowBehaviour", "Settings.OpenNoctisWhenComputer", "Settings.StartMinimizedTray", "Settings.OpenInFullScreen",
+                "Settings.OpenNoctisWhenComputer", "Settings.StartMinimizedTray", "Settings.OpenInFullScreen",
                 "Settings.RestoreLastPlayedTrack", "Settings.MinimizeTray", "Settings.CloseTray", "Settings.SongProgressTaskbar", "Settings.MediaControlsTaskbar",
             },
             new[]

@@ -2638,7 +2638,8 @@
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
                     <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.StartupWindowBehaviour}" FontSize="15" FontWeight="SemiBold"/>
+                        <!-- The card's own "Startup & Window Behaviour" title went with layout B: the
+                             section title above the card says it (it read double). -->
                         <TextBlock Text="{loc:T Settings.ControlHowNoctisStarts}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
