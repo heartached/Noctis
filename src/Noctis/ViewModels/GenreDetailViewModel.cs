@@ -295,14 +295,19 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
         });
     }
 
-    /// <summary>The genre's albums (most played first, then newest), artists (by plays, then
-    /// songs in the genre) and songs ranked for Top Songs. Pure (internal for tests).</summary>
+    /// <summary>The genre's albums (most played first, then newest), artists (each song's
+    /// grouping artist, by plays, then songs in the genre) and songs ranked for Top Songs. Pure
+    /// (internal for tests).</summary>
     internal static Snapshot Gather(IReadOnlyList<Album> albums, IReadOnlyList<Artist> libraryArtists, string genre)
     {
         var mine = new List<(Album Album, long Plays, int Songs)>();
         var songs = new List<Track>();
         var duration = TimeSpan.Zero;
         var byArtist = new Dictionary<string, (long Plays, int Songs)>(StringComparer.OrdinalIgnoreCase);
+        // Each song under the artist the library files it under (the Artists page's grouping), not
+        // its album's artist: a compilation's "Various Artists" or a duo's album artist is no
+        // library artist, so their singers were missing from the page.
+        var groupMode = ArtistCredit.GroupMode;
         foreach (var album in albums)
         {
             if (album.Tracks == null) continue;
@@ -313,17 +318,15 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
                 if (!GenresViewModel.TrackHasGenre(track, genre)) continue;
                 songs.Add(track);
                 duration += track.Duration;
-                plays += Math.Max(0, track.PlayCount);
+                var played = Math.Max(0, track.PlayCount);
+                plays += played;
                 count++;
+                var artist = track.GetGroupingArtist(groupMode);
+                byArtist.TryGetValue(artist, out var a);
+                byArtist[artist] = (a.Plays + played, a.Songs + 1);
             }
             if (count == 0) continue;
             mine.Add((album, plays, count));
-            var artist = string.IsNullOrWhiteSpace(album.Artist) ? null : album.Artist;
-            if (artist != null)
-            {
-                byArtist.TryGetValue(artist, out var a);
-                byArtist[artist] = (a.Plays + plays, a.Songs + count);
-            }
         }
 
         var orderedAlbums = mine

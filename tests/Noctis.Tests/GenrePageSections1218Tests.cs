@@ -1,0 +1,70 @@
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Noctis.Models;
+using Noctis.Services;
+using Noctis.ViewModels;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// 12-18 genre sweep: a genre page's sections agree with each other and with the library's own
+/// lists (the Artists page groups songs by <see cref="Track.GroupingArtist"/>).
+/// </summary>
+public class GenrePageSections1218Tests
+{
+    private static Track Song(Album album, string title, string artist, string genre, int plays = 0)
+    {
+        var track = new Track
+        {
+            Id = Guid.NewGuid(), Title = title, Artist = artist, AlbumArtist = album.Artist, Album = album.Name,
+            AlbumId = album.Id, Genre = genre, TrackNumber = album.Tracks.Count + 1, Duration = TimeSpan.FromMinutes(3),
+            PlayCount = plays, FilePath = $"C:/m/{album.Name}/{title}.flac",
+        };
+        album.Tracks.Add(track);
+        return track;
+    }
+
+    private static Album NewAlbum(string name, string albumArtist) =>
+        new() { Id = Guid.NewGuid(), Name = name, Artist = albumArtist, Year = 2020 };
+
+    /// <summary>The library's artists as LibraryService builds them: one per song's grouping artist.</summary>
+    private static FakeLibraryService Library(params Album[] albums)
+    {
+        var lib = new FakeLibraryService();
+        foreach (var album in albums)
+        {
+            album.TrackCount = album.Tracks.Count;
+            ((List<Album>)lib.Albums).Add(album);
+            lib.TrackList.AddRange(album.Tracks);
+        }
+        foreach (var name in lib.TrackList.Select(t => t.GroupingArtist).Distinct(StringComparer.OrdinalIgnoreCase))
+            lib.ArtistList.Add(new Artist { Id = Guid.NewGuid(), Name = name });
+        return lib;
+    }
+
+    /// <summary>A compilation ("Various Artists") and a duo's album: their singers' songs are in
+    /// the genre's Songs tab, and the singers are artists in the library, so the Artists tab and
+    /// Top Artists list them. The album artist "Various Artists" (no songs of its own) is no
+    /// library artist and was the only name looked up, so the page listed none of them.</summary>
+    [Fact]
+    public void Gather_ListsTheArtistsOfTheGenresSongs_OnCompilationsAndDuoAlbumsToo()
+    {
+        var hits = NewAlbum("Pop Hits 2020", "Various Artists");
+        Song(hits, "Hello", "Adele", "Pop", plays: 9);
+        Song(hits, "Chandelier", "Sia", "Pop", plays: 4);
+        Song(hits, "Lose Yourself", "Eminem", "Hip-Hop/Rap", plays: 50);
+        var duo = NewAlbum("Shallow Days", "Lady Gaga & Bradley Cooper");
+        Song(duo, "Shallow", "Lady Gaga feat. Bradley Cooper", "Pop", plays: 2);
+        var lib = Library(hits, duo);
+
+        var snap = GenreDetailViewModel.Gather(lib.Albums, lib.Artists, "Pop");
+
+        Assert.Equal(3, snap.SongCount);
+        Assert.Equal(["Adele", "Sia", "Lady Gaga"], snap.Artists.Select(a => a.Name));
+        Assert.All(snap.Artists, a => Assert.Contains(lib.Artists, x => ReferenceEquals(x, a)));
+        // Eminem's song on the compilation is not Pop: he is not one of its artists.
+        Assert.DoesNotContain(snap.Artists, a => a.Name == "Eminem");
+    }
+}
