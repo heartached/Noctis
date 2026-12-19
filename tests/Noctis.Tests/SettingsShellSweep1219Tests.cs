@@ -149,6 +149,35 @@ public class SettingsShellSweep1219Tests
         }
     }
 
+    /// <summary>
+    /// About's version line read "Version 1.8.0" in every language (UpdateService built it in
+    /// English): Russian showed "Version" under the Russian "О программе" heading.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task About_VersionLine_FollowsTheUiLanguage()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(root), new FakeLibraryService(), new NoOpPlayHistory());
+            await vm.LoadAsync();
+            Loc.Instance.SetCulture("ru");
+            var v = UpdateService.CurrentVersion;
+            Assert.Equal($"Версия {v.Major}.{v.Minor}.{v.Build}", vm.AppVersion);
+
+            // Opening About after a language switch re-reads it.
+            var raised = false;
+            vm.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(SettingsViewModel.AppVersion);
+            vm.SelectedSettingsTab = SettingsViewModel.TabAbout;
+            Assert.True(raised);
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
     private sealed class NoOpPlayHistory : IPlayHistoryService
     {
         public System.Collections.Generic.IReadOnlyList<PlayHistoryEvent> Events => Array.Empty<PlayHistoryEvent>();

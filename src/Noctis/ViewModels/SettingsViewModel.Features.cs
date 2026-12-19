@@ -608,6 +608,7 @@ public partial class SettingsViewModel
         {
             OnPropertyChanged(nameof(CheckForUpdatesButtonText));
             OnPropertyChanged(nameof(UpdateButtonText));
+            OnPropertyChanged(nameof(AppVersion));
         }
     }
 }
