@@ -145,6 +145,38 @@ public class ConnectSettingsSweep1219Tests : IDisposable
     }
 
     /// <summary>
+    /// The phone server's switch is on but the server could not start (its port taken: a second
+    /// Noctis on this PC holds 4747). The pop-up said so in red, but the Phone app tile kept "1
+    /// phone" with its green dot, as if the phone could connect. It reads the running state now,
+    /// as the Local API tile does: Off, no dot.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task PhoneTile_ServerCouldNotStart_ReadsOff_NotConnectedPhones()
+    {
+        var (vm, root) = await AccountTiles1217ShotsTests.NewAccountSettings(signedIn: true);
+        var taken = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Any, 0) { ExclusiveAddressUse = true };
+        try
+        {
+            Assert.Equal(Loc.Plural("Account.Tile.Phones", 1), vm.PhoneTileStatus);
+            Assert.True(vm.IsPhoneTileOn);
+
+            taken.Start();
+            vm.NoctisServerPort = ((System.Net.IPEndPoint)taken.LocalEndpoint).Port; // restarts on it
+            for (var i = 0; i < 200 && !vm.NoctisServerStartFailed; i++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); await Task.Delay(50); }
+            Assert.True(vm.NoctisServerStartFailed, "the server started on a taken port");
+            Assert.True(vm.NoctisServerEnabled);
+
+            Assert.False(vm.IsPhoneTileOn);
+            Assert.Equal(Loc.T("Integrations.Tile.Off"), vm.PhoneTileStatus);
+        }
+        finally
+        {
+            taken.Stop();
+            await AccountTiles1217ShotsTests.Cleanup(vm, root);
+        }
+    }
+
+    /// <summary>
     /// The plugin cards' corner pill (On, Off, Not installed, Update), their "by" line and the
     /// Get plugins button text are built with Loc.T and were raised only when the plugin or the
     /// list changed: after a language switch the Plugins page kept the old language on every card
