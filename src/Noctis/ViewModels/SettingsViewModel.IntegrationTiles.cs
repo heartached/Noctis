@@ -70,6 +70,7 @@ public partial class SettingsViewModel
         // was open on the page: closing it kills the code at once (PairingCodes).
         if (OpenIntegration == AccountPhone) IsPairingVisible = false;
         ListenBrainzError = "";
+        LastFmError = "";
         ClearTransientServerError();
         OpenIntegration = null;
     }
@@ -126,6 +127,13 @@ public partial class SettingsViewModel
     private CancellationTokenSource? _tidalLoginCts;
 
     private void CancelTidalLogin() => _tidalLoginCts?.Cancel();
+
+    /// <summary>TIDAL is signed in from Import Playlist too (the same service), and a refresh token
+    /// TIDAL refuses is forgotten there: the tile reads the service when its tab or Settings opens.</summary>
+    private void RefreshTidalConnected()
+    {
+        if (_tidal is not null && !IsTidalBusy) IsTidalConnected = _tidal.IsConnected;
+    }
 
     // ── The tiles: one status line and one button each ──
 

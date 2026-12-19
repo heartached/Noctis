@@ -537,6 +537,10 @@ public partial class SettingsViewModel : ViewModelBase
             // Frosted Background was only re-read when the switch itself moved.
             OnPropertyChanged(nameof(MiniPlayerFrostUnavailable));
         }
+        else if (tab == TabIntegrations)
+        {
+            RefreshTidalConnected();
+        }
     }
 
     // ── Profile ──
@@ -1733,6 +1737,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
         finally { _relabelingLanguages = false; }
         RefreshPackItems(); // "by <pack>" labels
+        RelabelPluginCards();
         OnPropertyChanged(nameof(SelectedTabTitle));
         OnPropertyChanged(nameof(SelectedTabDescription));
         OnPropertyChanged(nameof(ShowOlderVersionsLabel));

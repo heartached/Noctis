@@ -41,10 +41,13 @@ public partial class SettingsViewModel
     private int SignedInPhoneCount => PhoneDevices.Count(p => p.IsSignedIn);
 
     // ── Phone app ──
-    public bool IsPhoneTileOn => NoctisServerEnabled && SignedInPhoneCount > 0 && !IsPairingVisible;
+    /// <summary>Switched on and not failed to start (its port taken): what a phone can reach. The
+    /// tile reads the running state, as Local API's does; the pop-up says why it failed.</summary>
+    private bool IsPhoneServerUp => NoctisServerEnabled && !NoctisServerStartFailed;
+    public bool IsPhoneTileOn => IsPhoneServerUp && SignedInPhoneCount > 0 && !IsPairingVisible;
     public string PhoneTileStatus =>
         IsPairingVisible ? T("Account.Tile.WaitingForPhone")
-        : !NoctisServerEnabled ? T("Integrations.Tile.Off")
+        : !IsPhoneServerUp ? T("Integrations.Tile.Off")
         : SignedInPhoneCount > 0 ? Loc.Plural("Account.Tile.Phones", SignedInPhoneCount)
         : T("Account.Tile.NoPhone");
     public string PhoneTileAction => T(IsPairingVisible ? "Account.Tile.Open"
@@ -90,7 +93,7 @@ public partial class SettingsViewModel
 
     private static readonly string[] AccountTileTriggers =
     [
-        nameof(NoctisServerEnabled), nameof(IsPairingVisible), nameof(HasPhoneDevices),
+        nameof(NoctisServerEnabled), nameof(NoctisServerStartFailed), nameof(IsPairingVisible), nameof(HasPhoneDevices),
         nameof(HasGuestAccounts),
         nameof(IsComputerLinked), nameof(IsComputerLinkBusy), nameof(IsComputerLinkConfirming), nameof(ComputerLinkServerName),
         nameof(WebRemoteEnabled), nameof(WebRemotePhoneSeen),
