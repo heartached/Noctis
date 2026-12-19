@@ -2228,6 +2228,20 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     private static string? NormalizeOutputDeviceId(string? deviceId) =>
         string.IsNullOrEmpty(deviceId) ? null : deviceId.Trim();
 
+    // ── The recap story's clip players (RecapMusic.Vlc.cs) ──
+
+    /// <summary>This player's LibVLC, for the recap story's own clip players (null once disposed).
+    /// The one instance the process may have: a second LibVLC fights over the audio device.</summary>
+    internal LibVLC? SideLibVlc => _disposed ? null : _libVlc;
+
+    /// <summary>Settings › Output Device as applied (null: the Windows default).</summary>
+    internal string? OutputDeviceId => _outputDeviceId;
+
+    /// <summary>A volume (0-100) as the output level 0-1 this player renders it at: the same curve
+    /// and taper as every output path (without the playing track's ReplayGain).</summary>
+    internal static float LevelForVolume(int volume) =>
+        CurvedVolumeToLevelMilli(ApplyVolumeCurve(Math.Clamp(volume, 0, 100))) / 1000f;
+
     /// <summary>
     /// Pins a MediaPlayer to the selected output device. The module-name call stores
     /// <c>mmdevice-audio-device</c> on the player (inherited by every aout it opens —

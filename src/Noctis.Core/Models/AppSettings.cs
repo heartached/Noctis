@@ -1724,6 +1724,9 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Share Lyrics › Lyrics Page: readability tint strength, 0–100.</summary>
     public int ShareLyricsPageBackgroundStrength { get; set; } = 70;
 
+    /// <summary>The listening story's mute button / M: the next story and the next run open with it.</summary>
+    public bool RecapMusicMuted { get; set; }
+
     /// <summary>No longer read (the Share Lyrics watermark option was removed 12-13; cards carry
     /// no wordmark). Kept so older settings files load and save unchanged.</summary>
     public bool ShareLyricsShowWordmark { get; set; } = true;

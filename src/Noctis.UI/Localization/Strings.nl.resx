@@ -5384,6 +5384,9 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.PlayTip" xml:space="preserve"><value>Afspelen (spatie)</value></data>
   <data name="Recap.MuteTip" xml:space="preserve"><value>Dempen (M)</value></data>
   <data name="Recap.UnmuteTip" xml:space="preserve"><value>Dempen opheffen (M)</value></data>
+  <data name="Recap.MusicMuted" xml:space="preserve"><value>Muziek gedempt, druk op M</value></data>
+  <data name="Recap.NothingPlaying" xml:space="preserve"><value>Er speelt niets</value></data>
+  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Geen muziek zolang de exclusieve modus aan staat</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>Opnieuw afspelen (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>Sluiten (Esc)</value></data>
   <data name="Recap.Period" xml:space="preserve"><value>Periode</value></data>

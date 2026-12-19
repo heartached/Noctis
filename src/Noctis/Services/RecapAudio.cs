@@ -1,9 +1,9 @@
 namespace Noctis.Services;
 
 /// <summary>
-/// What a recap story plays under its slides. Phase 1 plays nothing (<see cref="NullRecapAudio"/>);
-/// the audio phase implements this on a player of its own: never the main player's queue, and it
-/// never logs a play (the story must not inflate the figures it shows).
+/// What a recap story plays under its slides: <see cref="RecapMusic"/> in the app (a player of its
+/// own, never the main player's queue, and it never logs a play: the story must not inflate the
+/// figures it shows); <see cref="NullRecapAudio"/> plays nothing (tests, no audio output).
 /// </summary>
 public interface IRecapAudio : IDisposable
 {
@@ -23,6 +23,23 @@ public interface IRecapAudio : IDisposable
 
     /// <summary>The story closed or replays from the start.</summary>
     void Stop();
+
+    /// <summary>The story's speed (the music is not sped up: only a slide's fade-out follows it).</summary>
+    void SetSpeed(double speed) { }
+
+    /// <summary>What the slide's song is doing, for the now-playing chip.</summary>
+    RecapMusicState State => RecapMusicState.Playing;
+}
+
+/// <summary>The now-playing chip's states (muted is the story's own switch).</summary>
+public enum RecapMusicState
+{
+    /// <summary>The slide's song plays (or is opening).</summary>
+    Playing,
+    /// <summary>Nothing plays: the file is missing or unreadable, its drive is gone, no output.</summary>
+    Silent,
+    /// <summary>Exclusive Mode holds the output device: the story stays silent.</summary>
+    Exclusive,
 }
 
 /// <summary>Plays nothing; remembers the last call so tests can see what would play.</summary>

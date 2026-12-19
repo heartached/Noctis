@@ -80,7 +80,8 @@ public partial class StatisticsViewModel : ViewModelBase
     [RelayCommand]
     private async Task OpenRecap()
     {
-        var vm = new RecapViewModel(_playHistory, _library, App.Services?.GetService<IWrapArchiveService>());
+        await RecapMusicApp.LoadMutedAsync();
+        var vm = new RecapViewModel(_playHistory, _library, App.Services?.GetService<IWrapArchiveService>(), audio: RecapMusicApp.Create());
         await Views.RecapDialog.ShowAsync(vm);
     }
 

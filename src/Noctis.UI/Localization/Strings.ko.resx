@@ -10552,6 +10552,9 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.PlayTip" xml:space="preserve"><value>재생 (Space)</value></data>
   <data name="Recap.MuteTip" xml:space="preserve"><value>음소거 (M)</value></data>
   <data name="Recap.UnmuteTip" xml:space="preserve"><value>음소거 해제 (M)</value></data>
+  <data name="Recap.MusicMuted" xml:space="preserve"><value>음악 음소거됨, M 키를 누르세요</value></data>
+  <data name="Recap.NothingPlaying" xml:space="preserve"><value>재생 중인 곡 없음</value></data>
+  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>독점 모드가 켜져 있는 동안 음악이 꺼집니다</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>다시 보기 (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>닫기 (Esc)</value></data>
   <data name="Recap.Period" xml:space="preserve"><value>기간</value></data>

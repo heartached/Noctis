@@ -5375,6 +5375,9 @@ Speichern ersetzt sie durch die geprüften Songtexte. Eine Songtext-Datei, die N
   <data name="Recap.PlayTip" xml:space="preserve"><value>Abspielen (Leertaste)</value></data>
   <data name="Recap.MuteTip" xml:space="preserve"><value>Stumm (M)</value></data>
   <data name="Recap.UnmuteTip" xml:space="preserve"><value>Ton an (M)</value></data>
+  <data name="Recap.MusicMuted" xml:space="preserve"><value>Musik stumm, M drücken</value></data>
+  <data name="Recap.NothingPlaying" xml:space="preserve"><value>Nichts wird abgespielt</value></data>
+  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Keine Musik, solange der Exklusivmodus an ist</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>Nochmal abspielen (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>Schließen (Esc)</value></data>
   <data name="Recap.Period" xml:space="preserve"><value>Zeitraum</value></data>
