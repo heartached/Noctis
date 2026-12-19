@@ -37,23 +37,45 @@ public partial class StatisticsViewModel
     [RelayCommand]
     private async Task ClearHistory()
     {
-        var ids = HistoryFeed.OfType<StatsDayHeader>().SelectMany(d => d.PlayIds).Distinct().ToList();
-        if (ids.Count == 0) return;
+        var shown = HistoryFeed.OfType<StatsPlayRow>().Count(p => p.PlayId != null);
+        // The list's plays and the period's plays cut off within 30 s, which show nowhere: left
+        // behind, the last of a burst counted again once its neighbours were gone (12-19).
+        var ids = HistoryFeed.OfType<StatsDayHeader>().SelectMany(d => d.PlayIds).Concat(_shortPlayIds).Distinct().ToList();
+        if (shown == 0 || ids.Count == 0) return;
         var confirmed = await ConfirmClearHistory(new Views.ConfirmationRequest(
             Loc.T("Stats.ClearMessage"),
             Title: Loc.T("Stats.ClearTitle"),
-            Details: new[] { PlaysLabel(ids.Count) },
+            Details: new[] { PlaysLabel(shown) },
             Note: Loc.T("Stats.ClearNote"),
             ConfirmText: Loc.T("Stats.ClearHistory")));
         if (confirmed) await RemovePlaysAsync(ids);
     }
 
-    /// <summary>The ids of the feed's plays <paramref name="from"/> up to <paramref name="to"/> (one day).</summary>
-    private static IReadOnlyList<Guid> PlayIdsOf(ListeningReport report, int from, int to)
+    /// <summary>The period's plays cut off within 30 s, from the last refresh.</summary>
+    private IReadOnlyList<Guid> _shortPlayIds = Array.Empty<Guid>();
+
+    /// <summary>The period's cut-off plays by local day.</summary>
+    private static Dictionary<DateTime, List<Guid>> ShortPlayIdsByDay(ListeningReport report)
     {
-        var ids = new List<Guid>(to - from);
+        var byDay = new Dictionary<DateTime, List<Guid>>();
+        foreach (var e in report.ShortRecent)
+        {
+            if (e.Id is not { } id) continue;
+            var day = e.PlayedAtUtc.ToLocalTime().Date;
+            if (!byDay.TryGetValue(day, out var ids)) byDay[day] = ids = new List<Guid>();
+            ids.Add(id);
+        }
+        return byDay;
+    }
+
+    /// <summary>The ids of the feed's plays <paramref name="from"/> up to <paramref name="to"/> (one
+    /// day), and that day's plays cut off within 30 s (<paramref name="cutOff"/>).</summary>
+    private static IReadOnlyList<Guid> PlayIdsOf(ListeningReport report, int from, int to, List<Guid>? cutOff = null)
+    {
+        var ids = new List<Guid>(to - from + (cutOff?.Count ?? 0));
         for (var i = from; i < to; i++)
             if (report.Recent[i].Event.Id is { } id) ids.Add(id);
+        if (cutOff != null) ids.AddRange(cutOff);
         return ids;
     }
 

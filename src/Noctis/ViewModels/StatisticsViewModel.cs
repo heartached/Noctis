@@ -270,6 +270,8 @@ public partial class StatisticsViewModel : ViewModelBase
         public List<StatsSkipRow> MostSkipped = new();
         public List<StatsRankRow> ForgottenFavorites = new();
         public List<object> HistoryRows = new();
+        /// <summary>The period's plays cut off within 30 s (Clear history takes them too).</summary>
+        public List<Guid> ShortPlayIds = new();
         public int RecentPlayCount;
         public PlaylistsResult Playlists = new();
 
@@ -347,6 +349,7 @@ public partial class StatisticsViewModel : ViewModelBase
         MostSkipped.ReplaceAll(r.MostSkipped);
         ForgottenFavorites.ReplaceAll(r.ForgottenFavorites);
         RecentPlayCount = r.RecentPlayCount;
+        _shortPlayIds = r.ShortPlayIds;
         HistoryFeed.ReplaceAll(r.HistoryRows.Prepend(_historyHeader));
         ApplyPlaylists(r.Playlists);
         IsEmptyNoteVisible = !r.HasPlayHistory;
@@ -599,6 +602,7 @@ public partial class StatisticsViewModel : ViewModelBase
     private static void BuildHistoryRows(StatisticsResult r, ListeningReport report, DateTime nowLocal)
     {
         var rows = r.HistoryRows;
+        r.ShortPlayIds = report.ShortRecent.Where(e => e.Id != null).Select(e => e.Id!.Value).ToList();
         if (report.Recent.Count == 0)
         {
             rows.Add(new StatsFeedEmpty
@@ -612,6 +616,8 @@ public partial class StatisticsViewModel : ViewModelBase
         // Weekday and month names in the UI language, beside its "Today" and "Yesterday".
         var language = Loc.Instance.Culture;
         var today = nowLocal.Date;
+        // A day's x takes the plays of the day cut off within 30 s too (they show nowhere).
+        var shortByDay = ShortPlayIdsByDay(report);
         var i = 0;
         while (i < report.Recent.Count)
         {
@@ -623,7 +629,7 @@ public partial class StatisticsViewModel : ViewModelBase
             {
                 Text = DayLabel(day, today, language),
                 CountText = PlaysLabel(end - i),
-                PlayIds = PlayIdsOf(report, i, end),
+                PlayIds = PlayIdsOf(report, i, end, shortByDay.GetValueOrDefault(day)),
             });
             for (; i < end; i++)
             {

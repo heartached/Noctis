@@ -277,6 +277,10 @@ public sealed class ListeningReport
     /// <summary>The period's plays, newest first.</summary>
     public IReadOnlyList<ListeningPlay> Recent { get; init; } = Array.Empty<ListeningPlay>();
 
+    /// <summary>The period's logged plays cut off within <see cref="ListeningReportBuilder.MinimumPlay"/>
+    /// (in no figure or list), oldest first: removing the period's or a day's plays takes them too.</summary>
+    public IReadOnlyList<PlayHistoryEvent> ShortRecent { get; init; } = Array.Empty<PlayHistoryEvent>();
+
     /// <summary>Latest logged play (UTC) per resolved library track, across the whole log.</summary>
     public IReadOnlyDictionary<Guid, DateTime> LastPlayedUtc { get; init; } = new Dictionary<Guid, DateTime>();
 }
@@ -386,6 +390,7 @@ public static class ListeningReportBuilder
         var trackKeys = new Dictionary<Guid, string>();
         var albums = new Dictionary<Guid, Tally>();
         var recent = new List<ListeningPlay>();
+        var shortRecent = new List<PlayHistoryEvent>();
         int plays = 0, completed = 0, skipped = 0, previous = 0, shortInPeriod = 0, shortLogged = 0;
         long listened = 0;
         DateTime? first = null;
@@ -405,7 +410,11 @@ public static class ListeningReportBuilder
             if (ran < MinimumPlay)
             {
                 shortLogged++;
-                if (inPeriod) shortInPeriod++;
+                if (inPeriod)
+                {
+                    shortInPeriod++;
+                    if (withRecent) shortRecent.Add(e);
+                }
                 continue;
             }
 
@@ -527,6 +536,7 @@ public static class ListeningReportBuilder
                 })
                 .ToList(),
             Recent = recent,
+            ShortRecent = shortRecent,
             LastPlayedUtc = lastPlayed,
         };
     }
