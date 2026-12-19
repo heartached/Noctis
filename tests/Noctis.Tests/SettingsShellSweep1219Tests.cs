@@ -64,6 +64,46 @@ public class SettingsShellSweep1219Tests
     }
 
     /// <summary>
+    /// A search typed in Settings outlived the sheet: closed with "tray" in the box, Settings
+    /// opened from the island's quick playlist button (Player tab) showed the Player page with
+    /// every card hidden by the old search. Leaving Settings clears the search.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task LeavingSettings_ClearsTheSearch_SoADeepLinkShowsItsPage()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Window? window = null;
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(root), new FakeLibraryService(), new NoOpPlayHistory());
+            await vm.LoadAsync();
+            var view = new SettingsView { DataContext = vm };
+            window = new Window { Width = 920, Height = 720, Content = view };
+            window.Show();
+
+            vm.SearchQuery = "tray";
+            Assert.Equal(SettingsViewModel.TabGeneral, vm.SelectedSettingsTab);
+
+            // The sheet closes (MainWindowViewModel.OnIsSettingsModalOpenChanged), then opens on Player.
+            vm.OnSettingsLeft();
+            vm.SelectedSettingsTab = SettingsViewModel.TabPlayer;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(string.Empty, vm.SearchQuery);
+            var playerCards = view.FindControl<Control>("PlayerTabPanel")!.GetLogicalDescendants().OfType<Border>()
+                .Where(b => b.Classes.Contains(SettingsSearchIndex.CardClass)).ToList();
+            Assert.NotEmpty(playerCards);
+            Assert.All(playerCards, c => Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, c.Classes));
+            Assert.All(vm.Sections, s => Assert.Equal(0, s.MatchCount));
+        }
+        finally
+        {
+            window?.Close();
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
+    /// <summary>
     /// A Shortcuts chip waiting for a chord when the sheet closes (a click on the backdrop takes no
     /// focus, so the chip keeps it): the recording must end with the sheet, or every shortcut stays
     /// off (the window's handler stands down while a row records) and the next key pressed in the
