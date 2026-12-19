@@ -307,7 +307,7 @@ public class EqualizerDesignA1212Tests : IDisposable
         window.Show();
         try
         {
-            vm.SelectedSettingsTab = SettingsViewModel.TabAudio;
+            vm.ShowSettingsTab(SettingsViewModel.TabAudio, SettingsViewModel.SubAudioEqualizer);
             for (var i = 0; i < 6; i++)
             {
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();

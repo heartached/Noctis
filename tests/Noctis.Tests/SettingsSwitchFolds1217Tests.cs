@@ -38,12 +38,20 @@ public class SettingsSwitchFolds1217Tests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static (SettingsViewModel vm, SettingsView view, Window window) Open(string tab, Action<SettingsViewModel> setup)
+    /// <summary>Layout B (12-19): the Audio folds sit in sub-tabs; the test opens on the one that holds the fold.</summary>
+    private static readonly Dictionary<string, string> SubTabOfFold = new()
+    {
+        ["ReplayGainOptions"] = SettingsViewModel.SubAudioVolume,
+        ["SaveAnalysisFold"] = SettingsViewModel.SubAudioTransitions,
+        ["EqualizerOptions"] = SettingsViewModel.SubAudioEqualizer,
+    };
+
+    private static (SettingsViewModel vm, SettingsView view, Window window) Open(string tab, Action<SettingsViewModel> setup, string? fold = null)
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         var vm = new SettingsViewModel(new TestPersistenceService(), new FakeLibraryService(), new FakeHistoryLog());
         setup(vm);
-        vm.SelectedSettingsTab = tab;
+        vm.ShowSettingsTab(tab, fold is not null && SubTabOfFold.TryGetValue(fold, out var sub) ? sub : null);
         var view = new SettingsView { DataContext = vm };
         var window = new Window { Width = 920, Height = 900, Content = view };
         window.Show();
@@ -79,7 +87,7 @@ public class SettingsSwitchFolds1217Tests
     [MemberData(nameof(Folds))]
     public async Task SwitchOff_HidesTheRowsWithNoGapLeft_SwitchOn_ShowsThem(string foldName, string tab, string property)
     {
-        var (vm, view, window) = Open(tab, v => Set(v, property, true));
+        var (vm, view, window) = Open(tab, v => Set(v, property, true), foldName);
         try
         {
             await PumpAsync(20);
@@ -126,7 +134,7 @@ public class SettingsSwitchFolds1217Tests
     [MemberData(nameof(Folds))]
     public async Task AlreadyOff_OpensShut(string foldName, string tab, string property)
     {
-        var (_, view, window) = Open(tab, v => Set(v, property, false));
+        var (_, view, window) = Open(tab, v => Set(v, property, false), foldName);
         try
         {
             Dispatcher.UIThread.RunJobs();
@@ -149,7 +157,7 @@ public class SettingsSwitchFolds1217Tests
     [AvaloniaFact]
     public async Task ReplayGainOff_ScanNewFilesStaysShown_RightUnderTheHeader()
     {
-        var (_, view, window) = Open(SettingsViewModel.TabAudio, v => v.ReplayGainEnabled = false);
+        var (_, view, window) = Open(SettingsViewModel.TabAudio, v => v.ReplayGainEnabled = false, "ReplayGainOptions");
         try
         {
             await PumpAsync(5);

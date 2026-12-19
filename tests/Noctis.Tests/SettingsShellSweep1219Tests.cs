@@ -220,7 +220,7 @@ public class SettingsShellSweep1219Tests
             window?.Close();
             try { Directory.Delete(root, true); } catch { }
         }
-        Assert.Equal(13 * 13, measured);
+        Assert.Equal(13 * 14, measured); // 13 languages x 14 pages (Pages added by layout B, 12-19)
         Assert.True(problems.Count == 0, string.Join('\n', problems));
     }
 

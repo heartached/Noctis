@@ -38,7 +38,9 @@ public class SongTransitionsFoldTests
         }
     }
 
-    private sealed record Parts(Border SongRow, Grid Header, CollapsibleContent Block, Border SoundCheckRow);
+    /// <summary><paramref name="NextRow"/>: the row under Song Transitions in its card. Sound Check
+    /// until layout B (owner 12-19); Analyze Tempo &amp; Key since (Audio › Transitions).</summary>
+    private sealed record Parts(Border SongRow, Grid Header, CollapsibleContent Block, Border NextRow);
 
     private static Parts Find(SettingsView view)
     {
@@ -51,7 +53,7 @@ public class SongTransitionsFoldTests
             .Single(r => r.GroupName == "TransitionStyle" && AutomationProperties.GetName(r) == Noctis.Localization.Loc.T("Settings.AutoMix"));
         var block = autoMix.GetLogicalAncestors().OfType<CollapsibleContent>().First();
         var header = block.GetLogicalSiblings().OfType<Grid>().Single();
-        return new Parts(songRow, header, block, RowOf("Settings.SoundCheck"));
+        return new Parts(songRow, header, block, RowOf("Settings.AnalyzeTempoKey"));
     }
 
     private static (SettingsViewModel vm, SettingsView view, Window window) Open(bool transitionsOn)
@@ -59,7 +61,7 @@ public class SongTransitionsFoldTests
         AddToPlaylistDialogTests.EnsureAppStyles();
         var vm = new SettingsViewModel(new TestPersistenceService(), new FakeLibraryService(), new FakeHistoryLog());
         vm.SongTransitionsEnabled = transitionsOn;
-        vm.SelectedSettingsTab = SettingsViewModel.TabAudio;
+        vm.ShowSettingsTab(SettingsViewModel.TabAudio, SettingsViewModel.SubAudioTransitions);
         var view = new SettingsView { DataContext = vm };
         var window = new Window { Width = 920, Height = 900, Content = view };
         window.Show();
@@ -93,14 +95,14 @@ public class SongTransitionsFoldTests
             // No dead gap: the row is its header plus its padding, and Sound Check follows it
             // with the same zero gap every row in the card has.
             Assert.Equal(p.Header.Bounds.Height + pad, p.SongRow.Bounds.Height, 0.5);
-            Assert.Equal(p.SongRow.Bounds.Bottom, p.SoundCheckRow.Bounds.Top, 0.5);
+            Assert.Equal(p.SongRow.Bounds.Bottom, p.NextRow.Bounds.Top, 0.5);
 
             vm.SongTransitionsEnabled = true;
             Pump(40);
             Assert.True(p.Block.IsVisible);
             Assert.Equal(1, p.Block.Reveal, 3);
             Assert.Equal(openRow, p.SongRow.Bounds.Height, 0.5);
-            Assert.Equal(p.SongRow.Bounds.Bottom, p.SoundCheckRow.Bounds.Top, 0.5);
+            Assert.Equal(p.SongRow.Bounds.Bottom, p.NextRow.Bounds.Top, 0.5);
             Assert.True(p.Block.GetLogicalDescendants().OfType<RadioButton>().All(r => r.IsEffectivelyVisible && r.IsEffectivelyEnabled));
 
             SaveShot(window, view, "Audio Song Transitions on.png");
@@ -140,7 +142,7 @@ public class SongTransitionsFoldTests
             Pump(3);
             Assert.Equal(0, p.Block.Reveal, 3);
             Assert.False(p.Block.IsVisible);
-            Assert.Equal(p.SongRow.Bounds.Bottom, p.SoundCheckRow.Bounds.Top, 0.5);
+            Assert.Equal(p.SongRow.Bounds.Bottom, p.NextRow.Bounds.Top, 0.5);
         }
         finally { window.Close(); }
     }

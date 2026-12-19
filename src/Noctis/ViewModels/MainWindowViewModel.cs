@@ -57,7 +57,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Settings at Lyrics › Lyrics background (the lyrics page's island ⋯, Lyrics Studio).</summary>
     public void OpenLyricsBackgroundSettings()
     {
-        Settings.SelectedSettingsTab = SettingsViewModel.TabLyrics;
+        Settings.ShowSettingsTab(SettingsViewModel.TabLyrics, SettingsViewModel.SubLyricsBackground);
         OpenSettings();
         Dispatcher.UIThread.Post(Settings.RequestLyricsBackgroundSection);
     }
@@ -639,7 +639,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // GitHub #186: the island's quick playlist pop-up with none set leads to their pickers.
         Player.QuickPlaylistSettingsRequested += (_, _) =>
         {
-            Settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
+            Settings.ShowSettingsTab(SettingsViewModel.TabPlayer, SettingsViewModel.SubPlayerButtons);
             OpenSettings();
         };
         Player.SetPlayHistory(playHistory);

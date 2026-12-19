@@ -33,6 +33,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        InitSubTabs();
         DeferTabPages();
         InitWarmUp();
 
@@ -366,6 +367,7 @@ public partial class SettingsView : UserControl
     {
         (SettingsViewModel.TabGeneral, "GeneralTabPanel"),
         (SettingsViewModel.TabAppearance, "AppearanceTabPanel"),
+        (SettingsViewModel.TabPages, "PagesTabPanel"),
         (SettingsViewModel.TabPlayer, "PlayerTabPanel"),
         (SettingsViewModel.TabLyrics, "LyricsTabPanel"),
         (SettingsViewModel.TabShortcuts, "ShortcutsTabPanel"),
@@ -462,9 +464,14 @@ public partial class SettingsView : UserControl
     /// <summary>Puts <paramref name="tab"/>'s page back in its original slot.</summary>
     private void RealizeTabPage(string tab)
     {
-        if (FinishPartialPage(tab)) return; // the warm-up had started on it
+        if (FinishPartialPage(tab))
+        {
+            QueueSubTabWarmUp(tab); // the warm-up had started on it
+            return;
+        }
         if (_tabHost is null || !_deferredTabPages.Remove(tab, out var page)) return;
         InsertTabPage(page);
+        QueueSubTabWarmUp(tab);
     }
 
     private void InsertTabPage(Control page)
@@ -546,7 +553,16 @@ public partial class SettingsView : UserControl
         }
 
         var keys = vm.Sections.Select(s => s.Key).ToList();
-        var direction = keys.IndexOf(tab) >= keys.IndexOf(previous) ? 1 : -1;
+        GlideIn(page, keys.IndexOf(tab) >= keys.IndexOf(previous) ? 1 : -1, generation);
+    }
+
+    /// <summary>
+    /// <paramref name="page"/> (a tab's page, or a sub-tab's cards) fades in from
+    /// <see cref="PageEnterOffset"/> below (<paramref name="direction"/> 1) or above (-1), once it
+    /// has been laid out; a newer switch (<paramref name="generation"/>) cancels the start.
+    /// </summary>
+    private void GlideIn(Control page, int direction, int generation)
+    {
         page.Transitions = null; // the start state goes on instantly
         page.Opacity = 0;
         page.RenderTransform = Translate(0, direction * PageEnterOffset);
@@ -690,6 +706,7 @@ public partial class SettingsView : UserControl
                 if (_searchIndex?.FirstMatch(SettingsSearchBox.Text ?? string.Empty, vm.SelectedSettingsTab) is { } hit)
                 {
                     if (hit.Tab != vm.SelectedSettingsTab) vm.SelectedSettingsTab = hit.Tab;
+                    PickSubTabOf(hit);
                     hit.Card.BringIntoView();
                     // An Integrations tile: its options live in its pop-up, so Enter opens it there.
                     if (IntegrationKeyOf(hit.Card) is { } key) vm.OpenIntegrationPopupCommand.Execute(key);
@@ -839,13 +856,19 @@ public partial class SettingsView : UserControl
     private void OnSettingsDataContextChanged(object? sender, EventArgs e)
     {
         if (_trackedViewModel != null)
+        {
             _trackedViewModel.PropertyChanged -= OnSettingsViewModelPropertyChanged;
+            _trackedViewModel.SubTabPicked -= OnSubTabPicked;
+        }
 
         _trackedViewModel = DataContext as SettingsViewModel;
 
         if (_trackedViewModel != null)
         {
             _trackedViewModel.PropertyChanged += OnSettingsViewModelPropertyChanged;
+            _trackedViewModel.SubTabPicked += OnSubTabPicked;
+            ApplySubTabVisibility();
+            UpdateSubTabStrip();
             ShowTabPage(_trackedViewModel.SelectedSettingsTab, animate: false);
             PlaceRailPill(animate: false);
         }
@@ -865,12 +888,18 @@ public partial class SettingsView : UserControl
             case nameof(SettingsViewModel.SelectedSettingsTab):
                 if (_trackedViewModel is { } selected)
                 {
+                    UpdateSubTabStrip();
                     ShowTabPage(selected.SelectedSettingsTab, animate: true);
                     SlideRailPill();
                 }
                 NoteWarmUpActivity(WarmUpIdle); // the glide and the pill first
                 ScrollToTop();
                 Dispatcher.UIThread.Post(LogStyleProbe, DispatcherPriority.Background);
+                break;
+
+            // A search shows every sub-tab's cards; cleared, the picked one alone again.
+            case nameof(SettingsViewModel.IsSearchActive):
+                ApplySubTabVisibility();
                 break;
 
             case nameof(SettingsViewModel.OpenIntegration):
@@ -966,6 +995,7 @@ public partial class SettingsView : UserControl
         if (_trackedViewModel != null)
         {
             _trackedViewModel.PropertyChanged -= OnSettingsViewModelPropertyChanged;
+            _trackedViewModel.SubTabPicked -= OnSubTabPicked;
             _trackedViewModel = null;
         }
         base.OnDetachedFromVisualTree(e);

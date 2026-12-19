@@ -759,6 +759,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         && !name.StartsWith("Storage", StringComparison.Ordinal) && !name.StartsWith("IsStorage", StringComparison.Ordinal)
         && name is not (nameof(SettingsViewModel.SelectedSettingsTab) or nameof(SettingsViewModel.SelectedTabTitle)
             or nameof(SettingsViewModel.SelectedTabDescription) or nameof(SettingsViewModel.SearchQuery)
+            or nameof(SettingsViewModel.SelectedTabSubTabs) or nameof(SettingsViewModel.SelectedSubTabKey)
+            or nameof(SettingsViewModel.IsSubTabStripVisible) or nameof(SettingsViewModel.IsSearchActive)
             or nameof(SettingsViewModel.DevLogText) or nameof(SettingsViewModel.DevLogsCopied));
 
     /// <summary>Reads a theme surface color from Application resources for the active
