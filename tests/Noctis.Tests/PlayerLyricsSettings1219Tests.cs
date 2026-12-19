@@ -85,6 +85,35 @@ public sealed class PlayerLyricsSettings1219Tests : IDisposable
         finally { window.Close(); }
     }
 
+    /// <summary>The Subfolder Name box refuses a name that is not one plain folder name ("a/b"):
+    /// the box itself must show the name in use again, not the refused one.</summary>
+    [AvaloniaFact]
+    public async Task SubfolderNameBox_ShowsTheNameInUse_AfterARefusedName()
+    {
+        var vm = new SettingsViewModel(new PersistenceService(Path.Combine(_root, "profile")), new FakeLibraryService(), new NoOpPlayHistory());
+        await vm.LoadAsync();
+        vm.SelectedSettingsTab = SettingsViewModel.TabLyrics;
+        vm.SelectedLyricsLocationOption = vm.LyricsLocationOptions.Single(o => o.Value == "Subfolder");
+        var view = new SettingsView { DataContext = vm };
+        var window = new Window { Width = 920, Height = 720, Content = view };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var name = Loc.T("Settings.LyricsSubfolderName");
+            var box = view.GetVisualDescendants().OfType<TextBox>()
+                .Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == name);
+            var inUse = vm.LyricsSubfolderName;
+            box.Focus();
+            box.Text = "a/b";
+            view.FindControl<TextBox>("SettingsSearchBox")!.Focus(); // leaving the box commits it
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(inUse, vm.LyricsSubfolderName);
+            Assert.Equal(inUse, box.Text);
+        }
+        finally { window.Close(); }
+    }
+
     private static async Task Until(Func<bool> done)
     {
         for (var i = 0; i < 200 && !done(); i++)

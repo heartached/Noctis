@@ -5629,6 +5629,7 @@
                         <!-- Taken when the box is left: a name half typed must not become a folder. -->
                         <TextBox AutomationProperties.Name="{loc:T Settings.LyricsSubfolderName}"
                                  Text="{Binding LyricsSubfolderName, UpdateSourceTrigger=LostFocus}"
+                                 LostFocus="OnLyricsSubfolderNameBoxLostFocus"
                                  MaxLength="64"
                                  CornerRadius="999"
                                  Padding="14,8"
