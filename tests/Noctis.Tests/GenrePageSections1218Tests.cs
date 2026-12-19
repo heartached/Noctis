@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -141,6 +143,55 @@ public class GenrePageSections1218Tests
             Assert.Equal("Genre 000", vm.Rows[0].Name);
         }
         finally { window.Close(); }
+    }
+
+    /// <summary>The app's genre page template recycles its view (App.axaml DataTemplate, the
+    /// PageDeck re-uses the shown view for the next page of the same template): a genre opened
+    /// while another genre's page is shown (the player's "go to the playing source") gets the
+    /// same GenreDetailView with a new DataContext.</summary>
+    [AvaloniaFact]
+    public async Task GenrePage_OpenedOverAScrolledGenrePage_StartsAtTheTop_AndBackLandsWhereTheFirstWas()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var albums = Enumerable.Range(0, 120).Select(i =>
+        {
+            var a = NewAlbum($"Album {i}", $"Artist {i % 9}");
+            for (var k = 0; k < 3; k++) Song(a, $"s{k}", $"Artist {i % 9}", i % 2 == 0 ? "Rock" : "Pop");
+            return a;
+        }).ToArray();
+        var lib = Library(albums);
+        var player = Player(lib);
+        using var rock = new GenreDetailViewModel("Rock", lib, player);
+        using var pop = new GenreDetailViewModel("Pop", lib, player);
+        var deck = new Noctis.Controls.PageDeck();
+        deck.DataTemplates.Add(new Avalonia.Controls.Templates.FuncDataTemplate<GenreDetailViewModel>((_, _) => new Noctis.Views.GenreDetailView(), supportsRecycling: true));
+        var window = new Window { Width = 1500, Height = 1000, Content = deck };
+        window.Show();
+        try
+        {
+            deck.Page = rock;
+            await PumpUntil(() => rock.IsLoaded && pop.IsLoaded);
+            rock.SelectTabCommand.Execute("albums");
+            Pump();
+            var view = Assert.IsType<Noctis.Views.GenreDetailView>(deck.ShownView);
+            var sv = view.FindControl<ScrollViewer>("PageScrollViewer")!;
+            sv.Offset = new Vector(0, 1500);
+            Pump();
+            var y = sv.Offset.Y;
+            Assert.True(y > 1000, $"the page did not scroll ({y})");
+
+            deck.Page = pop;
+            await Task.Delay(50);
+            Pump();
+            Assert.Same(view, deck.ShownView); // re-used, as in the app
+            Assert.Equal(0, sv.Offset.Y);
+
+            // Back to Rock (the same view again): Rock's own place.
+            deck.Page = rock;
+            await PumpUntil(() => Math.Abs(sv.Offset.Y - y) < 1, budgetMs: 2000);
+            Assert.Equal(y, sv.Offset.Y, 0);
+        }
+        finally { window.Close(); Pump(); }
     }
 
     private static void Pump(int n = 3)
