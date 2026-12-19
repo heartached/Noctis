@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Noctis.Helpers;
+using Noctis.Services;
 using Noctis.ViewModels;
 
 namespace Noctis.Views;
@@ -161,7 +162,8 @@ public partial class WrapDialog : Window
         if (Vm is not { } vm) return;
         try
         {
-            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, vm.SelectedPeriod);
+            await RecapMusicApp.LoadMutedAsync();
+            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, vm.SelectedPeriod, audio: RecapMusicApp.Create());
             await RecapDialog.ShowAsync(recap, this);
         }
         catch (Exception ex)

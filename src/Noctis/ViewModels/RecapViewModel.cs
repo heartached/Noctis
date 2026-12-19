@@ -54,8 +54,10 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     private bool _updatingPeriods;
     private bool _disposed;
 
-    /// <summary>Mute is kept for the session (the next story opens as the last one was left).</summary>
+    /// <summary>Mute is kept for the session (the next story opens as the last one was left) and in
+    /// settings.json (RecapMusicMuted, read by <see cref="RecapMusicApp.LoadMutedAsync"/>).</summary>
     private static bool _sessionMuted;
+    internal static bool SessionMuted { get => _sessionMuted; set => _sessionMuted = value; }
 
     public IReadOnlyList<WrapKindOption> Kinds { get; } = Enum.GetValues<WrapPeriodKind>()
         .Select(k => new WrapKindOption(k, WrapPeriod.KindName(k))).ToList();
@@ -287,16 +289,26 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     public bool IsAnimating => Playback is { } p && !p.IsStopped && !p.Finished;
 
     public RecapChrome Chrome(double clockMs) =>
-        new(Playback?.Fills() ?? Array.Empty<double>(), IsPaused || Playback?.Held == true, IsMuted, clockMs);
+        new(Playback?.Fills() ?? Array.Empty<double>(), IsPaused || Playback?.Held == true, IsMuted, clockMs) { ChipNote = ChipNote() };
+
+    /// <summary>The now-playing chip's words when it does not name the song playing.</summary>
+    public string? ChipNote() => IsMuted ? Loc.T("Recap.MusicMuted") : _audio.State switch
+    {
+        RecapMusicState.Exclusive => Loc.T("Recap.MusicOffExclusive"),
+        RecapMusicState.Silent => Loc.T("Recap.NothingPlaying"),
+        _ => null,
+    };
 
     partial void OnSpeedChanged(double value)
     {
         if (Playback != null) Playback.Speed = value;
+        _audio.SetSpeed(value);
     }
 
     partial void OnIsMutedChanged(bool value)
     {
         _sessionMuted = value;
+        RecapMusicApp.RememberMuted(value);
         _audio.SetMuted(value);
         Changed?.Invoke(this, EventArgs.Empty);
     }

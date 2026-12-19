@@ -77,9 +77,13 @@ public static partial class RecapPainter
         {
             using (ctx.Push(chrome.Muted ? 0.42f : 1f, 0, 0))
             {
-                var title = ctx.Fit(clip.Title, 12, 600, 180);
+                // A note (muted, nothing playing, Exclusive Mode) takes the title's place; muted
+                // still names the song after it.
+                var note = chrome.ChipNote;
+                var title = note != null ? ctx.Fit(note, 12, 600, 270) : ctx.Fit(clip.Title, 12, 600, 180);
                 var titleW = ctx.Measure(title, 12, 600);
-                var artist = ctx.Fit(clip.Artist, 12, 500, Math.Max(0, 300 - 50 - titleW));
+                var second = note == null ? clip.Artist : chrome.Muted ? clip.Title : string.Empty;
+                var artist = ctx.Fit(second, 12, 500, Math.Max(0, 300 - 50 - titleW));
                 var artistW = ctx.Measure(artist, 12, 500);
                 var w = Math.Min(300, 10 + 14 + 8 + titleW + (artistW > 0 ? 4 + artistW : 0) + 12);
                 var r = SKRect.Create(rtl ? LogicalWidth - 14 - w : 14, LogicalHeight - 14 - 30, w, 30);
@@ -87,7 +91,7 @@ public static partial class RecapPainter
                 var eqX = rtl ? r.Right - 10 - 14 : r.Left + 10;
                 for (var b = 0; b < 4; b++)
                 {
-                    var still = chrome.Muted || chrome.Paused || ctx.Reduced;
+                    var still = chrome.Muted || chrome.Paused || ctx.Reduced || note != null;
                     var level = chrome.Muted ? 0.22 : still ? 0.6 : 0.2 + 0.8 * (0.5 + 0.5 * Math.Sin(chrome.ClockMs / (320 + b * 70) + b * 1.7));
                     var h = 12 * (float)level;
                     ctx.FillRound(SKRect.Create(eqX + b * 4.5f, r.MidY + 6 - h, 2.5f, h), 1, SKColors.White);

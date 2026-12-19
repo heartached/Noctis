@@ -10441,6 +10441,9 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.PlayTip" xml:space="preserve"><value>تشغيل (Space)</value></data>
   <data name="Recap.MuteTip" xml:space="preserve"><value>كتم الصوت (M)</value></data>
   <data name="Recap.UnmuteTip" xml:space="preserve"><value>إلغاء الكتم (M)</value></data>
+  <data name="Recap.MusicMuted" xml:space="preserve"><value>الموسيقى مكتومة، اضغط M</value></data>
+  <data name="Recap.NothingPlaying" xml:space="preserve"><value>لا شيء قيد التشغيل</value></data>
+  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>الموسيقى متوقفة أثناء تشغيل الوضع الحصري</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>تشغيل من جديد (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>إغلاق (Esc)</value></data>
   <data name="Recap.Period" xml:space="preserve"><value>الفترة</value></data>

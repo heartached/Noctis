@@ -1160,6 +1160,13 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         }
     }
 
+    /// <summary>The app began to exit (<see cref="PauseForShutdown"/> ran): the recap story's music
+    /// stops then, and nothing resumes the player afterwards.</summary>
+    public bool IsExiting { get; private set; }
+
+    /// <summary>Raised once, when <see cref="PauseForShutdown"/> first runs.</summary>
+    public event EventHandler? ExitStarted;
+
     /// <summary>
     /// Pause-only, for app shutdown. The shutdown saves run for up to a few seconds
     /// after the window is gone, and the audio engine kept rendering through them —
@@ -1169,6 +1176,11 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     /// </summary>
     public void PauseForShutdown()
     {
+        if (!IsExiting)
+        {
+            IsExiting = true;
+            ExitStarted?.Invoke(this, EventArgs.Empty);
+        }
         if (State != PlaybackState.Playing) return;
         CancelAutoMixTransition("shutdown");
         _audioPlayer.Pause();

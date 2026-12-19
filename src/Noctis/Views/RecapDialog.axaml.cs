@@ -253,7 +253,20 @@ public partial class RecapDialog : Window
     {
         var dialog = new RecapDialog(vm);
         dialog.Closed += (_, _) => vm.Dispose();
-        owner ??= Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: Window main } ? main : null;
+        var mainWindow = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: Window main } ? main : null;
+        owner ??= mainWindow;
+        if (mainWindow != null)
+        {
+            // The main window minimised or gone to the tray: the story (and its music) closes.
+            void OnMainChanged(object? s, AvaloniaPropertyChangedEventArgs e)
+            {
+                if ((e.Property == WindowStateProperty && mainWindow.WindowState == WindowState.Minimized)
+                    || (e.Property == IsVisibleProperty && !mainWindow.IsVisible))
+                    dialog.Close();
+            }
+            mainWindow.PropertyChanged += OnMainChanged;
+            dialog.Closed += (_, _) => mainWindow.PropertyChanged -= OnMainChanged;
+        }
         if (owner != null)
         {
             DialogHelper.SizeToOwner(dialog, owner);

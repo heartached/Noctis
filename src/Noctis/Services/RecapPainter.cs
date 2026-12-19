@@ -9,7 +9,11 @@ public readonly record struct RecapFrame(int Slide, double T, int From = -1, dou
 
 /// <summary>The player's own layer over the story (live only; never in an export): the progress
 /// bars, the buttons, the song chip and the paused tag.</summary>
-public sealed record RecapChrome(IReadOnlyList<double> Fills, bool Paused, bool Muted, double ClockMs, bool CanSaveVideo = false);
+public sealed record RecapChrome(IReadOnlyList<double> Fills, bool Paused, bool Muted, double ClockMs, bool CanSaveVideo = false)
+{
+    /// <summary>The song chip's words instead of the song (muted, nothing playing, Exclusive Mode).</summary>
+    public string? ChipNote { get; init; }
+}
 
 /// <summary>A piece of text the painter drew and the box it had to stay in, both in canvas pixels (tests).</summary>
 public readonly record struct RecapTextBox(string Text, SKRect Drawn, SKRect Allowed);
