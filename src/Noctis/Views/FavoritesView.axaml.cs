@@ -521,13 +521,16 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             FavoritesList.LayoutUpdated += restore;
 
             // The grid can settle shorter than the saved offset (favourites went while the page
-            // was away) in fewer than ten layout passes; it stayed hidden then. Show it anyway.
-            DispatcherTimer.RunOnce(() =>
+            // was away) in fewer than ten layout passes; it stayed hidden then. Show it anyway,
+            // once the grid has been laid out at least once.
+            void ShowLater() => DispatcherTimer.RunOnce(() =>
             {
                 if (!ReferenceEquals(_pendingScrollRestore, restore)) return;
+                if (attempts == 0) { ShowLater(); return; }
                 attempts = 10;
                 restore(this, EventArgs.Empty);
             }, TimeSpan.FromMilliseconds(250));
+            ShowLater();
         }
     }
 

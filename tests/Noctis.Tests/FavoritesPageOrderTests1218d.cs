@@ -148,6 +148,19 @@ public class FavoritesPageOrderTests1218d
         sv.Offset = new Avalonia.Vector(0, Math.Max(0, sv.Extent.Height - sv.Viewport.Height));
         Pump(8);
         Assert.True(sv.Offset.Y > 1000, $"scrolled to {sv.Offset.Y}");
+        var scrolled = sv.Offset.Y;
+
+        // Away and back with nothing changed: the same place, shown.
+        vm.IsActive = false;
+        win.Content = null;
+        Pump(4);
+        vm.IsActive = true;
+        win.Content = view;
+        var until = Environment.TickCount64 + 800;
+        while (Environment.TickCount64 < until) { Pump(1); await Task.Delay(10); }
+        sv = list.FindDescendantOfType<ScrollViewer>()!;
+        Assert.Equal(scrolled, sv.Offset.Y, 0);
+        Assert.Equal(1, list.Opacity);
 
         // Away: most favourites go (hearts taken off elsewhere).
         vm.IsActive = false;
