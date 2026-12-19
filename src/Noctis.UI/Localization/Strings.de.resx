@@ -553,6 +553,8 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.Crossfade" xml:space="preserve"><value>Überblenden</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SimpleFadeBetweenSongs" xml:space="preserve"><value>Blendet über eine feste Dauer von einem Song zum nächsten.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.CrossfadeDuration" xml:space="preserve"><value>Überblenddauer</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.3s" xml:space="preserve"><value>3 s</value><comment>Crossfade Duration preset chip (Settings, Audio), like Settings.10s</comment></data>
+  <data name="Settings.6s" xml:space="preserve"><value>6 s</value><comment>Crossfade Duration preset chip (Settings, Audio), like Settings.10s</comment></data>
   <data name="Settings.10s" xml:space="preserve"><value>10 s</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.SoundCheck" xml:space="preserve"><value>Sound Check</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepSongVolumeAt" xml:space="preserve"><value>Spielt alle Songs ungefähr gleich laut ab.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -652,12 +654,12 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.NotSet" xml:space="preserve"><value>(nicht gesetzt)</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.ReplayGain" xml:space="preserve"><value>ReplayGain</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve"><value>Gleicht die Lautheit mit den Lautstärkeinfos in deinen Songs an.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Mode" xml:space="preserve"><value>Modus</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PreAmpDB" xml:space="preserve"><value>Vorverstärkung (dB)</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ReplayGainModeOff" xml:space="preserve"><value>Aus</value><comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment></data>
   <data name="Settings.ReplayGainModeTrack" xml:space="preserve"><value>Titel</value><comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment></data>
   <data name="Settings.ReplayGainModeAlbum" xml:space="preserve"><value>Album</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment></data>
   <data name="Settings.ReplayGainModeAuto" xml:space="preserve"><value>Auto</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment></data>
+  <data name="Settings.Mode" xml:space="preserve"><value>Modus</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreAmpDB" xml:space="preserve"><value>Vorverstärkung (dB)</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve"><value>Neue Dateien automatisch scannen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve"><value>Misst, wie laut neue Songs sind, und speichert es in ihre Dateien.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve"><value>FERNSTEUERUNG</value><comment>Text in SettingsView.axaml</comment></data>

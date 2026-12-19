@@ -554,6 +554,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.Crossfade" xml:space="preserve"><value>کراس‌فید</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.SimpleFadeBetweenSongs" xml:space="preserve"><value>در مدت زمان مشخصی از یک آهنگ به آهنگ بعدی محو می‌شود.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.CrossfadeDuration" xml:space="preserve"><value>مدت کراس‌فید</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.3s" xml:space="preserve"><value>3 ثانیه</value><comment>Crossfade Duration preset chip (Settings, Audio), like Settings.10s</comment></data>
+  <data name="Settings.6s" xml:space="preserve"><value>6 ثانیه</value><comment>Crossfade Duration preset chip (Settings, Audio), like Settings.10s</comment></data>
   <data name="Settings.10s" xml:space="preserve"><value>10 ثانیه</value><comment>Content in SettingsView.axaml</comment></data>
   <data name="Settings.SoundCheck" xml:space="preserve"><value>یکسان‌سازی بلندی صدا</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.KeepSongVolumeAt" xml:space="preserve"><value>همهٔ آهنگ‌ها را با بلندی صدای تقریباً یکسان پخش می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -653,12 +655,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.NotSet" xml:space="preserve"><value>(تنظیم نشده)</value><comment>Watermark in SettingsView.axaml</comment></data>
   <data name="Settings.ReplayGain" xml:space="preserve"><value>ReplayGain</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve"><value>بلندی صدا را با اطلاعات صدای ذخیره‌شده در آهنگ‌ها یکسان می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.Mode" xml:space="preserve"><value>حالت</value><comment>Text in SettingsView.axaml</comment></data>
-  <data name="Settings.PreAmpDB" xml:space="preserve"><value>پیش‌تقویت (dB)</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ReplayGainModeOff" xml:space="preserve"><value>خاموش</value><comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment></data>
   <data name="Settings.ReplayGainModeTrack" xml:space="preserve"><value>آهنگ</value><comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment></data>
   <data name="Settings.ReplayGainModeAlbum" xml:space="preserve"><value>آلبوم</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment></data>
   <data name="Settings.ReplayGainModeAuto" xml:space="preserve"><value>خودکار</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment></data>
+  <data name="Settings.Mode" xml:space="preserve"><value>حالت</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.PreAmpDB" xml:space="preserve"><value>پیش‌تقویت (dB)</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve"><value>اسکن خودکار فایل‌های جدید</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve"><value>بلندی صدای آهنگ‌های جدید را اندازه می‌گیرد و در فایل‌هایشان ذخیره می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve"><value>کنترل از راه دور</value><comment>Text in SettingsView.axaml</comment></data>

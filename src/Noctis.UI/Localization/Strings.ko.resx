@@ -1351,6 +1351,14 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>크로스페이드 길이</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.3s" xml:space="preserve">
+    <value>3초</value>
+    <comment>Crossfade Duration preset chip (Settings, Audio), like Settings.10s</comment>
+  </data>
+  <data name="Settings.6s" xml:space="preserve">
+    <value>6초</value>
+    <comment>Crossfade Duration preset chip (Settings, Audio), like Settings.10s</comment>
+  </data>
   <data name="Settings.10s" xml:space="preserve">
     <value>10초</value>
     <comment>Content in SettingsView.axaml</comment>
@@ -1587,14 +1595,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>곡에 저장된 음량 정보로 음량을 고르게 맞춥니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.Mode" xml:space="preserve">
-    <value>모드</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PreAmpDB" xml:space="preserve">
-    <value>프리앰프 (dB)</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ReplayGainModeOff" xml:space="preserve">
     <value>끔</value>
     <comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment>
@@ -1610,6 +1610,14 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
   <data name="Settings.ReplayGainModeAuto" xml:space="preserve">
     <value>자동</value>
     <comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment>
+  </data>
+  <data name="Settings.Mode" xml:space="preserve">
+    <value>모드</value>
+    <comment>Text in SettingsView.axaml</comment>
+  </data>
+  <data name="Settings.PreAmpDB" xml:space="preserve">
+    <value>프리앰프 (dB)</value>
+    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve">
     <value>새 파일 자동 스캔</value>

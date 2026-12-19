@@ -6263,9 +6263,9 @@
                                 <!-- Quick presets; the slider below still allows any 1–12 s. -->
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                                     <Button Classes="preset-chip" Classes.selected="{Binding IsCrossfade3s}"
-                                            Content="3s" Command="{Binding SetCrossfadePresetCommand}" CommandParameter="3"/>
+                                            Content="{loc:T Settings.3s}" Command="{Binding SetCrossfadePresetCommand}" CommandParameter="3"/>
                                     <Button Classes="preset-chip" Classes.selected="{Binding IsCrossfade6s}"
-                                            Content="6s" Command="{Binding SetCrossfadePresetCommand}" CommandParameter="6"/>
+                                            Content="{loc:T Settings.6s}" Command="{Binding SetCrossfadePresetCommand}" CommandParameter="6"/>
                                     <Button Classes="preset-chip" Classes.selected="{Binding IsCrossfade10s}"
                                             Content="{loc:T Settings.10s}" Command="{Binding SetCrossfadePresetCommand}" CommandParameter="10"/>
                                 </StackPanel>
