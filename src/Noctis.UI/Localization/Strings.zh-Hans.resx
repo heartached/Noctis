@@ -1595,6 +1595,22 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>前置增益 (dB)</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.ReplayGainModeOff" xml:space="preserve">
+    <value>关闭</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment>
+  </data>
+  <data name="Settings.ReplayGainModeTrack" xml:space="preserve">
+    <value>单曲</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment>
+  </data>
+  <data name="Settings.ReplayGainModeAlbum" xml:space="preserve">
+    <value>专辑</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment>
+  </data>
+  <data name="Settings.ReplayGainModeAuto" xml:space="preserve">
+    <value>自动</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment>
+  </data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve">
     <value>自动扫描新文件</value>
     <comment>Text in SettingsView.axaml</comment>

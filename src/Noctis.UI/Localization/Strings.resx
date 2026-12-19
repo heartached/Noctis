@@ -661,6 +661,10 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve"><value>Evens out loudness using the volume info saved in your songs.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Mode" xml:space="preserve"><value>Mode</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PreAmpDB" xml:space="preserve"><value>Pre-amp (dB)</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ReplayGainModeOff" xml:space="preserve"><value>Off</value><comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment></data>
+  <data name="Settings.ReplayGainModeTrack" xml:space="preserve"><value>Track</value><comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment></data>
+  <data name="Settings.ReplayGainModeAlbum" xml:space="preserve"><value>Album</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment></data>
+  <data name="Settings.ReplayGainModeAuto" xml:space="preserve"><value>Auto</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment></data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve"><value>Scan new files automatically</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve"><value>Measures how loud new songs are and saves it into their files.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve"><value>REMOTE CONTROL</value><comment>Text in SettingsView.axaml</comment></data>

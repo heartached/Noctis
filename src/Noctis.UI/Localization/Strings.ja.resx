@@ -1595,6 +1595,22 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>プリアンプ (dB)</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
+  <data name="Settings.ReplayGainModeOff" xml:space="preserve">
+    <value>オフ</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment>
+  </data>
+  <data name="Settings.ReplayGainModeTrack" xml:space="preserve">
+    <value>トラック</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment>
+  </data>
+  <data name="Settings.ReplayGainModeAlbum" xml:space="preserve">
+    <value>アルバム</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment>
+  </data>
+  <data name="Settings.ReplayGainModeAuto" xml:space="preserve">
+    <value>自動</value>
+    <comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment>
+  </data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve">
     <value>新しいファイルを自動でスキャン</value>
     <comment>Text in SettingsView.axaml</comment>

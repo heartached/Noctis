@@ -655,6 +655,10 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve"><value>بلندی صدا را با اطلاعات صدای ذخیره‌شده در آهنگ‌ها یکسان می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Mode" xml:space="preserve"><value>حالت</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PreAmpDB" xml:space="preserve"><value>پیش‌تقویت (dB)</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ReplayGainModeOff" xml:space="preserve"><value>خاموش</value><comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment></data>
+  <data name="Settings.ReplayGainModeTrack" xml:space="preserve"><value>آهنگ</value><comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment></data>
+  <data name="Settings.ReplayGainModeAlbum" xml:space="preserve"><value>آلبوم</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment></data>
+  <data name="Settings.ReplayGainModeAuto" xml:space="preserve"><value>خودکار</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment></data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve"><value>اسکن خودکار فایل‌های جدید</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve"><value>بلندی صدای آهنگ‌های جدید را اندازه می‌گیرد و در فایل‌هایشان ذخیره می‌کند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve"><value>کنترل از راه دور</value><comment>Text in SettingsView.axaml</comment></data>

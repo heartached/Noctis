@@ -6707,8 +6707,8 @@
                         <ComboBox Grid.Column="1"
                                   AutomationProperties.Name="{loc:T Settings.Mode}"
                                   Classes="pill-list"
-                                  ItemsSource="{Binding ReplayGainModeOptions}"
-                                  SelectedItem="{Binding ReplayGainMode}"
+                                  ItemsSource="{Binding ReplayGainModeChoices}"
+                                  SelectedItem="{Binding SelectedReplayGainModeOption}"
                                   HorizontalAlignment="Stretch"
                                   CornerRadius="999"
                                   Padding="14,8"/>

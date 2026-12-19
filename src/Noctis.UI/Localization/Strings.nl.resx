@@ -661,6 +661,10 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.AdjustVolumeUsingReplayGain" xml:space="preserve"><value>Maakt de luidheid gelijkmatiger met de volume-info die in je nummers is opgeslagen.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.Mode" xml:space="preserve"><value>Modus</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.PreAmpDB" xml:space="preserve"><value>Preamp (dB)</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.ReplayGainModeOff" xml:space="preserve"><value>Uit</value><comment>ReplayGain Mode picker (Settings, Audio): no ReplayGain</comment></data>
+  <data name="Settings.ReplayGainModeTrack" xml:space="preserve"><value>Nummer</value><comment>ReplayGain Mode picker (Settings, Audio): each song's own gain</comment></data>
+  <data name="Settings.ReplayGainModeAlbum" xml:space="preserve"><value>Album</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain</comment></data>
+  <data name="Settings.ReplayGainModeAuto" xml:space="preserve"><value>Auto</value><comment>ReplayGain Mode picker (Settings, Audio): the album's gain, else the song's when there is none</comment></data>
   <data name="Settings.ScanNewFilesReplayGain" xml:space="preserve"><value>Nieuwe bestanden automatisch scannen</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.ScanNewFilesReplayGainDesc" xml:space="preserve"><value>Meet hoe luid nieuwe nummers zijn en slaat dat op in hun bestanden.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.REMOTECONTROL" xml:space="preserve"><value>AFSTANDSBEDIENING</value><comment>Text in SettingsView.axaml</comment></data>
