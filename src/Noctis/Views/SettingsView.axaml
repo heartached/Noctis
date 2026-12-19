@@ -9239,86 +9239,11 @@
                  plugins, Make your own plugin. A card opens the plugin's page (PluginDetailPage)
                  in place; the two slide past each other (plugin-subpage, from-left / from-right). -->
             <StackPanel x:Name="PluginsListPage" Classes="plugin-subpage from-left" IsVisible="{Binding IsPluginGridVisible}" Spacing="4">
-            <!-- Community plugins: restricted mode when off (Obsidian-style). First on the page: it
-                 decides whether anything below can run. Compact: one line and the switch. -->
-            <Border x:Name="CommunityPluginsCard" Classes="setting-card plugin-trust-card" Margin="0,0,0,8">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="1" Margin="0,0,16,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Plugins.CommunityTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{loc:T Plugins.CommunityLine}" FontSize="11.5" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1" x:Name="CommunityPluginsToggle"
-                                          AutomationProperties.Name="{loc:T Plugins.CommunityTitle}"
-                                          IsChecked="{Binding CommunityPluginsEnabled, Mode=TwoWay}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-
-            <!-- Search (both sections) and the small actions: Install from file, the plugins folder
-                 (its path in the tooltip), refresh (the folder and the list). On a narrow pane the
-                 actions drop under the search box (SettingsView.axaml.cs LayoutPluginsHeader). -->
-            <Grid x:Name="PluginsHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,4">
-                <TextBox x:Name="PluginSearchBox" Grid.Column="0" Classes="settings-search plugin-search"
-                         Watermark="{loc:T Plugins.Search}"
-                         AutomationProperties.Name="{loc:T Plugins.Search}"
-                         Text="{Binding PluginSearchText, Mode=TwoWay}"
-                         VerticalContentAlignment="Center" Height="34">
-                    <TextBox.InnerLeftContent>
-                        <PathIcon Data="{StaticResource SearchIcon}" Width="14" Height="14" Opacity="0.5" Margin="12,0,0,0"/>
-                    </TextBox.InnerLeftContent>
-                </TextBox>
-                <WrapPanel x:Name="PluginsHeaderActions" Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" Margin="10,0,0,0" VerticalAlignment="Center">
-                    <Button x:Name="InstallPluginFromFileButton" Classes="pill-action"
-                            AutomationProperties.Name="{loc:T Plugins.InstallFromFile}"
-                            Command="{Binding InstallPluginFromFileCommand}" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Plugins.InstallFromFile}"/>
-                    </Button>
-                    <Button x:Name="OpenPluginsFolderButton" Classes="icon-chip"
-                            AutomationProperties.Name="{loc:T Plugins.OpenFolder}"
-                            ToolTip.Tip="{Binding PluginsFolderTip}" Command="{Binding OpenPluginsFolderCommand}">
-                        <Viewbox Width="15" Height="15">
-                            <Canvas Width="24" Height="24">
-                                <Path Data="{StaticResource PluginsFolderGlyph}" Stroke="{Binding $parent[Button].Foreground}"
-                                      StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Button>
-                    <!-- Dims while the list loads. -->
-                    <Button x:Name="RefreshPluginsButton" Classes="icon-chip"
-                            AutomationProperties.Name="{loc:T Plugins.Refresh}"
-                            ToolTip.Tip="{loc:T Plugins.Refresh}" Command="{Binding RefreshPluginsCommand}"
-                            IsEnabled="{Binding !IsOfficialPluginsLoading}">
-                        <Panel>
-                            <Viewbox Width="15" Height="15" IsVisible="{Binding !IsRefreshingPlugins}">
-                                <Canvas Width="24" Height="24">
-                                    <Path Data="{StaticResource PluginsRefreshGlyph}" Stroke="{Binding $parent[Button].Foreground}"
-                                          StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <controls:LoadingSpinner Width="15" Height="15" Thickness="2"
-                                                     Foreground="{Binding $parent[Button].Foreground}"
-                                                     IsVisible="{Binding IsRefreshingPlugins}" IsActive="{Binding IsRefreshingPlugins}"/>
-                        </Panel>
-                    </Button>
-                </WrapPanel>
-                <!-- After a refresh: a check and "Refreshed · 8 plugins", gone again after a few
-                     seconds. Its own header row, so the glide folds its gap with it (as a sibling in
-                     the page's Spacing it would snap by that spacing at the end of the close). -->
-                <controls:CollapsibleContent Grid.Row="2" Grid.ColumnSpan="2" IsOpen="{Binding PluginsStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="14,10,0,4">
-                    <PathIcon Data="{StaticResource CheckmarkIcon}" Width="11" Height="11"
-                              Foreground="{DynamicResource AccentColorBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding PluginsStatus}" FontSize="12" FontWeight="SemiBold" Opacity="0.75"
-                               VerticalAlignment="Center" TextWrapping="Wrap"/>
-                </StackPanel>
-                </controls:CollapsibleContent>
-            </Grid>
-
             <!-- Built-in Features (Discord, Mistery 11-02): parts of Noctis behind one switch each, like
                  plugins that ship on. A row is the feature's own setting where one existed (Discord,
                  scrobbling, Inbox, animated artwork, NEW badge). While searching, only the rows whose name matches. -->
             <StackPanel x:Name="BuiltInFeaturesSection" IsVisible="{Binding ShowBuiltInFeatures}">
-                <StackPanel Spacing="2" Margin="4,12,0,10">
+                <StackPanel Spacing="2" Margin="4,2,0,10">
                     <TextBlock Classes="section-title" Text="{loc:T Features.Section}" Margin="0" TextWrapping="Wrap"/>
                     <TextBlock Text="{loc:T Features.SectionLine}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                 </StackPanel>
@@ -9352,46 +9277,130 @@
 
             <!-- Official Noctis plugins: the list's plugins by Noctis (plugins/index.json, fetched when
                  this page opens). Always the verified mark. -->
-            <StackPanel x:Name="OfficialPluginsSection" IsVisible="{Binding ShowOfficialSection}">
+            <!-- Layout B (owner 12-19): the search and the small actions sit at the top of this section,
+                 under its title; the cards under them hide on a search that finds none here. -->
+            <StackPanel x:Name="OfficialPluginsGroup">
                 <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="4,12,0,10">
                     <TextBlock Classes="section-title" Text="{loc:T Plugins.OfficialSection}" Margin="0" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     <Border Grid.Column="1" Margin="8,0,0,0" Classes="plugin-count" IsVisible="{Binding HasOfficialCards}">
                         <TextBlock Text="{Binding OfficialCountText}"/>
                     </Border>
                 </Grid>
-                <TextBlock Text="{loc:T Plugins.Get.Empty}" FontSize="12" Opacity="0.5" Margin="14,0,0,10"
-                           IsVisible="{Binding ShowOfficialEmpty}"/>
-                <ItemsControl x:Name="OfficialPluginsGrid" ClipToBounds="False" ItemsSource="{Binding OfficialCards}"
-                              ItemTemplate="{StaticResource PluginCardTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PluginGridColumns}"
-                                         ColumnSpacing="12" RowSpacing="12"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <!-- Search (both sections) and the small actions: Install from file, the plugins folder
+                     (its path in the tooltip), refresh (the folder and the list). On a narrow pane the
+                     actions drop under the search box (SettingsView.axaml.cs LayoutPluginsHeader). -->
+                <Grid x:Name="PluginsHeader" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,4">
+                    <TextBox x:Name="PluginSearchBox" Grid.Column="0" Classes="settings-search plugin-search"
+                             Watermark="{loc:T Plugins.Search}"
+                             AutomationProperties.Name="{loc:T Plugins.Search}"
+                             Text="{Binding PluginSearchText, Mode=TwoWay}"
+                             VerticalContentAlignment="Center" Height="34">
+                        <TextBox.InnerLeftContent>
+                            <PathIcon Data="{StaticResource SearchIcon}" Width="14" Height="14" Opacity="0.5" Margin="12,0,0,0"/>
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                    <WrapPanel x:Name="PluginsHeaderActions" Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <Button x:Name="InstallPluginFromFileButton" Classes="pill-action"
+                                AutomationProperties.Name="{loc:T Plugins.InstallFromFile}"
+                                Command="{Binding InstallPluginFromFileCommand}" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Plugins.InstallFromFile}"/>
+                        </Button>
+                        <Button x:Name="OpenPluginsFolderButton" Classes="icon-chip"
+                                AutomationProperties.Name="{loc:T Plugins.OpenFolder}"
+                                ToolTip.Tip="{Binding PluginsFolderTip}" Command="{Binding OpenPluginsFolderCommand}">
+                            <Viewbox Width="15" Height="15">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource PluginsFolderGlyph}" Stroke="{Binding $parent[Button].Foreground}"
+                                          StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <!-- Dims while the list loads. -->
+                        <Button x:Name="RefreshPluginsButton" Classes="icon-chip"
+                                AutomationProperties.Name="{loc:T Plugins.Refresh}"
+                                ToolTip.Tip="{loc:T Plugins.Refresh}" Command="{Binding RefreshPluginsCommand}"
+                                IsEnabled="{Binding !IsOfficialPluginsLoading}">
+                            <Panel>
+                                <Viewbox Width="15" Height="15" IsVisible="{Binding !IsRefreshingPlugins}">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{StaticResource PluginsRefreshGlyph}" Stroke="{Binding $parent[Button].Foreground}"
+                                              StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <controls:LoadingSpinner Width="15" Height="15" Thickness="2"
+                                                         Foreground="{Binding $parent[Button].Foreground}"
+                                                         IsVisible="{Binding IsRefreshingPlugins}" IsActive="{Binding IsRefreshingPlugins}"/>
+                            </Panel>
+                        </Button>
+                    </WrapPanel>
+                    <!-- After a refresh: a check and "Refreshed · 8 plugins", gone again after a few
+                         seconds. Its own header row, so the glide folds its gap with it (as a sibling in
+                         the page's Spacing it would snap by that spacing at the end of the close). -->
+                    <controls:CollapsibleContent Grid.Row="2" Grid.ColumnSpan="2" IsOpen="{Binding PluginsStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="14,10,0,4">
+                        <PathIcon Data="{StaticResource CheckmarkIcon}" Width="11" Height="11"
+                                  Foreground="{DynamicResource AccentColorBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding PluginsStatus}" FontSize="12" FontWeight="SemiBold" Opacity="0.75"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </Grid>
+                <StackPanel x:Name="OfficialPluginsSection" IsVisible="{Binding ShowOfficialSection}">
+                    <TextBlock Text="{loc:T Plugins.Get.Empty}" FontSize="12" Opacity="0.5" Margin="14,0,0,10"
+                               IsVisible="{Binding ShowOfficialEmpty}"/>
+                    <ItemsControl x:Name="OfficialPluginsGrid" ClipToBounds="False" ItemsSource="{Binding OfficialCards}"
+                                  ItemTemplate="{StaticResource PluginCardTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PluginGridColumns}"
+                                             ColumnSpacing="12" RowSpacing="12"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
 
             <!-- Community plugins: made by users and credited by name (listed ones, and whatever was
                  installed from a file or dropped in the folder). Never the verified mark. -->
-            <StackPanel x:Name="CommunityPluginsSection" IsVisible="{Binding ShowCommunitySection}">
+            <!-- Layout B (owner 12-19): the switch moved here from the top of the page, above the cards. -->
+            <StackPanel x:Name="CommunityPluginsGroup">
                 <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left" Margin="4,18,0,10">
                     <TextBlock Classes="section-title" Text="{loc:T Plugins.CommunitySection}" Margin="0" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <Border Grid.Column="1" Margin="8,0,0,0" Classes="plugin-count" IsVisible="{Binding HasCommunityCards}">
+                    <!-- The count only while the cards show (the switch off hides them). -->
+                    <Panel Grid.Column="1" IsVisible="{Binding ShowCommunitySection}">
+                    <Border Margin="8,0,0,0" Classes="plugin-count" IsVisible="{Binding HasCommunityCards}">
                         <TextBlock Text="{Binding CommunityCountText}"/>
                     </Border>
+                    </Panel>
                 </Grid>
-                <TextBlock x:Name="CommunityPluginsEmpty" Text="{loc:T Plugins.CommunityEmpty}" FontSize="12" Opacity="0.5" Margin="14,0,0,10"
-                           TextWrapping="Wrap" IsVisible="{Binding ShowCommunityEmpty}"/>
-                <ItemsControl x:Name="CommunityPluginsGrid" ClipToBounds="False" ItemsSource="{Binding CommunityCards}"
-                              ItemTemplate="{StaticResource PluginCardTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PluginGridColumns}"
-                                         ColumnSpacing="12" RowSpacing="12"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <!-- The Community plugins switch: restricted mode when off (Obsidian-style). It decides
+                     whether a community plugin can run; it sits over the section's cards and stays (with
+                     the section's title) while it is off. Compact: one line and the switch. -->
+                <Border x:Name="CommunityPluginsCard" Classes="setting-card plugin-trust-card" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="1" Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Plugins.CommunityTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{loc:T Plugins.CommunityLine}" FontSize="11.5" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1" x:Name="CommunityPluginsToggle"
+                                              AutomationProperties.Name="{loc:T Plugins.CommunityTitle}"
+                                              IsChecked="{Binding CommunityPluginsEnabled, Mode=TwoWay}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+                <StackPanel x:Name="CommunityPluginsSection" IsVisible="{Binding ShowCommunitySection}">
+                    <TextBlock x:Name="CommunityPluginsEmpty" Text="{loc:T Plugins.CommunityEmpty}" FontSize="12" Opacity="0.5" Margin="14,0,0,10"
+                               TextWrapping="Wrap" IsVisible="{Binding ShowCommunityEmpty}"/>
+                    <ItemsControl x:Name="CommunityPluginsGrid" ClipToBounds="False" ItemsSource="{Binding CommunityCards}"
+                                  ItemTemplate="{StaticResource PluginCardTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PluginGridColumns}"
+                                             ColumnSpacing="12" RowSpacing="12"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
 
             <TextBlock x:Name="PluginSearchEmpty" Text="{loc:T Plugins.SearchEmpty}" FontSize="12.5" Opacity="0.55"
@@ -9400,12 +9409,10 @@
             <!-- Make your own plugin: the way in for people who want to build one. Three plain steps
                  (a row; stacked when the pane is narrow, see SettingsView.axaml.cs LayoutMakePluginSteps),
                  then the website guide and the submission form (docs/PLUGINS.md, "Submitting a plugin"). -->
-            <Border x:Name="MakePluginCard" Classes="setting-card" Margin="0,22,0,10">
+            <TextBlock x:Name="MakePluginTitle" Classes="section-title" Text="{loc:T Plugins.Make.Title}" Margin="4,18,0,10" TextWrapping="Wrap"/>
+            <Border x:Name="MakePluginCard" Classes="setting-card" Margin="0,0,0,10">
                 <StackPanel Spacing="14">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Plugins.Make.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{loc:T Plugins.Make.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <TextBlock Text="{loc:T Plugins.Make.Line}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     <Grid x:Name="MakePluginSteps" ColumnDefinitions="*,*,*">
                         <Grid.Styles>
                             <Style Selector="Border.make-step-n">
