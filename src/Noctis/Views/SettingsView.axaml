@@ -8408,7 +8408,9 @@
             </StackPanel>
             </Border>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.AudioTools}" Margin="0,16,0,8"/>
+            <!-- Layout B (owner 12-19): one page, four named sections (Storage, Programs and updates,
+                 Developer, Reset). "Update automatically" moved in from About. -->
+            <TextBlock Classes="section-title" Text="{loc:T Settings.Sub.Advanced.ProgramsUpdates}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
@@ -8440,12 +8442,6 @@
                                TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
-            </StackPanel>
-            </Border>
-
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Updates}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
             <Border Classes="setting-row">
                 <StackPanel Spacing="2">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,2">
@@ -8461,6 +8457,32 @@
                     </Grid>
                 </StackPanel>
             </Border>
+            <!-- Layout B (owner 12-19): moved in from About; the row hides with its switch. -->
+            <Border Classes="setting-row" IsVisible="{Binding CanAutoUpdate}">
+                    <!-- Auto-update (opt-in): background download + install at next launch. Hidden for Scoop /
+                         portable / read-only copies, which update through their own channel. -->
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2" IsVisible="{Binding CanAutoUpdate}">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.AutoInstallUpdates}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.AutoInstallUpdatesCaption}"
+                                       FontSize="11" Opacity="0.5" TextWrapping="Wrap"
+                                       IsVisible="{Binding AutoUpdateInstallsAtLaunch}"/>
+                            <TextBlock Text="{loc:T Settings.AutoDownloadUpdatesCaption}"
+                                       FontSize="11" Opacity="0.5" TextWrapping="Wrap"
+                                       IsVisible="{Binding AutoUpdateDownloadOnly}"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.AutoInstallUpdates}"
+                                              IsChecked="{Binding AutoInstallUpdates}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+
+            <TextBlock Classes="section-title" Text="{loc:T Settings.Sub.Advanced.Developer}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
@@ -9813,24 +9835,6 @@
                     </StackPanel>
                     </controls:CollapsibleContent>
                     </StackPanel>
-
-                    <!-- Auto-update (opt-in): background download + install at next launch. Hidden for Scoop /
-                         portable / read-only copies, which update through their own channel. -->
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,2" IsVisible="{Binding CanAutoUpdate}">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.AutoInstallUpdates}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.AutoInstallUpdatesCaption}"
-                                       FontSize="11" Opacity="0.5" TextWrapping="Wrap"
-                                       IsVisible="{Binding AutoUpdateInstallsAtLaunch}"/>
-                            <TextBlock Text="{loc:T Settings.AutoDownloadUpdatesCaption}"
-                                       FontSize="11" Opacity="0.5" TextWrapping="Wrap"
-                                       IsVisible="{Binding AutoUpdateDownloadOnly}"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AutoInstallUpdates}"
-                                              IsChecked="{Binding AutoInstallUpdates}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
 
                     <!-- Four brand tiles, two by two (owner 12-06: "2 on top and 2 below", and no second
                          line of text): GitHub / Discord over Website / Supporter. Each is a solid
