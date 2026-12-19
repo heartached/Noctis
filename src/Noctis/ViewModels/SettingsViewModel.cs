@@ -1801,6 +1801,8 @@ public partial class SettingsViewModel : ViewModelBase
         // Endpoint list is live, but its labels (default marker, disconnected row)
         // are localized — rebuild it with the same selection.
         RebuildOutputDeviceOptions(_selectedOutputDeviceId);
+        // The view gives each drop-down its choice back (SettingsViewModel.DropDowns.cs).
+        DropDownsRelabeled++;
     }
 
     public VisualizerStyle LyricsVisualizerStyleMode => VisualizerStyles.Parse(LyricsVisualizerStyle);

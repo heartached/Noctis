@@ -219,6 +219,52 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
         finally { window?.Close(); }
     }
 
+    /// <summary>Seen live on 12-19 (German): after a language switch sixteen drop-downs showed
+    /// nothing (New Playlist and Folder Position, Interface Size, Title Bar, Artist Picture, Mini
+    /// Player Window, the five Queue Rows pickers, Save lyrics to, Lyrics location, Preferred
+    /// lyrics type, Count a play after, Missing Songs, Output Device). Every drop-down of every
+    /// Settings page that showed a choice still shows one after a switch.</summary>
+    [AvaloniaFact]
+    public async Task EveryDropDown_KeepsItsChoice_AfterALanguageSwitch()
+    {
+        EnsureAppStyles();
+        Window? window = null;
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new FakePlayHistory());
+            await vm.LoadAsync();
+            var view = new SettingsView { DataContext = vm };
+            window = new Window { Width = 1200, Height = 900, Content = view };
+            window.Show();
+            Pump(300);
+            // Each page joins the tree when it is first shown.
+            foreach (var section in vm.Sections)
+            {
+                vm.SelectedSettingsTab = section.Key;
+                Pump(250);
+            }
+
+            static string NameOf(ComboBox c) => AutomationProperties.GetName(c) is { Length: > 0 } n ? n : c.Name ?? "(unnamed)";
+            var picked = view.GetVisualDescendants().OfType<ComboBox>()
+                .Where(c => c.SelectedItem != null && NameOf(c) != "Language")
+                .ToList();
+            Assert.True(picked.Count >= 20, $"only {picked.Count} drop-downs with a choice were found");
+
+            foreach (var code in new[] { "de", "ru" })
+            {
+                vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == code);
+                Pump(400);
+                var blank = picked.Where(c => c.SelectedItem == null || c.SelectionBoxItem == null).Select(NameOf).ToList();
+                Assert.True(blank.Count == 0, $"blank after switching to {code} ({blank.Count}): {string.Join(", ", blank)}");
+            }
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            window?.Close();
+        }
+    }
+
     /// <summary>Seen live on 12-19: Settings closed with "Are you sure?" open under Clear Artwork
     /// Cache, and the next open showed the confirm already armed. Both confirms on the Advanced
     /// tab close with Settings and with their tab.</summary>

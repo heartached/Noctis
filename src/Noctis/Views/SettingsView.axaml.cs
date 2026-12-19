@@ -858,6 +858,9 @@ public partial class SettingsView : UserControl
             // The media-folders card is the first card on the Library tab (the view model
             // already switched tabs), so landing there is just a scroll to the top.
             // The lyrics page's island ⋯ ▸ Lyrics background settings (the tab switch came first).
+            case nameof(SettingsViewModel.DropDownsRelabeled):
+                RestoreDropDownChoicesSoon();
+                break;
             case nameof(SettingsViewModel.LyricsBackgroundScrollRequest):
                 ScrollToLyricsBackground();
                 break;
