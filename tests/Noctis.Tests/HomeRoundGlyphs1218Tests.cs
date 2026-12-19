@@ -231,5 +231,25 @@ public class HomeRoundGlyphs1218Tests
             Assert.Equal(1, settings.Split(use).Length - 1);
             Assert.DoesNotContain($"CoverFlow{layout}Icon", icons + menu + settings);
         }
+        // Grid and the Albums Carousel the same way (12-18): Settings > Albums View shows the
+        // templates the View menu's tiles resolve from their icon keys (IconKeyConverter.TileGlyph),
+        // and the one-colour geometries are the same shapes: all filled, no outline.
+        foreach (var name in new[] { "GridView", "AlbumCarousel" })
+        {
+            Assert.Contains($"<ControlTemplate x:Key=\"{name}Glyph\">", icons);
+            Assert.Equal(1, settings.Split($"Template=\"{{StaticResource {name}Glyph}}\"").Length - 1);
+        }
+        // The Cover Flow and Carousel geometries are different drawings.
+        string Geometry(string key)
+        {
+            var at = icons.IndexOf($"<StreamGeometry x:Key=\"{key}\">", StringComparison.Ordinal);
+            Assert.True(at >= 0, key);
+            var from = icons.IndexOf('>', at) + 1;
+            return icons[from..icons.IndexOf('<', from)];
+        }
+        Assert.NotEqual(Geometry("AlbumCarouselIcon"), Geometry("CoverFlowIcon"));
+        Assert.Equal(5, Geometry("CoverFlowIcon").Count(c => c == 'Z'));     // five covers
+        Assert.Equal(3, Geometry("AlbumCarouselIcon").Count(c => c == 'Z')); // three cards
+        Assert.Equal(4, Geometry("GridViewIcon").Count(c => c == 'Z'));      // four covers
     }
 }

@@ -365,14 +365,27 @@ public class TopBarCornerOrderTests
                 Assert.True(glyph.IsEffectivelyVisible);
                 Assert.True(Application.Current!.TryGetResource("CoverFlowGlyph", null, out var template));
                 Assert.Same(template, glyph.Template);
-                Assert.Equal(new Size(32, 24), glyph.Bounds.Size);
-                Assert.Equal(3, glyph.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Count());
+                // 12-18 later ("make sure the carousel icon and the cover flow icon is different"):
+                // a square cover and two leaning covers each side, five shapes on 36 x 24.
+                Assert.Equal(new Size(36, 24), glyph.Bounds.Size);
+                Assert.Equal(5, glyph.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Count());
                 Assert.DoesNotContain(tiles[2].GetVisualDescendants().OfType<PathIcon>(), i => i.IsEffectivelyVisible);
-                // The other View tiles keep their plain icons.
-                Assert.All(tiles.Take(2), t => Assert.DoesNotContain(
-                    t.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>(),
-                    c => c.Classes.Contains("view-glyph") && c.IsEffectivelyVisible));
             }
+            // Grid and Carousel (owner 12-18: "copy the one from settings"): the drawings Settings >
+            // Albums View shows, from the one definition in Icons.axaml, at Settings' 28 px.
+            foreach (var (tile, key) in tiles.Take(2).Zip(new[] { "GridViewGlyph", "AlbumCarouselGlyph" }))
+            {
+                var glyph = tile.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>()
+                    .Single(c => c.Classes.Contains("view-glyph"));
+                Assert.True(glyph.IsEffectivelyVisible);
+                Assert.True(Application.Current!.TryGetResource(key, null, out var template));
+                Assert.Same(template, glyph.Template);
+                Assert.Equal(new Size(28, 28), glyph.Bounds.Size);
+                Assert.DoesNotContain(tile.GetVisualDescendants().OfType<PathIcon>(), i => i.IsEffectivelyVisible);
+            }
+            // Three different pictures: no two tiles share a drawing.
+            Assert.Equal(3, tiles.Take(3).Select(t => t.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>()
+                .Single(c => c.Classes.Contains("view-glyph")).Template).Distinct().Count());
             // The layout tiles wear the glyphs Settings > Cover Flow Layout shows (owner 12-18):
             // the one drawing in Icons.axaml, at its own 28 px.
             foreach (var (tile, name) in tiles.Skip(3).Zip(new[] { "Classic", "Cascade", "Collage" }))

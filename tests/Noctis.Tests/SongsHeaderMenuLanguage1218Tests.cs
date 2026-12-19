@@ -12,6 +12,7 @@ namespace Noctis.Tests;
 /// built, so after switching to Spanish the header said "Duración" while its menu still listed
 /// "Time" (the row menu already rebuilds on a switch, ContextMenuV2ViewsTests).
 /// </summary>
+[Collection("Localization")] // switches Loc.Instance's language
 public class SongsHeaderMenuLanguage1218Tests
 {
     [AvaloniaFact]

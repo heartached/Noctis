@@ -189,16 +189,18 @@
             <Setter Property="Height" Value="25"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
+        <!-- 28 tall (25 before 12-18): the row's tallest drawings are Settings' 28 px glyphs. -->
         <Style Selector="Button.view-tile Panel.view-icon">
-            <Setter Property="Height" Value="25"/>
+            <Setter Property="Height" Value="28"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.view-tile Panel.view-icon > PathIcon">
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <!-- A tile's two-tone drawing, at its own size (Grid and Carousel 28 x 28, as in Settings;
+             Cover Flow 36 x 24). -->
         <Style Selector="Button.view-tile Panel.view-icon > TemplatedControl.view-glyph">
-            <Setter Property="Width" Value="32"/>
-            <Setter Property="Height" Value="24"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.view-tile TextBlock">

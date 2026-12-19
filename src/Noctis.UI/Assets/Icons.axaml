@@ -187,19 +187,25 @@
          switch a layout. -->
     <StreamGeometry x:Key="ViewOptionsIcon">F1 M3 8a.75.75 0 0 1 .75-.75h6.4a3.25 3.25 0 0 1 6.2 0h3.9a.75.75 0 0 1 0 1.5h-3.9a3.25 3.25 0 0 1-6.2 0h-6.4A.75.75 0 0 1 3 8Zm10.25-1.75a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM3 16a.75.75 0 0 1 .75-.75h3.9a3.25 3.25 0 0 1 6.2 0h6.4a.75.75 0 0 1 0 1.5h-6.4a3.25 3.25 0 0 1-6.2 0h-3.9A.75.75 0 0 1 3 16Zm7.75-1.75a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5Z</StreamGeometry>
     <!-- Cover Flow (12-18, owner: "make the cover flow icon better, take inspiration from the
-         other icons below", the layout glyphs): a solid cover between two covers turned toward
-         it, all with soft corners, on the 24-grid. One colour, for a PathIcon (the top bar's
-         View button). CoverFlowGlyph below is the same drawing in two tones for the View menu's
-         tile: the cover in front solid, the two beside it dimmed, as in the layout glyphs. -->
-    <StreamGeometry x:Key="CoverFlowIcon">F1 M5.62 8.03Q5.62 5.62 8.02 5.62L15.98 5.62Q18.38 5.62 18.38 8.03L18.38 15.98Q18.38 18.38 15.98 18.38L8.02 18.38Q5.62 18.38 5.62 15.98ZM0.38 7.43Q0.38 6.38 1.31 6.84L3.19 7.78Q4.12 8.25 4.12 9.3L4.12 14.7Q4.12 15.75 3.19 16.22L1.31 17.16Q0.38 17.62 0.38 16.58ZM23.62 16.58Q23.62 17.62 22.69 17.16L20.81 16.22Q19.88 15.75 19.88 14.7L19.88 9.3Q19.88 8.25 20.81 7.78L22.69 6.84Q23.62 6.38 23.62 7.43Z</StreamGeometry>
+         other icons below", then "make sure the carousel icon and the cover flow icon is
+         different"): a square cover in front and two covers leaning away on each side, the row
+         of covers the page fans out. The Albums Carousel is three upright cards; this one never
+         shares its outline. One colour, for a PathIcon (the top bar's View button);
+         CoverFlowGlyph is the same drawing in tones for the View menu's tile, the cover in front
+         solid and the leaning ones fading outward. -->
+    <StreamGeometry x:Key="CoverFlowIcon">F1 M0.33 8Q0.33 7.33 0.91 7.67L1.76 8.16Q2.33 8.5 2.33 9.17L2.33 14.83Q2.33 15.5 1.76 15.84L0.91 16.33Q0.33 16.67 0.33 16ZM23.67 16Q23.67 16.67 23.09 16.33L22.24 15.84Q21.67 15.5 21.67 14.83L21.67 9.17Q21.67 8.5 22.24 8.16L23.09 7.67Q23.67 7.33 23.67 8ZM3.33 8Q3.33 7.33 3.91 7.67L4.76 8.16Q5.33 8.5 5.33 9.17L5.33 14.83Q5.33 15.5 4.76 15.84L3.91 16.33Q3.33 16.67 3.33 16ZM20.67 16Q20.67 16.67 20.09 16.33L19.24 15.84Q18.67 15.5 18.67 14.83L18.67 9.17Q18.67 8.5 19.24 8.16L20.09 7.67Q20.67 7.33 20.67 8ZM6.5 8.63Q6.5 6.5 8.63 6.5L15.37 6.5Q17.5 6.5 17.5 8.63L17.5 15.37Q17.5 17.5 15.37 17.5L8.63 17.5Q6.5 17.5 6.5 15.37Z</StreamGeometry>
     <ControlTemplate x:Key="CoverFlowGlyph">
-        <Canvas Width="32" Height="24">
-            <Path Opacity="0.45" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                  Data="M0.5 5.9Q0.5 4.5 1.75 5.13L4.25 6.37Q5.5 7 5.5 8.4L5.5 15.6Q5.5 17 4.25 17.63L1.75 18.87Q0.5 19.5 0.5 18.1Z"/>
-            <Path Opacity="0.45" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                  Data="M31.5 18.1Q31.5 19.5 30.25 18.87L27.75 17.63Q26.5 17 26.5 15.6L26.5 8.4Q26.5 7 27.75 6.37L30.25 5.13Q31.5 4.5 31.5 5.9Z"/>
+        <Canvas Width="36" Height="24">
+            <Path Opacity="0.3" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M0.5 6Q0.5 5 1.36 5.5L2.64 6.25Q3.5 6.75 3.5 7.75L3.5 16.25Q3.5 17.25 2.64 17.75L1.36 18.5Q0.5 19 0.5 18Z"/>
+            <Path Opacity="0.3" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M35.5 18Q35.5 19 34.64 18.5L33.36 17.75Q32.5 17.25 32.5 16.25L32.5 7.75Q32.5 6.75 33.36 6.25L34.64 5.5Q35.5 5 35.5 6Z"/>
+            <Path Opacity="0.55" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M5 6Q5 5 5.86 5.5L7.14 6.25Q8 6.75 8 7.75L8 16.25Q8 17.25 7.14 17.75L5.86 18.5Q5 19 5 18Z"/>
+            <Path Opacity="0.55" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M31 18Q31 19 30.14 18.5L28.86 17.75Q28 17.25 28 16.25L28 7.75Q28 6.75 28.86 6.25L30.14 5.5Q31 5 31 6Z"/>
             <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                  Data="M7.5 6.7Q7.5 3.5 10.7 3.5L21.3 3.5Q24.5 3.5 24.5 6.7L24.5 17.3Q24.5 20.5 21.3 20.5L10.7 20.5Q7.5 20.5 7.5 17.3Z"/>
+                  Data="M9.75 6.95Q9.75 3.75 12.95 3.75L23.05 3.75Q26.25 3.75 26.25 6.95L26.25 17.05Q26.25 20.25 23.05 20.25L12.95 20.25Q9.75 20.25 9.75 17.05Z"/>
         </Canvas>
     </ControlTemplate>
     <!-- Cover Flow's three layouts, drawn once for both places that offer them (Settings >
@@ -239,13 +245,40 @@
                        Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
         </Canvas>
     </ControlTemplate>
-    <StreamGeometry x:Key="GridViewIcon">F1 M5.25 4h4.5A1.25 1.25 0 0 1 11 5.25v4.5A1.25 1.25 0 0 1 9.75 11h-4.5A1.25 1.25 0 0 1 4 9.75v-4.5A1.25 1.25 0 0 1 5.25 4Zm0 1.5v4.5h4.5v-4.5h-4.5ZM14.25 4h4.5A1.25 1.25 0 0 1 20 5.25v4.5A1.25 1.25 0 0 1 18.75 11h-4.5A1.25 1.25 0 0 1 13 9.75v-4.5A1.25 1.25 0 0 1 14.25 4Zm0 1.5v4.5h4.5v-4.5h-4.5ZM5.25 13h4.5A1.25 1.25 0 0 1 11 14.25v4.5A1.25 1.25 0 0 1 9.75 20h-4.5A1.25 1.25 0 0 1 4 18.75v-4.5A1.25 1.25 0 0 1 5.25 13Zm0 1.5v4.5h4.5v-4.5h-4.5ZM14.25 13h4.5A1.25 1.25 0 0 1 20 14.25v4.5A1.25 1.25 0 0 1 18.75 20h-4.5A1.25 1.25 0 0 1 13 18.75v-4.5A1.25 1.25 0 0 1 14.25 13Zm0 1.5v4.5h4.5v-4.5h-4.5Z</StreamGeometry>
+    <!-- Grid and the Albums Carousel (owner 12-18: "make new icons for the grid and for the
+         carousel copy the one from settings ... across all sections"): the drawings of Settings >
+         Albums View, four solid covers and an upright cover between two smaller ones. The
+         geometries are one colour (the top bar's View button, the artist page's toggles); the
+         *Glyph templates are the same drawings in tones for the View menu's tiles and for
+         Settings itself, which shows them from here. -->
+    <StreamGeometry x:Key="GridViewIcon">F1 M1.71 3.43Q1.71 1.71 3.43 1.71L9.43 1.71Q11.14 1.71 11.14 3.43L11.14 9.43Q11.14 11.14 9.43 11.14L3.43 11.14Q1.71 11.14 1.71 9.43ZM12.86 3.43Q12.86 1.71 14.57 1.71L20.57 1.71Q22.29 1.71 22.29 3.43L22.29 9.43Q22.29 11.14 20.57 11.14L14.57 11.14Q12.86 11.14 12.86 9.43ZM1.71 14.57Q1.71 12.86 3.43 12.86L9.43 12.86Q11.14 12.86 11.14 14.57L11.14 20.57Q11.14 22.29 9.43 22.29L3.43 22.29Q1.71 22.29 1.71 20.57ZM12.86 14.57Q12.86 12.86 14.57 12.86L20.57 12.86Q22.29 12.86 22.29 14.57L22.29 20.57Q22.29 22.29 20.57 22.29L14.57 22.29Q12.86 22.29 12.86 20.57Z</StreamGeometry>
+    <ControlTemplate x:Key="GridViewGlyph">
+        <Canvas Width="28" Height="28">
+            <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M2 4Q2 2 4 2L11 2Q13 2 13 4L13 11Q13 13 11 13L4 13Q2 13 2 11Z"/>
+            <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M15 4Q15 2 17 2L24 2Q26 2 26 4L26 11Q26 13 24 13L17 13Q15 13 15 11Z"/>
+            <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M2 17Q2 15 4 15L11 15Q13 15 13 17L13 24Q13 26 11 26L4 26Q2 26 2 24Z"/>
+            <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M15 17Q15 15 17 15L24 15Q26 15 26 17L26 24Q26 26 24 26L17 26Q15 26 15 24Z"/>
+        </Canvas>
+    </ControlTemplate>
     <!-- Artists page "Switch to List": three bulleted rows on the GridViewIcon's 24-grid. -->
     <StreamGeometry x:Key="ListViewIcon">F1 M4.25 5.5a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Zm4.5 .5h11.5a.75.75 0 0 1 0 1.5H8.75a.75.75 0 0 1 0-1.5ZM4.25 10.75a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Zm4.5 .5h11.5a.75.75 0 0 1 0 1.5H8.75a.75.75 0 0 1 0-1.5ZM4.25 16a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Zm4.5 .5h11.5a.75.75 0 0 1 0 1.5H8.75a.75.75 0 0 1 0-1.5Z</StreamGeometry>
-    <!-- Albums page "Carousel" view (GitHub #149), on the GridViewIcon's 24-grid: an upright cover
-         with a thin bar each side (12-17, owner: the cleaner shape; Cover Flow wore it before and
-         has its own now). The wide slide over page dots it wore from 12-13 read less clean. -->
-    <StreamGeometry x:Key="AlbumCarouselIcon">F1 M8.75 4h6.5A1.75 1.75 0 0 1 17 5.75v12.5A1.75 1.75 0 0 1 15.25 20h-6.5A1.75 1.75 0 0 1 7 18.25V5.75A1.75 1.75 0 0 1 8.75 4Zm0 1.5a.25.25 0 0 0-.25.25v12.5c0 .14.11.25.25.25h6.5a.25.25 0 0 0 .25-.25V5.75a.25.25 0 0 0-.25-.25h-6.5ZM3.75 7a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-1.5 0v-8.5A.75.75 0 0 1 3.75 7Zm16.5 0a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-1.5 0v-8.5a.75.75 0 0 1 .75-.75Z</StreamGeometry>
+    <!-- Albums page "Carousel" view (GitHub #149), on the 24-grid: Settings' drawing (12-18, see
+         GridViewIcon above), an upright cover between two smaller ones. -->
+    <StreamGeometry x:Key="AlbumCarouselIcon">F1 M0.86 9Q0.86 7.71 2.14 7.71L4.71 7.71Q6 7.71 6 9L6 15Q6 16.29 4.71 16.29L2.14 16.29Q0.86 16.29 0.86 15ZM18 9Q18 7.71 19.29 7.71L21.86 7.71Q23.14 7.71 23.14 9L23.14 15Q23.14 16.29 21.86 16.29L19.29 16.29Q18 16.29 18 15ZM6.86 6.43Q6.86 4.29 9 4.29L15 4.29Q17.14 4.29 17.14 6.43L17.14 17.57Q17.14 19.71 15 19.71L9 19.71Q6.86 19.71 6.86 17.57Z</StreamGeometry>
+    <ControlTemplate x:Key="AlbumCarouselGlyph">
+        <Canvas Width="28" Height="28">
+            <Path Opacity="0.45" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M1 10.5Q1 9 2.5 9L5.5 9Q7 9 7 10.5L7 17.5Q7 19 5.5 19L2.5 19Q1 19 1 17.5Z"/>
+            <Path Opacity="0.45" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M21 10.5Q21 9 22.5 9L25.5 9Q27 9 27 10.5L27 17.5Q27 19 25.5 19L22.5 19Q21 19 21 17.5Z"/>
+            <Path Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                  Data="M8 7.5Q8 5 10.5 5L17.5 5Q20 5 20 7.5L20 20.5Q20 23 17.5 23L10.5 23Q8 23 8 20.5Z"/>
+        </Canvas>
+    </ControlTemplate>
     <StreamGeometry x:Key="LayoutIcon">M3 6.75A.75.75 0 0 1 3.75 6h16.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 6.75Zm0 5.25a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 12Zm0 5.25a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 0 1.5H3.75a.75.75 0 0 1-.75-.75Z</StreamGeometry>
     <!-- "View" (11-02): one glyph for every menu that switches a layout (Albums Grid /
          Carousel, Artists Grid / List, Cover Flow layout; Songs View Options has its own,
