@@ -1,0 +1,361 @@
+using Noctis.Models;
+
+namespace Noctis.Services;
+
+/// <summary>
+/// Builds a <see cref="RecapStory"/> for a period. The figures and the top lists are the Wrap's
+/// (<see cref="WrapStatsBuilder"/>: the same 30-second rule, minute rule, primary-artist grouping
+/// and per-device play ends), so the story and the Statistics page agree. One more pass over the
+/// log, by the same rules, adds what only the slides show: the first song, listening time per
+/// artist and album, the songs behind the peak hour and the busiest bar, the new artists and
+/// songs, the file formats and the most played hi-res album. Pure: events in, story out.
+/// </summary>
+public static class RecapStoryBuilder
+{
+    /// <summary>Fewer counted plays than this in the period: "not enough listening yet" instead of
+    /// a story. Ten plays of at least three songs fill every slide that has to be there (the
+    /// opening, time listened, when, top songs) with something worth showing; below that the
+    /// story would be a run of near-empty cards.</summary>
+    public const int MinimumPlays = 10;
+
+    /// <summary>Different songs a story needs, beside <see cref="MinimumPlays"/>.</summary>
+    public const int MinimumSongs = 3;
+
+    /// <summary>Where a slide's song would start: a fixed share of its length (Noctis has no
+    /// chorus finder; research 12-19, 3.1).</summary>
+    public const double ClipStartShare = 0.30;
+
+    private const int ListCount = 3;
+    private const int WallCount = 15;
+
+    /// <summary>How long each slide plays at 1x (the approved mockup's timings, 75 s in all).</summary>
+    public static TimeSpan DurationOf(RecapSlideKind kind) => TimeSpan.FromSeconds(kind switch
+    {
+        RecapSlideKind.Opening => 4,
+        RecapSlideKind.Minutes => 7,
+        RecapSlideKind.When => 7,
+        RecapSlideKind.Genres => 6,
+        RecapSlideKind.Artists => 6,
+        RecapSlideKind.TopArtist => 7,
+        RecapSlideKind.Songs => 8,
+        RecapSlideKind.Album => 7,
+        RecapSlideKind.Discoveries => 6,
+        RecapSlideKind.Quality => 5,
+        RecapSlideKind.Compare => 6,
+        _ => 6,
+    });
+
+    /// <summary>One counted play inside the period.</summary>
+    private readonly record struct Play(PlayHistoryEvent Event, DateTime Local, Track? Track, double Minutes, string? ArtistKey, string SongKey);
+
+    /// <param name="stats">The Wrap's figures for the period when the caller has them (a saved
+    /// period of a finished year); null builds them from the log as the Wrap does.</param>
+    /// <param name="artistImage">The portrait for an artist name (the app's cache; file checks, so
+    /// call off the UI thread); null: none.</param>
+    public static RecapStory Build(
+        IReadOnlyList<PlayHistoryEvent> events,
+        IReadOnlyDictionary<Guid, Track> tracksById,
+        WrapPeriod period,
+        DateTime nowLocal,
+        WrapStats? stats = null,
+        IReadOnlyList<WrapDay>? savedDays = null,
+        Func<string, string?>? artistImage = null)
+    {
+        stats ??= WrapStatsBuilder.Build(events, tracksById, period, nowLocal, savedDays);
+        var log = WrapStatsBuilder.Chronological(events);
+
+        DateTime periodStart, periodEnd;
+        if (period.IsAllTime)
+        {
+            periodStart = log.Count > 0 ? log[0].PlayedAtUtc.ToLocalTime().Date : nowLocal.Date;
+            periodEnd = nowLocal.Date.AddDays(1);
+        }
+        else
+        {
+            periodStart = period.Start;
+            periodEnd = period.End;
+        }
+        var running = period.IsAllTime || nowLocal < periodEnd;
+        var lastDay = running ? nowLocal.Date : periodEnd.AddDays(-1);
+        if (lastDay < periodStart) lastDay = periodStart;
+        var firstDay = period.IsAllTime ? stats.RecordedSince ?? periodStart : periodStart;
+
+        if (stats.TotalPlays < MinimumPlays || stats.UniqueTracks < MinimumSongs)
+        {
+            return new RecapStory
+            {
+                Period = period, FirstDay = firstDay, LastDay = lastDay, IsRunning = running, Stats = stats,
+                IsEnough = false,
+                Slides = new[] { new RecapSlide { Kind = RecapSlideKind.NotEnough, Duration = DurationOf(RecapSlideKind.NotEnough) } },
+            };
+        }
+
+        // ── One pass, by the Wrap's rules ──
+        var ends = new WrapStatsBuilder.PlayEnds(log);
+        var resolver = new WrapStatsBuilder.TrackResolver(tracksById);
+        var primary = new Dictionary<string, string>(StringComparer.Ordinal);
+        string Primary(string artist)
+        {
+            if (!primary.TryGetValue(artist, out var p)) primary[artist] = p = Track.GetPrimaryArtist(artist).Trim();
+            return p;
+        }
+        var logStart = log.Count > 0 ? log[0].PlayedAtUtc.ToLocalTime() : DateTime.MaxValue;
+        var reachesBack = logStart < periodStart;
+
+        var plays = new List<Play>();
+        var artistsBefore = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var songsBefore = new HashSet<string>(StringComparer.Ordinal);
+        var artistFirst = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < log.Count; i++)
+        {
+            var e = log[i];
+            var local = e.PlayedAtUtc.ToLocalTime();
+            if (local >= periodEnd) break; // oldest first
+            var ran = ends.Ran(i);
+            if (ran < WrapStatsBuilder.MinimumPlay) continue;
+            var artistKey = string.IsNullOrWhiteSpace(e.Artist) ? null : Primary(e.Artist);
+            if (artistKey != null) artistFirst.TryAdd(artistKey, local);
+            if (local < periodStart)
+            {
+                if (artistKey != null) artistsBefore.Add(artistKey);
+                if (reachesBack) songsBefore.Add(SongKey(resolver.Resolve(e), e));
+                continue;
+            }
+            var track = resolver.Resolve(e);
+            var minutes = e.Skipped ? 0 : WrapStatsBuilder.Heard(track, ran).TotalMinutes;
+            plays.Add(new Play(e, local, track, minutes, artistKey, SongKey(track, e)));
+        }
+
+        // Songs, as the Wrap groups and names them (the latest play's title and artist).
+        var songGroups = plays.GroupBy(p => p.SongKey, StringComparer.Ordinal)
+            .Select(g => (Key: g.Key, Plays: g.Count(), Latest: g.MaxBy(p => p.Local)))
+            .ToList();
+        RecapSong SongOf((string Key, int Plays, Play Latest) g) => Song(g.Latest, g.Plays);
+        var songByName = new Dictionary<(string, string), (string Key, int Plays, Play Latest)>();
+        foreach (var g in songGroups.OrderByDescending(g => g.Plays))
+            songByName.TryAdd((Title(g.Latest), ArtistOf(g.Latest)), g);
+        RecapSong? TopSongOf(IEnumerable<Play> subset)
+        {
+            var best = subset.GroupBy(p => p.SongKey, StringComparer.Ordinal)
+                .Select(g => (Plays: g.Count(), Latest: g.MaxBy(p => p.Local)))
+                .OrderByDescending(g => g.Plays).ThenByDescending(g => g.Latest.Local)
+                .FirstOrDefault();
+            return best.Plays > 0 ? Song(best.Latest, best.Plays) : null;
+        }
+
+        // The Wrap's top five; the log's play of each gives the track (a saved period's counts stay the Wrap's).
+        var songs = stats.TopTracks.Select(t => songByName.TryGetValue((t.Name, t.Subtitle), out var g)
+                ? WithPlays(SongOf(g), t.Plays)
+                : new RecapSong { Title = t.Name, Artist = t.Subtitle, ArtworkPath = t.ArtworkPath, Plays = t.Plays })
+            .ToList();
+
+        // Artists: the Wrap's top five, with their time, first play and most played song.
+        var byArtist = plays.Where(p => p.ArtistKey != null)
+            .GroupBy(p => p.ArtistKey!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        RecapArtist ArtistOfEntry(string name, int count)
+        {
+            byArtist.TryGetValue(name, out var its);
+            var top = its != null ? TopSongOf(its) : null;
+            return new RecapArtist
+            {
+                Name = name,
+                Plays = count,
+                Minutes = its?.Sum(p => p.Minutes) ?? 0,
+                FirstPlayed = artistFirst.TryGetValue(name, out var first) ? first : null,
+                TopSong = top,
+                ArtworkPath = top?.ArtworkPath,
+                ImagePath = ImageOf(artistImage, name),
+            };
+        }
+        var artists = stats.TopArtists.Select(a => ArtistOfEntry(a.Name, a.Plays)).ToList();
+
+        // Album: the Wrap's top album, found among the played albums by the Wrap's grouping.
+        RecapAlbum? album = null;
+        if (stats.TopAlbums.Count > 0)
+        {
+            var entry = stats.TopAlbums[0];
+            var group = plays.Where(p => p.Track != null && Track.IsRealAlbumName(p.Track.Album))
+                .GroupBy(p => p.Track!.AlbumId)
+                .Where(g => string.Equals(g.First().Track!.Album, entry.Name, StringComparison.Ordinal))
+                .OrderByDescending(g => g.Count() == entry.Plays).ThenByDescending(g => g.Count())
+                .FirstOrDefault()?.ToList();
+            var albumId = group?[0].Track!.AlbumId;
+            album = new RecapAlbum
+            {
+                Name = entry.Name,
+                Artist = entry.Subtitle,
+                ArtworkPath = entry.ArtworkPath,
+                Plays = entry.Plays,
+                Minutes = group?.Sum(p => p.Minutes) ?? 0,
+                SongsHeard = group?.Select(p => p.Track!.Id).Distinct().Count() ?? 0,
+                SongCount = albumId is { } id ? tracksById.Values.Count(t => t.AlbumId == id) : 0,
+                TopSong = group != null ? TopSongOf(group) : null,
+            };
+        }
+
+        // Genres: the Wrap's, each shown with the cover of its most played song.
+        var genres = stats.TopGenres.Select(g => new RecapGenre
+        {
+            Name = g.Name,
+            Plays = g.Plays,
+            Share = g.Share,
+            ArtworkPath = TopSongOf(plays.Where(p => p.Track != null
+                && Track.SplitGenres(p.Track.Genre).Contains(g.Name, StringComparer.OrdinalIgnoreCase)))?.ArtworkPath,
+        }).ToList();
+
+        // When: the peak hour and the song behind it.
+        var hours = stats.PlaysByHour is { Length: 24 } h ? h : new int[24];
+        var peak = hours.Max() > 0 ? Array.IndexOf(hours, hours.Max()) : -1;
+        var peakSong = peak >= 0 ? TopSongOf(plays.Where(p => p.Local.Hour == peak)) : null;
+
+        // Discoveries: the Wrap's count of new artists; the songs and the most played new artists
+        // when the log reaches back before the period (the Wrap's condition for "new").
+        int? newSongs = null;
+        var newList = new List<RecapArtist>();
+        if (reachesBack && stats.NewArtists is > 0)
+        {
+            newSongs = plays.Select(p => p.SongKey).Distinct(StringComparer.Ordinal).Count(k => !songsBefore.Contains(k));
+            newList = byArtist.Where(a => !artistsBefore.Contains(a.Key))
+                .OrderByDescending(a => a.Value.Count).ThenBy(a => a.Value[0].Local)
+                .Take(ListCount)
+                .Select(a => ArtistOfEntry(a.Key, a.Value.Count))
+                .ToList();
+        }
+
+        // Sound quality: formats of the plays the library could place, and the most played hi-res album.
+        var placed = plays.Where(p => p.Track != null).Select(p => p.Track!).ToList();
+        var formats = new List<RecapFormat>();
+        RecapHiRes? hiRes = null;
+        if (placed.Count > 0)
+        {
+            var byFormat = placed.GroupBy(t => t.CodecShortName, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (Name: g.Key, Count: g.Count()))
+                .OrderByDescending(g => g.Count).ToList();
+            var named = byFormat.Where(f => f.Name.Length > 0).Take(ListCount).ToList();
+            foreach (var f in named) formats.Add(new RecapFormat(f.Name, f.Count * 100.0 / placed.Count));
+            var rest = placed.Count - named.Sum(f => f.Count);
+            if (rest > 0) formats.Add(new RecapFormat(string.Empty, rest * 100.0 / placed.Count));
+            var hi = placed.Where(t => t.IsHiResLossless).GroupBy(t => t.AlbumId).OrderByDescending(g => g.Count()).FirstOrDefault();
+            if (hi != null)
+            {
+                var t = hi.GroupBy(x => x.Id).OrderByDescending(x => x.Count()).First().First();
+                hiRes = new RecapHiRes(Track.IsRealAlbumName(t.Album) ? t.Album : t.Title, t.AlbumArtworkPath, t.QualityDetailLine);
+            }
+        }
+
+        // Compared with before: the timeline bar with the most minutes and its song.
+        var best = -1;
+        for (var i = 0; i < stats.Timeline.Count; i++)
+            if (stats.Timeline[i].Minutes > 0 && (best < 0 || stats.Timeline[i].Minutes > stats.Timeline[best].Minutes)) best = i;
+        RecapSong? bestSong = null;
+        if (best >= 0)
+        {
+            var from = stats.Timeline[best].Start;
+            var to = best + 1 < stats.Timeline.Count ? stats.Timeline[best + 1].Start : DateTime.MaxValue;
+            bestSong = TopSongOf(plays.Where(p => p.Local.Date >= from && p.Local.Date < to));
+        }
+
+        var first = plays.Count > 0 ? plays[0] : (Play?)null;
+        var firstSong = first is { } f0 ? Song(f0, songGroups.First(g => g.Key == f0.SongKey).Plays) : null;
+
+        var wall = new List<string>();
+        void Wall(string? path)
+        {
+            if (!string.IsNullOrEmpty(path) && wall.Count < WallCount && !wall.Contains(path, StringComparer.OrdinalIgnoreCase)) wall.Add(path);
+        }
+        foreach (var a in stats.TopAlbums) Wall(a.ArtworkPath);
+        foreach (var s in songs) Wall(s.ArtworkPath);
+        foreach (var g in genres) Wall(g.ArtworkPath);
+        foreach (var g in songGroups.OrderByDescending(g => g.Plays)) { if (wall.Count >= WallCount) break; Wall(g.Latest.Track?.AlbumArtworkPath); }
+
+        // ── Slides: the ones with something to show ──
+        var top = songs.Count > 0 ? songs[0] : null;
+        var openClip = Clip(firstSong ?? top);
+        var topClip = Clip(top);
+        var albumClip = Clip(album?.TopSong ?? top);
+        var albumCover = album?.ArtworkPath ?? top?.ArtworkPath;
+        var slides = new List<RecapSlide>();
+        void Add(RecapSlideKind kind, string? art, RecapClip? clip) =>
+            slides.Add(new RecapSlide { Kind = kind, Duration = DurationOf(kind), ArtworkPath = art ?? albumCover, Clip = clip });
+
+        Add(RecapSlideKind.Opening, albumCover, openClip);
+        Add(RecapSlideKind.Minutes, firstSong?.ArtworkPath, openClip);
+        if (peak >= 0) Add(RecapSlideKind.When, peakSong?.ArtworkPath ?? top?.ArtworkPath, openClip);
+        if (genres.Count > 0) Add(RecapSlideKind.Genres, genres[0].ArtworkPath, topClip);
+        if (artists.Count >= 2) Add(RecapSlideKind.Artists, artists[1].ImagePath ?? artists[1].ArtworkPath, topClip);
+        if (artists.Count >= 1) Add(RecapSlideKind.TopArtist, artists[0].ImagePath ?? artists[0].ArtworkPath, topClip);
+        if (songs.Count > 0) Add(RecapSlideKind.Songs, top!.ArtworkPath, topClip);
+        if (album != null) Add(RecapSlideKind.Album, album.ArtworkPath, albumClip);
+        if (!period.IsAllTime && stats.NewArtists is > 0 && newList.Count > 0)
+            Add(RecapSlideKind.Discoveries, newList[0].ImagePath ?? newList[0].ArtworkPath, albumClip);
+        if (formats.Count > 0) Add(RecapSlideKind.Quality, hiRes?.ArtworkPath, albumClip);
+        if (!period.IsAllTime && stats.Previous is { Minutes: > 0 })
+            Add(RecapSlideKind.Compare, bestSong?.ArtworkPath, albumClip == null ? null : albumClip with { FadeOut = true });
+        Add(RecapSlideKind.End, albumCover, null);
+
+        return new RecapStory
+        {
+            Period = period,
+            FirstDay = firstDay,
+            LastDay = lastDay,
+            IsRunning = running,
+            Stats = stats,
+            IsEnough = true,
+            FirstSong = firstSong,
+            FirstSongAt = first?.Local,
+            PeakHour = peak,
+            PeakHourSong = peakSong,
+            Artists = artists,
+            Songs = songs,
+            Album = album,
+            Genres = genres,
+            NewArtists = period.IsAllTime ? null : stats.NewArtists,
+            NewSongs = period.IsAllTime ? null : newSongs,
+            NewArtistList = newList,
+            Formats = formats,
+            HiRes = hiRes,
+            BestBucket = best,
+            BestBucketSong = bestSong,
+            Wall = wall,
+            Slides = slides,
+        };
+    }
+
+    /// <summary>The Wrap's key for a song: a library track by its id, a play the library can't
+    /// place by its name.</summary>
+    private static string SongKey(Track? track, PlayHistoryEvent e) => track != null
+        ? track.Id.ToString("N")
+        : "~" + WrapStatsBuilder.Normalize(e.Title) + "\u001f" + WrapStatsBuilder.Normalize(e.Artist);
+
+    private static string Title(Play p) => p.Track?.Title ?? p.Event.Title;
+    private static string ArtistOf(Play p) => p.Track?.Artist ?? p.Event.Artist;
+
+    private static RecapSong Song(Play p, int plays) => new()
+    {
+        TrackId = p.Track?.Id ?? p.Event.TrackId,
+        Title = Title(p),
+        Artist = ArtistOf(p),
+        ArtworkPath = p.Track?.AlbumArtworkPath,
+        FilePath = p.Track?.FilePath,
+        Length = p.Track?.Duration ?? TimeSpan.Zero,
+        Plays = plays,
+    };
+
+    private static RecapSong WithPlays(RecapSong s, int plays) => new()
+    {
+        TrackId = s.TrackId, Title = s.Title, Artist = s.Artist, ArtworkPath = s.ArtworkPath,
+        FilePath = s.FilePath, Length = s.Length, Plays = plays,
+    };
+
+    private static RecapClip? Clip(RecapSong? song) => song == null ? null
+        : new RecapClip(song.TrackId, song.Title, song.Artist, song.FilePath,
+            TimeSpan.FromTicks((long)(song.Length.Ticks * ClipStartShare)));
+
+    private static string? ImageOf(Func<string, string?>? lookup, string name)
+    {
+        if (lookup == null) return null;
+        try { return lookup(name); }
+        catch { return null; }
+    }
+}
