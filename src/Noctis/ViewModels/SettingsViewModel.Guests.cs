@@ -124,5 +124,7 @@ public partial class SettingsViewModel
         }
         OnPropertyChanged(nameof(HasGuestAccounts));
         OnPropertyChanged(nameof(ShowsGuestsNeedServer));
+        // Built with Loc.T: re-read with the tab's other lines (a language switch, OnFeatureTabOpened).
+        OnPropertyChanged(nameof(GuestsNeedServerText));
     }
 }

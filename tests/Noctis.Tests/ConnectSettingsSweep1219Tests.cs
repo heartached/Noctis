@@ -105,4 +105,42 @@ public class ConnectSettingsSweep1219Tests : IDisposable
         Assert.False(vm.IsTidalConnected);
         Assert.Equal(Loc.T("Settings.NotConnected"), vm.TidalTileStatus);
     }
+
+    /// <summary>
+    /// Guests' "Guests can connect while Phone app is on" is built with Loc.T and was never raised:
+    /// after a language switch it stayed in the old language for the rest of the session (the
+    /// tab's other built lines re-read on the way in, OnFeatureTabOpened).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task GuestsNeedServerNote_FollowsALanguageSwitch()
+    {
+        var (vm, root) = await AccountTiles1217ShotsTests.NewAccountSettings(signedIn: true);
+        var (view, window) = IntegrationTiles1217Tests.Mount(vm);
+        try
+        {
+            vm.NoctisServerEnabled = false;
+            vm.OpenIntegrationPopupCommand.Execute(SettingsViewModel.AccountGuests);
+            ArtistOverviewShotsTests.Pump(300);
+            Assert.True(vm.ShowsGuestsNeedServer);
+            var note = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GuestsNeedServerText");
+            var english = note.Text;
+            Assert.Equal(vm.GuestsNeedServerText, english);
+
+            // The language is picked on General; then back to Account & Devices.
+            vm.SelectedSettingsTab = SettingsViewModel.TabGeneral;
+            vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "de");
+            vm.SelectedSettingsTab = SettingsViewModel.TabAccountDevices;
+            ArtistOverviewShotsTests.Pump(300);
+
+            Assert.Equal(Loc.T("Guests.NeedsServer", Loc.T("Phone.Title")), vm.GuestsNeedServerText);
+            Assert.NotEqual(english, vm.GuestsNeedServerText);
+            Assert.Equal(vm.GuestsNeedServerText, note.Text);
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            window.Close();
+            await AccountTiles1217ShotsTests.Cleanup(vm, root);
+        }
+    }
 }
