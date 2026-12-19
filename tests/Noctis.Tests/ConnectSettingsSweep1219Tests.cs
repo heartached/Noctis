@@ -143,4 +143,60 @@ public class ConnectSettingsSweep1219Tests : IDisposable
             await AccountTiles1217ShotsTests.Cleanup(vm, root);
         }
     }
+
+    /// <summary>
+    /// The plugin cards' corner pill (On, Off, Not installed, Update), their "by" line and the
+    /// Get plugins button text are built with Loc.T and were raised only when the plugin or the
+    /// list changed: after a language switch the Plugins page kept the old language on every card
+    /// (the list is fetched once a session, so nothing rebuilt them).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task PluginCards_FollowALanguageSwitch()
+    {
+        using var box = new PluginSandbox();
+        var persistence = new TestPersistenceService();
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new IntegrationTiles1217Tests.NoPlays());
+        await vm.LoadAsync();
+        var host = box.NewHost(appVersion: "99.0.0");
+        host.LoadAll();
+        vm.Plugins = host;
+        vm.SelectedSettingsTab = SettingsViewModel.TabPlugins; // the built-in list
+        var (view, window) = IntegrationTiles1217Tests.Mount(vm);
+        try
+        {
+            var card = vm.OfficialCards.First(c => !c.IsInstalled);
+            var item = card.Listing!;
+            Assert.Equal(Loc.T("Plugins.Card.NotInstalled"), card.ChipText);
+            var englishChip = card.ChipText;
+            var englishButton = item.ButtonText;
+            var englishBy = card.ByLine;
+            TextBlock Chip() => view.GetVisualDescendants().OfType<TextBlock>()
+                .First(t => ReferenceEquals(t.DataContext, card) && t.Text == card.ChipText);
+            Assert.NotNull(Chip());
+
+            vm.SelectedSettingsTab = SettingsViewModel.TabGeneral;
+            vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "de");
+            vm.SelectedSettingsTab = SettingsViewModel.TabPlugins;
+            ArtistOverviewShotsTests.Pump(300);
+
+            Assert.NotEqual(englishChip, card.ChipText);
+            Assert.NotNull(Chip()); // the card on screen reads the German pill
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBlock>(),
+                t => ReferenceEquals(t.DataContext, card) && t.Text == englishChip);
+            var raised = new List<string>();
+            card.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
+            item.PropertyChanged += (_, e) => raised.Add("item." + e.PropertyName);
+            vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "fr");
+            Assert.Contains(nameof(PluginCardItem.ByLine), raised);
+            Assert.Contains("item." + nameof(OfficialPluginItem.ButtonText), raised);
+            Assert.NotEqual(englishButton, item.ButtonText);
+            Assert.NotEqual(englishBy, card.ByLine);
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            window.Close();
+            persistence.Dispose();
+        }
+    }
 }

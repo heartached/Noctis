@@ -372,4 +372,11 @@ public sealed partial class OfficialPluginItem : ObservableObject
     }
 
     internal void Cancel() => _cts?.Cancel();
+
+    /// <summary>A language switch: the lines built with Loc.T again.</summary>
+    internal void Relabel()
+    {
+        OnPropertyChanged(nameof(ButtonText));
+        OnPropertyChanged(nameof(AuthorLine));
+    }
 }

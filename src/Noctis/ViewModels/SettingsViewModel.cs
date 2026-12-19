@@ -1737,6 +1737,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
         finally { _relabelingLanguages = false; }
         RefreshPackItems(); // "by <pack>" labels
+        RelabelPluginCards();
         OnPropertyChanged(nameof(SelectedTabTitle));
         OnPropertyChanged(nameof(SelectedTabDescription));
         OnPropertyChanged(nameof(ShowOlderVersionsLabel));

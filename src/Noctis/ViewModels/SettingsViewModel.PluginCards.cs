@@ -238,6 +238,15 @@ public partial class SettingsViewModel
         ApplyPluginFilter();
     }
 
+    /// <summary>The cards' pill, "by" line and button text are built with Loc.T: re-read after a
+    /// language switch (RelabelCachedStrings). The list is fetched once a session, so nothing
+    /// else rebuilds them.</summary>
+    private void RelabelPluginCards()
+    {
+        foreach (var item in OfficialPlugins) item.Relabel();
+        foreach (var card in _pluginCards.Values) card.Relabel();
+    }
+
     private PluginCardItem CardFor(string key)
     {
         if (!_pluginCards.TryGetValue(key, out var card)) _pluginCards[key] = card = new PluginCardItem(key);
@@ -649,4 +658,7 @@ public sealed partial class PluginCardItem : ObservableObject
     {
         foreach (var name in Derived) OnPropertyChanged(name);
     }
+
+    /// <summary>A language switch: every line built with Loc.T again.</summary>
+    internal void Relabel() => RaiseAll();
 }
