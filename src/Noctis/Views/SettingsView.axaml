@@ -2577,6 +2577,9 @@
         <StackPanel Margin="28,8,40,28" HorizontalAlignment="Stretch" Spacing="4">
 
             <StackPanel x:Name="GeneralTabPanel" Classes="tab-page" IsVisible="{Binding IsGeneralTabVisible}" Spacing="4">
+            <!-- Layout B (owner 12-19): one page in four named sections (Basics, Startup and window,
+                 Sidebar, Files); Start page moved up from Sidebar, the taskbar rows in from Appearance. -->
+            <TextBlock Classes="section-title" Text="{loc:T Settings.Sub.General.Basics}" Margin="0,2,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
@@ -2599,10 +2602,36 @@
                     </Grid>
                 </StackPanel>
             </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.SidebarStartPage}" FontSize="13"/>
+                        <TextBlock Text="{loc:T Settings.SidebarStartPageHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="SidebarStartPageCombo"
+                              AutomationProperties.Name="{loc:T Settings.SidebarStartPage}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding StartPageOptions}"
+                              SelectedItem="{Binding StartPageChoice, Mode=TwoWay}"
+                              MinWidth="180"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SidebarPageOption">
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+            </Border>
             </StackPanel>
             </Border>
 
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
+            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.StartupWindow}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
@@ -2649,6 +2678,17 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.RestoreLastPlayedTrack}" FontSize="13"/>
+                            <TextBlock Text="{loc:T Settings.ReopenLastTrackPlaybar}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.RestoreLastPlayedTrack}"
+                                              IsChecked="{Binding RestoreLastTrackOnStartup}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Text="{loc:T Settings.MinimizeTray, MacVariant=True}" FontSize="13" VerticalAlignment="Center"/>
                         <controls:LottieToggle Grid.Column="1"
                                               AutomationProperties.Name="{loc:T Settings.MinimizeTray, MacVariant=True}"
@@ -2662,18 +2702,35 @@
                                               IsChecked="{Binding CloseToTray}"
                                               VerticalAlignment="Center"/>
                     </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.RestoreLastPlayedTrack}" FontSize="13"/>
-                            <TextBlock Text="{loc:T Settings.ReopenLastTrackPlaybar}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.RestoreLastPlayedTrack}"
-                                              IsChecked="{Binding RestoreLastTrackOnStartup}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
                 </StackPanel>
+            </Border>
+            <!-- Layout B (owner 12-19): Song Progress and Media Controls on Taskbar, moved from
+                 Appearance as they were (both Windows-only). -->
+            <Border Classes="setting-row" IsVisible="{Binding IsTaskbarProgressSupported}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.SongProgressTaskbar}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowHowFarAlong}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.SongProgressTaskbar}"
+                                          IsChecked="{Binding TaskbarProgressEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row" IsVisible="{Binding IsTaskbarProgressSupported}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MediaControlsTaskbar}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MediaControlsTaskbarDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.MediaControlsTaskbar}"
+                                          IsChecked="{Binding TaskbarMediaControlsEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
             </Border>
             </StackPanel>
             </Border>
@@ -2723,31 +2780,6 @@
             </Border>
             <!-- Start page and the rail's pages: hide, show and reorder (GitHub #199).
                  Settings always shows; a hidden page stays reachable from shortcuts and links. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.SidebarStartPage}" FontSize="13"/>
-                        <TextBlock Text="{loc:T Settings.SidebarStartPageHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              x:Name="SidebarStartPageCombo"
-                              AutomationProperties.Name="{loc:T Settings.SidebarStartPage}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding StartPageOptions}"
-                              SelectedItem="{Binding StartPageChoice, Mode=TwoWay}"
-                              MinWidth="180"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SidebarPageOption">
-                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </Grid>
-            </Border>
             <Border Classes="setting-row">
                 <StackPanel Spacing="10">
                     <StackPanel Spacing="2">
@@ -4213,10 +4245,15 @@
             </StackPanel>
 
             <StackPanel x:Name="PlayerTabPanel" Classes="tab-page" IsVisible="{Binding IsPlayerTabVisible}" Spacing="4">
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.PlayerIsland}" Margin="0,2,0,8"/>
+            <!-- Layout B (owner 12-19): one SettingsSubTabPage per sub-tab, in strip order
+                 (SettingsViewModel.SubTabTabs); only the picked one shows. -->
+            <sv:SettingsSubTabPage SubTab="buttons" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Player.Buttons}" Margin="0,2,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
-            <Border Classes="setting-row">
+            <TextBlock Classes="card-note" Text="{loc:T Settings.Sub.Player.ButtonsNote}"/>
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Player.HeadPlayback}"/>
+            <Border Classes="setting-row first">
                 <StackPanel Spacing="12">
                     <!-- Discord (Major D ark): Stop after Play/Pause, which also lets go of the Exclusive
                          Mode device; optionally shown only while Exclusive Mode is on. -->
@@ -4258,23 +4295,115 @@
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.Shuffle}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ShuffleButtonAfterRepeat}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.Shuffle}"
+                                              IsChecked="{Binding PlaybackBarShowShuffle}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.SkipBackForward}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.JumpFewSecondsEither}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.SkipBackForward}"
+                                              IsChecked="{Binding PlaybackBarShowSkipButtons}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlaybackBarShowSkipButtons}" Lift="10" Motion="Glide">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,12,0,0">
+                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Settings.10Seconds}"
+                                     GroupName="IslandSkipSeconds"
+                                     IsChecked="{Binding IsSkipSeconds10, Mode=TwoWay}">
+                            <TextBlock Text="{loc:T Settings.10Seconds}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Settings.15Seconds}"
+                                     GroupName="IslandSkipSeconds"
+                                     IsChecked="{Binding IsSkipSeconds15, Mode=TwoWay}">
+                            <TextBlock Text="{loc:T Settings.15Seconds}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton Grid.Column="2" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Settings.30Seconds}"
+                                     GroupName="IslandSkipSeconds"
+                                     IsChecked="{Binding IsSkipSeconds30, Mode=TwoWay}">
+                            <TextBlock Text="{loc:T Settings.30Seconds}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </RadioButton>
+                    </Grid>
+                    </controls:CollapsibleContent>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.PlaybackSpeed}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.1ButtonOpensSpeed}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.PlaybackSpeed}"
+                                              IsChecked="{Binding PlaybackBarShowPlaybackSpeed}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.SleepTimer}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.SleepTimerOneClick}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.SleepTimer}"
+                                              IsChecked="{Binding PlaybackBarShowSleepTimer}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- The sleep timer's fade-out (also "stop after current track"): a playback
+                         gain of its own, so the volume setting never moves. -->
+                    <StackPanel Spacing="6">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{loc:T Settings.SleepTimerFadeOut}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.SleepTimerFadeOutDesc}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                            <RadioButton Grid.Column="0" Classes="transition-card medium-card"
+                                         AutomationProperties.Name="{loc:T Settings.SleepFadeOff}"
+                                         GroupName="SleepTimerFadeOut"
+                                         IsChecked="{Binding IsSleepFadeOff, Mode=TwoWay}">
+                                <TextBlock Text="{loc:T Settings.SleepFadeOff}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </RadioButton>
+                            <RadioButton Grid.Column="1" Classes="transition-card medium-card"
+                                         AutomationProperties.Name="{loc:T Settings.SleepFade10}"
+                                         GroupName="SleepTimerFadeOut"
+                                         IsChecked="{Binding IsSleepFade10, Mode=TwoWay}">
+                                <TextBlock Text="{loc:T Settings.SleepFade10}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </RadioButton>
+                            <RadioButton Grid.Column="2" Classes="transition-card medium-card"
+                                         AutomationProperties.Name="{loc:T Settings.SleepFade30}"
+                                         GroupName="SleepTimerFadeOut"
+                                         IsChecked="{Binding IsSleepFade30, Mode=TwoWay}">
+                                <TextBlock Text="{loc:T Settings.SleepFade30}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </RadioButton>
+                            <RadioButton Grid.Column="3" Classes="transition-card medium-card"
+                                         AutomationProperties.Name="{loc:T Settings.SleepFade60}"
+                                         GroupName="SleepTimerFadeOut"
+                                         IsChecked="{Binding IsSleepFade60, Mode=TwoWay}">
+                                <TextBlock Text="{loc:T Settings.SleepFade60}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </RadioButton>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Player.HeadThisSong}"/>
+            <Border Classes="setting-row first">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.FavoriteButton}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:T Settings.FavoriteButtonHeart}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
                         <controls:LottieToggle Grid.Column="1"
                                               AutomationProperties.Name="{loc:T Settings.FavoriteButton}"
                                               IsChecked="{Binding PlaybackBarShowFavorite}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <!-- Discord "Chapter Button in Player Island": audiobook chapters one click away. -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.ChaptersButton}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.ChaptersButtonHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.ChaptersButton}"
-                                              IsChecked="{Binding PlaybackBarShowChapters}"
                                               VerticalAlignment="Center"/>
                     </Grid>
                     <!-- GitHub #186: Quick Add to Playlist (up to three picked playlists) and Move to
@@ -4368,6 +4497,22 @@
                     </StackPanel>
                     </controls:CollapsibleContent>
                     </StackPanel>
+                    <!-- Discord "Chapter Button in Player Island": audiobook chapters one click away. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.ChaptersButton}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ChaptersButtonHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.ChaptersButton}"
+                                              IsChecked="{Binding PlaybackBarShowChapters}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Player.HeadOpen}"/>
+            <Border Classes="setting-row first">
+                <StackPanel Spacing="12">
                     <!-- GitHub #183: the stock Lyrics button can go; the lyrics page's own bar keeps it. -->
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
@@ -4399,114 +4544,6 @@
                     </StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.IdleQueuePill}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.IdleQueuePillHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.IdleQueuePill}"
-                                              IsChecked="{Binding PlaybackBarShowIdlePill}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.SkipBackForward}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.JumpFewSecondsEither}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.SkipBackForward}"
-                                              IsChecked="{Binding PlaybackBarShowSkipButtons}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding PlaybackBarShowSkipButtons}" Lift="10" Motion="Glide">
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,12,0,0">
-                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Settings.10Seconds}"
-                                     GroupName="IslandSkipSeconds"
-                                     IsChecked="{Binding IsSkipSeconds10, Mode=TwoWay}">
-                            <TextBlock Text="{loc:T Settings.10Seconds}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                        </RadioButton>
-                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Settings.15Seconds}"
-                                     GroupName="IslandSkipSeconds"
-                                     IsChecked="{Binding IsSkipSeconds15, Mode=TwoWay}">
-                            <TextBlock Text="{loc:T Settings.15Seconds}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                        </RadioButton>
-                        <RadioButton Grid.Column="2" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Settings.30Seconds}"
-                                     GroupName="IslandSkipSeconds"
-                                     IsChecked="{Binding IsSkipSeconds30, Mode=TwoWay}">
-                            <TextBlock Text="{loc:T Settings.30Seconds}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                        </RadioButton>
-                    </Grid>
-                    </controls:CollapsibleContent>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.PlaybackSpeed}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.1ButtonOpensSpeed}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.PlaybackSpeed}"
-                                              IsChecked="{Binding PlaybackBarShowPlaybackSpeed}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.SleepTimer}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.SleepTimerOneClick}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.SleepTimer}"
-                                              IsChecked="{Binding PlaybackBarShowSleepTimer}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <!-- The sleep timer's fade-out (also "stop after current track"): a playback
-                         gain of its own, so the volume setting never moves. -->
-                    <StackPanel Spacing="6">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{loc:T Settings.SleepTimerFadeOut}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.SleepTimerFadeOutDesc}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-                            <RadioButton Grid.Column="0" Classes="transition-card medium-card"
-                                         AutomationProperties.Name="{loc:T Settings.SleepFadeOff}"
-                                         GroupName="SleepTimerFadeOut"
-                                         IsChecked="{Binding IsSleepFadeOff, Mode=TwoWay}">
-                                <TextBlock Text="{loc:T Settings.SleepFadeOff}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </RadioButton>
-                            <RadioButton Grid.Column="1" Classes="transition-card medium-card"
-                                         AutomationProperties.Name="{loc:T Settings.SleepFade10}"
-                                         GroupName="SleepTimerFadeOut"
-                                         IsChecked="{Binding IsSleepFade10, Mode=TwoWay}">
-                                <TextBlock Text="{loc:T Settings.SleepFade10}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </RadioButton>
-                            <RadioButton Grid.Column="2" Classes="transition-card medium-card"
-                                         AutomationProperties.Name="{loc:T Settings.SleepFade30}"
-                                         GroupName="SleepTimerFadeOut"
-                                         IsChecked="{Binding IsSleepFade30, Mode=TwoWay}">
-                                <TextBlock Text="{loc:T Settings.SleepFade30}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </RadioButton>
-                            <RadioButton Grid.Column="3" Classes="transition-card medium-card"
-                                         AutomationProperties.Name="{loc:T Settings.SleepFade60}"
-                                         GroupName="SleepTimerFadeOut"
-                                         IsChecked="{Binding IsSleepFade60, Mode=TwoWay}">
-                                <TextBlock Text="{loc:T Settings.SleepFade60}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </RadioButton>
-                        </Grid>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="{loc:T Settings.Shuffle}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.ShuffleButtonAfterRepeat}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.Shuffle}"
-                                              IsChecked="{Binding PlaybackBarShowShuffle}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.EqualizerButton}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:T Settings.EqualizerButtonHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                         </StackPanel>
@@ -4515,6 +4552,11 @@
                                               IsChecked="{Binding PlaybackBarShowEqualizer}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Player.HeadShow}"/>
+            <Border Classes="setting-row first">
+                <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{loc:T Settings.PlaybackTime}" FontSize="13" FontWeight="SemiBold"/>
@@ -4536,8 +4578,26 @@
                                               IsChecked="{Binding PlaybackBarInlineVolume}"
                                               VerticalAlignment="Center"/>
                     </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.IdleQueuePill}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.IdleQueuePillHint}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.IdleQueuePill}"
+                                              IsChecked="{Binding PlaybackBarShowIdlePill}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
                 </StackPanel>
             </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="island" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.PlayerIsland}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
             <!-- GitHub #183: what a click on the island's artwork opens (Mini player by default). -->
             <Border Classes="setting-row">
                 <StackPanel Spacing="8">
@@ -4681,10 +4741,234 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <!-- Hidden while the Mini Player built-in feature is off, like the Albums View card. -->
-            <TextBlock x:Name="MiniPlayerSectionTitle" Classes="section-title" Text="{loc:T Settings.Section.MiniPlayer}" Margin="0,16,0,8"
-                       IsVisible="{Binding MiniPlayerEnabled}"/>
+            <!-- Layout B (owner 12-19): Playback, moved from Audio as they were. -->
+            <sv:SettingsSubTabPage SubTab="playback" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Playback}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <!-- GitHub #101: how much of a song has to be heard before it counts as played. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.PlayCountAfter}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlayCountAfterHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.PlayCountAfter}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding PlayCountThresholdOptions}"
+                              SelectedItem="{Binding SelectedPlayCountThresholdOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.Autoplay}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.WhenQueueEndsKeep}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.Autoplay}"
+                                          IsChecked="{Binding AutoplayEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 11-23: starting new music keeps Shuffle on (PlayerViewModel.KeepShuffleOn). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.KeepShuffleOn}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.KeepShuffleOnHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.KeepShuffleOn}"
+                                          IsChecked="{Binding KeepShuffleOn}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-16: Previous past 3 s starts the song over, or goes back (PlayerViewModel.Previous). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.PreviousRestartsSong}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PreviousRestartsSongHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}"
+                                          IsChecked="{Binding PreviousRestartsSong}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ExplicitContent}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AllowExplicitSongsWhen}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ExplicitContent}"
+                                          IsChecked="{Binding AllowExplicitContent}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="queue" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Queue}" Margin="0,16,0,8"/>
+            <!-- GitHub #147: the Queue panel's rows and width. -->
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <Border Classes="setting-row">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Settings.QueueRows}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.QueueRowsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="8" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:T Settings.QueueFirstLine}"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Grid.Row="0" Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.QueueFirstLine}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding QueueLine1Options}"
+                                  SelectedItem="{Binding SelectedQueueLine1Option}"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                        <ComboBox Grid.Row="0" Grid.Column="2"
+                                  AutomationProperties.Name="{loc:T Settings.QueueFirstLineExtra}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding QueueOptionalFieldOptions}"
+                                  SelectedItem="{Binding SelectedQueueLine1ExtraOption}"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:T Settings.QueueSecondLine}"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Grid.Row="1" Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.QueueSecondLine}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding QueueOptionalFieldOptions}"
+                                  SelectedItem="{Binding SelectedQueueLine2Option}"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                        <ComboBox Grid.Row="1" Grid.Column="2"
+                                  AutomationProperties.Name="{loc:T Settings.QueueSecondLineExtra}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding QueueOptionalFieldOptions}"
+                                  SelectedItem="{Binding SelectedQueueLine2ExtraOption}"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:T Settings.QueueRightSide}"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Grid.Row="2" Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.QueueRightSide}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding QueueRightOptions}"
+                                  SelectedItem="{Binding SelectedQueueRightOption}"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-row">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Settings.QueueWidth}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.QueueWidthHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                        <TextBlock Grid.Column="0" Text="{loc:T Settings.Narrower}"
+                                   FontSize="12" Opacity="0.7"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <controls:SmoothSlider Grid.Column="1"
+                                AutomationProperties.Name="{loc:T Settings.QueueWidth}"
+                                Classes="accent-slider"
+                                Step="1" Minimum="300" Maximum="720"
+                                x:Name="QueueWidthSlider"
+                                SteppedValue="{Binding QueuePanelWidth, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Text="{loc:T Settings.Wider}"
+                                   FontSize="12" Opacity="0.7"
+                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <TextBlock Grid.Column="3"
+                                   Text="{Binding QueuePanelWidth, StringFormat='{}{0:0} px'}"
+                                   FontSize="12" Opacity="0.7"
+                                   VerticalAlignment="Center"
+                                   MinWidth="52" TextAlignment="Right" Margin="12,0,0,0"/>
+                        <controls:SettingResetButton Grid.Column="4" Value="{Binding QueuePanelWidth, Mode=TwoWay}" DefaultValue="330" Tolerance="0.5"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <!-- Layout B (owner 12-19): Keep Played Songs and Missing Songs, moved from Audio as they were. -->
+            <!-- GitHub #124: list played songs in the queue and keep the last one loaded. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueue}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueueHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.KeepPlayedInQueue}"
+                                          IsChecked="{Binding KeepPlayedInQueue}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- GitHub #154: what a queued song whose file is gone does when playback passes it. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MissingSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.MissingSongsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.MissingSongs}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding MissingSongsOptions}"
+                              SelectedItem="{Binding SelectedMissingSongsOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <!-- Hidden while the Mini Player built-in feature is off: the card, and the sub-tab on the
+                 strip (SubTabTabs: available while MiniPlayerEnabled). -->
+            <sv:SettingsSubTabPage SubTab="mini" Spacing="4">
+            <TextBlock x:Name="MiniPlayerSectionTitle" Classes="section-title subtab-title" Text="{loc:T Settings.Section.MiniPlayer}" Margin="0,16,0,8"/>
             <Border x:Name="MiniPlayerSectionCard" Classes="setting-card group-card" IsVisible="{Binding MiniPlayerEnabled}">
             <StackPanel>
             <Border Classes="setting-row">
@@ -4831,97 +5115,11 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.NowPlayingArtwork}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.HowCoverAppearsLyrics}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Settings.Cover}"
-                                     GroupName="NowPlayingArtwork"
-                                     IsChecked="{Binding IsArtworkStyleCover, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Settings.AlbumCoverAsTip}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="3" Canvas.Top="3" Width="22" Height="22" RadiusX="5" RadiusY="5"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Settings.Cover}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
-                                     GroupName="NowPlayingArtwork"
-                                     IsChecked="{Binding IsArtworkStyleCompactDisc, Mode=TwoWay}"
-                                     AutomationProperties.Name="{loc:T Mobile.NowPlayingArtwork.CD}"
-                                     ToolTip.Tip="{loc:T Settings.SpinningCompactDiscTip}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Ellipse Canvas.Left="2" Canvas.Top="2" Width="24" Height="24"
-                                             Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="8"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Mobile.NowPlayingArtwork.CD}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="2" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Settings.Vinyl}"
-                                     GroupName="NowPlayingArtwork"
-                                     IsChecked="{Binding IsArtworkStyleVinyl, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Settings.SleeveRecordPeekingOutTip}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Ellipse Canvas.Left="10" Canvas.Top="6" Width="16" Height="16"
-                                             Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="5"/>
-                                    <Rectangle Canvas.Left="2" Canvas.Top="5" Width="18" Height="18" RadiusX="3" RadiusY="3"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Settings.Vinyl}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="3" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Settings.Cassette}"
-                                     GroupName="NowPlayingArtwork"
-                                     IsChecked="{Binding IsArtworkStyleCassette, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Settings.CassetteCoverItsLabelTip}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="2" Canvas.Top="6" Width="24" Height="16" RadiusX="4" RadiusY="4"
-                                               Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="2.5"/>
-                                    <Ellipse Canvas.Left="7" Canvas.Top="11.5" Width="5" Height="5"
-                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Ellipse Canvas.Left="16" Canvas.Top="11.5" Width="5" Height="5"
-                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Settings.Cassette}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <!-- Disc scratching (Discord, Mistery "Scratching"): grab the CD / record on the
-                 lyrics page or the Sleeve mini player and turn it to move through the song. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.DiscScratching}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.DiscScratchingDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.DiscScratching}"
-                                          IsChecked="{Binding DiscScratching}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
+            <sv:SettingsSubTabPage SubTab="cover-flow" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Player.CoverFlow}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
@@ -4966,346 +5164,7 @@
             </Border>
             </StackPanel>
             </Border>
-
-            <!-- Owner 11-02: the Albums page's default design. The same AlbumViewMode /
-                 AlbumCarouselStyle settings the Albums page View menu writes. Hidden while the
-                 Album Carousel built-in feature is off (the grid is the only layout then). -->
-            <Border Classes="setting-card group-card" Margin="0,14,0,10" IsVisible="{Binding AlbumCarouselEnabled}">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.AlbumsView}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AlbumsViewDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Main.AlbumGrid}"
-                                     GroupName="AlbumsView"
-                                     IsChecked="{Binding IsAlbumViewGrid, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Main.AlbumGrid}">
-                            <StackPanel Spacing="8">
-                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource GridViewGlyph}"/>
-                                <TextBlock Text="{loc:T Main.AlbumGrid}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Main.AlbumCarousel}"
-                                     GroupName="AlbumsView"
-                                     IsChecked="{Binding IsAlbumViewCarousel, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Main.AlbumCarousel}">
-                            <StackPanel Spacing="8">
-                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource AlbumCarouselGlyph}"/>
-                                <TextBlock Text="{loc:T Main.AlbumCarousel}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                    </Grid>
-                    <TextBlock Text="{loc:T Settings.CarouselCase}" FontSize="12" Opacity="0.5"/>
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Main.CarouselCover}"
-                                     GroupName="AlbumCarouselCase"
-                                     IsChecked="{Binding IsAlbumCaseCover, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Main.CarouselCover}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="3" Canvas.Top="3" Width="22" Height="22" RadiusX="5" RadiusY="5"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Main.CarouselCover}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Main.CarouselJewelCase}"
-                                     GroupName="AlbumCarouselCase"
-                                     IsChecked="{Binding IsAlbumCaseJewelCase, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Main.CarouselJewelCase}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="2" Canvas.Top="4" Width="24" Height="20" RadiusX="2.5" RadiusY="2.5"
-                                               Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="2.5"/>
-                                    <Rectangle Canvas.Left="6" Canvas.Top="4" Width="2.5" Height="20"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Rectangle Canvas.Left="11" Canvas.Top="8" Width="12" Height="12" RadiusX="1.5" RadiusY="1.5"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Main.CarouselJewelCase}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="2" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Main.CarouselVinyl}"
-                                     GroupName="AlbumCarouselCase"
-                                     IsChecked="{Binding IsAlbumCaseVinyl, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Main.CarouselVinyl}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Ellipse Canvas.Left="10" Canvas.Top="6" Width="16" Height="16"
-                                             Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="5"/>
-                                    <Rectangle Canvas.Left="2" Canvas.Top="5" Width="18" Height="18" RadiusX="3" RadiusY="3"
-                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Main.CarouselVinyl}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Grid.Column="3" Classes="transition-card medium-card"
-                                     AutomationProperties.Name="{loc:T Main.CarouselCassette}"
-                                     GroupName="AlbumCarouselCase"
-                                     IsChecked="{Binding IsAlbumCaseCassette, Mode=TwoWay}"
-                                     ToolTip.Tip="{loc:T Main.CarouselCassette}">
-                            <StackPanel Spacing="8">
-                                <Canvas Classes="medium-glyph">
-                                    <Rectangle Canvas.Left="2" Canvas.Top="6" Width="24" Height="16" RadiusX="4" RadiusY="4"
-                                               Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="2.5"/>
-                                    <Ellipse Canvas.Left="7" Canvas.Top="11.5" Width="5" Height="5"
-                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                    <Ellipse Canvas.Left="16" Canvas.Top="11.5" Width="5" Height="5"
-                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
-                                </Canvas>
-                                <TextBlock Text="{loc:T Main.CarouselCassette}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </RadioButton>
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <!-- GitHub #233: a soft cover-coloured glow behind the carousel's centred album. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.CarouselGlow}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.CarouselGlowDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.CarouselGlow}"
-                                          IsChecked="{Binding AlbumCarouselGlow}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- Layout B (owner 12-19): Playback, moved from Audio as they were. The agent converting
-                 Player wraps the tab's other rows into their sub-tabs (SETTINGS_B_HOWTO.md). -->
-            <sv:SettingsSubTabPage SubTab="playback" Spacing="4">
-            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Playback}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <!-- GitHub #101: how much of a song has to be heard before it counts as played. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.PlayCountAfter}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlayCountAfterHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.PlayCountAfter}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding PlayCountThresholdOptions}"
-                              SelectedItem="{Binding SelectedPlayCountThresholdOption}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.Autoplay}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.WhenQueueEndsKeep}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.Autoplay}"
-                                          IsChecked="{Binding AutoplayEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Discord 11-23: starting new music keeps Shuffle on (PlayerViewModel.KeepShuffleOn). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.KeepShuffleOn}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.KeepShuffleOnHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.KeepShuffleOn}"
-                                          IsChecked="{Binding KeepShuffleOn}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Discord 12-16: Previous past 3 s starts the song over, or goes back (PlayerViewModel.Previous). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.PreviousRestartsSong}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PreviousRestartsSongHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}"
-                                          IsChecked="{Binding PreviousRestartsSong}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ExplicitContent}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AllowExplicitSongsWhen}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ExplicitContent}"
-                                          IsChecked="{Binding AllowExplicitContent}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
             </sv:SettingsSubTabPage>
-
-            <!-- GitHub #147: the Queue panel's rows and width. -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Queue}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.QueueRows}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.QueueRowsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="Auto,*,*" RowDefinitions="Auto,Auto,Auto"
-                          ColumnSpacing="8" RowSpacing="8">
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:T Settings.QueueFirstLine}"
-                                   FontSize="13" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox Grid.Row="0" Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.QueueFirstLine}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding QueueLine1Options}"
-                                  SelectedItem="{Binding SelectedQueueLine1Option}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                        <ComboBox Grid.Row="0" Grid.Column="2"
-                                  AutomationProperties.Name="{loc:T Settings.QueueFirstLineExtra}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding QueueOptionalFieldOptions}"
-                                  SelectedItem="{Binding SelectedQueueLine1ExtraOption}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:T Settings.QueueSecondLine}"
-                                   FontSize="13" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox Grid.Row="1" Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.QueueSecondLine}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding QueueOptionalFieldOptions}"
-                                  SelectedItem="{Binding SelectedQueueLine2Option}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                        <ComboBox Grid.Row="1" Grid.Column="2"
-                                  AutomationProperties.Name="{loc:T Settings.QueueSecondLineExtra}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding QueueOptionalFieldOptions}"
-                                  SelectedItem="{Binding SelectedQueueLine2ExtraOption}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:T Settings.QueueRightSide}"
-                                   FontSize="13" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox Grid.Row="2" Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.QueueRightSide}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding QueueRightOptions}"
-                                  SelectedItem="{Binding SelectedQueueRightOption}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.QueueWidth}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.QueueWidthHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.Narrower}"
-                                   FontSize="12" Opacity="0.7"
-                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <controls:SmoothSlider Grid.Column="1"
-                                AutomationProperties.Name="{loc:T Settings.QueueWidth}"
-                                Classes="accent-slider"
-                                Step="1" Minimum="300" Maximum="720"
-                                x:Name="QueueWidthSlider"
-                                SteppedValue="{Binding QueuePanelWidth, Mode=TwoWay}"
-                                VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" Text="{loc:T Settings.Wider}"
-                                   FontSize="12" Opacity="0.7"
-                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
-                        <TextBlock Grid.Column="3"
-                                   Text="{Binding QueuePanelWidth, StringFormat='{}{0:0} px'}"
-                                   FontSize="12" Opacity="0.7"
-                                   VerticalAlignment="Center"
-                                   MinWidth="52" TextAlignment="Right" Margin="12,0,0,0"/>
-                        <controls:SettingResetButton Grid.Column="4" Value="{Binding QueuePanelWidth, Mode=TwoWay}" DefaultValue="330" Tolerance="0.5"
-                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <!-- Layout B (owner 12-19): Keep Played Songs and Missing Songs, moved from Audio as they were. -->
-            <!-- GitHub #124: list played songs in the queue and keep the last one loaded. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueue}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.KeepPlayedInQueueHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.KeepPlayedInQueue}"
-                                          IsChecked="{Binding KeepPlayedInQueue}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #154: what a queued song whose file is gone does when playback passes it. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.MissingSongs}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.MissingSongsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.MissingSongs}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding MissingSongsOptions}"
-                              SelectedItem="{Binding SelectedMissingSongsOption}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
             </StackPanel>
 
             <StackPanel x:Name="LyricsTabPanel" Classes="tab-page" IsVisible="{Binding IsLyricsTabVisible}" Spacing="4">

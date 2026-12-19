@@ -110,6 +110,15 @@ public partial class SettingsView
         return strip;
     }
 
+    /// <summary>The sub-tabs a tab offers changed (Player › Mini player follows the Mini Player
+    /// built-in feature): its strip is built again from them, and the containers follow the pick.</summary>
+    private void OnSubTabsChanged(object? sender, string tab)
+    {
+        _subTabStrips.Remove(tab);
+        UpdateSubTabStrip();
+        ApplySubTabVisibility();
+    }
+
     /// <summary>Left / Right move the pick along the strip (and the focus with it), as a tab row does.</summary>
     private void OnSubTabStripKeyDown(object? sender, KeyEventArgs e)
     {

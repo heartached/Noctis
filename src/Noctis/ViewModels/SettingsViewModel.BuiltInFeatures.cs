@@ -35,6 +35,7 @@ public partial class SettingsViewModel
         RebuildArtworkClickOptions();
         OnPropertyChanged(nameof(ShowArtworkLyricsHint));
         ApplyShortcutFeatureGates();
+        RefreshSubTabs(TabPlayer); // Player › Mini player leaves / rejoins the strip
         if (_settingsLoaded) _ = SaveAsync();
     }
 

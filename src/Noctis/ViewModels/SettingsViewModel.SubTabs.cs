@@ -88,13 +88,15 @@ public partial class SettingsViewModel
             new(SubPagesPlaylists, "Settings.Sub.Pages.Playlists", "Settings.Sub.Pages.SongsPlaylists"),
         }),
 
-        new(TabPlayer, StripOn: false, new SubTabSpec[]
+        new(TabPlayer, StripOn: true, new SubTabSpec[]
         {
             new(SubPlayerButtons, "Settings.Sub.Player.Buttons"),
             new(SubPlayerIsland, "Settings.Sub.Player.Island", "Settings.Section.PlayerIsland"),
             new(SubPlayerPlayback, "Settings.Section.Playback"),
             new(SubPlayerQueue, "Settings.Sub.Player.QueueStrip", "Settings.Section.Queue"),
-            new(SubPlayerMini, "Settings.Sub.Player.Mini", "Settings.Section.MiniPlayer"),
+            // Its one card hides while the Mini Player built-in feature is off (Plugins): so does
+            // the sub-tab (RefreshSubTabs follows the switch while the app runs).
+            new(SubPlayerMini, "Settings.Sub.Player.Mini", "Settings.Section.MiniPlayer", vm => vm.MiniPlayerEnabled),
             new(SubPlayerCoverFlow, "Settings.Sub.Player.CoverFlow"),
         }),
 
@@ -140,12 +142,36 @@ public partial class SettingsViewModel
         var map = new Dictionary<string, IReadOnlyList<SettingsSubTab>>();
         foreach (var t in SubTabTabs)
         {
-            var list = t.Subs.Where(s => s.Available?.Invoke(this) ?? true)
-                .Select(s => new SettingsSubTab(t.Tab, s.Key, s.LabelKey, s.TitleKey)).ToList();
+            var list = OfferedSubTabs(t);
             if (list.Count > 0) list[0].IsSelected = true; // the first one until another is picked
             map[t.Tab] = list;
         }
         return map;
+    }
+
+    private List<SettingsSubTab> OfferedSubTabs(SubTabTab t) =>
+        t.Subs.Where(s => s.Available?.Invoke(this) ?? true)
+            .Select(s => new SettingsSubTab(t.Tab, s.Key, s.LabelKey, s.TitleKey)).ToList();
+
+    /// <summary>Raised when the sub-tabs a tab offers change while the app runs (args: the tab).</summary>
+    public event EventHandler<string>? SubTabsChanged;
+
+    /// <summary>
+    /// Re-reads which of <paramref name="tab"/>'s sub-tabs are offered, for an <c>available</c> rule
+    /// that follows a setting (Player › Mini player and the Mini Player built-in feature). The pick
+    /// stays, or goes to the first sub-tab when its own is no longer offered.
+    /// </summary>
+    private void RefreshSubTabs(string tab)
+    {
+        if (_subTabs is null || SubTabTabs.FirstOrDefault(t => t.Tab == tab) is not { } def) return;
+        var picked = SelectedSubTab(tab);
+        var list = OfferedSubTabs(def);
+        if (list.Select(s => s.Key).SequenceEqual(SubTabsOf(tab).Select(s => s.Key))) return;
+        if (list.Count > 0) (list.FirstOrDefault(s => s.Key == picked) ?? list[0]).IsSelected = true;
+        _subTabs[tab] = list;
+        SubTabsChanged?.Invoke(this, tab);
+        if (SelectedSubTab(tab) != picked) SubTabPicked?.Invoke(this, tab);
+        if (tab == SelectedSettingsTab) OnSubTabsTabChanged();
     }
 
     /// <summary>The sub-tabs <paramref name="tab"/> declares (this platform's), in strip order; empty for none.</summary>
