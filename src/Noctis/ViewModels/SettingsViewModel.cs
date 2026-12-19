@@ -1754,6 +1754,7 @@ public partial class SettingsViewModel : ViewModelBase
         BordersOptions = BuildBordersOptions();
         OnPropertyChanged(nameof(SelectedBordersOption));
         RelabelAnimatedArtworkStrings();
+        RelabelMusicVideoStrings();
         SystemDarkThemeOptions = BuildSystemDarkThemeOptions();
         OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
         LyricsSaveTargetOptions = BuildLyricsSaveTargetOptions();

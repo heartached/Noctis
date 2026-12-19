@@ -1,0 +1,85 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Noctis.Localization;
+using Noctis.Models;
+using Noctis.Services;
+using Noctis.Services.YouTube;
+using Noctis.ViewModels;
+using Noctis.Views;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>Settings sweep 12-19, Player and Lyrics tabs: rows that did not follow a language
+/// switch, a search, or an edit the way the rest of Settings does.</summary>
+[Collection("Localization")]
+public sealed class PlayerLyricsSettings1219Tests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, true); } catch { }
+    }
+
+    /// <summary>Settings › Lyrics › Music videos: "2160p (Max)" in the Video Quality picker and the
+    /// "No saved videos yet." line are built with Loc.T, and stayed English after a switch to
+    /// Russian until the next restart (the line until a video was saved or removed).</summary>
+    [AvaloniaFact]
+    public async Task MusicVideoQualityPicker_AndSavedVideosLine_FollowALanguageSwitch()
+    {
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(Path.Combine(_root, "profile")), new FakeLibraryService(), new NoOpPlayHistory());
+            await vm.LoadAsync();
+            var store = new MusicVideoChoiceStore(Path.Combine(_root, "choices.json"));
+            var saver = new MusicVideoSaver(new MusicVideoStreamService(new NoVideos(), store), store,
+                (_, _, _, _) => Task.FromResult(string.Empty), (_, _) => Task.FromResult<string?>(null), (_, _) => { });
+            vm.AttachMusicVideoSaver(saver);
+            await Until(() => vm.SavedMusicVideosText.Length > 0);
+            Assert.Equal("No saved videos yet.", vm.SavedMusicVideosText);
+            vm.MusicVideoQuality = MusicVideoQualities.P2160;
+            Assert.Equal("2160p (Max)", vm.SelectedMusicVideoQualityOption!.Label);
+
+            vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "ru");
+
+            Assert.Equal("2160p (макс.)", vm.MusicVideoQualityOptions.Last().Label);
+            Assert.Equal(MusicVideoQualities.P2160, vm.SelectedMusicVideoQualityOption!.Value); // the choice is kept
+            Assert.Equal("2160p (макс.)", vm.SelectedMusicVideoQualityOption.Label);
+            Assert.Equal("Сохранённых видео пока нет.", vm.SavedMusicVideosText);
+        }
+        finally { Loc.Instance.SetCulture("en"); }
+    }
+
+    private static async Task Until(Func<bool> done)
+    {
+        for (var i = 0; i < 200 && !done(); i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    private sealed class NoVideos : IYouTubeVideoSource
+    {
+        public bool IsAvailable => false;
+        public Task<IReadOnlyList<YouTubeVideoInfo>> SearchAsync(string query, int count, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<YouTubeVideoInfo>>(Array.Empty<YouTubeVideoInfo>());
+        public Task<YouTubeVideoInfo?> GetInfoAsync(string url, CancellationToken ct) => Task.FromResult<YouTubeVideoInfo?>(null);
+        public Task<string> ResolveStreamUrlAsync(string videoId, int maxHeight, CancellationToken ct)
+            => throw new InvalidOperationException("no network in tests");
+    }
+
+    private sealed class NoOpPlayHistory : IPlayHistoryService
+    {
+        public IReadOnlyList<PlayHistoryEvent> Events => Array.Empty<PlayHistoryEvent>();
+        public Task PreloadAsync() => Task.CompletedTask;
+        public void RecordPlay(Track track) { }
+        public void RecordSkip(Track track) { }
+        public Task FlushAsync() => Task.CompletedTask;
+    }
+}

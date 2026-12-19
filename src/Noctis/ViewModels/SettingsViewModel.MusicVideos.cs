@@ -130,14 +130,31 @@ public partial class SettingsViewModel
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedMusicVideoQualityOption))]
     private string _musicVideoQuality = MusicVideoQualities.Default;
 
-    /// <summary>The picker's choices: "720p", "1080p", "1440p", "2160p (Max)".</summary>
-    public IReadOnlyList<AnimatedArtworkQualityOption> MusicVideoQualityOptions { get; } = new[]
+    /// <summary>The picker's choices: "720p", "1080p", "1440p", "2160p (Max)". Rebuilt on a
+    /// language switch (<see cref="RelabelMusicVideoStrings"/>): "(Max)" is translated.</summary>
+    public IReadOnlyList<AnimatedArtworkQualityOption> MusicVideoQualityOptions
+    {
+        get => _musicVideoQualityOptions;
+        private set => SetProperty(ref _musicVideoQualityOptions, value);
+    }
+    private IReadOnlyList<AnimatedArtworkQualityOption> _musicVideoQualityOptions = BuildMusicVideoQualityOptions();
+
+    private static IReadOnlyList<AnimatedArtworkQualityOption> BuildMusicVideoQualityOptions() => new[]
     {
         new AnimatedArtworkQualityOption(MusicVideoQualities.P720, MusicVideoQualities.P720),
         new AnimatedArtworkQualityOption(MusicVideoQualities.P1080, MusicVideoQualities.P1080),
         new AnimatedArtworkQualityOption(MusicVideoQualities.P1440, MusicVideoQualities.P1440),
         new AnimatedArtworkQualityOption(MusicVideoQualities.P2160, Loc.T("Settings.AnimArtQuality2160")),
     };
+
+    /// <summary>The lines this card builds with Loc.T, again in the new language: they stayed in
+    /// the old one until a restart (the saved-videos line until a video was saved or removed).</summary>
+    private void RelabelMusicVideoStrings()
+    {
+        MusicVideoQualityOptions = BuildMusicVideoQualityOptions();
+        OnPropertyChanged(nameof(SelectedMusicVideoQualityOption));
+        if (_savedMusicVideosUsage is { } usage) SavedMusicVideosText = SavedVideosLine(usage.Count, usage.Bytes);
+    }
 
     public AnimatedArtworkQualityOption? SelectedMusicVideoQualityOption
     {
@@ -198,14 +215,21 @@ public partial class SettingsViewModel
         else Dispatcher.UIThread.Post(RefreshSavedMusicVideos);
     }
 
+    /// <summary>The last count the line shows, so a language switch can rebuild it without disk work.</summary>
+    private (int Count, long Bytes)? _savedMusicVideosUsage;
+
     /// <summary>Counts the saved videos off the UI thread (a stat per file) and updates the line.</summary>
     public void RefreshSavedMusicVideos()
     {
-        if (_musicVideoSaver is not { } saver) { SavedMusicVideosText = string.Empty; return; }
+        if (_musicVideoSaver is not { } saver) { _savedMusicVideosUsage = null; SavedMusicVideosText = string.Empty; return; }
         _ = Task.Run(saver.Usage).ContinueWith(t =>
         {
             if (t.IsCompletedSuccessfully)
-                Dispatcher.UIThread.Post(() => SavedMusicVideosText = SavedVideosLine(t.Result.Count, t.Result.Bytes));
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _savedMusicVideosUsage = t.Result;
+                    SavedMusicVideosText = SavedVideosLine(t.Result.Count, t.Result.Bytes);
+                });
         }, TaskScheduler.Default);
     }
 
