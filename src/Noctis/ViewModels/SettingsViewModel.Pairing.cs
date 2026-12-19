@@ -144,6 +144,9 @@ public partial class SettingsViewModel
     public void OnSettingsLeft()
     {
         IsPairingVisible = false;
+        // The devices' minute ticker is the open tab's: closed on Account & Devices, it went on
+        // reading the key store and the sync ledger on the UI thread once a minute for good.
+        SetPhoneDevicesTicker(false);
         ComputerLinkError = string.Empty;
         GuestError = string.Empty;
         CancelStorageRefresh();

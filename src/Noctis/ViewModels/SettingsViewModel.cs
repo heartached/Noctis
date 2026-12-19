@@ -485,7 +485,12 @@ public partial class SettingsViewModel : ViewModelBase
     private void SelectSettingsTab(string tab) => SelectedSettingsTab = tab;
 
     /// <summary>Settings opened: refresh what the tab it opens on shows (see <see cref="RefreshTabData"/>).</summary>
-    public void RefreshShownTabData() => RefreshTabData(SelectedSettingsTab);
+    public void RefreshShownTabData()
+    {
+        RefreshTabData(SelectedSettingsTab);
+        // Closing stopped the devices' ticker (OnSettingsLeft): back on with its tab.
+        SetPhoneDevicesTicker(SelectedSettingsTab == TabAccountDevices);
+    }
 
     /// <summary>
     /// Refreshes the figures <paramref name="tab"/> shows that change while Settings is
@@ -516,6 +521,8 @@ public partial class SettingsViewModel : ViewModelBase
         {
             _ = RefreshStorageInfoAsync();
             RefreshDataFolderState();
+            // The log pane is rebuilt only while it can be seen: bring it up to date.
+            if (DeveloperMode) DevLogText = ComposeDevLogPaneText();
         }
         // Albums opened since the last look filled the animated artwork cache; the usage
         // line was read once at launch and kept saying "0 B".
@@ -4097,7 +4104,9 @@ public partial class SettingsViewModel : ViewModelBase
                 Dispatcher.UIThread.Post(() =>
                 {
                     Volatile.Write(ref _devLogRefreshQueued, 0);
-                    if (DeveloperMode)
+                    // Only while the pane can be seen (Advanced, Settings open); its tab
+                    // showing makes it current (RefreshTabData).
+                    if (DeveloperMode && SelectedSettingsTab == TabAdvanced && SafeIsSettingsShown())
                         DevLogText = ComposeDevLogPaneText();
                 }, DispatcherPriority.Background);
             }
