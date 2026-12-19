@@ -493,11 +493,16 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             var targetOffset = vm.SavedScrollOffset;
             var attempts = 0;
 
-            _pendingScrollRestore = (s, args) =>
+            EventHandler restore = null!;
+            restore = (s, args) =>
             {
                 attempts++;
                 var sv = FavoritesList.FindDescendantOfType<ScrollViewer>();
-                if (sv == null) return;
+                if (sv == null)
+                {
+                    if (attempts > 10) CancelPendingScrollRestore();
+                    return;
+                }
 
                 if (sv.Extent.Height < targetOffset && attempts < 10)
                     return;
@@ -507,8 +512,17 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
                 FavoritesList.Opacity = 1;
                 CancelPendingScrollRestore();
             };
+            _pendingScrollRestore = restore;
+            FavoritesList.LayoutUpdated += restore;
 
-            FavoritesList.LayoutUpdated += _pendingScrollRestore;
+            // The grid can settle shorter than the saved offset (favourites went while the page
+            // was away) in fewer than ten layout passes; it stayed hidden then. Show it anyway.
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (!ReferenceEquals(_pendingScrollRestore, restore)) return;
+                attempts = 10;
+                restore(this, EventArgs.Empty);
+            }, TimeSpan.FromMilliseconds(250));
         }
     }
 

@@ -98,4 +98,72 @@ public class FavoritesPageOrderTests1218d
 
         Assert.Equal(songs.Take(6).Select(t => t.Title).ToArray(), Shown(vm));
     }
+
+    // ── Coming back to the page ──
+
+    private static void EnsureAppStyles()
+    {
+        var app = Avalonia.Application.Current!;
+        if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
+        app.Resources["InterSemiBold"] = Avalonia.Media.FontFamily.Default;
+        app.Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
+        app.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    private static void Pump(int n = 4)
+    {
+        for (var i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+    }
+
+    /// <summary>
+    /// Leaving the page scrolled far down and coming back after favourites went elsewhere (the
+    /// grid is shorter than the saved offset): the grid is hidden until the restore lands and
+    /// must show again, not stay blank until something else lays the page out.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task ComingBack_AfterTheGridGotShorter_ShowsTheGrid()
+    {
+        EnsureAppStyles();
+        var lib = new FakeLibraryService();
+        var songs = new List<Track>();
+        for (var i = 0; i < 150; i++)
+        {
+            var t = new Track
+            {
+                Id = Guid.NewGuid(), Title = $"Song {i}", Artist = "Artist", Album = $"Single {i}", AlbumArtist = "Artist",
+                AlbumId = Guid.NewGuid(), FilePath = $"/music/{i}.mp3", Duration = TimeSpan.FromMinutes(3), IsFavorite = true,
+            };
+            lib.TrackList.Add(t);
+            songs.Add(t);
+        }
+        var vm = NewVm(lib);
+        vm.IsActive = true;
+        var view = new FavoritesView { DataContext = vm };
+        var win = new Window { Width = 1400, Height = 900, Content = view };
+        win.Show();
+        Pump(8);
+        var list = view.FindControl<ListBox>("FavoritesList")!;
+        var sv = list.FindDescendantOfType<ScrollViewer>()!;
+        sv.Offset = new Avalonia.Vector(0, Math.Max(0, sv.Extent.Height - sv.Viewport.Height));
+        Pump(8);
+        Assert.True(sv.Offset.Y > 1000, $"scrolled to {sv.Offset.Y}");
+
+        // Away: most favourites go (hearts taken off elsewhere).
+        vm.IsActive = false;
+        win.Content = null;
+        Pump(4);
+        Assert.True(vm.SavedScrollOffset > 1000);
+        foreach (var t in songs.Skip(10)) t.IsFavorite = false;
+        lib.NotifyFavoritesChanged(songs.Skip(10).ToList());
+
+        // Back.
+        vm.IsActive = true;
+        win.Content = view;
+        var deadline = Environment.TickCount64 + 1500;
+        while (Environment.TickCount64 < deadline) { Pump(1); await Task.Delay(10); }
+
+        Assert.Equal(10, vm.FavoriteItems.Count);
+        Assert.Equal(1, list.Opacity);
+        win.Close();
+    }
 }
