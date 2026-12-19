@@ -306,6 +306,17 @@
                         <TextBlock Text="{loc:T Statistics.NoctisWrap}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
+                <!-- The recap as a story (12-19): its name comes from one string, Recap.Name. -->
+                <Button x:Name="RecapButton"
+                        Classes="stats-wrap"
+                        Command="{Binding OpenRecapCommand}"
+                        ToolTip.Tip="{loc:T Recap.OpenTip}"
+                        AutomationProperties.Name="{loc:T Recap.OpenTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:T Recap.Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <Border Classes="seg-well">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <RadioButton Classes="stats-seg" Content="{loc:T Statistics.Overview}"
