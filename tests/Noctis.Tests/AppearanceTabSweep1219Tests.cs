@@ -30,6 +30,38 @@ public class AppearanceTabSweep1219Tests : IDisposable
     private SettingsViewModel CreateSettings() => new(
         new PersistenceService(_root), new FakeLibraryService(), new FakeHistoryLog());
 
+    /// <summary>
+    /// Settings › Appearance › Accent Colour after the 08-31 palette change: an accent saved
+    /// under a preset name that no longer exists ("Red") showed no ring anywhere, and one saved
+    /// under a name the new palette gave another colour ("Navy" #1800A8, now #1F2A7A) ringed
+    /// the Navy swatch while the app showed the old blue. A swatch is ringed only when the
+    /// accent is its colour; any other accent is the custom colour, and the custom tile shows it.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Navy", "#1800A8", null)]   // an old preset colour under a name kept since
+    [InlineData("Red", "#FF4F57", null)]    // a preset the new palette dropped
+    [InlineData("Navy", "#1f2a7a", "Navy")] // the preset itself (any case)
+    [InlineData("Custom", "#123456", null)]
+    public async Task AccentRing_FollowsTheColour_NotAStaleName(string savedName, string savedHex, string? ringed)
+    {
+        var persistence = new PersistenceService(_root);
+        var s = await persistence.LoadSettingsAsync();
+        s.AccentPresetName = savedName;
+        s.AccentColorHex = savedHex;
+        await persistence.SaveSettingsAsync(s);
+        var vm = CreateSettings();
+        await vm.LoadAsync();
+
+        Assert.Equal(savedHex, vm.ActiveAccentHex); // the user's colour stays
+        Assert.Equal(ringed, vm.AccentSwatches.SingleOrDefault(w => w.IsActive)?.Name);
+        Assert.Equal(ringed is null, vm.IsCustomAccentSelected);
+
+        // A preset picked afterwards rings as before; the custom tile lets go.
+        vm.ApplyAccentPresetCommand.Execute(vm.AccentSwatches.First(w => w.Name == "Teal"));
+        Assert.Equal("Teal", vm.AccentSwatches.Single(w => w.IsActive).Name);
+        Assert.False(vm.IsCustomAccentSelected);
+    }
+
     /// <summary>The 40 px colour disc of a swatch / the custom tile, as laid out on screen
     /// (render transforms included), relative to <paramref name="relativeTo"/>.</summary>
     private static Rect DiscRect(Control owner, Visual relativeTo)
