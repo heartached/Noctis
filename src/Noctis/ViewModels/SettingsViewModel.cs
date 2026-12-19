@@ -426,6 +426,7 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnSelectedSettingsTabChanged(string value)
     {
         LeavePluginView();
+        CloseDestructiveConfirms();
         foreach (var section in Sections)
             section.IsSelected = section.Key == value;
 
@@ -10708,6 +10709,15 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Clear Cache asks first, as Reset Settings does: the picked artist photos and the
     /// covers only Noctis had are gone for good (its own note says so in red).</summary>
     [ObservableProperty] private bool _isClearArtworkCacheConfirmVisible;
+
+    /// <summary>"Are you sure?" under Clear Artwork Cache and Reset Settings goes with its page:
+    /// left open when Settings closed or the tab changed, the next visit found it already armed
+    /// (seen live 12-19).</summary>
+    private void CloseDestructiveConfirms()
+    {
+        IsClearArtworkCacheConfirmVisible = false;
+        IsResetConfirmVisible = false;
+    }
 
     [RelayCommand]
     private void ShowClearArtworkCacheConfirm() => IsClearArtworkCacheConfirmVisible = true;

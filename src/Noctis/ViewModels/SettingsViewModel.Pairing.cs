@@ -154,6 +154,7 @@ public partial class SettingsViewModel
         // The search goes with the sheet: kept, it hid every card of the page the next open
         // landed on (the island's quick playlist button opens Player, Home's Open Settings Library).
         SearchQuery = string.Empty;
+        CloseDestructiveConfirms();
     }
 
     private void SetPairingQr(Avalonia.Media.Imaging.Bitmap? qr)

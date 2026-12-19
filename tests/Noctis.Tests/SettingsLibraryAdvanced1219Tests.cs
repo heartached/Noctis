@@ -219,6 +219,29 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
         finally { window?.Close(); }
     }
 
+    /// <summary>Seen live on 12-19: Settings closed with "Are you sure?" open under Clear Artwork
+    /// Cache, and the next open showed the confirm already armed. Both confirms on the Advanced
+    /// tab close with Settings and with their tab.</summary>
+    [AvaloniaFact]
+    public async Task DestructiveConfirms_CloseWithSettings_AndWithTheirTab()
+    {
+        var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new FakePlayHistory());
+        await vm.LoadAsync();
+        vm.SelectedSettingsTab = SettingsViewModel.TabAdvanced;
+
+        vm.ShowClearArtworkCacheConfirmCommand.Execute(null);
+        vm.IsResetConfirmVisible = true;
+        vm.OnSettingsLeft();
+        Assert.False(vm.IsClearArtworkCacheConfirmVisible, "Clear Artwork Cache confirm stayed open after Settings closed");
+        Assert.False(vm.IsResetConfirmVisible, "Reset Settings confirm stayed open after Settings closed");
+
+        vm.ShowClearArtworkCacheConfirmCommand.Execute(null);
+        vm.IsResetConfirmVisible = true;
+        vm.SelectedSettingsTab = SettingsViewModel.TabGeneral;
+        Assert.False(vm.IsClearArtworkCacheConfirmVisible, "Clear Artwork Cache confirm stayed open on another tab");
+        Assert.False(vm.IsResetConfirmVisible, "Reset Settings confirm stayed open on another tab");
+    }
+
     private sealed class FakePlayHistory : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events { get; } = new List<PlayHistoryEvent>();
