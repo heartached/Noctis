@@ -5261,4 +5261,98 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="LyricsBg.Manage" xml:space="preserve"><value>مدیریت</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>کاورِ محو، ثابت یا متحرک، یک رنگ، گرادیان یا ویدیو.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>پیشنهادها</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.OpenTip" xml:space="preserve"><value>پخش داستان شنیدن شما</value></data>
+  <data name="Recap.Everything" xml:space="preserve"><value>همه‌چیز</value></data>
+  <data name="Recap.Since" xml:space="preserve"><value>از {0}</value></data>
+  <data name="Recap.Your" xml:space="preserve"><value>{0} شما</value></data>
+  <data name="Recap.SoFar" xml:space="preserve"><value>تا اینجا</value></data>
+  <data name="Recap.StartToFinish" xml:space="preserve"><value>از ابتدا تا انتها</value></data>
+  <data name="Recap.Range" xml:space="preserve"><value>{0} تا {1}</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>نخستین آهنگ در تاریخچه</value></data>
+  <data name="Recap.FirstSongOf" xml:space="preserve"><value>نخستین آهنگ {0}</value></data>
+  <data name="Recap.ListenedFor" xml:space="preserve"><value>مدت شنیدن شما</value></data>
+  <data name="Recap.MinutesWord" xml:space="preserve"><value>دقیقه|دقیقه</value></data>
+  <data name="Recap.Hours" xml:space="preserve"><value>{0} ساعت|{0} ساعت</value></data>
+  <data name="Recap.DaysOf" xml:space="preserve"><value>{0} روز از {1} روز</value></data>
+  <data name="Recap.MinADay" xml:space="preserve"><value>روزی {0} دقیقه</value></data>
+  <data name="Recap.MostAt" xml:space="preserve"><value>بیشتر در ساعت {0}</value></data>
+  <data name="Recap.Night" xml:space="preserve"><value>دیروقت شب دکمه پخش را می‌زنید</value></data>
+  <data name="Recap.Morning" xml:space="preserve"><value>صبح‌ها دکمه پخش را می‌زنید</value></data>
+  <data name="Recap.Afternoon" xml:space="preserve"><value>بعدازظهرها دکمه پخش را می‌زنید</value></data>
+  <data name="Recap.Evening" xml:space="preserve"><value>شب‌ها دکمه پخش را می‌زنید</value></data>
+  <data name="Recap.PlaysByHour" xml:space="preserve"><value>پخش‌ها بر اساس ساعت</value></data>
+  <data name="Recap.MostPlayedAt" xml:space="preserve"><value>پرپخش‌ترین در ساعت {0}</value></data>
+  <data name="Recap.BusiestDay" xml:space="preserve"><value>پرکارترین روز</value></data>
+  <data name="Recap.Minutes" xml:space="preserve"><value>{0} دقیقه|{0} دقیقه</value></data>
+  <data name="Recap.Plays" xml:space="preserve"><value>{0} پخش|{0} پخش</value></data>
+  <data name="Recap.LongestStreak" xml:space="preserve"><value>طولانی‌ترین رشته</value></data>
+  <data name="Recap.Days" xml:space="preserve"><value>{0} روز|{0} روز</value></data>
+  <data name="Recap.SoundsTitle" xml:space="preserve"><value>صداهای شما</value></data>
+  <data name="Recap.SoundsSub" xml:space="preserve"><value>سبک برتر شما بر اساس پخش|{0} سبک برتر شما بر اساس پخش</value></data>
+  <data name="Recap.CloseBehind" xml:space="preserve"><value>درست پشت سر</value></data>
+  <data name="Recap.ArtistsSub" xml:space="preserve"><value>هنرمند بعدی شما|{0} هنرمند بعدی شما</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>هنرمند شماره ۱ شما</value></data>
+  <data name="Recap.AboutHours" xml:space="preserve"><value>حدود {0} ساعت|حدود {0} ساعت</value></data>
+  <data name="Recap.WithYouSince" xml:space="preserve"><value>از {0} همراه شما</value></data>
+  <data name="Recap.MostPlayed" xml:space="preserve"><value>پرپخش‌ترین: {0}</value></data>
+  <data name="Recap.TopSongLine" xml:space="preserve"><value>آهنگ برتر شما، {0}، {1}</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>آلبوم برتر شما</value></data>
+  <data name="Recap.AllSongs" xml:space="preserve"><value>هر {0} آهنگ|هر {0} آهنگ</value></data>
+  <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} از {0} آهنگ|{1} از {0} آهنگ</value></data>
+  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>پرپخش‌ترین از آن: {0}</value></data>
+  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>هنرمند تازه|هنرمند تازه</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>و {0} آهنگی که برای اولین بار شنیدید|و {0} آهنگی که برای اولین بار شنیدید</value></data>
+  <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>نخستین پخش در {0}</value></data>
+  <data name="Recap.LosslessLine" xml:space="preserve"><value>از پخش‌های شما بی‌اتلاف بود</value></data>
+  <data name="Recap.HiResLine" xml:space="preserve"><value>با کیفیت بالا بود، بالاتر از کیفیت CD</value></data>
+  <data name="Recap.Other" xml:space="preserve"><value>سایر</value></data>
+  <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>پرپخش‌ترین با کیفیت بالا</value></data>
+  <data name="Recap.MoreThan" xml:space="preserve"><value>بیشتر از {0}</value></data>
+  <data name="Recap.LessThan" xml:space="preserve"><value>کمتر از {0}</value></data>
+  <data name="Recap.SameAs" xml:space="preserve"><value>برابر با {0}</value></data>
+  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} دقیقه</value></data>
+  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>دقیقه‌ها در طول زمان</value></data>
+  <data name="Recap.Busiest" xml:space="preserve"><value>اوج: {0}</value></data>
+  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}، بیشتر {1}</value></data>
+  <data name="Recap.TopArtists" xml:space="preserve"><value>هنرمندان برتر</value></data>
+  <data name="Recap.TopSongs" xml:space="preserve"><value>آهنگ‌های برتر</value></data>
+  <data name="Recap.TopGenreLossless" xml:space="preserve"><value>سبک برتر {0}، {1} بی‌اتلاف</value></data>
+  <data name="Recap.TopGenre" xml:space="preserve"><value>سبک برتر {0}</value></data>
+  <data name="Recap.SaveImage" xml:space="preserve"><value>ذخیره تصویر</value></data>
+  <data name="Recap.SaveAllImages" xml:space="preserve"><value>ذخیره همه تصویرها</value></data>
+  <data name="Recap.SaveVideo" xml:space="preserve"><value>ذخیره ویدیو</value></data>
+  <data name="Recap.ComingSoon" xml:space="preserve"><value>به‌زودی</value></data>
+  <data name="Recap.Copy" xml:space="preserve"><value>کپی</value></data>
+  <data name="Recap.Replay" xml:space="preserve"><value>پخش دوباره</value></data>
+  <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>هنوز به اندازه کافی گوش نداده‌اید</value></data>
+  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>در این بازه کمی بیشتر موسیقی گوش دهید و بعد برای داستانتان برگردید.</value></data>
+  <data name="Recap.Paused" xml:space="preserve"><value>مکث شد</value></data>
+  <data name="Recap.Slide.Opening" xml:space="preserve"><value>آغاز</value></data>
+  <data name="Recap.Slide.Minutes" xml:space="preserve"><value>مدت شنیدن</value></data>
+  <data name="Recap.Slide.When" xml:space="preserve"><value>زمان شنیدن</value></data>
+  <data name="Recap.Slide.Genres" xml:space="preserve"><value>صداهای شما</value></data>
+  <data name="Recap.Slide.Artists" xml:space="preserve"><value>هنرمندان ۵ تا ۲</value></data>
+  <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>هنرمند شماره ۱ شما</value></data>
+  <data name="Recap.Slide.Songs" xml:space="preserve"><value>آهنگ‌های برتر</value></data>
+  <data name="Recap.Slide.Album" xml:space="preserve"><value>آلبوم برتر</value></data>
+  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>کشف‌ها</value></data>
+  <data name="Recap.Slide.Quality" xml:space="preserve"><value>کیفیت صدا</value></data>
+  <data name="Recap.Slide.Compare" xml:space="preserve"><value>مقایسه با قبل</value></data>
+  <data name="Recap.Slide.End" xml:space="preserve"><value>کارت پایانی</value></data>
+  <data name="Recap.Seconds" xml:space="preserve"><value>{0} ثانیه</value></data>
+  <data name="Recap.Skipped" xml:space="preserve"><value>رد شد</value></data>
+  <data name="Recap.PauseTip" xml:space="preserve"><value>مکث (Space)</value></data>
+  <data name="Recap.PlayTip" xml:space="preserve"><value>پخش (Space)</value></data>
+  <data name="Recap.MuteTip" xml:space="preserve"><value>بی‌صدا (M)</value></data>
+  <data name="Recap.UnmuteTip" xml:space="preserve"><value>صدادار (M)</value></data>
+  <data name="Recap.ReplayTip" xml:space="preserve"><value>پخش دوباره (R)</value></data>
+  <data name="Recap.CloseTip" xml:space="preserve"><value>بستن (Esc)</value></data>
+  <data name="Recap.Period" xml:space="preserve"><value>بازه</value></data>
+  <data name="Recap.Speed" xml:space="preserve"><value>سرعت</value></data>
+  <data name="Recap.Slides" xml:space="preserve"><value>اسلایدها</value></data>
+  <data name="Recap.Actions" xml:space="preserve"><value>ذخیره و اشتراک</value></data>
+  <data name="Recap.Keys" xml:space="preserve"><value>برای بعدی روی نیمه چپ کلیک کنید یا ← را بزنید، برای قبلی نیمه راست یا →. Space یا نگه داشتن برای مکث، M بی‌صدا، R پخش دوباره، Esc بستن.</value></data>
+  <data name="Recap.SavedImages" xml:space="preserve"><value>{0} تصویر ذخیره شد|{0} تصویر ذخیره شد</value></data>
 </root>

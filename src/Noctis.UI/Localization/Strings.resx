@@ -5261,4 +5261,98 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Manage</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>The blurred cover, still or moving, a color, a gradient or a video.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Suggested</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value><comment>The recap story's visible name (owner has not chosen it yet: every title is built from this one key). Keep it as is in every language.</comment></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value><comment>Label over every slide: {0} = Recap.Name, {1} = the period ("2026", "December 2026")</comment></data>
+  <data name="Recap.OpenTip" xml:space="preserve"><value>Play your listening story</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Everything" xml:space="preserve"><value>Everything</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Since" xml:space="preserve"><value>since {0}</value><comment>Opening slide of All time, second line: {0} = month and year the history starts</comment></data>
+  <data name="Recap.Your" xml:space="preserve"><value>Your {0}</value><comment>Opening slide, first line: {0} = the period ("2026")</comment></data>
+  <data name="Recap.SoFar" xml:space="preserve"><value>so far</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.StartToFinish" xml:space="preserve"><value>start to finish</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Range" xml:space="preserve"><value>{0} to {1}</value><comment>Opening slide: {0} = first day, {1} = last day</comment></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>First song in your history</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.FirstSongOf" xml:space="preserve"><value>First song of {0}</value><comment>{0} = the period</comment></data>
+  <data name="Recap.ListenedFor" xml:space="preserve"><value>You listened for</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MinutesWord" xml:space="preserve"><value>minute|minutes</value><comment>Under the big minutes number (no number in the text). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.Hours" xml:space="preserve"><value>{0} hour|{0} hours</value><comment>Recap story (Statistics). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.DaysOf" xml:space="preserve"><value>{0} of {1} days</value><comment>{0} = days with music, {1} = days in the period</comment></data>
+  <data name="Recap.MinADay" xml:space="preserve"><value>{0} min a day</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MostAt" xml:space="preserve"><value>Most at {0}</value><comment>Title of the When you listen slide: {0} = an hour ("11 PM")</comment></data>
+  <data name="Recap.Night" xml:space="preserve"><value>Late at night is when you press play</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Morning" xml:space="preserve"><value>Mornings are when you press play</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Afternoon" xml:space="preserve"><value>Afternoons are when you press play</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Evening" xml:space="preserve"><value>Evenings are when you press play</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.PlaysByHour" xml:space="preserve"><value>Plays by hour</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MostPlayedAt" xml:space="preserve"><value>Most played at {0}</value><comment>{0} = an hour</comment></data>
+  <data name="Recap.BusiestDay" xml:space="preserve"><value>Busiest day</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Minutes" xml:space="preserve"><value>{0} minute|{0} minutes</value><comment>Recap story (Statistics). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.Plays" xml:space="preserve"><value>{0} play|{0} plays</value><comment>Recap story (Statistics). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.LongestStreak" xml:space="preserve"><value>Longest streak</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Days" xml:space="preserve"><value>{0} day|{0} days</value><comment>Recap story (Statistics). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.SoundsTitle" xml:space="preserve"><value>Your sounds</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.SoundsSub" xml:space="preserve"><value>Your top genre by plays|Your top {0} genres by plays</value><comment>Under Your sounds: {0} = how many genres are listed. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.CloseBehind" xml:space="preserve"><value>Close behind</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.ArtistsSub" xml:space="preserve"><value>Your next artist|Your next {0} artists</value><comment>Under Close behind: {0} = how many artists after #1 are shown. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Your #1 artist</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.AboutHours" xml:space="preserve"><value>about {0} hour|about {0} hours</value><comment>Recap story (Statistics). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.WithYouSince" xml:space="preserve"><value>With you since {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MostPlayed" xml:space="preserve"><value>Most played: {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.TopSongLine" xml:space="preserve"><value>Your top song, {0}, {1}</value><comment>{0} = artist, {1} = Recap.Plays ("214 plays")</comment></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Your top album</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.AllSongs" xml:space="preserve"><value>All {0} song|All {0} songs</value><comment>Album chip when every song of it was played: {0} = songs on the album. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} of {0} song|{1} of {0} songs</value><comment>Album chip: {0} = songs on the album (plural by it), {1} = songs played. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>Most played from it: {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>new artist|new artists</value><comment>Under the number of new artists (no number in the text). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>and {0} song you heard for the first time|and {0} songs you heard for the first time</value><comment>Recap story (Statistics). Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>First played on {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.LosslessLine" xml:space="preserve"><value>of your plays were lossless</value><comment>Under a big percentage ("82%")</comment></data>
+  <data name="Recap.HiResLine" xml:space="preserve"><value>were hi-res, above CD quality</value><comment>Under a percentage ("31%")</comment></data>
+  <data name="Recap.Other" xml:space="preserve"><value>Other</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Most played in hi-res</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MoreThan" xml:space="preserve"><value>More than {0}</value><comment>Compared with before: {0} = the previous period or stretch</comment></data>
+  <data name="Recap.LessThan" xml:space="preserve"><value>Less than {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.SameAs" xml:space="preserve"><value>Same as {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minutes over time</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Busiest" xml:space="preserve"><value>Busiest: {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}, mostly {1}</value><comment>{0} = Recap.Minutes ("3,960 minutes"), {1} = a song</comment></data>
+  <data name="Recap.TopArtists" xml:space="preserve"><value>Top artists</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.TopSongs" xml:space="preserve"><value>Top songs</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.TopGenreLossless" xml:space="preserve"><value>Top genre {0}, {1} lossless</value><comment>End card footer: {0} = genre, {1} = percent lossless</comment></data>
+  <data name="Recap.TopGenre" xml:space="preserve"><value>Top genre {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.SaveImage" xml:space="preserve"><value>Save image</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.SaveAllImages" xml:space="preserve"><value>Save all images</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.SaveVideo" xml:space="preserve"><value>Save video</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.ComingSoon" xml:space="preserve"><value>Coming soon</value><comment>Tooltip on the disabled Save video button</comment></data>
+  <data name="Recap.Copy" xml:space="preserve"><value>Copy</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Replay" xml:space="preserve"><value>Play again</value><comment>Plays the story again from the start (do not use the word Replay: it is another service's name)</comment></data>
+  <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Not enough listening yet</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>Play a little more music in this period, then come back for your story.</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Paused" xml:space="preserve"><value>Paused</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Opening" xml:space="preserve"><value>Opening</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Time listened</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.When" xml:space="preserve"><value>When you listen</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Genres" xml:space="preserve"><value>Your sounds</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Artists" xml:space="preserve"><value>Artists #5 to #2</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>Your #1 artist</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Songs" xml:space="preserve"><value>Top songs</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Album" xml:space="preserve"><value>Top album</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>Discoveries</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Quality" xml:space="preserve"><value>Sound quality</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.Compare" xml:space="preserve"><value>Compared with before</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slide.End" xml:space="preserve"><value>End card</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Seconds" xml:space="preserve"><value>{0} s</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Skipped" xml:space="preserve"><value>skipped</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.PauseTip" xml:space="preserve"><value>Pause (Space)</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.PlayTip" xml:space="preserve"><value>Play (Space)</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MuteTip" xml:space="preserve"><value>Mute (M)</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Unmute (M)</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.ReplayTip" xml:space="preserve"><value>Play again (R)</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.CloseTip" xml:space="preserve"><value>Close (Esc)</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Period" xml:space="preserve"><value>Period</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Speed" xml:space="preserve"><value>Speed</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Slides" xml:space="preserve"><value>Slides</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Actions" xml:space="preserve"><value>Save and share</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.Keys" xml:space="preserve"><value>Click the right half or press → for the next slide, the left half or ← to go back. Space or hold to pause, M mute, R play again, Esc close.</value><comment>Keyboard and pointer help in the story's panel</comment></data>
+  <data name="Recap.SavedImages" xml:space="preserve"><value>Saved {0} image|Saved {0} images</value><comment>Status after Save all images: {0} = files written. Plural forms, see Mobile.Count.Songs.</comment></data>
 </root>
