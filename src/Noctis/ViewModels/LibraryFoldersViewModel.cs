@@ -90,7 +90,17 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
                 Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("FoldersRefresh", Refresh));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
+
+        // The "2,144 items · 61.2 GB" line is built as a string: rebuild it on a live language switch.
+        _cultureChangedHandler = (_, _) =>
+        {
+            OnPropertyChanged(nameof(SortLabel));
+            UpdateFolderSummary();
+        };
+        Noctis.Localization.Loc.Instance.CultureChanged += _cultureChangedHandler;
     }
+
+    private EventHandler? _cultureChangedHandler;
 
     /// <summary>
     /// Set by MainWindowViewModel when Folders becomes (or stops being) the current view.
@@ -575,6 +585,11 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         {
             _library.LibraryUpdated -= _libraryUpdatedHandler;
             _libraryUpdatedHandler = null;
+        }
+        if (_cultureChangedHandler != null)
+        {
+            Noctis.Localization.Loc.Instance.CultureChanged -= _cultureChangedHandler;
+            _cultureChangedHandler = null;
         }
     }
 }

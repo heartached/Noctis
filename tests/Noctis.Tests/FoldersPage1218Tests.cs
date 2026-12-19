@@ -160,6 +160,46 @@ public class FoldersPage1218Tests
         window.Close();
     }
 
+    /// <summary>"Playing from" the open folder after leaving the page scrolled down: coming back on
+    /// a new view goes to the song, not to where the list was scrolled when the page was left.</summary>
+    [AvaloniaFact]
+    public async Task PlayingFromLink_OnANewView_ShowsTheSong_NotTheOldScroll()
+    {
+        EnsureAppStyles();
+        var (lib, _, vm) = Make();
+        for (var i = 0; i < 300; i++)
+            lib.TrackList.Add(Song($"Song {i:000}", "A", $"{i:000}.flac"));
+        var target = Song("Target", "A", "!first.flac");
+        target.TrackNumber = -1; // first in the folder
+        lib.TrackList.Add(target);
+        var window = new Window { Width = 1400, Height = 900, Content = new LibraryFoldersView { DataContext = vm } };
+        window.Show();
+        vm.IsActive = true;
+        await PumpUntil(() => vm.RootNodes.Count > 0);
+        vm.SelectedNode = vm.RootNodes[0].Children.Single(n => n.DisplayName == "A");
+        await PumpUntil(() => vm.SelectedFolderTracks.Count == 301);
+        var oldView = (LibraryFoldersView)window.Content!;
+        oldView.FindControl<ListBox>("TrackList")!.FindDescendantOfType<ScrollViewer>()!.Offset = new Vector(0, 4000);
+        Pump();
+
+        // Leave the page, then come back through the "Playing from B" link (MainWindowViewModel:
+        // Navigate, then RevealTrack posted at Background priority).
+        window.Content = null;
+        vm.IsActive = false;
+        Pump();
+        Assert.True(vm.SavedScrollOffset > 1000);
+        var view = new LibraryFoldersView { DataContext = vm };
+        window.Content = view;
+        vm.IsActive = true;
+        Dispatcher.UIThread.Post(() => vm.RevealTrack(target, Path.Combine(Root, "A")), DispatcherPriority.Background);
+        Pump(10);
+
+        var list = view.FindControl<ListBox>("TrackList")!;
+        Assert.Same(target, list.SelectedItem);
+        Assert.Equal(0, list.FindDescendantOfType<ScrollViewer>()!.Offset.Y, 1);
+        window.Close();
+    }
+
     /// <summary>Two refreshes overlap (a slow settings read, then a quick one after the media
     /// folders changed): the older one finishing last must not put the old tree back.</summary>
     [AvaloniaFact]
@@ -258,6 +298,39 @@ public class FoldersPageHeaderLanguage1218Tests
             Assert.DoesNotContain("Select a folder", shown);
             Assert.Contains("Kein Ordner ausgewählt", shown);
             window.Close();
+        }
+        finally
+        {
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+
+    /// <summary>A live language switch with a folder open: the "2 items · 1 MB" line beside its
+    /// name follows it (it was built once, when the folder was opened).</summary>
+    [AvaloniaFact]
+    public void LanguageSwitch_WithAFolderOpen_UpdatesItsItemsLine()
+    {
+        try
+        {
+            var lib = new FakeLibraryService();
+            var root = TestPaths.Primary("Music");
+            lib.TrackList.Add(new Track { Id = Guid.NewGuid(), Title = "a", FilePath = Path.Combine(root, "A", "a.flac"), FileSize = 1 << 20 });
+            lib.TrackList.Add(new Track { Id = Guid.NewGuid(), Title = "b", FilePath = Path.Combine(root, "A", "b.flac"), FileSize = 1 << 20 });
+            var persistence = new TestPersistenceService();
+            var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+            using var vm = new LibraryFoldersViewModel(lib, player, persistence, new SidebarViewModel(persistence, lib));
+            // Songs added on their own make their folder a root (GitHub #108): no settings needed.
+            foreach (var t in lib.TrackList) t.AddedIndividually = true;
+            vm.IsActive = true;
+            Dispatcher.UIThread.RunJobs();
+            var deadline = Environment.TickCount64 + 5000;
+            while (vm.RootNodes.Count == 0 && Environment.TickCount64 < deadline) Dispatcher.UIThread.RunJobs();
+            vm.SelectedNode = vm.RootNodes.Single();
+            Assert.StartsWith("2 items", vm.FolderSummaryText);
+
+            Noctis.Localization.Loc.Instance.SetCulture("de");
+
+            Assert.StartsWith("2 Elemente", vm.FolderSummaryText);
         }
         finally
         {
