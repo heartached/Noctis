@@ -136,6 +136,52 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
         }
     }
 
+    /// <summary>Settings › Library › Hide Small Artists: the "3 songs" picker kept the language it
+    /// was first shown in (its options were built once and compared by count only, so the shown
+    /// choice never re-read its label). The NEW badge picker, rebuilt on a switch, went blank.</summary>
+    [AvaloniaFact]
+    public async Task SmallArtistsPicker_RelabelsOnALanguageSwitch()
+    {
+        EnsureAppStyles();
+        Window? window = null;
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new FakePlayHistory());
+            await vm.LoadAsync();
+            vm.HideSmallArtists = true;
+            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
+            var view = new SettingsView { DataContext = vm };
+            window = new Window { Width = 1200, Height = 900, Content = view };
+            window.Show();
+            Pump(300);
+
+            var combo = view.GetVisualDescendants().OfType<ComboBox>()
+                .Single(c => AutomationProperties.GetName(c) == "Hide artists with fewer than");
+            combo.BringIntoView();
+            Pump(200);
+            string Shown() => string.Join("|", combo.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => !string.IsNullOrEmpty(t)));
+            Assert.Contains("3 songs", Shown());
+
+            // The NEW badge's length picker (Playlist Page) is rebuilt the same way on a switch.
+            var badge = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "PlaylistNewBadgeDaysCombo");
+            string State(ComboBox c) => $"idx {c.SelectedIndex} item '{c.SelectedItem}' box '{c.SelectionBoxItem}'";
+            Assert.Equal("7 days", badge.SelectionBoxItem?.ToString());
+
+            vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "ru");
+            Pump(300);
+            Assert.True(Shown().Contains("3 песни"), $"shown '{Shown()}' {State(combo)}");
+            Assert.DoesNotContain("songs", Shown());
+            Assert.Equal(3, vm.SmallArtistMinSongs);
+            Assert.True(badge.SelectionBoxItem?.ToString() == "7 дней", $"badge {State(badge)}");
+            Assert.Equal(7, vm.PlaylistNewBadgeDays);
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            window?.Close();
+        }
+    }
+
     private sealed class FakePlayHistory : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events { get; } = new List<PlayHistoryEvent>();
