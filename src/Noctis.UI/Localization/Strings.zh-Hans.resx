@@ -8202,6 +8202,21 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
+  <data name="Settings.Sub.Player.ButtonsNote" xml:space="preserve">
+    <value>选择播放岛显示的按钮。</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadPlayback" xml:space="preserve">
+    <value>播放</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadThisSong" xml:space="preserve">
+    <value>这首歌</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadOpen" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadShow" xml:space="preserve">
+    <value>显示</value>
+  </data>
   <data name="Settings.Sub.Lyrics.Look" xml:space="preserve">
     <value>外观</value>
   </data>

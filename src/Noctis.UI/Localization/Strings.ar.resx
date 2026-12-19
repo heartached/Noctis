@@ -8202,6 +8202,21 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
+  <data name="Settings.Sub.Player.ButtonsNote" xml:space="preserve">
+    <value>يختار الأزرار التي تعرضها جزيرة التشغيل.</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadPlayback" xml:space="preserve">
+    <value>التشغيل</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadThisSong" xml:space="preserve">
+    <value>هذه الأغنية</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadOpen" xml:space="preserve">
+    <value>فتح</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadShow" xml:space="preserve">
+    <value>عرض</value>
+  </data>
   <data name="Settings.Sub.Lyrics.Look" xml:space="preserve">
     <value>المظهر</value>
   </data>

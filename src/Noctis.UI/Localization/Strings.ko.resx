@@ -8202,6 +8202,21 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
+  <data name="Settings.Sub.Player.ButtonsNote" xml:space="preserve">
+    <value>플레이어 아일랜드에 표시할 버튼을 고릅니다.</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadPlayback" xml:space="preserve">
+    <value>재생</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadThisSong" xml:space="preserve">
+    <value>이 곡</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadOpen" xml:space="preserve">
+    <value>열기</value>
+  </data>
+  <data name="Settings.Sub.Player.HeadShow" xml:space="preserve">
+    <value>표시</value>
+  </data>
   <data name="Settings.Sub.Lyrics.Look" xml:space="preserve">
     <value>모양</value>
   </data>
