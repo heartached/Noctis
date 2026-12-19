@@ -5509,7 +5509,15 @@
             <!-- Minimum line opacity: floors the lyrics page's distance ramp so every line
                  stays visible and clickable (jump anywhere in the song from its lyrics). -->
             <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,200,Auto,Auto">
+                <!-- The slider is 200 px wide while there is room, and shares the row with its title
+                     below that: a fixed 200 left the title 49 px at the smallest window. -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*" MaxWidth="200"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="{loc:T Settings.LyricsMinLineOpacity}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.LyricsMinLineOpacityHint}"
