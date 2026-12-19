@@ -137,6 +137,18 @@ public static partial class WrapStatsBuilder
     public static string FormatPlays(int plays) =>
         plays == 1 ? Loc.T("Wrap.OnePlay") : Loc.T("Wrap.PlaysCount", plays.ToString("N0", Loc.Instance.Culture));
 
+    /// <summary>A share (0-100) as a whole percent that never rounds a part away: "&lt;1%" for a
+    /// sliver, "99%" for all but a sliver. Rounded plainly, 249 FLAC plays and one MP3 read
+    /// "Lossless 100%" (12-19), as the Statistics page's "MP3 0%" did (owner 10-09).</summary>
+    public static string FormatShare(double percent)
+    {
+        if (percent <= 0) return "0%";
+        if (percent >= 100) return "100%";
+        var rounded = Math.Round(percent);
+        if (rounded <= 0) return "<1%";
+        return $"{Math.Min(rounded, 99):0}%";
+    }
+
     /// <summary>
     /// Computes the recap for a year, or a month of it. <paramref name="month"/> null = whole year.
     /// See <see cref="Build(IReadOnlyList{PlayHistoryEvent}, IReadOnlyDictionary{Guid, Track}, WrapPeriod, DateTime?)"/>.

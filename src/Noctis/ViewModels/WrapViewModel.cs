@@ -392,8 +392,8 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             ? Loc.T("Wrap.NewCount", n.ToString("N0", culture))
             : string.Empty;
         UniqueAlbumsText = stats.UniqueAlbums.ToString("N0", culture);
-        LosslessText = $"{stats.LosslessPercent:0}%";
-        HiResText = $"{stats.HiResPercent:0}%";
+        LosslessText = WrapStatsBuilder.FormatShare(stats.LosslessPercent);
+        HiResText = WrapStatsBuilder.FormatShare(stats.HiResPercent);
         TopGenreText = stats.TopGenre;
 
         var coverage = new List<string>();
