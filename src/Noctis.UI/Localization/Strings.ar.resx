@@ -2071,6 +2071,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnSnooze" xml:space="preserve">
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>حتى {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
     <value>إلغاء التأجيل</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
@@ -9701,6 +9702,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>جارٍ فحص المكتبة {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>جارٍ إعادة بناء فهرس المكتبة</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>لم يتم العثور على مقاطع.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>تم العثور على {0:N0} أغنية.|تم العثور على {0:N0} أغنية.|تم العثور على {0:N0} أغنيتان.|تم العثور على {0:N0} أغانٍ.|تم العثور على {0:N0} أغنية.|تم العثور على {0:N0} أغنية.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>تمت فهرسة المكتبة.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>خطأ في الفحص: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>خطأ في إعادة بناء الفهرس: {0}</value><comment>Settings status line</comment></data>

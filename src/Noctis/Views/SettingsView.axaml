@@ -8078,10 +8078,16 @@
                                                            TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                             <TextBlock Grid.Column="1"
-                                                       Text="{Binding SnoozedUntil, StringFormat='Until {0:MMM d, yyyy}'}"
                                                        FontSize="12" Opacity="0.5"
                                                        VerticalAlignment="Center"
-                                                       Margin="12,0"/>
+                                                       Margin="12,0">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{x:Static conv:LocalDateConverter.Instance}" ConverterParameter="snoozeduntil">
+                                                        <Binding Path="SnoozedUntil" />
+                                                        <Binding Source="{x:Static loc:Loc.Instance}" Path="[Settings.SnoozedUntil]" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
                                             <Button Grid.Column="2"
                                                     AutomationProperties.Name="{loc:T Settings.UnSnooze}"
                                                     Classes="pill-action"
@@ -8707,8 +8713,9 @@
             <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Reset}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
-            <!-- Clear Artwork Cache -->
+            <!-- Clear Artwork Cache. Asks first, as Reset Settings below: the confirm's gap folds with it. -->
             <Border Classes="setting-row">
+                <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                         <TextBlock Text="{loc:T Settings.ClearArtworkCache}" FontSize="15" FontWeight="SemiBold"/>
@@ -8719,13 +8726,30 @@
                     </StackPanel>
                     <Button Grid.Column="1"
                             AutomationProperties.Name="{loc:T Settings.ClearCache}"
-                            Command="{Binding ClearArtworkCacheCommand}"
+                            Command="{Binding ShowClearArtworkCacheConfirmCommand}"
+                            IsVisible="{Binding !IsClearArtworkCacheConfirmVisible}"
                             Classes="pill-action"
                             VerticalAlignment="Center">
                         <TextBlock Text="{loc:T Settings.ClearCache}"
                                    VerticalAlignment="Center"/>
                     </Button>
                 </Grid>
+                <controls:CollapsibleContent IsOpen="{Binding IsClearArtworkCacheConfirmVisible}" Lift="10" Motion="Glide">
+                <StackPanel Margin="0,12,0,0" Spacing="8">
+                    <TextBlock Text="{loc:T Settings.AreYouSureAction}"
+                               FontSize="13" Foreground="{DynamicResource ErrorTextBrush}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="{loc:T Settings.Cancel}"
+                                Command="{Binding CancelClearArtworkCacheCommand}"
+                                Classes="pill-action"/>
+                        <Button Content="{loc:T Settings.ClearCache}"
+                                AutomationProperties.Name="{loc:T Settings.ClearCache}"
+                                Command="{Binding ClearArtworkCacheCommand}"
+                                Classes="pill-action danger"/>
+                    </StackPanel>
+                </StackPanel>
+                </controls:CollapsibleContent>
+                </StackPanel>
             </Border>
             <!-- Reset Settings. Spacing-free panel: the confirm and status lines' gaps fold with them. -->
             <Border Classes="setting-row">

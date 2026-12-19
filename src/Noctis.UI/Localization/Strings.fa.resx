@@ -819,6 +819,7 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>آهنگ‌های اینجا تا پایان مدت تعویق از پخش تصادفی، رادیو و خانه دور می‌مانند.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>هیچ آهنگی به تعویق نیفتاده است.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>لغو تعویق</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>تا {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>آهنگ‌های برداشته‌شده</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>این آهنگ‌ها از کتابخانه برداشته شده‌اند، اما فایل‌هایشان هنوز روی دیسک است.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>هیچ آهنگی برداشته نشده است.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4617,6 +4618,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>در حال اسکن کتابخانه {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>در حال بازسازی فهرست کتابخانه</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>هیچ آهنگی پیدا نشد.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} آهنگ پیدا شد.|{0:N0} آهنگ پیدا شد.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>کتابخانه فهرست‌بندی شد.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>خطای اسکن: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>خطای بازسازی فهرست: {0}</value><comment>Settings status line</comment></data>

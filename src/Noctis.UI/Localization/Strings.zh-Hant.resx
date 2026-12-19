@@ -2071,6 +2071,7 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnSnooze" xml:space="preserve">
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>至 {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
     <value>取消隱藏</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
@@ -9701,6 +9702,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>正在掃描資料庫 {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>正在重建資料庫索引</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>找不到曲目。</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>找到 {0:N0} 首歌曲。</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>資料庫已編入索引。</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>掃描錯誤：{0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>重建索引錯誤：{0}</value><comment>Settings status line</comment></data>

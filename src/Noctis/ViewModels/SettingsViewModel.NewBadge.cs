@@ -37,7 +37,7 @@ public partial class SettingsViewModel
 
     public NewBadgeDaysOption? SelectedPlaylistNewBadgeDaysOption
     {
-        get => PlaylistNewBadgeDayOptions.FirstOrDefault(o => o.Days == PlaylistNewBadgeDays);
+        get => _reselectingRebuiltPicker ? null : PlaylistNewBadgeDayOptions.FirstOrDefault(o => o.Days == PlaylistNewBadgeDays);
         set
         {
             // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
@@ -59,7 +59,26 @@ public partial class SettingsViewModel
     private void RelabelPlaylistNewBadgeDays()
     {
         PlaylistNewBadgeDayOptions = BuildPlaylistNewBadgeDayOptions();
-        OnPropertyChanged(nameof(SelectedPlaylistNewBadgeDaysOption));
+        ReselectRebuiltPicker(nameof(SelectedPlaylistNewBadgeDaysOption));
         OnPropertyChanged(nameof(PlaylistNewBadgeTip));
+    }
+
+    /// <summary>True while <see cref="ReselectRebuiltPicker"/> blanks a picker's selection.</summary>
+    private bool _reselectingRebuiltPicker;
+
+    /// <summary>
+    /// Shows a picker's choice again after its options were rebuilt (a language switch). The
+    /// ComboBox drops its selection with the old list, and its two-way binding reads the new
+    /// choice back while the old list is still in place, so it is not selected, and raising the
+    /// choice once more changed nothing: the picker stayed blank (seen headless, 12-19). Raised
+    /// once as nothing and then as the choice, the ComboBox takes it. The getter returns null
+    /// while <see cref="_reselectingRebuiltPicker"/> is set.
+    /// </summary>
+    private void ReselectRebuiltPicker(string selectedProperty)
+    {
+        _reselectingRebuiltPicker = true;
+        try { OnPropertyChanged(selectedProperty); }
+        finally { _reselectingRebuiltPicker = false; }
+        OnPropertyChanged(selectedProperty);
     }
 }

@@ -1769,6 +1769,7 @@ public partial class SettingsViewModel : ViewModelBase
         LyricsLocationOptions = BuildLyricsLocationOptions();
         OnPropertyChanged(nameof(SelectedLyricsLocationOption));
         RelabelPlaylistNewBadgeDays();
+        RelabelSmallArtistMinSongs();
         RebuildArtworkClickOptions();
         MiniPlayerLayerOptions = BuildMiniPlayerLayerOptions();
         OnPropertyChanged(nameof(SelectedMiniPlayerLayerOption));
@@ -3203,14 +3204,31 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>The threshold, one of <see cref="SmallArtistMinSongsValues"/>.</summary>
     [ObservableProperty] private int _smallArtistMinSongs = 3;
 
-    public IReadOnlyList<ArtistMinSongsOption> SmallArtistMinSongsOptions { get; } =
-        SmallArtistMinSongsValues.Select(n => new ArtistMinSongsOption(n)).ToArray();
-
-    /// <summary>The picker's selection (records compare by value, so a fresh one selects).</summary>
-    public ArtistMinSongsOption SmallArtistMinSongsChoice
+    /// <summary>Rebuilt on a language switch (<see cref="RelabelSmallArtistMinSongs"/>): the shown
+    /// choice only re-reads its "3 songs" when it is a different value.</summary>
+    public IReadOnlyList<ArtistMinSongsOption> SmallArtistMinSongsOptions
     {
-        get => new(SmallArtistMinSongs);
+        get => _smallArtistMinSongsOptions;
+        private set => SetProperty(ref _smallArtistMinSongsOptions, value);
+    }
+    private IReadOnlyList<ArtistMinSongsOption> _smallArtistMinSongsOptions = BuildSmallArtistMinSongsOptions();
+
+    private static IReadOnlyList<ArtistMinSongsOption> BuildSmallArtistMinSongsOptions() =>
+        SmallArtistMinSongsValues.Select(n => new ArtistMinSongsOption(n, Loc.Plural("Count.Songs", n))).ToArray();
+
+    /// <summary>The picker's selection, the option of the current threshold.</summary>
+    public ArtistMinSongsOption? SmallArtistMinSongsChoice
+    {
+        get => _reselectingRebuiltPicker ? null : SmallArtistMinSongsOptions.FirstOrDefault(o => o.Songs == SmallArtistMinSongs);
+        // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
         set { if (value != null) SmallArtistMinSongs = value.Songs; }
+    }
+
+    /// <summary>The UI language changed: the picker's "3 songs" read in it.</summary>
+    private void RelabelSmallArtistMinSongs()
+    {
+        SmallArtistMinSongsOptions = BuildSmallArtistMinSongsOptions();
+        ReselectRebuiltPicker(nameof(SmallArtistMinSongsChoice));
     }
 
     /// <summary>The threshold in force: 0 while the toggle is off. MainWindowViewModel pushes it
@@ -10006,7 +10024,7 @@ public partial class SettingsViewModel : ViewModelBase
             var skippedKnown = Interlocked.Exchange(ref _skippedKnownSongs, 0);
             var found = _library.Tracks.Count == 0
                 ? Loc.T("Settings.NoTracksFound")
-                : $"{_library.Tracks.Count} tracks found.";
+                : Loc.Plural("Settings.SongsFound", _library.Tracks.Count);
             SetScanStatus(skippedKnown > 0 ? found + " " + SkippedKnownSongsText(skippedKnown) : found,
                 autoClear: skippedKnown == 0);
             RefreshLibraryStats();
@@ -10670,9 +10688,20 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Clear Cache asks first, as Reset Settings does: the picked artist photos and the
+    /// covers only Noctis had are gone for good (its own note says so in red).</summary>
+    [ObservableProperty] private bool _isClearArtworkCacheConfirmVisible;
+
+    [RelayCommand]
+    private void ShowClearArtworkCacheConfirm() => IsClearArtworkCacheConfirmVisible = true;
+
+    [RelayCommand]
+    private void CancelClearArtworkCache() => IsClearArtworkCacheConfirmVisible = false;
+
     [RelayCommand]
     private async Task ClearArtworkCache()
     {
+        IsClearArtworkCacheConfirmVisible = false;
         try
         {
             // What it deletes and what follows: SettingsViewModel.Reset.cs (ClearArtworkCacheAsync).
@@ -11714,8 +11743,7 @@ public partial class SettingsViewModel : ViewModelBase
 }
 
 /// <summary>One choice of Settings › Artists › Hide small artists: "3 songs".</summary>
-public sealed record ArtistMinSongsOption(int Songs)
+public sealed record ArtistMinSongsOption(int Songs, string Label)
 {
-    public string Label => Noctis.Localization.Loc.Plural("Count.Songs", Songs);
     public override string ToString() => Label;
 }

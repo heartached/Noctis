@@ -819,6 +819,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>Песни здесь не попадают в перемешивание, радио и на главную, пока не истечёт срок их скрытия.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>Нет отложенных треков.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>Вернуть</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>До {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>Удалённые треки</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>Эти песни убраны из медиатеки, но их файлы остались на диске.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>Нет удалённых треков.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4617,6 +4618,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>Сканирование медиатеки {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>Перестроение индекса медиатеки</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>Треки не найдены.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>Найдена {0:N0} песня.|Найдено {0:N0} песни.|Найдено {0:N0} песен.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>Медиатека проиндексирована.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>Ошибка сканирования: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>Ошибка перестроения индекса: {0}</value><comment>Settings status line</comment></data>

@@ -812,6 +812,7 @@ Deezer et TIDAL : collez le lien.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>Les titres listés ici restent hors de la lecture aléatoire, de la radio et de l'accueil jusqu'à la fin de leur pause.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>Aucun titre mis en pause.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>Réactiver</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>Jusqu'au {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>Titres retirés</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>Ces titres ont quitté la bibliothèque, mais leurs fichiers sont toujours sur le disque.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>Aucun titre retiré.</value><comment>Text in SettingsView.axaml</comment></data>
@@ -4607,6 +4608,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>Analyse de la bibliothèque {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>Reconstruction de l’index de la bibliothèque</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>Aucun titre trouvé.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} titre trouvé.|{0:N0} titres trouvés.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>Bibliothèque indexée.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>Erreur d’analyse : {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>Erreur de reconstruction de l’index : {0}</value><comment>Settings status line</comment></data>

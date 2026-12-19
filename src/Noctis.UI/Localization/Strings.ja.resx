@@ -2071,6 +2071,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.UnSnooze" xml:space="preserve">
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>{0}まで</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
     <value>スヌーズ解除</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
@@ -9701,6 +9702,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>ライブラリをスキャン中 {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>ライブラリのインデックスを再構築中</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>トラックが見つかりません。</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} 曲が見つかりました。</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>ライブラリのインデックスを作成しました。</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>スキャンエラー: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>インデックス再構築エラー: {0}</value><comment>Settings status line</comment></data>
