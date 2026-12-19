@@ -158,4 +158,24 @@ public class FoldersPage1218Tests
 
         Assert.Equal(other, vm.RootNodes.Single().FullPath);
     }
+
+    /// <summary>A folder's count in the tree is what opening it lists: songs in a hidden
+    /// sub-folder are left out of both.</summary>
+    [AvaloniaFact]
+    public async Task TreeCount_OfAFolderWithAHiddenSubFolder_IsWhatOpeningItLists()
+    {
+        var (lib, _, vm) = Make();
+        lib.TrackList.Add(Song("r1", "Rock", "r1.flac"));
+        lib.TrackList.Add(Song("r2", "Rock", "Live", "r2.flac"));
+        lib.TrackList.Add(Song("j1", "Jazz", "j1.flac"));
+        lib.HiddenList.Add(Path.Combine(Root, "Rock", "Live"));
+        await RefreshAsync(vm);
+
+        var root = vm.RootNodes.Single();
+        var rock = root.Children.Single(n => n.DisplayName == "Rock");
+        vm.SelectedNode = root;
+        Assert.Equal(vm.SelectedFolderTracks.Count, root.TotalTrackCount);
+        vm.SelectedNode = rock;
+        Assert.Equal(vm.SelectedFolderTracks.Count, rock.TotalTrackCount);
+    }
 }

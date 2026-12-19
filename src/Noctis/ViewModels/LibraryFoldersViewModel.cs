@@ -331,12 +331,19 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             RestoreExpansion(child, map);
     }
 
-    private static void MarkHidden(FolderNode node, IReadOnlyList<string> hidden, bool parentHidden)
+    /// <summary>Marks the hidden folders and returns how many songs opening the node lists.</summary>
+    private static int MarkHidden(FolderNode node, IReadOnlyList<string> hidden, bool parentHidden)
     {
         node.IsHiddenFromLibrary = hidden.Any(f => FolderPathMatch.IsSame(f, node.FullPath));
         node.IsInHiddenFolder = parentHidden || node.IsHiddenFromLibrary;
+        var listed = node.IsInHiddenFolder ? 0 : node.DirectTracks.Count;
         foreach (var child in node.Children)
-            MarkHidden(child, hidden, node.IsInHiddenFolder);
+            listed += MarkHidden(child, hidden, node.IsInHiddenFolder);
+        // The count beside a folder is what opening it lists (a hidden sub-folder's songs are
+        // left out of the list); a hidden folder keeps its full count, what showing it brings back.
+        if (!node.IsInHiddenFolder)
+            node.TotalTrackCount = listed;
+        return listed;
     }
 
     private static FolderNode? FindNode(IReadOnlyList<FolderNode> forest, string fullPath)
