@@ -55,6 +55,36 @@ public sealed class PlayerLyricsSettings1219Tests : IDisposable
         finally { Loc.Instance.SetCulture("en"); }
     }
 
+    /// <summary>Settings › Lyrics › Saving lyrics: "Subfolder name" and "Lyrics folder" sit in folds
+    /// the Lyrics Location picker opens. While lyrics stay beside the songs (the default) a search
+    /// for either found no card, unlike every other fold a choice in its own card opens.</summary>
+    [AvaloniaFact]
+    public async Task SettingsSearch_FindsTheLyricsLocationCard_ForItsFoldedRows()
+    {
+        var vm = new SettingsViewModel(new PersistenceService(Path.Combine(_root, "profile")), new FakeLibraryService(), new NoOpPlayHistory());
+        await vm.LoadAsync();
+        Assert.False(vm.IsLyricsLocationSubfolder);
+        Assert.False(vm.IsLyricsLocationCentral);
+        var view = new SettingsView { DataContext = vm };
+        var window = new Window { Width = 920, Height = 720, Content = view };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var picker = Loc.T("Settings.LyricsLocation");
+            var box = view.FindControl<TextBox>("SettingsSearchBox")!;
+            foreach (var word in new[] { Loc.T("Settings.LyricsSubfolderName"), Loc.T("Settings.LyricsFolder") })
+            {
+                box.Text = word;
+                Dispatcher.UIThread.RunJobs();
+                var hit = view.SearchIndexForTests!.Query(word)
+                    .FirstOrDefault(e => e.Card.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == picker));
+                Assert.True(hit != null, $"'{word}' did not find the card with '{picker}'");
+            }
+        }
+        finally { window.Close(); }
+    }
+
     private static async Task Until(Func<bool> done)
     {
         for (var i = 0; i < 200 && !done(); i++)

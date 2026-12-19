@@ -5623,7 +5623,7 @@
                                   CornerRadius="999"
                                   Padding="14,8"/>
                     </Grid>
-                    <controls:CollapsibleContent IsOpen="{Binding IsLyricsLocationSubfolder}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLyricsLocationSubfolder}" Lift="10" Motion="Glide">
                     <StackPanel Spacing="4" Margin="0,10,0,0">
                         <TextBlock Text="{loc:T Settings.LyricsSubfolderName}" FontSize="13" FontWeight="SemiBold"/>
                         <!-- Taken when the box is left: a name half typed must not become a folder. -->
@@ -5636,7 +5636,7 @@
                                  MinHeight="0" />
                     </StackPanel>
                     </controls:CollapsibleContent>
-                    <controls:CollapsibleContent IsOpen="{Binding IsLyricsLocationCentral}" Lift="10" Motion="Glide">
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLyricsLocationCentral}" Lift="10" Motion="Glide">
                     <StackPanel Spacing="4" Margin="0,10,0,0">
                         <TextBlock Text="{loc:T Settings.LyricsFolder}" FontSize="13" FontWeight="SemiBold"/>
                         <Grid ColumnDefinitions="*,Auto,Auto">

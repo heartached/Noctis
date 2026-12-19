@@ -137,6 +137,8 @@ public class UiText1213bTests : IDisposable
         ["ShowAnimatedArtworkCacheOptions"] = "AnimatedArtworkAutoFetch || ArtistVideos, both switches of the Animated Artwork card",
         ["ShowsFanartKey"] = "the key box of a logo source, opened by the two source pickers of the Artist Logos card",
         ["ShowsTheAudioDbKey"] = "the key box of a logo source, opened by the two source pickers of the Artist Logos card",
+        ["IsLyricsLocationSubfolder"] = "Subfolder name, opened by the Lyrics Location picker of the Saving Lyrics card",
+        ["IsLyricsLocationCentral"] = "Lyrics folder, opened by the Lyrics Location picker of the Saving Lyrics card",
     };
 
     /// <summary>Marked folds opened by signing in, not by a switch: the card's Connect button shows
