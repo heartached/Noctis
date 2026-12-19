@@ -178,6 +178,52 @@ public class SettingsShellSweep1219Tests
         }
     }
 
+    /// <summary>
+    /// Real text measuring only (NOCTIS_TEST_SKIA=1; the stubs' glyphs have no real widths): every
+    /// rail label fits its row in every language, also with a search badge beside it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Rail_Labels_FitTheirRows_InEveryLanguage_WithABadge()
+    {
+        if (!HeadlessTestApp.RealRendering) return;
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Window? window = null;
+        var problems = new System.Collections.Generic.List<string>();
+        var measured = 0;
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(root), new FakeLibraryService(), new NoOpPlayHistory());
+            await vm.LoadAsync();
+            var view = new SettingsView { DataContext = vm };
+            window = new Window { Width = 1100, Height = 800, Content = view };
+            window.Show();
+            foreach (var s in vm.Sections) s.MatchCount = 12;
+            foreach (var culture in new[] { "en", "ar", "de", "es", "fa", "fr", "ja", "ko", "nl", "ru", "tr", "zh-Hans", "zh-Hant" })
+            {
+                Loc.Instance.SetCulture(culture);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                foreach (var row in view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("rail-item")))
+                {
+                    var label = row.GetVisualDescendants().OfType<TextBlock>().First(t => Grid.GetColumn(t) == 1);
+                    var probe = new TextBlock { Text = label.Text, FontSize = label.FontSize, FontWeight = label.FontWeight, FontFamily = label.FontFamily };
+                    probe.Measure(Avalonia.Size.Infinity);
+                    if (probe.DesiredSize.Width > 0) measured++;
+                    if (probe.DesiredSize.Width > label.Bounds.Width + 0.5)
+                        problems.Add($"{culture} '{label.Text}' needs {probe.DesiredSize.Width:0.0} px, has {label.Bounds.Width:0.0}");
+                }
+            }
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            window?.Close();
+            try { Directory.Delete(root, true); } catch { }
+        }
+        Assert.Equal(13 * 13, measured);
+        Assert.True(problems.Count == 0, string.Join('\n', problems));
+    }
+
     private sealed class NoOpPlayHistory : IPlayHistoryService
     {
         public System.Collections.Generic.IReadOnlyList<PlayHistoryEvent> Events => Array.Empty<PlayHistoryEvent>();
