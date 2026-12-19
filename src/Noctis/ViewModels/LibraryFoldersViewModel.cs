@@ -134,8 +134,12 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         if (!_isDirty && RootNodes.Count > 0)
             return;
         _isDirty = false;
+        // Refreshes overlap (a library update during the settings read or the build): only
+        // the newest may publish, or an older snapshot finishing last puts the old tree back.
+        var generation = ++_refreshGeneration;
 
         var settings = await _persistence.LoadSettingsAsync();
+        if (generation != _refreshGeneration) return;
         // Read before the snapshot: a scan ending in between errs toward "partial", and
         // the authoritative publish that follows refreshes again.
         var partial = _library.IsPublishingPartial;
@@ -161,6 +165,7 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             CaptureExpansion(root, expansion);
 
         var forest = await Task.Run(() => FolderTreeBuilder.Build(tracks, roots));
+        if (generation != _refreshGeneration) return;
 
         // A scan's progressive fill carries only the folders walked so far, so a selected
         // folder missing from it is "not walked yet", not removed. Deselecting here stuck:
@@ -179,9 +184,20 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             MarkHidden(root, hidden, parentHidden: false);
         }
 
-        RootNodes.Clear();
-        foreach (var root in forest)
-            RootNodes.Add(root);
+        // Clearing the tree drops its selection, and the TwoWay binding writes that null into
+        // SelectedNode: the open folder's list was emptied (and its scroll lost) on every
+        // library update before the re-select below filled it again.
+        _swappingForest = true;
+        try
+        {
+            RootNodes.Clear();
+            foreach (var root in forest)
+                RootNodes.Add(root);
+        }
+        finally
+        {
+            _swappingForest = false;
+        }
 
         // Re-select the equivalent node in the rebuilt forest (matched by path) so the
         // user stays in their folder and the track pane refreshes against the NEW node —
@@ -198,7 +214,13 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         }
     }
 
-    partial void OnSelectedNodeChanged(FolderNode? value) => RebuildTrackPane();
+    partial void OnSelectedNodeChanged(FolderNode? value)
+    {
+        if (!_swappingForest) RebuildTrackPane();
+    }
+
+    private bool _swappingForest;
+    private int _refreshGeneration;
 
     /// <summary>Applies the top-bar search filter ("Find in Folders"). Empty clears it.</summary>
     public void ApplyFilter(string query)
@@ -225,7 +247,10 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             sink = SortTracks(sink, SortMode);
             for (int i = 0; i < sink.Count; i++)
                 sink[i].RowNumber = i + 1;
-            SelectedFolderTracks.ReplaceAll(sink);
+            // The same songs in the same order (a library update elsewhere, the folder
+            // re-selected after a rebuild): keep the list, so its scroll and selection stay.
+            if (!SameTracks(sink, SelectedFolderTracks))
+                SelectedFolderTracks.ReplaceAll(sink);
             UpdateFolderSummary();
 
             if (hasFilter)
@@ -272,6 +297,14 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         var gb = bytes / (1024.0 * 1024.0 * 1024.0);
         var size = gb >= 1 ? $"{gb:0.#} GB" : $"{bytes / (1024.0 * 1024.0):0} MB";
         FolderSummaryText = $"{items} · {size}";
+    }
+
+    private static bool SameTracks(List<Track> a, IList<Track> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+            if (!ReferenceEquals(a[i], b[i])) return false;
+        return true;
     }
 
     private static void Collect(FolderNode node, List<Track> sink)
