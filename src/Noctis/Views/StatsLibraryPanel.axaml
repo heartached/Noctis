@@ -45,12 +45,14 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="StackPanel.legend-item">
-            <Setter Property="Orientation" Value="Horizontal" />
-            <Setter Property="Spacing" Value="6" />
+        <!-- A grid, not a horizontal StackPanel: on a narrow sheet (Interface Size 150 % and up)
+             the tier's name trims and its count stays inside the card; a StackPanel gave its
+             text unlimited width, so "3 · 0.6%" ran past the card's edge (12-19). -->
+        <Style Selector="Grid.legend-item">
+            <Setter Property="ColumnSpacing" Value="6" />
             <Setter Property="Margin" Value="0,0,18,6" />
         </Style>
-        <Style Selector="StackPanel.legend-item > TextBlock.stat-label">
+        <Style Selector="Grid.legend-item > TextBlock.stat-label">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Ellipse.dot">
@@ -151,21 +153,21 @@
                     </StackPanel>
                 </Border>
                 <WrapPanel Orientation="Horizontal" Margin="0,0,0,-6">
-                    <StackPanel Classes="legend-item" IsVisible="{Binding Quality.HasHiRes}">
+                    <Grid Classes="legend-item" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding Quality.HasHiRes}">
                         <Ellipse Classes="dot tier-hires" />
-                        <TextBlock Classes="stat-label" Text="{loc:T Statistics.HiResLossless}" />
-                        <TextBlock Classes="legend-count" Text="{Binding Quality.HiResText}" />
-                    </StackPanel>
-                    <StackPanel Classes="legend-item" IsVisible="{Binding Quality.HasLossless}">
+                        <TextBlock Grid.Column="1" Classes="stat-label" Text="{loc:T Statistics.HiResLossless}" />
+                        <TextBlock Grid.Column="2" Classes="legend-count" Text="{Binding Quality.HiResText}" />
+                    </Grid>
+                    <Grid Classes="legend-item" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding Quality.HasLossless}">
                         <Ellipse Classes="dot tier-lossless" />
-                        <TextBlock Classes="stat-label" Text="{loc:T Statistics.Lossless}" />
-                        <TextBlock Classes="legend-count" Text="{Binding Quality.LosslessText}" />
-                    </StackPanel>
-                    <StackPanel Classes="legend-item" IsVisible="{Binding Quality.HasLossy}">
+                        <TextBlock Grid.Column="1" Classes="stat-label" Text="{loc:T Statistics.Lossless}" />
+                        <TextBlock Grid.Column="2" Classes="legend-count" Text="{Binding Quality.LosslessText}" />
+                    </Grid>
+                    <Grid Classes="legend-item" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding Quality.HasLossy}">
                         <Ellipse Classes="dot tier-lossy" />
-                        <TextBlock Classes="stat-label" Text="{loc:T Settings.Lossy}" />
-                        <TextBlock Classes="legend-count" Text="{Binding Quality.LossyText}" />
-                    </StackPanel>
+                        <TextBlock Grid.Column="1" Classes="stat-label" Text="{loc:T Settings.Lossy}" />
+                        <TextBlock Grid.Column="2" Classes="legend-count" Text="{Binding Quality.LossyText}" />
+                    </Grid>
                 </WrapPanel>
             </StackPanel>
         </StackPanel>

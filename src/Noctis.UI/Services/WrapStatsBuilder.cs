@@ -137,6 +137,18 @@ public static partial class WrapStatsBuilder
     public static string FormatPlays(int plays) =>
         plays == 1 ? Loc.T("Wrap.OnePlay") : Loc.T("Wrap.PlaysCount", plays.ToString("N0", Loc.Instance.Culture));
 
+    /// <summary>A share (0-100) as a whole percent that never rounds a part away: "&lt;1%" for a
+    /// sliver, "99%" for all but a sliver. Rounded plainly, 249 FLAC plays and one MP3 read
+    /// "Lossless 100%" (12-19), as the Statistics page's "MP3 0%" did (owner 10-09).</summary>
+    public static string FormatShare(double percent)
+    {
+        if (percent <= 0) return "0%";
+        if (percent >= 100) return "100%";
+        var rounded = Math.Round(percent);
+        if (rounded <= 0) return "<1%";
+        return $"{Math.Min(rounded, 99):0}%";
+    }
+
     /// <summary>
     /// Computes the recap for a year, or a month of it. <paramref name="month"/> null = whole year.
     /// See <see cref="Build(IReadOnlyList{PlayHistoryEvent}, IReadOnlyDictionary{Guid, Track}, WrapPeriod, DateTime?)"/>.
@@ -165,6 +177,7 @@ public static partial class WrapStatsBuilder
         DateTime? nowLocal = null)
     {
         var log = Chronological(events);
+        var ends = new PlayEnds(log);
         var now = nowLocal ?? DateTime.Now;
         DateTime periodStart, periodEnd;
         if (period.IsAllTime)
@@ -222,8 +235,8 @@ public static partial class WrapStatsBuilder
             var inThisPeriod = local >= periodStart && local < periodEnd;
             if (!inThisPeriod && local >= periodStart) continue;
 
-            // How long this play can have run: until the next one started (unknown for the last).
-            TimeSpan? ran = i + 1 < log.Count ? log[i + 1].PlayedAtUtc - e.PlayedAtUtc : null;
+            // How long this play can have run: until its device's next one started (unknown for the last).
+            var ran = ends.Ran(i);
             if (ran < MinimumPlay)
             {
                 if (inThisPeriod) shortPlays++;
@@ -269,9 +282,16 @@ public static partial class WrapStatsBuilder
 
         // Songs: a library track by its id, a play the library can't place by its name — so
         // one song logged under its old and new id counts once.
+        // A track's key is made once, not once per play.
+        var trackKeys = new Dictionary<Guid, string>();
+        string TrackKey(Track track)
+        {
+            if (!trackKeys.TryGetValue(track.Id, out var key)) trackKeys[track.Id] = key = track.Id.ToString("N");
+            return key;
+        }
         var trackGroups = inPeriod
             .GroupBy(x => x.Track != null
-                ? x.Track.Id.ToString("N")
+                ? TrackKey(x.Track)
                 : "~" + Normalize(x.Event.Title) + "\u001f" + Normalize(x.Event.Artist))
             .ToList();
         var topTracks = trackGroups
@@ -333,8 +353,16 @@ public static partial class WrapStatsBuilder
 
         // A play of a multi-genre track ("Rock; Pop") counts for each of its genres; shares
         // stay out of the plays that have a genre at all (GitHub #123 follow-up, 2026-10-10).
+        // Split once per genre text (the separators and rules apply), not once per play.
+        var splitGenres = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        string[] GenresOf(string? genre)
+        {
+            if (string.IsNullOrWhiteSpace(genre)) return Array.Empty<string>();
+            if (!splitGenres.TryGetValue(genre, out var split)) splitGenres[genre] = split = Track.SplitGenres(genre);
+            return split;
+        }
         var genreGroups = resolved
-            .SelectMany(t => Track.SplitGenres(t.Genre))
+            .SelectMany(t => GenresOf(t.Genre))
             .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
             .ToList();
         var taggedPlays = resolved.Count(t => !string.IsNullOrWhiteSpace(t.Genre));
@@ -414,6 +442,46 @@ public static partial class WrapStatsBuilder
     {
         var length = track != null && track.Duration > TimeSpan.Zero ? track.Duration : FallbackTrackLength;
         return ran is { } r && r < length ? r : length;
+    }
+
+    /// <summary>
+    /// Where each play of a log (oldest first) ended at the latest: where the next play of the
+    /// same device started. A device plays one song at a time, but a phone and this computer can
+    /// play at once (PlayHistoryEvent.Device): the next play in the whole log cut a play off when
+    /// it was the other device's, so with both playing, plays dropped out and lost time (12-19).
+    /// </summary>
+    internal readonly struct PlayEnds
+    {
+        private readonly IReadOnlyList<PlayHistoryEvent> _log;
+        // Index of the next play of the same device (-1: none); null when one device logged them all.
+        private readonly int[]? _next;
+
+        public PlayEnds(IReadOnlyList<PlayHistoryEvent> log)
+        {
+            _log = log;
+            _next = null;
+            var first = log.Count > 0 ? log[0].Device : null;
+            var mixed = false;
+            for (var i = 1; i < log.Count && !mixed; i++)
+                mixed = !string.Equals(log[i].Device, first, StringComparison.Ordinal);
+            if (!mixed) return;
+            var next = new int[log.Count];
+            var later = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (var i = log.Count - 1; i >= 0; i--)
+            {
+                var device = log[i].Device ?? string.Empty;
+                next[i] = later.TryGetValue(device, out var n) ? n : -1;
+                later[device] = i;
+            }
+            _next = next;
+        }
+
+        /// <summary>How long play <paramref name="i"/> can have run; null for its device's last play.</summary>
+        public TimeSpan? Ran(int i)
+        {
+            var n = _next == null ? (i + 1 < _log.Count ? i + 1 : -1) : _next[i];
+            return n < 0 ? null : _log[n].PlayedAtUtc - _log[i].PlayedAtUtc;
+        }
     }
 
     /// <summary>The log oldest first (as PlayHistoryService keeps it; sorted only if not).</summary>

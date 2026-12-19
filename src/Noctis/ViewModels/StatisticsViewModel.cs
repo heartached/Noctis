@@ -270,6 +270,8 @@ public partial class StatisticsViewModel : ViewModelBase
         public List<StatsSkipRow> MostSkipped = new();
         public List<StatsRankRow> ForgottenFavorites = new();
         public List<object> HistoryRows = new();
+        /// <summary>The period's plays cut off within 30 s (Clear history takes them too).</summary>
+        public List<Guid> ShortPlayIds = new();
         public int RecentPlayCount;
         public PlaylistsResult Playlists = new();
 
@@ -347,6 +349,7 @@ public partial class StatisticsViewModel : ViewModelBase
         MostSkipped.ReplaceAll(r.MostSkipped);
         ForgottenFavorites.ReplaceAll(r.ForgottenFavorites);
         RecentPlayCount = r.RecentPlayCount;
+        _shortPlayIds = r.ShortPlayIds;
         HistoryFeed.ReplaceAll(r.HistoryRows.Prepend(_historyHeader));
         ApplyPlaylists(r.Playlists);
         IsEmptyNoteVisible = !r.HasPlayHistory;
@@ -599,6 +602,7 @@ public partial class StatisticsViewModel : ViewModelBase
     private static void BuildHistoryRows(StatisticsResult r, ListeningReport report, DateTime nowLocal)
     {
         var rows = r.HistoryRows;
+        r.ShortPlayIds = report.ShortRecent.Where(e => e.Id != null).Select(e => e.Id!.Value).ToList();
         if (report.Recent.Count == 0)
         {
             rows.Add(new StatsFeedEmpty
@@ -609,7 +613,11 @@ public partial class StatisticsViewModel : ViewModelBase
         }
 
         var culture = CultureInfo.CurrentCulture;
+        // Weekday and month names in the UI language, beside its "Today" and "Yesterday".
+        var language = Loc.Instance.Culture;
         var today = nowLocal.Date;
+        // A day's x takes the plays of the day cut off within 30 s too (they show nowhere).
+        var shortByDay = ShortPlayIdsByDay(report);
         var i = 0;
         while (i < report.Recent.Count)
         {
@@ -619,9 +627,9 @@ public partial class StatisticsViewModel : ViewModelBase
 
             rows.Add(new StatsDayHeader
             {
-                Text = DayLabel(day, today, culture),
+                Text = DayLabel(day, today, language),
                 CountText = PlaysLabel(end - i),
-                PlayIds = PlayIdsOf(report, i, end),
+                PlayIds = PlayIdsOf(report, i, end, shortByDay.GetValueOrDefault(day)),
             });
             for (; i < end; i++)
             {
@@ -751,8 +759,11 @@ public partial class StatisticsViewModel : ViewModelBase
     /// hours-only format ("348h 10m") beside the library's days, so one screen read two ways.</summary>
     internal static string FormatDuration(TimeSpan duration) => DurationText.Short(duration);
 
+    /// <summary>"Dec 14, 2025", "14. Dez. 2025": the UI language's words and order, as the album
+    /// page's dates (owner 11-30). A fixed "MMM d, yyyy" in the regional culture wrote
+    /// "Verlauf seit Dec 14, 2025" in German on an English Windows.</summary>
     private static string ShortDate(DateTime local) =>
-        local.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+        LocalDateFormat.Date(local, Loc.Instance.Culture, shortMonth: true);
 
     private static string DayLabel(DateTime day, DateTime today, CultureInfo culture)
     {

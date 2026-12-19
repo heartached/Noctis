@@ -108,6 +108,11 @@ public readonly record struct WrapPeriod(WrapPeriodKind Kind, DateTime Start)
         return $"{first.ToString(monthDay, culture)} – {end}";
     }
 
+    /// <summary>"Dec 14", "14. Dez.": a day with its short month in the culture's order, as
+    /// <see cref="RangeLabel"/> writes them (a fixed "MMM d" read "Dez. 14" in German).</summary>
+    public static string MonthDay(DateTime day, CultureInfo culture) =>
+        day.ToString(culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), culture);
+
     /// <summary>The kind's own name for the kind picker.</summary>
     public static string KindName(WrapPeriodKind kind) => Loc.T(kind switch
     {
@@ -147,10 +152,11 @@ public static class WrapPeriodIndex
             if (kind != WrapPeriodKind.AllTime) result[kind] = new SortedSet<DateTime>();
 
         var log = WrapStatsBuilder.Chronological(events);
+        var ends = new WrapStatsBuilder.PlayEnds(log);
         DateTime lastDay = DateTime.MinValue;
         for (var i = 0; i < log.Count; i++)
         {
-            if (i + 1 < log.Count && log[i + 1].PlayedAtUtc - log[i].PlayedAtUtc < WrapStatsBuilder.MinimumPlay) continue;
+            if (ends.Ran(i) < WrapStatsBuilder.MinimumPlay) continue;
             var day = log[i].PlayedAtUtc.ToLocalTime().Date;
             if (day == lastDay) continue;
             lastDay = day;

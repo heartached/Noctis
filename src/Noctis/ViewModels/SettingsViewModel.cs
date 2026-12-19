@@ -9455,7 +9455,7 @@ public partial class SettingsViewModel : ViewModelBase
         // plays cut off within seconds left out). They used to add up each track's PlayCount,
         // which a re-added library resets: this tab said 60 plays while the page and the Wrap
         // counted 2,081 on the owner's dev profile (10-09).
-        var report = ListeningReportBuilder.Build(events, new PlayEventResolver(tracks), ListeningPeriod.AllTime);
+        var report = ListeningReportBuilder.Build(events, new PlayEventResolver(tracks), ListeningPeriod.AllTime, withRecent: false);
         var albumsById = new Dictionary<Guid, Album>(albums.Count);
         foreach (var a in albums) albumsById[a.Id] = a;
         var top = new ListeningReport

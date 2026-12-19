@@ -61,7 +61,8 @@ public class StatPillProbeTests
             }
 
             // The legend: one entry per tier the library has, on one top edge.
-            var legend = panel.GetVisualDescendants().OfType<StackPanel>().Where(s => s.Classes.Contains("legend-item") && s.IsEffectivelyVisible).ToList();
+            // (A Grid since 12-19, so a narrow sheet trims the tier's name instead of overflowing.)
+            var legend = panel.GetVisualDescendants().OfType<Panel>().Where(s => s.Classes.Contains("legend-item") && s.IsEffectivelyVisible).ToList();
             Assert.Equal(3, legend.Count);
             var legendTops = legend.Select(l => l.TranslatePoint(new Point(0, 0), panel)!.Value.Y).ToList();
             Assert.True(legendTops.Max() - legendTops.Min() < 0.51);

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Noctis.Models;
 
 namespace Noctis.Services;
@@ -276,6 +277,10 @@ public sealed class ListeningReport
     /// <summary>The period's plays, newest first.</summary>
     public IReadOnlyList<ListeningPlay> Recent { get; init; } = Array.Empty<ListeningPlay>();
 
+    /// <summary>The period's logged plays cut off within <see cref="ListeningReportBuilder.MinimumPlay"/>
+    /// (in no figure or list), oldest first: removing the period's or a day's plays takes them too.</summary>
+    public IReadOnlyList<PlayHistoryEvent> ShortRecent { get; init; } = Array.Empty<PlayHistoryEvent>();
+
     /// <summary>Latest logged play (UTC) per resolved library track, across the whole log.</summary>
     public IReadOnlyDictionary<Guid, DateTime> LastPlayedUtc { get; init; } = new Dictionary<Guid, DateTime>();
 }
@@ -364,11 +369,14 @@ public static class ListeningReportBuilder
         }
     }
 
+    /// <param name="withRecent">False leaves <see cref="ListeningReport.Recent"/> empty: a caller
+    /// that shows no play list (Settings › Statistics) skips a row per play of the period and its sort.</param>
     public static ListeningReport Build(
         IReadOnlyList<PlayHistoryEvent> events,
         PlayEventResolver resolver,
         ListeningPeriod period,
-        DateTime? nowLocal = null)
+        DateTime? nowLocal = null,
+        bool withRecent = true)
     {
         var today = (nowLocal ?? DateTime.Now).Date;
         var (start, prevStart, prevEnd) = Range(period, today);
@@ -378,13 +386,17 @@ public static class ListeningReportBuilder
         var lastPlayed = new Dictionary<Guid, DateTime>();
         var songs = new Dictionary<string, Tally>(StringComparer.Ordinal);
         var artists = new Dictionary<string, Tally>(StringComparer.OrdinalIgnoreCase);
+        var primaryArtists = new Dictionary<string, string>(StringComparer.Ordinal);
+        var trackKeys = new Dictionary<Guid, string>();
         var albums = new Dictionary<Guid, Tally>();
         var recent = new List<ListeningPlay>();
+        var shortRecent = new List<PlayHistoryEvent>();
         int plays = 0, completed = 0, skipped = 0, previous = 0, shortInPeriod = 0, shortLogged = 0;
         long listened = 0;
         DateTime? first = null;
 
         var log = WrapStatsBuilder.Chronological(events);
+        var ends = new WrapStatsBuilder.PlayEnds(log);
         for (var i = 0; i < log.Count; i++)
         {
             var e = log[i];
@@ -393,12 +405,16 @@ public static class ListeningReportBuilder
             if (first == null || local < first) first = local;
             var inPeriod = start == null || (date >= start && date <= today);
 
-            // How long this play can have run: until the next one started (unknown for the last).
-            TimeSpan? ran = i + 1 < log.Count ? log[i + 1].PlayedAtUtc - e.PlayedAtUtc : null;
+            // How long this play can have run: until its device's next one started (unknown for the last).
+            var ran = ends.Ran(i);
             if (ran < MinimumPlay)
             {
                 shortLogged++;
-                if (inPeriod) shortInPeriod++;
+                if (inPeriod)
+                {
+                    shortInPeriod++;
+                    if (withRecent) shortRecent.Add(e);
+                }
                 continue;
             }
 
@@ -425,20 +441,29 @@ public static class ListeningReportBuilder
                 completed++;
                 listened += heard;
             }
-            recent.Add(new ListeningPlay(e, track, local, heard));
+            if (withRecent) recent.Add(new ListeningPlay(e, track, local, heard));
 
             // A library track by its id; a play the library cannot place by its name, so one
             // song logged under several old ids counts once. The Wrap's song key.
-            var songKey = track != null
-                ? track.Id.ToString("N")
-                : "~" + WrapStatsBuilder.Normalize(e.Title) + "\u001f" + WrapStatsBuilder.Normalize(e.Artist);
+            // A track's key is made once, not once per play (17 MB of 200,000 plays, 12-19).
+            string songKey;
+            if (track != null)
+            {
+                ref var key = ref CollectionsMarshal.GetValueRefOrAddDefault(trackKeys, track.Id, out var made);
+                if (!made) key = track.Id.ToString("N");
+                songKey = key!;
+            }
+            else songKey = "~" + WrapStatsBuilder.Normalize(e.Title) + "\u001f" + WrapStatsBuilder.Normalize(e.Artist);
             if (!songs.TryGetValue(songKey, out var song)) songs[songKey] = song = new Tally();
             song.Add(e, track);
 
-            // Artists exactly as the Wrap counts them: the logged credit's primary artist.
+            // Artists exactly as the Wrap counts them: the logged credit's primary artist (parsed
+            // once per credit: splitting it on every play took 75 ms of 200,000 plays, 12-19).
             if (!string.IsNullOrWhiteSpace(e.Artist))
             {
-                var artistName = Track.GetPrimaryArtist(e.Artist).Trim();
+                ref var primary = ref CollectionsMarshal.GetValueRefOrAddDefault(primaryArtists, e.Artist, out var parsed);
+                if (!parsed) primary = Track.GetPrimaryArtist(e.Artist).Trim();
+                var artistName = primary!;
                 if (!artists.TryGetValue(artistName, out var artist)) artists[artistName] = artist = new Tally();
                 artist.Add(e, track);
             }
@@ -511,6 +536,7 @@ public static class ListeningReportBuilder
                 })
                 .ToList(),
             Recent = recent,
+            ShortRecent = shortRecent,
             LastPlayedUtc = lastPlayed,
         };
     }
