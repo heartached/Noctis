@@ -485,7 +485,12 @@ public partial class SettingsViewModel : ViewModelBase
     private void SelectSettingsTab(string tab) => SelectedSettingsTab = tab;
 
     /// <summary>Settings opened: refresh what the tab it opens on shows (see <see cref="RefreshTabData"/>).</summary>
-    public void RefreshShownTabData() => RefreshTabData(SelectedSettingsTab);
+    public void RefreshShownTabData()
+    {
+        RefreshTabData(SelectedSettingsTab);
+        // Closing stopped the devices' ticker (OnSettingsLeft): back on with its tab.
+        SetPhoneDevicesTicker(SelectedSettingsTab == TabAccountDevices);
+    }
 
     /// <summary>
     /// Refreshes the figures <paramref name="tab"/> shows that change while Settings is
