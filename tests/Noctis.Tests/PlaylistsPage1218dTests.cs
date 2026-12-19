@@ -1,8 +1,14 @@
 using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.ViewModels;
+using Noctis.Views;
 using Xunit;
 
 namespace Noctis.Tests;
@@ -156,5 +162,59 @@ public class PlaylistsPage1218dTests
         {
             Loc.Instance.SetCulture("en");
         }
+    }
+
+    private static void EnsureAppStyles()
+    {
+        var app = Application.Current!;
+        if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
+        app.Resources["InterSemiBold"] = Avalonia.Media.FontFamily.Default;
+        app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
+        app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
+    }
+
+    /// <summary>Back on the page after it got shorter (playlists deleted, or a narrower window:
+    /// the square tiles shrink): the saved scroll offset is past the end. The page hides itself
+    /// until the restore lands and only gave up after 10 layout passes, but a settled page has
+    /// no more passes, so it stayed invisible (a blank page) until something re-laid it out.</summary>
+    [AvaloniaFact]
+    public void ScrollRestore_PastTheEnd_StillShowsThePage()
+    {
+        EnsureAppStyles();
+        var f = new Fixture(Enumerable.Range(0, 7).Select(i => new Playlist { Name = $"P{i}" }).ToArray());
+        f.Page.SavedScrollOffset = 50_000;
+        var view = new LibraryPlaylistsView { DataContext = f.Page };
+        var window = new Window { Width = 1400, Height = 900, Content = view };
+        window.Show();
+        for (var i = 0; i < 5; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        Assert.Equal(1, view.Opacity);
+        var sv = view.GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assert.Equal(Math.Max(0, sv.Extent.Height - sv.Viewport.Height), sv.Offset.Y, 1);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ScrollRestore_WithinTheGrid_LandsOnTheSavedOffset()
+    {
+        EnsureAppStyles();
+        var f = new Fixture(Enumerable.Range(0, 60).Select(i => new Playlist { Name = $"P{i}" }).ToArray());
+        f.Page.SavedScrollOffset = 900;
+        var view = new LibraryPlaylistsView { DataContext = f.Page };
+        var window = new Window { Width = 1400, Height = 900, Content = view };
+        window.Show();
+        for (var i = 0; i < 5; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        Assert.Equal(1, view.Opacity);
+        Assert.Equal(900, view.GetVisualDescendants().OfType<ScrollViewer>().First().Offset.Y, 1);
+        window.Close();
     }
 }
