@@ -117,7 +117,11 @@ public sealed class SettingsSearchIndex
         => query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private static bool Matches(Entry e, string[] tokens)
-        => tokens.All(t => e.Text.Contains(t, StringComparison.OrdinalIgnoreCase));
+    {
+        // Text is read from the page each time: once per card, not once per word.
+        var text = e.Text;
+        return tokens.All(t => text.Contains(t, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>Cards matching every word of the query; empty query → nothing.</summary>
     public IReadOnlyList<Entry> Query(string query)
@@ -152,22 +156,36 @@ public sealed class SettingsSearchIndex
     /// </summary>
     private void HideEmptySectionTitles(bool searching)
     {
+        foreach (var (title, cards) in _titleGroups ??= TitleGroups())
+        {
+            var hide = searching && cards.Count > 0 && cards.All(c => c.Classes.Contains(HiddenClass) || !c.IsVisible);
+            if (hide) title.Classes.Add(HiddenClass);
+            else title.Classes.Remove(HiddenClass);
+        }
+    }
+
+    // Each section title with the cards it heads, found once (12-19): walking every page's whole
+    // tree for them on each keystroke was most of a keystroke's work (~1 MB of iterators per key
+    // over the thirteen pages). The pages' titles and cards are fixed XAML; only their classes
+    // and visibility change, and those are still read on every query.
+    private List<(TextBlock Title, List<Border> Cards)>? _titleGroups;
+
+    private List<(TextBlock Title, List<Border> Cards)> TitleGroups()
+    {
+        var groups = new List<(TextBlock, List<Border>)>();
         foreach (var panel in _entries.Select(e => e.Panel).Distinct())
         {
             foreach (var title in panel.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(SectionTitleClass)))
             {
-                var hide = false;
-                if (searching && title.Parent is Panel host)
-                {
-                    var cards = host.Children.SkipWhile(c => !ReferenceEquals(c, title)).Skip(1)
+                var cards = title.Parent is Panel host
+                    ? host.Children.SkipWhile(c => !ReferenceEquals(c, title)).Skip(1)
                         .TakeWhile(c => !HasSectionTitle(c))
-                        .SelectMany(CardsOf).ToList();
-                    hide = cards.Count > 0 && cards.All(c => c.Classes.Contains(HiddenClass) || !c.IsVisible);
-                }
-                if (hide) title.Classes.Add(HiddenClass);
-                else title.Classes.Remove(HiddenClass);
+                        .SelectMany(CardsOf).ToList()
+                    : new List<Border>();
+                groups.Add((title, cards));
             }
         }
+        return groups;
     }
 
     private static bool HasSectionTitle(Control c) =>
