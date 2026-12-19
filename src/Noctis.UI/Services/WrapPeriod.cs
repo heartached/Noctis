@@ -147,10 +147,11 @@ public static class WrapPeriodIndex
             if (kind != WrapPeriodKind.AllTime) result[kind] = new SortedSet<DateTime>();
 
         var log = WrapStatsBuilder.Chronological(events);
+        var ends = new WrapStatsBuilder.PlayEnds(log);
         DateTime lastDay = DateTime.MinValue;
         for (var i = 0; i < log.Count; i++)
         {
-            if (i + 1 < log.Count && log[i + 1].PlayedAtUtc - log[i].PlayedAtUtc < WrapStatsBuilder.MinimumPlay) continue;
+            if (ends.Ran(i) < WrapStatsBuilder.MinimumPlay) continue;
             var day = log[i].PlayedAtUtc.ToLocalTime().Date;
             if (day == lastDay) continue;
             lastDay = day;

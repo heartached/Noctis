@@ -385,6 +385,7 @@ public static class ListeningReportBuilder
         DateTime? first = null;
 
         var log = WrapStatsBuilder.Chronological(events);
+        var ends = new WrapStatsBuilder.PlayEnds(log);
         for (var i = 0; i < log.Count; i++)
         {
             var e = log[i];
@@ -393,8 +394,8 @@ public static class ListeningReportBuilder
             if (first == null || local < first) first = local;
             var inPeriod = start == null || (date >= start && date <= today);
 
-            // How long this play can have run: until the next one started (unknown for the last).
-            TimeSpan? ran = i + 1 < log.Count ? log[i + 1].PlayedAtUtc - e.PlayedAtUtc : null;
+            // How long this play can have run: until its device's next one started (unknown for the last).
+            var ran = ends.Ran(i);
             if (ran < MinimumPlay)
             {
                 shortLogged++;

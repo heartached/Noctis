@@ -50,6 +50,7 @@ public static partial class WrapStatsBuilder
         DateTime? beforeDate = null, IReadOnlySet<DateTime>? onlyDates = null)
     {
         var log = Chronological(events);
+        var ends = new PlayEnds(log);
         var resolver = new TrackResolver(tracksById);
         var days = new Dictionary<DateTime, (WrapDay Day, Dictionary<(Guid, string, string), WrapDayTrack> Entries)>();
         var order = new List<WrapDay>();
@@ -67,7 +68,7 @@ public static partial class WrapStatsBuilder
                 order.Add(slot.Day);
             }
             var day = slot.Day;
-            TimeSpan? ran = i + 1 < log.Count ? log[i + 1].PlayedAtUtc - e.PlayedAtUtc : null;
+            var ran = ends.Ran(i);
             if (ran < MinimumPlay)
             {
                 day.ShortPlays++;

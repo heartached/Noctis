@@ -165,6 +165,7 @@ public static partial class WrapStatsBuilder
         DateTime? nowLocal = null)
     {
         var log = Chronological(events);
+        var ends = new PlayEnds(log);
         var now = nowLocal ?? DateTime.Now;
         DateTime periodStart, periodEnd;
         if (period.IsAllTime)
@@ -222,8 +223,8 @@ public static partial class WrapStatsBuilder
             var inThisPeriod = local >= periodStart && local < periodEnd;
             if (!inThisPeriod && local >= periodStart) continue;
 
-            // How long this play can have run: until the next one started (unknown for the last).
-            TimeSpan? ran = i + 1 < log.Count ? log[i + 1].PlayedAtUtc - e.PlayedAtUtc : null;
+            // How long this play can have run: until its device's next one started (unknown for the last).
+            var ran = ends.Ran(i);
             if (ran < MinimumPlay)
             {
                 if (inThisPeriod) shortPlays++;
@@ -414,6 +415,46 @@ public static partial class WrapStatsBuilder
     {
         var length = track != null && track.Duration > TimeSpan.Zero ? track.Duration : FallbackTrackLength;
         return ran is { } r && r < length ? r : length;
+    }
+
+    /// <summary>
+    /// Where each play of a log (oldest first) ended at the latest: where the next play of the
+    /// same device started. A device plays one song at a time, but a phone and this computer can
+    /// play at once (PlayHistoryEvent.Device): the next play in the whole log cut a play off when
+    /// it was the other device's, so with both playing, plays dropped out and lost time (12-19).
+    /// </summary>
+    internal readonly struct PlayEnds
+    {
+        private readonly IReadOnlyList<PlayHistoryEvent> _log;
+        // Index of the next play of the same device (-1: none); null when one device logged them all.
+        private readonly int[]? _next;
+
+        public PlayEnds(IReadOnlyList<PlayHistoryEvent> log)
+        {
+            _log = log;
+            _next = null;
+            var first = log.Count > 0 ? log[0].Device : null;
+            var mixed = false;
+            for (var i = 1; i < log.Count && !mixed; i++)
+                mixed = !string.Equals(log[i].Device, first, StringComparison.Ordinal);
+            if (!mixed) return;
+            var next = new int[log.Count];
+            var later = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (var i = log.Count - 1; i >= 0; i--)
+            {
+                var device = log[i].Device ?? string.Empty;
+                next[i] = later.TryGetValue(device, out var n) ? n : -1;
+                later[device] = i;
+            }
+            _next = next;
+        }
+
+        /// <summary>How long play <paramref name="i"/> can have run; null for its device's last play.</summary>
+        public TimeSpan? Ran(int i)
+        {
+            var n = _next == null ? (i + 1 < _log.Count ? i + 1 : -1) : _next[i];
+            return n < 0 ? null : _log[n].PlayedAtUtc - _log[i].PlayedAtUtc;
+        }
     }
 
     /// <summary>The log oldest first (as PlayHistoryService keeps it; sorted only if not).</summary>
