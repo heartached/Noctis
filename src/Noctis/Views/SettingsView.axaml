@@ -1317,7 +1317,9 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="12,9"/>
+            <!-- 12,8 (was 12,9) and the group names 9 px down (was 12): with the Pages entry the
+                 fourteen rows were taller than the 720 px pop-up and the rail scrolled (12-19). -->
+            <Setter Property="Padding" Value="12,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -1707,7 +1709,7 @@
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Opacity" Value="0.55"/>
-            <Setter Property="Margin" Value="10,12,0,4"/>
+            <Setter Property="Margin" Value="10,9,0,4"/>
         </Style>
         <Style Selector="PathIcon.rail-icon">
             <Setter Property="Opacity" Value="0.85"/>
