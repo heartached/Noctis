@@ -3788,7 +3788,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     // ── About ──
 
-    public string AppVersion => UpdateService.CurrentVersionDisplay;
+    /// <summary>About's version line, "Version 1.8.0" in the UI language (CurrentVersionDisplay is
+    /// English; the phone's server line keeps it). The word is the phone Settings' own.</summary>
+    public string AppVersion => $"{Loc.T("Mobile.Settings.Version")} {UpdateService.CurrentVersion.ToString(3)}";
 
     /// <summary>True when the installed build is a pre-release — drives the
     /// "Pre-release" badge next to the version in the About section.</summary>

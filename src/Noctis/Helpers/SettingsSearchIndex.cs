@@ -50,9 +50,13 @@ public sealed class SettingsSearchIndex
         /// marked <see cref="SearchWhileFoldedClass"/> is the exception: its card's own switch
         /// opens it.
         /// </summary>
-        public string Text => Tab + ' ' + string.Join(' ', Blocks
+        public string Text => Tab + ' ' + TabLabel + ' ' + string.Join(' ', Blocks
             .Where(t => !string.IsNullOrWhiteSpace(t.Text) && IsShownInCard(t))
             .Select(t => t.Text));
+
+        /// <summary>The section's name as the rail shows it, in the UI language: <see cref="Tab"/>
+        /// is the English key, so "Über" found nothing in German while "about" did.</summary>
+        private string TabLabel => Localization.Loc.T(ViewModels.SettingsViewModel.TabLabelKey(Tab));
 
         private bool IsShownInCard(TextBlock block)
         {
