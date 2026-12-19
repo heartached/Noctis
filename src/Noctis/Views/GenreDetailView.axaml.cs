@@ -80,7 +80,9 @@ public partial class GenreDetailView : UserControl
         if (e.WidthChanged) UpdateWidthLayout(e.NewSize.Width);
     }
 
-    private void UpdateWidthLayout(double viewerWidth)
+    /// <param name="keepOffset">Re-flowed tiles keep the page where it was (a width change);
+    /// not for another genre handed to this view, whose place is its own (<see cref="TryRestoreScroll"/>).</param>
+    private void UpdateWidthLayout(double viewerWidth, bool keepOffset = true)
     {
         if (viewerWidth <= 0 || DataContext is not GenreDetailViewModel vm) return;
         // The viewer less the gutter whether or not the bar shows (the artist page's rule: the
@@ -92,7 +94,7 @@ public partial class GenreDetailView : UserControl
         var savedY = PageScrollViewer.Offset.Y;
         vm.UpdateLayout(columns, tile, section, section);
         vm.TopSongColumns = ArtistDetailView.SongColumnsFor(section);
-        if (savedY > 0)
+        if (keepOffset && savedY > 0)
             Dispatcher.UIThread.Post(() => PageScrollViewer.Offset = new Vector(0,
                 Math.Min(savedY, Math.Max(0, PageScrollViewer.Extent.Height - PageScrollViewer.Viewport.Height))), DispatcherPriority.Background);
     }
@@ -121,7 +123,8 @@ public partial class GenreDetailView : UserControl
         if (_trackedVm != null && !ReferenceEquals(_trackedVm, DataContext))
             _trackedVm.SavedScrollOffset = PageScrollViewer.Offset.Y;
         Track(DataContext as GenreDetailViewModel);
-        UpdateWidthLayout(PageScrollViewer.Bounds.Width);
+        // The outgoing page's offset must not be carried over to the new one (it opened mid-page).
+        UpdateWidthLayout(PageScrollViewer.Bounds.Width, keepOffset: false);
         if (this.IsAttachedToVisualTree()) TryRestoreScroll();
     }
 

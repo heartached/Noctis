@@ -196,7 +196,7 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     // ── Gathering (off the UI thread) ──
 
     internal sealed record Snapshot(List<Album> Albums, List<Artist> Artists, List<TopSongRow> Ranked,
-        List<string> Covers, int SongCount, TimeSpan Duration);
+        List<string> Covers, int SongCount, TimeSpan Duration, string? Spelling = null);
 
     private static string ShownName(string name) => GenreRow.IsUnknownKey(name) ? name : GenreRules.Shown(name);
 
@@ -204,18 +204,22 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
     private void FollowShownName()
     {
         var shown = ShownName(_requested);
-        if (!string.Equals(shown, Genre, StringComparison.Ordinal))
-        {
-            Genre = shown;
-            _headerWashBrush = null;
-            OnPropertyChanged(nameof(Genre));
-            OnPropertyChanged(nameof(IsUnknown));
-            OnPropertyChanged(nameof(DisplayName));
-            OnPropertyChanged(nameof(HeaderWashBrush));
-        }
+        // Another spelling of the same genre keeps the title: the gathered songs spell it (Apply).
+        if (!GenreRules.SameName(shown, Genre)) SetGenre(shown);
         OnPropertyChanged(nameof(CanEditGenre));
         OnPropertyChanged(nameof(CanUndoGenreRule));
         OnPropertyChanged(nameof(UndoGenreRuleText));
+    }
+
+    private void SetGenre(string genre)
+    {
+        if (string.Equals(genre, Genre, StringComparison.Ordinal)) return;
+        Genre = genre;
+        _headerWashBrush = null;
+        OnPropertyChanged(nameof(Genre));
+        OnPropertyChanged(nameof(IsUnknown));
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(HeaderWashBrush));
     }
 
     // ── Rename… / Merge Into… / Undo in the header's "…" (Discord, Halil 12-17) ──
@@ -295,14 +299,22 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
         });
     }
 
-    /// <summary>The genre's albums (most played first, then newest), artists (by plays, then
-    /// songs in the genre) and songs ranked for Top Songs. Pure (internal for tests).</summary>
+    /// <summary>The genre's albums (most played first, then newest), artists (each song's
+    /// grouping artist, by plays, then songs in the genre) and songs ranked for Top Songs. Pure
+    /// (internal for tests).</summary>
     internal static Snapshot Gather(IReadOnlyList<Album> albums, IReadOnlyList<Artist> libraryArtists, string genre)
     {
         var mine = new List<(Album Album, long Plays, int Songs)>();
         var songs = new List<Track>();
+        // The genre as the Genres page names it: the first song's spelling (a link from a song
+        // tagged "rock" opens the "Rock" the page shows).
+        string? spelling = null;
         var duration = TimeSpan.Zero;
         var byArtist = new Dictionary<string, (long Plays, int Songs)>(StringComparer.OrdinalIgnoreCase);
+        // Each song under the artist the library files it under (the Artists page's grouping), not
+        // its album's artist: a compilation's "Various Artists" or a duo's album artist is no
+        // library artist, so their singers were missing from the page.
+        var groupMode = ArtistCredit.GroupMode;
         foreach (var album in albums)
         {
             if (album.Tracks == null) continue;
@@ -311,19 +323,19 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
             foreach (var track in album.Tracks)
             {
                 if (!GenresViewModel.TrackHasGenre(track, genre)) continue;
+                if (songs.Count == 0 && !GenreRow.IsUnknownKey(genre))
+                    spelling = Array.Find(Track.SplitGenres(track.Genre), g => GenreRules.SameName(g, genre));
                 songs.Add(track);
                 duration += track.Duration;
-                plays += Math.Max(0, track.PlayCount);
+                var played = Math.Max(0, track.PlayCount);
+                plays += played;
                 count++;
+                var artist = track.GetGroupingArtist(groupMode);
+                byArtist.TryGetValue(artist, out var a);
+                byArtist[artist] = (a.Plays + played, a.Songs + 1);
             }
             if (count == 0) continue;
             mine.Add((album, plays, count));
-            var artist = string.IsNullOrWhiteSpace(album.Artist) ? null : album.Artist;
-            if (artist != null)
-            {
-                byArtist.TryGetValue(artist, out var a);
-                byArtist[artist] = (a.Plays + plays, a.Songs + count);
-            }
         }
 
         var orderedAlbums = mine
@@ -355,7 +367,7 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
             if (covers.Count == HeaderCoverCount) break;
         }
 
-        return new Snapshot(orderedAlbums, artists, ranked, covers, songs.Count, duration);
+        return new Snapshot(orderedAlbums, artists, ranked, covers, songs.Count, duration, spelling);
     }
 
     /// <summary>
@@ -373,6 +385,7 @@ public sealed partial class GenreDetailViewModel : ViewModelBase, IDisposable
 
     private void Apply(Snapshot s)
     {
+        if (s.Spelling != null && GenreRules.SameName(s.Spelling, Genre)) SetGenre(s.Spelling);
         SongCount = s.SongCount;
         AlbumCount = s.Albums.Count;
         ArtistCount = s.Artists.Count;
