@@ -106,6 +106,11 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
         }
         if (tile.DataContext is not FavoriteItem item) return;
 
+        // The hover dots open the menu a right-click opens, on the selection as it stands: the
+        // plain-press rules below put the selection down first, and the menu got one song.
+        for (var c = e.Source as Control; c != null && c != tile; c = c.Parent as Control)
+            if (c is Button { } dots && dots.Classes.Contains("tile-more")) return;
+
         // A drag from the gap between covers draws a rubber band, as on Albums.
         var inPadding = MultiSelectHelper.IsInTilePadding(tile, e);
         if (inPadding)
@@ -493,11 +498,16 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             var targetOffset = vm.SavedScrollOffset;
             var attempts = 0;
 
-            _pendingScrollRestore = (s, args) =>
+            EventHandler restore = null!;
+            restore = (s, args) =>
             {
                 attempts++;
                 var sv = FavoritesList.FindDescendantOfType<ScrollViewer>();
-                if (sv == null) return;
+                if (sv == null)
+                {
+                    if (attempts > 10) CancelPendingScrollRestore();
+                    return;
+                }
 
                 if (sv.Extent.Height < targetOffset && attempts < 10)
                     return;
@@ -507,8 +517,20 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
                 FavoritesList.Opacity = 1;
                 CancelPendingScrollRestore();
             };
+            _pendingScrollRestore = restore;
+            FavoritesList.LayoutUpdated += restore;
 
-            FavoritesList.LayoutUpdated += _pendingScrollRestore;
+            // The grid can settle shorter than the saved offset (favourites went while the page
+            // was away) in fewer than ten layout passes; it stayed hidden then. Show it anyway,
+            // once the grid has been laid out at least once.
+            void ShowLater() => DispatcherTimer.RunOnce(() =>
+            {
+                if (!ReferenceEquals(_pendingScrollRestore, restore)) return;
+                if (attempts == 0) { ShowLater(); return; }
+                attempts = 10;
+                restore(this, EventArgs.Empty);
+            }, TimeSpan.FromMilliseconds(250));
+            ShowLater();
         }
     }
 
