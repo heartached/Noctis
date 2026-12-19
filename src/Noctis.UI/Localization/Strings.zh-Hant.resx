@@ -8249,6 +8249,8 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   </data>
   <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve">
     <value>自動尋找</value>
+  <data name="Settings.Sub.Pages.PlaylistPage" xml:space="preserve">
+    <value>播放清單頁面</value>
   </data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve">
     <value>資料夾</value>

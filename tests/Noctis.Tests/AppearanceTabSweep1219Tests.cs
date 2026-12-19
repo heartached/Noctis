@@ -104,7 +104,8 @@ public class AppearanceTabSweep1219Tests : IDisposable
     {
         var vm = CreateSettings();
         await vm.LoadAsync();
-        vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
+        // Layout B (owner 12-19): the swatches sit in Appearance › Colours.
+        vm.ShowSettingsTab(SettingsViewModel.TabAppearance, SettingsViewModel.SubAppearanceColours);
         var view = new SettingsView { DataContext = vm };
         var window = new Window { Width = width, Height = 720, Content = view };
         window.Show();

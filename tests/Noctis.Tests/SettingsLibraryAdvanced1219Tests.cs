@@ -169,6 +169,8 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
             var badge = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "PlaylistNewBadgeDaysCombo");
             string State(ComboBox c) => $"idx {c.SelectedIndex} item '{c.SelectedItem}' box '{c.SelectionBoxItem}'";
             Assert.Equal("7 days", badge.SelectionBoxItem?.ToString());
+            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
+            Pump(300);
 
             vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "ru");
             Pump(300);

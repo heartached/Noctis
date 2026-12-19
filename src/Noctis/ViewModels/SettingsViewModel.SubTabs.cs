@@ -70,7 +70,7 @@ public partial class SettingsViewModel
     /// its own entry, a blank line apart, so the agents converting them touch separate lines.</summary>
     internal static readonly SubTabTab[] SubTabTabs =
     {
-        new(TabAppearance, StripOn: false, new SubTabSpec[]
+        new(TabAppearance, StripOn: true, new SubTabSpec[]
         {
             new(SubAppearanceTheme, "Settings.Section.Theme"),
             new(SubAppearanceColours, "Settings.Sub.Appearance.Colours"),
