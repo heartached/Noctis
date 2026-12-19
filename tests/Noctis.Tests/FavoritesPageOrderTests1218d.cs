@@ -291,4 +291,65 @@ public class FavoritesPageOrderTests1218d
         menu.Close();
         win.Close();
     }
+
+    /// <summary>Probe: taking a song out of Favorites deep down the grid keeps the scroll where it was.</summary>
+    [AvaloniaFact]
+    public async Task RemovingAFavorite_DeepInTheGrid_KeepsTheScroll()
+    {
+        EnsureAppStyles();
+        var lib = new FakeLibraryService();
+        for (var i = 0; i < 150; i++)
+            lib.TrackList.Add(new Track
+            {
+                Id = Guid.NewGuid(), Title = $"Song {i}", Artist = "Artist", Album = $"Single {i}", AlbumArtist = "Artist",
+                AlbumId = Guid.NewGuid(), FilePath = $"/music/{i}.mp3", Duration = TimeSpan.FromMinutes(3), IsFavorite = true,
+            });
+        var vm = NewVm(lib);
+        vm.IsActive = true;
+        var view = new FavoritesView { DataContext = vm };
+        var win = new Window { Width = 1400, Height = 900, Content = view };
+        win.Show();
+        Pump(8);
+        var sv = view.FindControl<ListBox>("FavoritesList")!.FindDescendantOfType<ScrollViewer>()!;
+        sv.Offset = new Vector(0, 3000);
+        Pump(8);
+        await Task.Delay(50);
+        Pump(4);
+        var before = sv.Offset.Y;
+        Assert.True(before > 2500, $"scrolled to {before}");
+
+        var visible = view.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains("album-tile") && b.IsEffectivelyVisible && b.DataContext is FavoriteItem)
+            .Select(b => (FavoriteItem)b.DataContext!)
+            .First(i => vm.FavoriteItems.IndexOf(i) > 40);
+        await vm.RemoveItemFavoriteCommand.ExecuteAsync(visible);
+        Pump(8);
+        await Task.Delay(50);
+        Pump(4);
+
+        Assert.Equal(149, vm.FavoriteItems.Count);
+        Assert.InRange(sv.Offset.Y, before - 1, before + 1);
+        win.Close();
+    }
+
+    /// <summary>Probe: a heart given elsewhere while the page is open (the player bar, a sync on
+    /// a background thread) shows the song once, first.</summary>
+    [AvaloniaFact]
+    public async Task AHeartGivenElsewhere_ShowsTheSongOnce_First()
+    {
+        var lib = new FakeLibraryService();
+        var songs = AddAlbum(lib, "Album", 6);
+        var older = AddAlbum(lib, "Older", 3);
+        older[0].IsFavorite = true; older[0].FavoritedAt = DateTime.UtcNow.AddDays(-1);
+        var vm = NewVm(lib);
+        vm.IsActive = true;
+        Assert.Equal(new[] { "Older 1" }, Shown(vm));
+
+        songs[3].IsFavorite = true;
+        await Task.Run(() => lib.NotifyFavoritesChanged(new[] { songs[3] }));
+        lib.NotifyFavoritesChanged(new[] { songs[3] });
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new[] { "Album 4", "Older 1" }, Shown(vm));
+    }
 }
