@@ -797,7 +797,8 @@ public class ArtistVideoQualityTests : IDisposable
         var view = new SettingsView { DataContext = vm };
         var window = new Window { Width = 920, Height = 720, Content = view };
         window.Show();
-        vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
+        // Layout B (owner 12-19): the row sits in Appearance › Moving artwork.
+        vm.ShowSettingsTab(SettingsViewModel.TabAppearance, SettingsViewModel.SubAppearanceArtwork);
         Dispatcher.UIThread.RunJobs();
 
         var combo = view.FindControl<ComboBox>("ArtistVideoQualityCombo")!;

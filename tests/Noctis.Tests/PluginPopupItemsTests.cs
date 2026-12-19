@@ -310,6 +310,8 @@ public class PluginPopupItemsTests : IDisposable
         {
             SelectedSettingsTab = Noctis.ViewModels.SettingsViewModel.TabAppearance,
         };
+        // Layout B (owner 12-19): Interface Size sits in Appearance › Window and glass.
+        vm.SelectSubTab(Noctis.ViewModels.SettingsViewModel.TabAppearance, Noctis.ViewModels.SettingsViewModel.SubAppearanceWindow);
         var settings = new Window { Width = 1100, Height = 900, Content = new SettingsView { DataContext = vm }, RequestedThemeVariant = ThemeVariant.Dark };
         _windows.Add(settings);
         AddToPlaylistDialogTests.EnsureAppStyles();

@@ -163,15 +163,22 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
             Assert.Contains("3 songs", Shown());
 
             // The NEW badge's length picker (Playlist Page) is rebuilt the same way on a switch.
+            // Layout B (owner 12-19): it moved to Pages › Songs and playlists.
+            vm.ShowSettingsTab(SettingsViewModel.TabPages, SettingsViewModel.SubPagesPlaylists);
+            Pump(300);
             var badge = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "PlaylistNewBadgeDaysCombo");
             string State(ComboBox c) => $"idx {c.SelectedIndex} item '{c.SelectedItem}' box '{c.SelectionBoxItem}'";
             Assert.Equal("7 days", badge.SelectionBoxItem?.ToString());
+            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
+            Pump(300);
 
             vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "ru");
             Pump(300);
             Assert.True(Shown().Contains("3 песни"), $"shown '{Shown()}' {State(combo)}");
             Assert.DoesNotContain("songs", Shown());
             Assert.Equal(3, vm.SmallArtistMinSongs);
+            vm.SelectedSettingsTab = SettingsViewModel.TabPages;
+            Pump(300);
             Assert.True(badge.SelectionBoxItem?.ToString() == "7 дней", $"badge {State(badge)}");
             Assert.Equal(7, vm.PlaylistNewBadgeDays);
         }

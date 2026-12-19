@@ -44,7 +44,8 @@ public class SettingsStyleProbeTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
+            // Layout B (owner 12-19): Appearance's sliders sit in its Window and glass sub-tab.
+            vm.ShowSettingsTab(SettingsViewModel.TabAppearance, SettingsViewModel.SubAppearanceWindow);
             Dispatcher.UIThread.RunJobs();
             vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;   // already logged
             Dispatcher.UIThread.RunJobs();
