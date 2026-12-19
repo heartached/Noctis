@@ -204,7 +204,11 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         // which includes any just-added tracks in folder order.
         if (reselected != null)
         {
-            SelectedNode = reselected;
+            // A refresh keeps the user's place: it does not re-run the search's reveal,
+            // which scrolled back to the first match on every library update.
+            _keepingPlace = true;
+            try { SelectedNode = reselected; }
+            finally { _keepingPlace = false; }
         }
         else
         {
@@ -220,6 +224,7 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
     }
 
     private bool _swappingForest;
+    private bool _keepingPlace;
     private int _refreshGeneration;
 
     /// <summary>Applies the top-bar search filter ("Find in Folders"). Empty clears it.</summary>
@@ -253,7 +258,7 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
                 SelectedFolderTracks.ReplaceAll(sink);
             UpdateFolderSummary();
 
-            if (hasFilter)
+            if (hasFilter && !_keepingPlace)
             {
                 var query = Helpers.SearchQuery.Parse(_currentFilter);
                 var match = sink.FirstOrDefault(query.Matches);

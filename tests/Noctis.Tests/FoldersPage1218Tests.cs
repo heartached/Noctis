@@ -159,6 +159,29 @@ public class FoldersPage1218Tests
         Assert.Equal(other, vm.RootNodes.Single().FullPath);
     }
 
+    /// <summary>A search in the open folder scrolls to its first match once; a library update
+    /// afterwards does not scroll the user back there.</summary>
+    [AvaloniaFact]
+    public async Task Search_InTheOpenFolder_IsNotRevealedAgain_ByALibraryUpdate()
+    {
+        var (lib, _, vm) = Make();
+        for (var i = 0; i < 50; i++)
+            lib.TrackList.Add(Song($"Song {i:000}", "A", $"{i:000}.flac"));
+        await RefreshAsync(vm);
+        vm.SelectedNode = vm.RootNodes.Single().Children.Single();
+        var reveals = 0;
+        vm.ScrollToTrackRequested += (_, _) => reveals++;
+
+        vm.ApplyFilter("Song 040");
+        Assert.Equal(1, reveals);
+
+        lib.TrackList.Add(Song("Elsewhere", "B", "b.flac"));
+        await RefreshAsync(vm);
+
+        Assert.Equal(50, vm.SelectedFolderTracks.Count);
+        Assert.Equal(1, reveals);
+    }
+
     /// <summary>A folder's count in the tree is what opening it lists: songs in a hidden
     /// sub-folder are left out of both.</summary>
     [AvaloniaFact]
@@ -179,3 +202,4 @@ public class FoldersPage1218Tests
         Assert.Equal(vm.SelectedFolderTracks.Count, rock.TotalTrackCount);
     }
 }
+
