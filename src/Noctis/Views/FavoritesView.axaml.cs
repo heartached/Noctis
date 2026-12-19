@@ -106,6 +106,11 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
         }
         if (tile.DataContext is not FavoriteItem item) return;
 
+        // The hover dots open the menu a right-click opens, on the selection as it stands: the
+        // plain-press rules below put the selection down first, and the menu got one song.
+        for (var c = e.Source as Control; c != null && c != tile; c = c.Parent as Control)
+            if (c is Button { } dots && dots.Classes.Contains("tile-more")) return;
+
         // A drag from the gap between covers draws a rubber band, as on Albums.
         var inPadding = MultiSelectHelper.IsInTilePadding(tile, e);
         if (inPadding)

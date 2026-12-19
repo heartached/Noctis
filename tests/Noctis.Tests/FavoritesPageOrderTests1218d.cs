@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -164,6 +165,61 @@ public class FavoritesPageOrderTests1218d
 
         Assert.Equal(10, vm.FavoriteItems.Count);
         Assert.Equal(1, list.Opacity);
+        win.Close();
+    }
+
+    /// <summary>
+    /// The tile's hover dots open the menu a right-click opens, on the Ctrl-selection the tile is
+    /// in (OnTileMoreClick: "OpenItemMenu also pushes the current selection"). The press on the
+    /// dots ran the tile's plain-press rule first, which put the selection down on release, so
+    /// the menu acted on that one song only.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task TheDotsOnASelectedTile_OpenTheMenuOnTheWholeSelection()
+    {
+        EnsureAppStyles();
+        var lib = new FakeLibraryService();
+        for (var i = 0; i < 6; i++)
+            lib.TrackList.Add(new Track
+            {
+                Id = Guid.NewGuid(), Title = $"Song {i}", Artist = "Artist", Album = $"Single {i}", AlbumArtist = "Artist",
+                AlbumId = Guid.NewGuid(), FilePath = $"/music/{i}.mp3", Duration = TimeSpan.FromMinutes(3), IsFavorite = true,
+            });
+        var vm = NewVm(lib);
+        vm.IsActive = true;
+        var view = new FavoritesView { DataContext = vm };
+        var win = new Window { Width = 1400, Height = 900, Content = view };
+        win.Show();
+        Pump(8);
+        await Task.Delay(50);
+        Pump(4);
+
+        Button TileOf(int index)
+        {
+            var item = vm.FavoriteItemRows.SelectMany(r => r.Items).ElementAt(index);
+            return view.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Classes.Contains("album-tile") && b.IsEffectivelyVisible && ReferenceEquals(b.DataContext, item));
+        }
+        Avalonia.Point Centre(Avalonia.Visual v) => v.TranslatePoint(new Avalonia.Point(v.Bounds.Width / 2, v.Bounds.Height / 2), win)!.Value;
+        void Click(Avalonia.Point p, Avalonia.Input.RawInputModifiers mods = Avalonia.Input.RawInputModifiers.None)
+        {
+            win.MouseMove(p, mods); Pump(1);
+            win.MouseDown(p, Avalonia.Input.MouseButton.Left, mods); Pump(1);
+            win.MouseUp(p, Avalonia.Input.MouseButton.Left, mods); Pump(2);
+        }
+
+        Click(Centre(TileOf(0)), Avalonia.Input.RawInputModifiers.Control);
+        Click(Centre(TileOf(1)), Avalonia.Input.RawInputModifiers.Control);
+        Assert.Equal(2, view.GetSelectedTracks().Count);
+
+        var dots = TileOf(1).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("tile-more"));
+        Click(Centre(dots));
+
+        var menu = TileOf(1).ContextMenu;
+        Assert.True(menu?.IsOpen == true, "the dots opened no menu");
+        Assert.Equal(2, view.GetSelectedTracks().Count);
+        Assert.Equal(2, vm.CtrlSelectedItems.Count);
+        menu!.Close();
         win.Close();
     }
 }
