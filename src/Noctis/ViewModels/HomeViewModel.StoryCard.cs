@@ -257,8 +257,9 @@ public partial class HomeViewModel
         var year = card.Year;
         SaveStoryState(s => s.HomeStoryCardDoneYear = Math.Max(s.HomeStoryCardDoneYear, year));
         IsStoryCardShown = false;
+        await RecapMusicApp.LoadMutedAsync();
         var vm = new RecapViewModel(_playHistory, _library, StoryArchive ?? App.Services?.GetService<IWrapArchiveService>(),
-            start: card.Period);
+            start: card.Period, audio: RecapMusicApp.Create());
         await ShowStory(vm);
     }
 

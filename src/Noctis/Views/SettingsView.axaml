@@ -3909,6 +3909,22 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- The yearly story card on Home in December and January (owner 12-19). The switch
+                 belongs to the Home page's view model, which saves it itself: no copy here. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.HomeStoryCard}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HomeStoryCardDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          x:Name="HomeStoryCardToggle"
+                                          AutomationProperties.Name="{loc:T Settings.HomeStoryCard}"
+                                          IsChecked="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).HomeVm.ShowStoryCard}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <!-- Home design E (owner 12-18): sections hidden with their own menu's Hide come back here. -->
             <Border Classes="setting-row" IsVisible="{Binding HasHiddenHomeSections}">
                 <Grid ColumnDefinitions="*,Auto">
@@ -9775,6 +9791,25 @@
                     </Style>
                 </ContainerQuery>
             </StackPanel.Styles>
+
+            <!-- The listening story (owner 12-19), first on the page: Settings closes and the story
+                 opens for this year. A row of its own, so its text wraps in a narrow pop-up (as a
+                 second button in the Top played heading it ran past the edge at 260 px). -->
+            <Border Classes="setting-card" x:Name="StatsStoryCard">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Recap.Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{loc:T Recap.OpenTip}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="StatsStoryButton" Classes="pill-action" Command="{Binding OpenRecapCommand}"
+                            AutomationProperties.Name="{loc:T Recap.OpenTip}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource PlayIcon}" Width="9" Height="9" VerticalAlignment="Center" Opacity="0.85"/>
+                            <TextBlock Text="{loc:T Home.PlayTip}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
 
             <!-- Library: what is on disk. -->
             <TextBlock Classes="section-title" Text="{loc:T Statistics.Library}"/>

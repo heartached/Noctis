@@ -1187,6 +1187,12 @@ public partial class MainWindowViewModel : ViewModelBase
             SkipNextSettingsOpenAnimation = true;
             OpenSettings();
         };
+        Settings.OpenRecapRequested += (_, _) =>
+        {
+            // The story is its own pop-up: Settings goes first, then the story opens (this year).
+            CloseSettings();
+            _statisticsVm.OpenRecapCommand.Execute(null);
+        };
         Settings.OpenStatisticsRequested += (_, _) =>
         {
             // Swap the content to Statistics while the modal still covers it, then

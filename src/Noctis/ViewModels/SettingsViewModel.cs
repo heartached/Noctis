@@ -4022,6 +4022,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// from the Settings → Statistics tab. The shell closes the modal and navigates.</summary>
     public event EventHandler? OpenStatisticsRequested;
 
+    /// <summary>Raised when the user asks for the listening story from the Settings › Statistics
+    /// tab. The shell closes the modal and opens the story for this year.</summary>
+    public event EventHandler? OpenRecapRequested;
+
     public SettingsViewModel(IPersistenceService persistence, ILibraryService library, IPlayHistoryService playHistory,
         IMediaServerService? mediaServer = null, ShortcutService? shortcuts = null)
     {
@@ -11776,6 +11780,12 @@ public partial class SettingsViewModel : ViewModelBase
     private void OpenStatisticsPage()
     {
         OpenStatisticsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private void OpenRecap()
+    {
+        OpenRecapRequested?.Invoke(this, EventArgs.Empty);
     }
 }
 
