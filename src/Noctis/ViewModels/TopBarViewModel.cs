@@ -258,6 +258,7 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private string _artistSortLabel = "Name";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ArtistSortDescending))]
+    [NotifyPropertyChangedFor(nameof(IsArtistSortActive))]
     private bool _artistSortAscending = true;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsArtistSortActive))]
@@ -298,12 +299,15 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private string _genreSortLabel = "Name";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GenreSortDescending))]
+    [NotifyPropertyChangedFor(nameof(IsGenreSortActive))]
     private bool _genreSortAscending = true;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGenreSortActive))]
     private string _genreSortMode = "name";
     public bool GenreSortDescending => !GenreSortAscending;
-    public bool IsGenreSortActive => GenreSortMode != "name";
+    /// <summary>Away from the default, Name A to Z. Z to A counts too (as the Songs page counts
+    /// Date Added oldest first, GitHub #156): the icon stayed grey over a reversed list.</summary>
+    public bool IsGenreSortActive => GenreSortMode != "name" || !GenreSortAscending;
 
     public void ShowGenreSort(ICommand sortCommand, string label, string mode, bool ascending, ICommand toggleViewCommand, bool isListView)
     {
@@ -706,7 +710,7 @@ public partial class TopBarViewModel : ViewModelBase
         "Date Added" => PageSortAscending,
         _ => true,
     };
-    public bool IsArtistSortActive => ArtistSortMode != "name";
+    public bool IsArtistSortActive => ArtistSortMode != "name" || !ArtistSortAscending;
     public bool IsPlaylistSortActive => PlaylistSortMode != "default";
     public bool IsFoldersSortActive => FoldersSortMode != "default";
 

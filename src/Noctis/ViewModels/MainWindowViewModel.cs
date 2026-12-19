@@ -823,6 +823,14 @@ public partial class MainWindowViewModel : ViewModelBase
             Player.RefreshPlaySourceText();
             _genresVm?.RefreshLanguage();
             (CurrentView as GenreDetailViewModel)?.RefreshLanguage();
+            // The corner's Sort tooltips name the field in use. The top bar keeps that name as a
+            // string, pushed only when the sort changes: after a language switch (Settings is a
+            // sheet over the page) it stayed in the old language until then (12-18).
+            if (_albumsVm is { } albums) TopBar.AlbumSortLabel = albums.AlbumSortLabel;
+            if (_artistsVm is { } artists) TopBar.ArtistSortLabel = artists.SortLabel;
+            if (_genresVm is { } genres) TopBar.GenreSortLabel = genres.SortLabel;
+            if (_foldersVm is { } folders) TopBar.FoldersSortLabel = folders.SortLabel;
+            if (_playlistsVm is { } playlists) TopBar.PlaylistSortLabel = playlists.SortLabel;
         };
         Sidebar.SetAudioCdSectionVisible(audioCd.HasDrive);
         audioCd.DriveStateChanged += (_, _) => Dispatcher.UIThread.Post(() =>

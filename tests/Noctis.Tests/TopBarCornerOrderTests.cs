@@ -953,6 +953,30 @@ public class TopBarCornerOrderTests
         finally { window.Close(); }
     }
 
+    /// <summary>12-18: the Artists and Genres sort icon takes the accent for Name Z to A too (it
+    /// only looked at the field, so a reversed list sat under a grey icon; the Songs page counts
+    /// a reversed default, GitHub #156).</summary>
+    [Fact]
+    public void ArtistAndGenreSortIcon_CountsAReversedDefault()
+    {
+        var vm = new TopBarViewModel();
+        Assert.False(vm.IsArtistSortActive);
+        Assert.False(vm.IsGenreSortActive);
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.ArtistSortAscending = false;
+        vm.GenreSortAscending = false;
+        Assert.True(vm.IsArtistSortActive);
+        Assert.True(vm.IsGenreSortActive);
+        Assert.Contains(nameof(TopBarViewModel.IsArtistSortActive), raised);
+        Assert.Contains(nameof(TopBarViewModel.IsGenreSortActive), raised);
+        vm.ArtistSortAscending = true;
+        vm.GenreSortAscending = true;
+        Assert.False(vm.IsArtistSortActive);
+        vm.ArtistSortMode = "plays";
+        Assert.True(vm.IsArtistSortActive);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
