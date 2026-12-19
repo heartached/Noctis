@@ -182,6 +182,43 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
         }
     }
 
+    /// <summary>Settings › Advanced › Clear Artwork Cache deleted the covers and artist photos at
+    /// the first click, though its own note says the picked photos are then lost. It asks first now,
+    /// as Reset Settings does.</summary>
+    [AvaloniaFact]
+    public async Task ClearArtworkCache_AsksFirst_AndOnlyTheConfirmDeletes()
+    {
+        EnsureAppStyles();
+        Window? window = null;
+        try
+        {
+            var picked = Path.Combine(_root, "artwork", "artists", "picked.jpg");
+            Directory.CreateDirectory(Path.GetDirectoryName(picked)!);
+            File.WriteAllBytes(picked, new byte[] { 1, 2, 3 });
+
+            var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new FakePlayHistory());
+            await vm.LoadAsync();
+            vm.SelectedSettingsTab = SettingsViewModel.TabAdvanced;
+            var view = new SettingsView { DataContext = vm };
+            window = new Window { Width = 1200, Height = 900, Content = view };
+            window.Show();
+            Pump(300);
+
+            var clear = view.GetVisualDescendants().OfType<Button>()
+                .Single(b => AutomationProperties.GetName(b) == "Clear Cache" && !b.Classes.Contains("danger"));
+            clear.Command!.Execute(clear.CommandParameter);
+            await PumpAsync(500);
+            Assert.True(File.Exists(picked), "the first click deleted the picked artist photo");
+
+            var confirm = view.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Classes.Contains("danger") && AutomationProperties.GetName(b) == "Clear Cache");
+            confirm.Command!.Execute(confirm.CommandParameter);
+            await PumpAsync(1500);
+            Assert.False(File.Exists(picked));
+        }
+        finally { window?.Close(); }
+    }
+
     private sealed class FakePlayHistory : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events { get; } = new List<PlayHistoryEvent>();

@@ -10641,9 +10641,20 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Clear Cache asks first, as Reset Settings does: the picked artist photos and the
+    /// covers only Noctis had are gone for good (its own note says so in red).</summary>
+    [ObservableProperty] private bool _isClearArtworkCacheConfirmVisible;
+
+    [RelayCommand]
+    private void ShowClearArtworkCacheConfirm() => IsClearArtworkCacheConfirmVisible = true;
+
+    [RelayCommand]
+    private void CancelClearArtworkCache() => IsClearArtworkCacheConfirmVisible = false;
+
     [RelayCommand]
     private async Task ClearArtworkCache()
     {
+        IsClearArtworkCacheConfirmVisible = false;
         try
         {
             // What it deletes and what follows: SettingsViewModel.Reset.cs (ClearArtworkCacheAsync).
