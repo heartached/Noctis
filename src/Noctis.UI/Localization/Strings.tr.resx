@@ -4655,6 +4655,7 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value><comment>
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>Kitaplık taranıyor {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>Kitaplık dizini yeniden oluşturuluyor</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>Parça bulunamadı.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} şarkı bulundu.|{0:N0} şarkı bulundu.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>Kitaplık dizinlendi.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>Tarama hatası: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>Dizin yeniden oluşturma hatası: {0}</value><comment>Settings status line</comment></data>

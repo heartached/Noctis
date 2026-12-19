@@ -4602,6 +4602,7 @@ Eine Playlist namens „{0}“ mit diesen Titeln erstellen?</value><comment>Drag
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>Bibliothek wird durchsucht {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>Bibliotheksindex wird neu aufgebaut</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>Keine Titel gefunden.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} Song gefunden.|{0:N0} Songs gefunden.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>Bibliothek indiziert.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>Fehler beim Durchsuchen: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>Fehler beim Neuaufbau des Index: {0}</value><comment>Settings status line</comment></data>

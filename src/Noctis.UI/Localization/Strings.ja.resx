@@ -9677,6 +9677,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>ライブラリをスキャン中 {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>ライブラリのインデックスを再構築中</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>トラックが見つかりません。</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} 曲が見つかりました。</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>ライブラリのインデックスを作成しました。</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>スキャンエラー: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>インデックス再構築エラー: {0}</value><comment>Settings status line</comment></data>

@@ -4601,6 +4601,7 @@ Créer une playlist nommée « {0} » avec ces titres ?</value><comment>Drag-and
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>Analyse de la bibliothèque {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>Reconstruction de l’index de la bibliothèque</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>Aucun titre trouvé.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} titre trouvé.|{0:N0} titres trouvés.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>Bibliothèque indexée.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>Erreur d’analyse : {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>Erreur de reconstruction de l’index : {0}</value><comment>Settings status line</comment></data>

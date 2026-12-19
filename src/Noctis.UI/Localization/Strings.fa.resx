@@ -4611,6 +4611,7 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>در حال اسکن کتابخانه {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>در حال بازسازی فهرست کتابخانه</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>هیچ آهنگی پیدا نشد.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>{0:N0} آهنگ پیدا شد.|{0:N0} آهنگ پیدا شد.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>کتابخانه فهرست‌بندی شد.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>خطای اسکن: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>خطای بازسازی فهرست: {0}</value><comment>Settings status line</comment></data>

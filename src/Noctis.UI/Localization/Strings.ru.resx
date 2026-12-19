@@ -4611,6 +4611,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.ScanningLibraryCount" xml:space="preserve"><value>Сканирование медиатеки {0:N0}</value><comment>Settings status line; must start with Settings.ScanningLibrary</comment></data>
   <data name="Settings.RebuildingIndex" xml:space="preserve"><value>Перестроение индекса медиатеки</value><comment>Settings status line</comment></data>
   <data name="Settings.NoTracksFound" xml:space="preserve"><value>Треки не найдены.</value><comment>Settings status line</comment></data>
+  <data name="Settings.SongsFound" xml:space="preserve"><value>Найдена {0:N0} песня.|Найдено {0:N0} песни.|Найдено {0:N0} песен.</value><comment>Settings status line after a scan; plural forms by {0} = songs in the library (see Loc.Plural)</comment></data>
   <data name="Settings.IndexedLibrary" xml:space="preserve"><value>Медиатека проиндексирована.</value><comment>Settings status line</comment></data>
   <data name="Settings.ScanError" xml:space="preserve"><value>Ошибка сканирования: {0}</value><comment>Settings status line</comment></data>
   <data name="Settings.IndexRebuildError" xml:space="preserve"><value>Ошибка перестроения индекса: {0}</value><comment>Settings status line</comment></data>

@@ -9961,7 +9961,7 @@ public partial class SettingsViewModel : ViewModelBase
             var skippedKnown = Interlocked.Exchange(ref _skippedKnownSongs, 0);
             var found = _library.Tracks.Count == 0
                 ? Loc.T("Settings.NoTracksFound")
-                : $"{_library.Tracks.Count} tracks found.";
+                : Loc.Plural("Settings.SongsFound", _library.Tracks.Count);
             SetScanStatus(skippedKnown > 0 ? found + " " + SkippedKnownSongsText(skippedKnown) : found,
                 autoClear: skippedKnown == 0);
             RefreshLibraryStats();
