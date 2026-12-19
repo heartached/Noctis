@@ -608,7 +608,9 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
         IReadOnlyList<string>? ignoredWords, IReadOnlyDictionary<string, ArtistStats> stats)
     {
         var ordered = source as IOrderedEnumerable<Artist> ?? source.OrderBy(_ => 0);
-        var nameCmp = StringComparer.OrdinalIgnoreCase;
+        // By the culture, as the Songs and Genres pages sort names: the ordinal compare put
+        // every accented first letter ("Édith Piaf", "Ólafur Arnalds") after Z.
+        var nameCmp = StringComparer.CurrentCultureIgnoreCase;
         // With no ignored words the key is the plain name, i.e. the pre-#99 order.
         Func<Artist, string> name = ignoredWords is { Count: > 0 }
             ? a => ArtistSortWords.SortKey(a.Name, ignoredWords)
