@@ -1096,6 +1096,19 @@ public partial class SettingsView : UserControl
         }
     }
 
+    // Lyrics › Subfolder name: the view model refuses a name that is not one plain folder name
+    // ("a/b") and keeps the one in use, but the binding does not read back a value it is
+    // writing, so the box kept showing the refused name. Show the name in use once it is written.
+    private void OnLyricsSubfolderNameBoxLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (box.DataContext is SettingsViewModel vm && box.Text != vm.LyricsSubfolderName)
+                box.SetCurrentValue(TextBox.TextProperty, vm.LyricsSubfolderName);
+        });
+    }
+
     // Double-tapping the album page tint-strength slider restores the full cover colour.
     private void OnAlbumPageTintStrengthSliderDoubleTapped(object? sender, TappedEventArgs e)
     {
