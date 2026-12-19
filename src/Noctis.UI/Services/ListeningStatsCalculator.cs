@@ -386,7 +386,7 @@ public static class ListeningReportBuilder
         var lastPlayed = new Dictionary<Guid, DateTime>();
         var songs = new Dictionary<string, Tally>(StringComparer.Ordinal);
         var artists = new Dictionary<string, Tally>(StringComparer.OrdinalIgnoreCase);
-        var primaryArtists = new Dictionary<string, string>(StringComparer.Ordinal);
+        var artistKeys = new WrapStatsBuilder.ArtistKeys();
         var trackKeys = new Dictionary<Guid, string>();
         var albums = new Dictionary<Guid, Tally>();
         var recent = new List<ListeningPlay>();
@@ -457,13 +457,12 @@ public static class ListeningReportBuilder
             if (!songs.TryGetValue(songKey, out var song)) songs[songKey] = song = new Tally();
             song.Add(e, track);
 
-            // Artists exactly as the Wrap counts them: the logged credit's primary artist (parsed
-            // once per credit: splitting it on every play took 75 ms of 200,000 plays, 12-19).
-            if (!string.IsNullOrWhiteSpace(e.Artist))
+            // Artists exactly as the Wrap counts them: the name the Artists page files the song
+            // under (a logged credit is parsed once: splitting it on every play took 75 ms of
+            // 200,000 plays, 12-19).
+            var artistName = artistKeys.Of(e, track);
+            if (artistName.Length > 0)
             {
-                ref var primary = ref CollectionsMarshal.GetValueRefOrAddDefault(primaryArtists, e.Artist, out var parsed);
-                if (!parsed) primary = Track.GetPrimaryArtist(e.Artist).Trim();
-                var artistName = primary!;
                 if (!artists.TryGetValue(artistName, out var artist)) artists[artistName] = artist = new Tally();
                 artist.Add(e, track);
             }

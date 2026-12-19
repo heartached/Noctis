@@ -209,16 +209,7 @@ public static partial class WrapStatsBuilder
         if (prevEnd > periodStart) prevEnd = periodStart;
 
         var resolver = new TrackResolver(tracksById);
-        var primaryArtists = new Dictionary<string, string>(StringComparer.Ordinal);
-        string PrimaryArtistKey(string artist)
-        {
-            if (!primaryArtists.TryGetValue(artist, out var primary))
-            {
-                primary = Track.GetPrimaryArtist(artist).Trim();
-                primaryArtists[artist] = primary;
-            }
-            return primary;
-        }
+        var artistKeys = new ArtistKeys();
 
         var inPeriod = new List<(PlayHistoryEvent Event, DateTime Local, Track? Track, double Minutes)>();
         var artistsBefore = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -251,8 +242,9 @@ public static partial class WrapStatsBuilder
                 continue;
             }
 
-            if (!string.IsNullOrWhiteSpace(e.Artist))
-                artistsBefore.Add(PrimaryArtistKey(e.Artist));
+            var before = artistKeys.Of(e, track ?? resolver.Resolve(e));
+            if (before.Length > 0)
+                artistsBefore.Add(before);
             if (local >= prevStart && local < prevEnd)
             {
                 prevPlays++;
@@ -311,8 +303,9 @@ public static partial class WrapStatsBuilder
             .ToList();
 
         var artistGroups = inPeriod
-            .Where(x => !string.IsNullOrWhiteSpace(x.Event.Artist))
-            .GroupBy(x => PrimaryArtistKey(x.Event.Artist), StringComparer.OrdinalIgnoreCase)
+            .Select(x => artistKeys.Of(x.Event, x.Track))
+            .Where(k => k.Length > 0)
+            .GroupBy(k => k, StringComparer.OrdinalIgnoreCase)
             .ToList();
         var topArtists = artistGroups
             .OrderByDescending(g => g.Count())
@@ -569,6 +562,32 @@ public static partial class WrapStatsBuilder
     /// track a new id while the log keeps the old one — without the fallback, every play from
     /// before the move dropped out of albums, genres, quality and minutes.
     /// </summary>
+    /// <summary>
+    /// The artist a counted play is credited to, by the name the Artists page files the song
+    /// under: the first artist of the library track's credit as it is tagged now (the Settings
+    /// separators and kept-together names, <see cref="Track.PrimaryArtist"/>); the logged credit's
+    /// first artist only for a play the library can't place. The logged text alone kept a
+    /// retagged song's old plays under its old credit ("Juice WRLD &amp; Marshmello" beside
+    /// "Juice WRLD", 12-19). One instance per build: a logged credit is parsed once.
+    /// </summary>
+    internal sealed class ArtistKeys
+    {
+        private readonly Dictionary<string, string> _byCredit = new(StringComparer.Ordinal);
+
+        /// <summary>The name, or "" when the play names no artist.</summary>
+        public string Of(PlayHistoryEvent e, Track? track)
+        {
+            if (track != null)
+            {
+                var primary = track.PrimaryArtist.Trim();
+                if (primary.Length > 0) return primary;
+            }
+            if (string.IsNullOrWhiteSpace(e.Artist)) return string.Empty;
+            if (!_byCredit.TryGetValue(e.Artist, out var key)) _byCredit[e.Artist] = key = Track.GetPrimaryArtist(e.Artist).Trim();
+            return key;
+        }
+    }
+
     internal sealed class TrackResolver
     {
         private readonly IReadOnlyDictionary<Guid, Track> _byId;
