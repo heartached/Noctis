@@ -3422,6 +3422,7 @@ Zeilen und Timings werden verworfen und eine leere Songtextbox öffnet sich für
   <data name="Settings.Sub.Audio.Transitions" xml:space="preserve"><value>Übergänge</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Volume" xml:space="preserve"><value>Lautstärke</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Surround" xml:space="preserve"><value>SURROUND</value><comment>Small heading in Settings › Audio › Output over the 5.1 / 7.1 and headphone rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Pages.PlaylistPage" xml:space="preserve"><value>PLAYLISTSEITE</value><comment>Small heading in Settings › Pages › Songs and playlists over the playlist page rows (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve"><value>Ordner</value><comment>Settings sub-tab strip label, short for Folders and scanning (Library)</comment></data>
   <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve"><value>Alben und Künstler</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Gruppierung</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>

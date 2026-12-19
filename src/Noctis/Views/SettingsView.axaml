@@ -1111,7 +1111,7 @@
         <!-- Token field: identical treatment to the metadata editor's text fields. The inner
              PART_BorderElement gets the same CornerRadius so the rounded corners render clean
              (the earlier square-corner artifact came from leaving PART_BorderElement unstyled). -->
-        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field, StackPanel#AppearanceTabPanel TextBox.metadata-info-field">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field, StackPanel#PagesTabPanel TextBox.metadata-info-field">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="16,11" />
             <Setter Property="FontSize" Value="13" />
@@ -1120,18 +1120,18 @@
             <Setter Property="UseLayoutRounding" Value="True" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
         </Style>
-        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field /template/ Border#PART_BorderElement, StackPanel#PagesTabPanel TextBox.metadata-info-field /template/ Border#PART_BorderElement">
             <Setter Property="CornerRadius" Value="999" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
             <Setter Property="UseLayoutRounding" Value="True" />
         </Style>
-        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement, StackPanel#PagesTabPanel TextBox.metadata-info-field:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
-        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement, StackPanel#AppearanceTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
+        <Style Selector="Border#IntegrationPopupCard TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement, StackPanel#PagesTabPanel TextBox.metadata-info-field:focus /template/ Border#PART_BorderElement">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}" />
         </Style>
@@ -2909,6 +2909,10 @@
             </StackPanel>
 
             <StackPanel x:Name="AppearanceTabPanel" Classes="tab-page" IsVisible="{Binding IsAppearanceTabVisible}" Spacing="4">
+            <!-- Layout B (owner 12-19): one SettingsSubTabPage per sub-tab, in strip order
+                 (SettingsViewModel.SubTabTabs); only the picked one shows. -->
+            <sv:SettingsSubTabPage SubTab="theme" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Theme}" Margin="0,2,0,8"/>
             <Border Classes="setting-card" Padding="22,12">
                 <StackPanel Spacing="12">
                     <StackPanel Spacing="2">
@@ -3266,6 +3270,10 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="colours" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Appearance.Colours}" Margin="0,16,0,8"/>
             <Border Classes="setting-card">
                 <StackPanel Spacing="16">
 
@@ -3436,12 +3444,15 @@
                     </Grid>
                 </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
+            <sv:SettingsSubTabPage SubTab="window" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Appearance.WindowGlass}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
             <!-- GitHub #145: the whole interface larger or smaller, live, in every window
                  (UiScale). A picker, not a slider: each step re-lays out the whole app,
                  the slider under the pointer included. -->
-            <Border Classes="setting-card group-card" Margin="0,14,0,0">
-            <StackPanel>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
@@ -3483,11 +3494,6 @@
                               Padding="14,8"/>
                 </Grid>
             </Border>
-            </StackPanel>
-            </Border>
-
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
-            <StackPanel>
             <Border Classes="setting-row" IsVisible="{Binding IsLiquidGlassSupported}">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2">
@@ -3581,138 +3587,112 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <Border Classes="setting-card group-card" Margin="0,14,0,10">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.TextAnimation}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ControlHowLongText}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-
-                    <!-- Sub-header: Player Bar -->
-                    <TextBlock Text="{loc:T Settings.PLAYERBAR}" FontSize="11" FontWeight="SemiBold" Opacity="0.4" Margin="0,4,0,2"/>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
-                                              IsChecked="{Binding TrackTitleMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistNames}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongArtistNames}"
-                                              IsChecked="{Binding ArtistMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-
-                    <!-- Sub-header: Cover Flow -->
-                    <TextBlock Text="{loc:T Settings.COVERFLOW}" FontSize="11" FontWeight="SemiBold" Opacity="0.4" Margin="0,8,0,2"/>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
-                                              IsChecked="{Binding CoverFlowMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistNames}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongArtistNames}"
-                                              IsChecked="{Binding CoverFlowArtistMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongAlbumTitles}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongAlbumTitles}"
-                                              IsChecked="{Binding CoverFlowAlbumMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-
-                    <!-- Sub-header: Lyrics Page -->
-                    <TextBlock Text="{loc:T Settings.LYRICSPAGE}" FontSize="11" FontWeight="SemiBold" Opacity="0.4" Margin="0,8,0,2"/>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
-                                              IsChecked="{Binding LyricsTitleMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistAlbum}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongArtistAlbum}"
-                                              IsChecked="{Binding LyricsArtistMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-
-                    <!-- Sub-header: Mini Player (hidden with its rows while the Mini Player built-in
-                         feature is off; the stored switches are kept). -->
-                    <TextBlock x:Name="MiniPlayerMarqueeHeader" Text="{loc:T Settings.MINIPLAYER}" FontSize="11" FontWeight="SemiBold" Opacity="0.4" Margin="0,8,0,2"
-                               IsVisible="{Binding MiniPlayerEnabled}"/>
-                    <Grid x:Name="MiniPlayerTitleMarqueeRow" ColumnDefinitions="*,Auto" IsVisible="{Binding MiniPlayerEnabled}">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
-                                              IsChecked="{Binding MiniPlayerTitleMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <!-- The mini player's second line is the artist (MiniPlayerWindow: ArtistDisplay
-                         with IsForAlbum), so this switch is labelled for what it moves. -->
-                    <Grid x:Name="MiniPlayerArtistMarqueeRow" ColumnDefinitions="*,Auto" IsVisible="{Binding MiniPlayerEnabled}">
-                        <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistNames}" FontSize="13" VerticalAlignment="Center"/>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AnimateLongArtistNames}"
-                                              IsChecked="{Binding MiniPlayerAlbumMarqueeEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Home}" Margin="0,16,0,8"/>
+            <sv:SettingsSubTabPage SubTab="text" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Appearance.ScrollingText}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
-            <Border Classes="setting-row">
+            <TextBlock Classes="card-note" Text="{loc:T Settings.ControlHowLongText}"/>
+            <!-- Sub-header: Player Bar -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.PLAYERBAR}"/>
+            <Border Classes="setting-row first">
                 <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.HomeHeavyRotation}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.HomeHeavyRotationDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.HomeHeavyRotation}"
-                                          IsChecked="{Binding HomeShowHeavyRotation}"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
+                                          IsChecked="{Binding TrackTitleMarqueeEnabled}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <!-- Home design E (owner 12-18): sections hidden with their own menu's Hide come back here. -->
-            <Border Classes="setting-row" IsVisible="{Binding HasHiddenHomeSections}">
+            <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:T Settings.HomeHiddenSections}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.HomeHiddenSectionsDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="1"
-                            x:Name="HomeShowHiddenSectionsButton"
-                            Classes="pill-action"
-                            Content="{loc:T Settings.HomeShowHiddenSections}"
-                            AutomationProperties.Name="{loc:T Settings.HomeShowHiddenSections}"
-                            Command="{Binding ShowHiddenHomeSectionsCommand}"
-                            VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistNames}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongArtistNames}"
+                                          IsChecked="{Binding ArtistMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Sub-header: Cover Flow -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.COVERFLOW}"/>
+            <Border Classes="setting-row first">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
+                                          IsChecked="{Binding CoverFlowMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistNames}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongArtistNames}"
+                                          IsChecked="{Binding CoverFlowArtistMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongAlbumTitles}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongAlbumTitles}"
+                                          IsChecked="{Binding CoverFlowAlbumMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Sub-header: Lyrics Page -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.LYRICSPAGE}"/>
+            <Border Classes="setting-row first">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
+                                          IsChecked="{Binding LyricsTitleMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistAlbum}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongArtistAlbum}"
+                                          IsChecked="{Binding LyricsArtistMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Sub-header: Mini Player (hidden with its rows while the Mini Player built-in
+                 feature is off; the stored switches are kept). -->
+            <TextBlock x:Name="MiniPlayerMarqueeHeader" Classes="card-heading" Text="{loc:T Settings.MINIPLAYER}"
+                       IsVisible="{Binding MiniPlayerEnabled}"/>
+            <Border Classes="setting-row first" IsVisible="{Binding MiniPlayerEnabled}">
+                <Grid x:Name="MiniPlayerTitleMarqueeRow" ColumnDefinitions="*,Auto" IsVisible="{Binding MiniPlayerEnabled}">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongTrackTitles}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongTrackTitles}"
+                                          IsChecked="{Binding MiniPlayerTitleMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- The mini player's second line is the artist (MiniPlayerWindow: ArtistDisplay
+                 with IsForAlbum), so this switch is labelled for what it moves. -->
+            <Border Classes="setting-row" IsVisible="{Binding MiniPlayerEnabled}">
+                <Grid x:Name="MiniPlayerArtistMarqueeRow" ColumnDefinitions="*,Auto" IsVisible="{Binding MiniPlayerEnabled}">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.AnimateLongArtistNames}" FontSize="13" VerticalAlignment="Center"/>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AnimateLongArtistNames}"
+                                          IsChecked="{Binding MiniPlayerAlbumMarqueeEnabled}"
+                                          VerticalAlignment="Center"/>
                 </Grid>
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Artwork}" Margin="0,16,0,8"/>
+            <sv:SettingsSubTabPage SubTab="artwork" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Appearance.MovingArtwork}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
@@ -3866,196 +3846,174 @@
                 </controls:CollapsibleContent>
             </StackPanel>
             </controls:CollapsibleContent>
-            <!-- Discord 12-15 (Halil, Duckyvictus): where the artist page's lettering of the name
-                 comes from, and the wide header picture where Apple Music has none; a main source
-                 and a fallback, like the lyrics sources. Apple Music and no fallback by default.
-                 The keyed services show their key box while picked. -->
-            <Border Classes="setting-row">
-                <StackPanel>
-                <StackPanel Spacing="2" Margin="0,0,12,0">
-                    <TextBlock Text="{loc:T Settings.ArtistLogos}" FontSize="15" FontWeight="SemiBold"/>
-                    <TextBlock Text="{loc:T Settings.ArtistLogosDesc}"
-                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                </StackPanel>
-                <Border Classes="sub-card" Margin="0,12,0,0">
-                <StackPanel Classes="sub-setting">
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.ArtistLogoSource}" FontSize="14" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.ArtistLogoSourceDesc}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1"
-                                  x:Name="ArtistLogoSourceCombo"
-                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoSource}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding ArtistLogoSourceOptions}"
-                                  SelectedItem="{Binding SelectedArtistLogoSourceOption}"
-                                  MinWidth="140"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                    </Grid>
-                    <Border Classes="sub-divider"/>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.ArtistLogoFallback}" FontSize="14" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.ArtistLogoFallbackDesc}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1"
-                                  x:Name="ArtistLogoFallbackCombo"
-                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoFallback}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding ArtistLogoFallbackOptions}"
-                                  SelectedItem="{Binding SelectedArtistLogoFallbackOption}"
-                                  MinWidth="140"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                    </Grid>
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsFanartKey}" Lift="10" Motion="Glide">
-                    <StackPanel>
-                    <Border Classes="sub-divider"/>
-                    <StackPanel Spacing="6" Margin="0,12">
-                        <TextBlock Text="{loc:T Settings.FanartApiKey}" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding FanartApiKeyHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <TextBox x:Name="FanartApiKeyBox"
-                                 AutomationProperties.Name="{loc:T Settings.FanartApiKey}"
-                                 Classes="metadata-info-field"
-                                 Text="{Binding FanartApiKey}"
-                                 PasswordChar="•"
-                                 Watermark="{loc:T Settings.FanartApiKey}"
-                                 Width="300"
-                                 Margin="0,4,0,0"
-                                 HorizontalAlignment="Left"/>
-                    </StackPanel>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsTheAudioDbKey}" Lift="10" Motion="Glide">
-                    <StackPanel>
-                    <Border Classes="sub-divider"/>
-                    <StackPanel Spacing="6" Margin="0,12">
-                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKey}" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKeyDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <TextBox x:Name="TheAudioDbApiKeyBox"
-                                 AutomationProperties.Name="{loc:T Settings.TheAudioDbApiKey}"
-                                 Classes="metadata-info-field"
-                                 Text="{Binding TheAudioDbApiKey}"
-                                 PasswordChar="•"
-                                 Watermark="{loc:T Settings.TheAudioDbApiKey}"
-                                 Width="300"
-                                 Margin="0,4,0,0"
-                                 HorizontalAlignment="Left"/>
-                    </StackPanel>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-                </Border>
-                </StackPanel>
+            </StackPanel>
             </Border>
-            <!-- Discord 12-15 (Duckyvictus): the artist picture as Apple Music's circle (the
-                 default) or across the whole header when there is no wide image. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.ArtistPicture}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ArtistPictureDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              x:Name="ArtistPictureStyleCombo"
-                              AutomationProperties.Name="{loc:T Settings.ArtistPicture}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding ArtistPictureStyleOptions}"
-                              SelectedItem="{Binding SelectedArtistPictureStyleOption}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <!-- Discord 12-15 (Duckyvictus): the artist page tinted by its picture's colour, as
-                 Apple Music's is. Off by default. -->
+            </sv:SettingsSubTabPage>
+            </StackPanel>
+
+            <!-- ═══════════════════════════════════════════════════ -->
+            <!-- PAGES (owner 12-19, layout B): what each page shows. One SettingsSubTabPage per
+                 sub-tab (SettingsViewModel.SubTabTabs), in strip order; the rows come from
+                 Appearance, Player and Library (G:/NoctisWT/SETTINGS_B_LAYOUT.md). -->
+            <!-- ═══════════════════════════════════════════════════ -->
+            <StackPanel x:Name="PagesTabPanel" Classes="tab-page" IsVisible="{Binding IsPagesTabVisible}" Spacing="4">
+            <sv:SettingsSubTabPage SubTab="home" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Home}" Margin="0,2,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ArtistPageColour}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ArtistPageColourDesc}"
+                        <TextBlock Text="{loc:T Settings.HomeHeavyRotation}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HomeHeavyRotationDesc}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ArtistPageColour}"
-                                          IsChecked="{Binding ArtistPageTintEnabled}"
+                                          AutomationProperties.Name="{loc:T Settings.HomeHeavyRotation}"
+                                          IsChecked="{Binding HomeShowHeavyRotation}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <Border Classes="setting-row">
-                <!-- Toggle + its Tint strength slider share a spacing-free panel so the gap folds
-                     with the body (see the Crossfade block). -->
-                <StackPanel>
+            <!-- Home design E (owner 12-18): sections hidden with their own menu's Hide come back here. -->
+            <Border Classes="setting-row" IsVisible="{Binding HasHiddenHomeSections}">
                 <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.AlbumPageColour}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.TintEachAlbumS}"
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.HomeHiddenSections}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HomeHiddenSectionsDesc}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.AlbumPageColour}"
-                                          IsChecked="{Binding AlbumPageTintEnabled}"
-                                          VerticalAlignment="Center"/>
+                    <Button Grid.Column="1"
+                            x:Name="HomeShowHiddenSectionsButton"
+                            Classes="pill-action"
+                            Content="{loc:T Settings.HomeShowHiddenSections}"
+                            AutomationProperties.Name="{loc:T Settings.HomeShowHiddenSections}"
+                            Command="{Binding ShowHiddenHomeSectionsCommand}"
+                            VerticalAlignment="Center"/>
                 </Grid>
-                <!-- Tint strength (only while the page colour is on): how much of the cover
-                     colour the page takes on; 100% is the full cover colour. -->
-                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding AlbumPageTintEnabled}" Lift="10" Motion="Glide">
-                <StackPanel Classes="sub-setting" Spacing="6" Margin="2,10,0,0">
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+            <sv:SettingsSubTabPage SubTab="albums" Spacing="4">
+                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.Albums}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <!-- Owner 11-02: the Albums page's default design. The same AlbumViewMode /
+                 AlbumCarouselStyle settings the Albums page View menu writes. Hidden while the
+                 Album Carousel built-in feature is off (the grid is the only layout then). -->
+            <Border Classes="setting-row" IsVisible="{Binding AlbumCarouselEnabled}">
+                <StackPanel Spacing="12">
                     <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.AlbumPageTintStrength}" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AlbumPageTintStrengthHint}"
+                        <TextBlock Text="{loc:T Settings.AlbumsView}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AlbumsViewDesc}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto,Auto">
-                        <controls:SmoothSlider x:Name="AlbumPageTintStrengthSlider" Grid.Column="0" Classes="accent-slider" Step="1"
-                                AutomationProperties.Name="{loc:T Settings.AlbumPageTintStrength}"
-                                Minimum="0" Maximum="100"
-                                SteppedValue="{Binding AlbumPageTintStrength, Mode=TwoWay}" VerticalAlignment="Center"
-                                DoubleTapped="OnAlbumPageTintStrengthSliderDoubleTapped"/>
-                        <TextBlock Grid.Column="1" Text="{Binding AlbumPageTintStrength, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
-                                   VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
-                        <controls:SettingResetButton Grid.Column="2" Value="{Binding AlbumPageTintStrength, Mode=TwoWay}" DefaultValue="100"
-                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Main.AlbumGrid}"
+                                     GroupName="AlbumsView"
+                                     IsChecked="{Binding IsAlbumViewGrid, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Main.AlbumGrid}">
+                            <StackPanel Spacing="8">
+                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource GridViewGlyph}"/>
+                                <TextBlock Text="{loc:T Main.AlbumGrid}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Main.AlbumCarousel}"
+                                     GroupName="AlbumsView"
+                                     IsChecked="{Binding IsAlbumViewCarousel, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Main.AlbumCarousel}">
+                            <StackPanel Spacing="8">
+                                <TemplatedControl Classes="medium-glyph" Template="{StaticResource AlbumCarouselGlyph}"/>
+                                <TextBlock Text="{loc:T Main.AlbumCarousel}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
                     </Grid>
-                    <!-- Whole page: the colour also runs under Other Versions / More By. -->
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholePage}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholePageHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AlbumPageTintWholePage}"
-                                              IsChecked="{Binding AlbumPageTintWholePage}"
-                                              VerticalAlignment="Center"/>
+                    <TextBlock Text="{loc:T Settings.CarouselCase}" FontSize="12" Opacity="0.5"/>
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Main.CarouselCover}"
+                                     GroupName="AlbumCarouselCase"
+                                     IsChecked="{Binding IsAlbumCaseCover, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Main.CarouselCover}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Rectangle Canvas.Left="3" Canvas.Top="3" Width="22" Height="22" RadiusX="5" RadiusY="5"
+                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Main.CarouselCover}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Main.CarouselJewelCase}"
+                                     GroupName="AlbumCarouselCase"
+                                     IsChecked="{Binding IsAlbumCaseJewelCase, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Main.CarouselJewelCase}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="4" Width="24" Height="20" RadiusX="2.5" RadiusY="2.5"
+                                               Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="2.5"/>
+                                    <Rectangle Canvas.Left="6" Canvas.Top="4" Width="2.5" Height="20"
+                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                    <Rectangle Canvas.Left="11" Canvas.Top="8" Width="12" Height="12" RadiusX="1.5" RadiusY="1.5"
+                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Main.CarouselJewelCase}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="2" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Main.CarouselVinyl}"
+                                     GroupName="AlbumCarouselCase"
+                                     IsChecked="{Binding IsAlbumCaseVinyl, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Main.CarouselVinyl}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Ellipse Canvas.Left="10" Canvas.Top="6" Width="16" Height="16"
+                                             Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="5"/>
+                                    <Rectangle Canvas.Left="2" Canvas.Top="5" Width="18" Height="18" RadiusX="3" RadiusY="3"
+                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Main.CarouselVinyl}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="3" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Main.CarouselCassette}"
+                                     GroupName="AlbumCarouselCase"
+                                     IsChecked="{Binding IsAlbumCaseCassette, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Main.CarouselCassette}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="6" Width="24" Height="16" RadiusX="4" RadiusY="4"
+                                               Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="2.5"/>
+                                    <Ellipse Canvas.Left="7" Canvas.Top="11.5" Width="5" Height="5"
+                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                    <Ellipse Canvas.Left="16" Canvas.Top="11.5" Width="5" Height="5"
+                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Main.CarouselCassette}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
                     </Grid>
-                    <!-- Whole window: the colour also fills the window around the sidebar and player. -->
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholeWindow}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholeWindowHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.AlbumPageTintWholeWindow}"
-                                              IsChecked="{Binding AlbumPageTintWholeWindow}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                </StackPanel>
-                </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
-            <Border Classes="setting-row">
+            <!-- GitHub #233: a soft cover-coloured glow behind the carousel's centred album. -->
+            <Border Classes="setting-row" IsVisible="{Binding AlbumCarouselEnabled}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.CarouselGlow}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.CarouselGlowDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.CarouselGlow}"
+                                          IsChecked="{Binding AlbumCarouselGlow}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- The first row the page shows while the Album Carousel feature is off. -->
+            <Border Classes="setting-row" Classes.first="{Binding !AlbumCarouselEnabled}">
                 <StackPanel Spacing="12">
                     <!-- Header + slider share a spacing-free panel so the 12px gap folds with the body
                          (see the Crossfade block). -->
@@ -4155,60 +4113,352 @@
             </Border>
             </StackPanel>
             </Border>
-
-            <!-- Both rows are Windows-only; gate the card too, or macOS/Linux showed an empty box. -->
-            <Border Classes="setting-card group-card" Margin="0,14,0,10" IsVisible="{Binding IsTaskbarProgressSupported}">
-            <StackPanel>
-            <Border Classes="setting-row" IsVisible="{Binding IsTaskbarProgressSupported}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.SongProgressTaskbar}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowHowFarAlong}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.SongProgressTaskbar}"
-                                          IsChecked="{Binding TaskbarProgressEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row" IsVisible="{Binding IsTaskbarProgressSupported}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.MediaControlsTaskbar}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.MediaControlsTaskbarDesc}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.MediaControlsTaskbar}"
-                                          IsChecked="{Binding TaskbarMediaControlsEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
-            </StackPanel>
-
-            <!-- ═══════════════════════════════════════════════════ -->
-            <!-- PAGES (owner 12-19, layout B): what each page shows. One SettingsSubTabPage per
-                 sub-tab (SettingsViewModel.SubTabTabs), in strip order; the rows come from
-                 Appearance, Player and Library (G:/NoctisWT/SETTINGS_B_LAYOUT.md). -->
-            <!-- ═══════════════════════════════════════════════════ -->
-            <StackPanel x:Name="PagesTabPanel" Classes="tab-page" IsVisible="{Binding IsPagesTabVisible}" Spacing="4">
-            <sv:SettingsSubTabPage SubTab="home" Spacing="4">
-                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Home}" Margin="0,2,0,8"/>
-            </sv:SettingsSubTabPage>
-            <sv:SettingsSubTabPage SubTab="albums" Spacing="4">
-                <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.Albums}" Margin="0,16,0,8"/>
             </sv:SettingsSubTabPage>
             <sv:SettingsSubTabPage SubTab="album-page" Spacing="4">
                 <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.AlbumPage}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <Border Classes="setting-row">
+                <!-- Toggle + its Tint strength slider share a spacing-free panel so the gap folds
+                     with the body (see the Crossfade block). -->
+                <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.AlbumPageColour}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TintEachAlbumS}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AlbumPageColour}"
+                                          IsChecked="{Binding AlbumPageTintEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+                <!-- Tint strength (only while the page colour is on): how much of the cover
+                     colour the page takes on; 100% is the full cover colour. -->
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding AlbumPageTintEnabled}" Lift="10" Motion="Glide">
+                <StackPanel Classes="sub-setting" Spacing="6" Margin="2,10,0,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Settings.AlbumPageTintStrength}" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AlbumPageTintStrengthHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <controls:SmoothSlider x:Name="AlbumPageTintStrengthSlider" Grid.Column="0" Classes="accent-slider" Step="1"
+                                AutomationProperties.Name="{loc:T Settings.AlbumPageTintStrength}"
+                                Minimum="0" Maximum="100"
+                                SteppedValue="{Binding AlbumPageTintStrength, Mode=TwoWay}" VerticalAlignment="Center"
+                                DoubleTapped="OnAlbumPageTintStrengthSliderDoubleTapped"/>
+                        <TextBlock Grid.Column="1" Text="{Binding AlbumPageTintStrength, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                        <controls:SettingResetButton Grid.Column="2" Value="{Binding AlbumPageTintStrength, Mode=TwoWay}" DefaultValue="100"
+                                AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                    </Grid>
+                    <!-- Whole page: the colour also runs under Other Versions / More By. -->
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholePage}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholePageHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.AlbumPageTintWholePage}"
+                                              IsChecked="{Binding AlbumPageTintWholePage}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- Whole window: the colour also fills the window around the sidebar and player. -->
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholeWindow}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.AlbumPageTintWholeWindowHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.AlbumPageTintWholeWindow}"
+                                              IsChecked="{Binding AlbumPageTintWholeWindow}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+                </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            <!-- Album page song rows: a clickable heart on every row (Discord 11-24, sina). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.AlbumSongHearts}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AlbumSongHeartsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AlbumSongHearts}"
+                                          IsChecked="{Binding AlbumShowSongHearts}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15: the album's songs the library lacks, under its songs (off for Duckyvictus). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.AlbumMissingSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.AlbumMissingSongsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.AlbumMissingSongs}"
+                                          IsChecked="{Binding AlbumShowMissingSongs}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.CollapseAlbumEditions}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowOneTilePer}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.CollapseAlbumEditions}"
+                                          IsChecked="{Binding CollapseAlbumEditions}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
             </sv:SettingsSubTabPage>
             <sv:SettingsSubTabPage SubTab="artist-page" Spacing="4">
                 <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.ArtistPage}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <!-- Discord 12-15 (Duckyvictus): the artist picture as Apple Music's circle (the
+                 default) or across the whole header when there is no wide image. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.ArtistPicture}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ArtistPictureDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              x:Name="ArtistPictureStyleCombo"
+                              AutomationProperties.Name="{loc:T Settings.ArtistPicture}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding ArtistPictureStyleOptions}"
+                              SelectedItem="{Binding SelectedArtistPictureStyleOption}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15 (Duckyvictus): the artist page tinted by its picture's colour, as
+                 Apple Music's is. Off by default. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ArtistPageColour}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ArtistPageColourDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ArtistPageColour}"
+                                          IsChecked="{Binding ArtistPageTintEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-15 (Halil, Duckyvictus): where the artist page's lettering of the name
+                 comes from, and the wide header picture where Apple Music has none; a main source
+                 and a fallback, like the lyrics sources. Apple Music and no fallback by default.
+                 The keyed services show their key box while picked. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                <StackPanel Spacing="2" Margin="0,0,12,0">
+                    <TextBlock Text="{loc:T Settings.ArtistLogos}" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:T Settings.ArtistLogosDesc}"
+                               FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Border Classes="sub-card" Margin="0,12,0,0">
+                <StackPanel Classes="sub-setting">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistLogoSource}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistLogoSourceDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistLogoSourceCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoSource}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistLogoSourceOptions}"
+                                  SelectedItem="{Binding SelectedArtistLogoSourceOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <Border Classes="sub-divider"/>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.ArtistLogoFallback}" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.ArtistLogoFallbackDesc}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="ArtistLogoFallbackCombo"
+                                  AutomationProperties.Name="{loc:T Settings.ArtistLogoFallback}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding ArtistLogoFallbackOptions}"
+                                  SelectedItem="{Binding SelectedArtistLogoFallbackOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsFanartKey}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="sub-divider"/>
+                    <StackPanel Spacing="6" Margin="0,12">
+                        <TextBlock Text="{loc:T Settings.FanartApiKey}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding FanartApiKeyHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBox x:Name="FanartApiKeyBox"
+                                 AutomationProperties.Name="{loc:T Settings.FanartApiKey}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding FanartApiKey}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.FanartApiKey}"
+                                 Width="300"
+                                 Margin="0,4,0,0"
+                                 HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding ShowsTheAudioDbKey}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Border Classes="sub-divider"/>
+                    <StackPanel Spacing="6" Margin="0,12">
+                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKey}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TheAudioDbApiKeyDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBox x:Name="TheAudioDbApiKeyBox"
+                                 AutomationProperties.Name="{loc:T Settings.TheAudioDbApiKey}"
+                                 Classes="metadata-info-field"
+                                 Text="{Binding TheAudioDbApiKey}"
+                                 PasswordChar="•"
+                                 Watermark="{loc:T Settings.TheAudioDbApiKey}"
+                                 Width="300"
+                                 Margin="0,4,0,0"
+                                 HorizontalAlignment="Left"/>
+                    </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+                </Border>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+            </Border>
             </sv:SettingsSubTabPage>
             <sv:SettingsSubTabPage SubTab="playlists" Spacing="4">
                 <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Pages.SongsPlaylists}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <!-- Discord 11-24, Halil: hide the stars everywhere for people who never rate songs.
+                 Edit Info keeps its rating field; smart playlist rules on rating still work. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ShowStarRatings}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowStarRatingsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ShowStarRatings}"
+                                          IsChecked="{Binding ShowStarRatings}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- GitHub #74: playlist page furniture, each opt-out. -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Pages.PlaylistPage}"/>
+            <Border Classes="setting-row first">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.PlaylistAlbumHeaders}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlaylistAlbumHeadersHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.PlaylistAlbumHeaders}"
+                                          IsChecked="{Binding PlaylistShowAlbumHeaders}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.PlaylistNewBadge}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlaylistNewBadgeHintDays}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <!-- 11-23: how long a track stays NEW (was always 7 days); greyed while the badge is off. -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <ComboBox x:Name="PlaylistNewBadgeDaysCombo"
+                                  AutomationProperties.Name="{loc:T Settings.PlaylistNewBadgeDuration}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding PlaylistNewBadgeDayOptions}"
+                                  SelectedItem="{Binding SelectedPlaylistNewBadgeDaysOption}"
+                                  IsEnabled="{Binding PlaylistShowNewBadge}"
+                                  MinWidth="110"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                        <controls:LottieToggle AutomationProperties.Name="{loc:T Settings.PlaylistNewBadge}"
+                                              IsChecked="{Binding PlaylistShowNewBadge}"
+                                              VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <!-- Discord (DendyAly 11-02): the Featured Artists / Suggested rail; also in the page's options menu. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.PlaylistSideRail}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlaylistSideRailHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1" x:Name="PlaylistSideRailToggle"
+                                          AutomationProperties.Name="{loc:T Settings.PlaylistSideRail}"
+                                          IsChecked="{Binding PlaylistShowSideRail}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.PlaylistAddedColumn}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlaylistAddedColumnHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.PlaylistAddedColumn}"
+                                          IsChecked="{Binding PlaylistShowAddedColumn}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{loc:T Settings.PlaylistFavoriteColumn}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.PlaylistFavoriteColumnHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.PlaylistFavoriteColumn}"
+                                          IsChecked="{Binding PlaylistShowFavoriteColumn}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
             </sv:SettingsSubTabPage>
             </StackPanel>
 
@@ -7444,45 +7694,6 @@
                     <controls:LottieToggle Grid.Column="1"
                                           AutomationProperties.Name="{loc:T Settings.PlaylistAlbumHeaders}"
                                           IsChecked="{Binding PlaylistShowAlbumHeaders}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistNewBadge}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistNewBadgeHintDays}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <!-- 11-23: how long a track stays NEW (was always 7 days); greyed while the badge is off. -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <ComboBox x:Name="PlaylistNewBadgeDaysCombo"
-                                  AutomationProperties.Name="{loc:T Settings.PlaylistNewBadgeDuration}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding PlaylistNewBadgeDayOptions}"
-                                  SelectedItem="{Binding SelectedPlaylistNewBadgeDaysOption}"
-                                  IsEnabled="{Binding PlaylistShowNewBadge}"
-                                  MinWidth="110"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                        <controls:LottieToggle AutomationProperties.Name="{loc:T Settings.PlaylistNewBadge}"
-                                              IsChecked="{Binding PlaylistShowNewBadge}"
-                                              VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-            <!-- Discord (DendyAly 11-02): the Featured Artists / Suggested rail; also in the page's options menu. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistSideRail}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistSideRailHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1" x:Name="PlaylistSideRailToggle"
-                                          AutomationProperties.Name="{loc:T Settings.PlaylistSideRail}"
-                                          IsChecked="{Binding PlaylistShowSideRail}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
