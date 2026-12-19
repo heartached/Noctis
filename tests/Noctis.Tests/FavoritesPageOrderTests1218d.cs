@@ -27,10 +27,10 @@ public class FavoritesPageOrderTests1218d
         public Task FlushAsync() => Task.CompletedTask;
     }
 
-    private static FavoritesViewModel NewVm(FakeLibraryService lib)
+    private static FavoritesViewModel NewVm(FakeLibraryService lib, FakeAudioPlayer? audio = null)
     {
         var persistence = new TestPersistenceService();
-        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+        var player = new PlayerViewModel(audio ?? new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
         return new FavoritesViewModel(player, lib, persistence, new SidebarViewModel(persistence, lib),
             new SettingsViewModel(persistence, lib, new NoOpPlayHistory()));
     }
@@ -220,6 +220,75 @@ public class FavoritesPageOrderTests1218d
         Assert.Equal(2, view.GetSelectedTracks().Count);
         Assert.Equal(2, vm.CtrlSelectedItems.Count);
         menu!.Close();
+        win.Close();
+    }
+
+    /// <summary>
+    /// The song menu stays open on Remove from Favorites (its row turns into Add to Favorites).
+    /// Play in that same menu then played the FIRST favourite of the grid: the song was no longer
+    /// in the list Play looks it up in, and a miss fell back to index 0. The picked song plays,
+    /// as Shuffle from the same menu already does.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task PlayInTheMenu_AfterRemoveFromFavoritesThere_PlaysThatSong()
+    {
+        EnsureAppStyles();
+        var lib = new FakeLibraryService();
+        for (var i = 0; i < 4; i++)
+            lib.TrackList.Add(new Track
+            {
+                Id = Guid.NewGuid(), Title = $"Song {i}", Artist = "Artist", Album = $"Single {i}", AlbumArtist = "Artist",
+                AlbumId = Guid.NewGuid(), FilePath = $"/music/{i}.mp3", Duration = TimeSpan.FromMinutes(3), IsFavorite = true,
+            });
+        var audio = new FakeAudioPlayer();
+        var vm = NewVm(lib, audio);
+        vm.IsActive = true;
+        var view = new FavoritesView { DataContext = vm };
+        var win = new Window { Width = 1400, Height = 900, Content = view };
+        win.Show();
+        Pump(8);
+        await Task.Delay(50);
+        Pump(4);
+
+        var item = vm.FavoriteItemRows.SelectMany(r => r.Items).ElementAt(2);
+        var song = item.Track!;
+        var tile = view.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Classes.Contains("album-tile") && b.IsEffectivelyVisible && ReferenceEquals(b.DataContext, item));
+        var p = tile.TranslatePoint(new Point(tile.Bounds.Width / 2, tile.Bounds.Height / 3), win)!.Value;
+        win.MouseMove(p); Pump(1);
+        win.MouseDown(p, Avalonia.Input.MouseButton.Right); Pump(1);
+        win.MouseUp(p, Avalonia.Input.MouseButton.Right); Pump(2);
+        var menu = tile.ContextMenu!;
+        Assert.True(menu.IsOpen);
+        // A row of the menu (a MenuItem, or one of the quick tiles at its top) by the command it runs.
+        void Press(System.Windows.Input.ICommand inner)
+        {
+            foreach (var c in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(menu).Prepend(menu))
+            {
+                var (command, parameter) = c switch
+                {
+                    MenuItem m when m.IsVisible => (m.Command, m.CommandParameter),
+                    Button b when b.IsVisible => (b.Command, b.CommandParameter),
+                    _ => (null, null),
+                };
+                if (command is FavoriteItemCommand f && ReferenceEquals(f.Inner, inner) && command.CanExecute(parameter))
+                {
+                    command.Execute(parameter);
+                    Pump(4);
+                    return;
+                }
+            }
+            Assert.Fail("no such row in the menu");
+        }
+
+        Press(vm.RemoveItemFavoriteCommand);
+        Assert.False(song.IsFavorite);
+        Assert.DoesNotContain(vm.FavoriteItems, i => ReferenceEquals(i.Track, song));
+
+        Press(vm.PlayItemCommand);
+
+        Assert.Equal(song.FilePath, audio.PlayedPaths.LastOrDefault());
+        menu.Close();
         win.Close();
     }
 }

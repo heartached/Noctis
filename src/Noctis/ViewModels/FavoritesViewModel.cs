@@ -434,7 +434,9 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
         // Build a flat list of all favorite tracks for queue
         var allTracks = GetAllFavoriteTracks();
         var idx = allTracks.FindIndex(t => t.Id == track.Id);
-        if (idx < 0) idx = 0;
+        // A song no longer on the page (taken out of Favorites in its menu, which stays open)
+        // still plays, ahead of the favourites, as Shuffle does; index 0 played another song.
+        if (idx < 0) { allTracks.Insert(0, track); idx = 0; }
         _player.WithSource(PlaySource.Section(PlaySourceKind.Favorites)).ReplaceQueueAndPlay(allTracks, idx);
     }
 
