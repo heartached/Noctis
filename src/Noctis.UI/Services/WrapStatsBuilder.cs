@@ -270,9 +270,16 @@ public static partial class WrapStatsBuilder
 
         // Songs: a library track by its id, a play the library can't place by its name — so
         // one song logged under its old and new id counts once.
+        // A track's key is made once, not once per play.
+        var trackKeys = new Dictionary<Guid, string>();
+        string TrackKey(Track track)
+        {
+            if (!trackKeys.TryGetValue(track.Id, out var key)) trackKeys[track.Id] = key = track.Id.ToString("N");
+            return key;
+        }
         var trackGroups = inPeriod
             .GroupBy(x => x.Track != null
-                ? x.Track.Id.ToString("N")
+                ? TrackKey(x.Track)
                 : "~" + Normalize(x.Event.Title) + "\u001f" + Normalize(x.Event.Artist))
             .ToList();
         var topTracks = trackGroups
@@ -334,8 +341,16 @@ public static partial class WrapStatsBuilder
 
         // A play of a multi-genre track ("Rock; Pop") counts for each of its genres; shares
         // stay out of the plays that have a genre at all (GitHub #123 follow-up, 2026-10-10).
+        // Split once per genre text (the separators and rules apply), not once per play.
+        var splitGenres = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        string[] GenresOf(string? genre)
+        {
+            if (string.IsNullOrWhiteSpace(genre)) return Array.Empty<string>();
+            if (!splitGenres.TryGetValue(genre, out var split)) splitGenres[genre] = split = Track.SplitGenres(genre);
+            return split;
+        }
         var genreGroups = resolved
-            .SelectMany(t => Track.SplitGenres(t.Genre))
+            .SelectMany(t => GenresOf(t.Genre))
             .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
             .ToList();
         var taggedPlays = resolved.Count(t => !string.IsNullOrWhiteSpace(t.Genre));

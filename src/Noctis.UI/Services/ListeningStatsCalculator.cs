@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Noctis.Models;
 
 namespace Noctis.Services;
@@ -364,11 +365,14 @@ public static class ListeningReportBuilder
         }
     }
 
+    /// <param name="withRecent">False leaves <see cref="ListeningReport.Recent"/> empty: a caller
+    /// that shows no play list (Settings › Statistics) skips a row per play of the period and its sort.</param>
     public static ListeningReport Build(
         IReadOnlyList<PlayHistoryEvent> events,
         PlayEventResolver resolver,
         ListeningPeriod period,
-        DateTime? nowLocal = null)
+        DateTime? nowLocal = null,
+        bool withRecent = true)
     {
         var today = (nowLocal ?? DateTime.Now).Date;
         var (start, prevStart, prevEnd) = Range(period, today);
@@ -378,6 +382,8 @@ public static class ListeningReportBuilder
         var lastPlayed = new Dictionary<Guid, DateTime>();
         var songs = new Dictionary<string, Tally>(StringComparer.Ordinal);
         var artists = new Dictionary<string, Tally>(StringComparer.OrdinalIgnoreCase);
+        var primaryArtists = new Dictionary<string, string>(StringComparer.Ordinal);
+        var trackKeys = new Dictionary<Guid, string>();
         var albums = new Dictionary<Guid, Tally>();
         var recent = new List<ListeningPlay>();
         int plays = 0, completed = 0, skipped = 0, previous = 0, shortInPeriod = 0, shortLogged = 0;
@@ -426,20 +432,29 @@ public static class ListeningReportBuilder
                 completed++;
                 listened += heard;
             }
-            recent.Add(new ListeningPlay(e, track, local, heard));
+            if (withRecent) recent.Add(new ListeningPlay(e, track, local, heard));
 
             // A library track by its id; a play the library cannot place by its name, so one
             // song logged under several old ids counts once. The Wrap's song key.
-            var songKey = track != null
-                ? track.Id.ToString("N")
-                : "~" + WrapStatsBuilder.Normalize(e.Title) + "\u001f" + WrapStatsBuilder.Normalize(e.Artist);
+            // A track's key is made once, not once per play (17 MB of 200,000 plays, 12-19).
+            string songKey;
+            if (track != null)
+            {
+                ref var key = ref CollectionsMarshal.GetValueRefOrAddDefault(trackKeys, track.Id, out var made);
+                if (!made) key = track.Id.ToString("N");
+                songKey = key!;
+            }
+            else songKey = "~" + WrapStatsBuilder.Normalize(e.Title) + "\u001f" + WrapStatsBuilder.Normalize(e.Artist);
             if (!songs.TryGetValue(songKey, out var song)) songs[songKey] = song = new Tally();
             song.Add(e, track);
 
-            // Artists exactly as the Wrap counts them: the logged credit's primary artist.
+            // Artists exactly as the Wrap counts them: the logged credit's primary artist (parsed
+            // once per credit: splitting it on every play took 75 ms of 200,000 plays, 12-19).
             if (!string.IsNullOrWhiteSpace(e.Artist))
             {
-                var artistName = Track.GetPrimaryArtist(e.Artist).Trim();
+                ref var primary = ref CollectionsMarshal.GetValueRefOrAddDefault(primaryArtists, e.Artist, out var parsed);
+                if (!parsed) primary = Track.GetPrimaryArtist(e.Artist).Trim();
+                var artistName = primary!;
                 if (!artists.TryGetValue(artistName, out var artist)) artists[artistName] = artist = new Tally();
                 artist.Add(e, track);
             }
