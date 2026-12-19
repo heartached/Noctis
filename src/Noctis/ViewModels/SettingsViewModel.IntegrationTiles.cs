@@ -70,6 +70,7 @@ public partial class SettingsViewModel
         // was open on the page: closing it kills the code at once (PairingCodes).
         if (OpenIntegration == AccountPhone) IsPairingVisible = false;
         ListenBrainzError = "";
+        LastFmError = "";
         ClearTransientServerError();
         OpenIntegration = null;
     }
