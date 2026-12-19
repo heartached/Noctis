@@ -203,3 +203,36 @@ public class FoldersPage1218Tests
     }
 }
 
+[Collection("Localization")]
+public class FoldersPageHeaderLanguage1218Tests
+{
+    /// <summary>With no folder open the header was the binding's English fallback "Select a
+    /// folder" in every language.</summary>
+    [AvaloniaFact]
+    public void NoFolderOpen_HeaderIsInTheUiLanguage()
+    {
+        try
+        {
+            Noctis.Localization.Loc.Instance.SetCulture("de");
+            var lib = new FakeLibraryService();
+            var persistence = new TestPersistenceService();
+            var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
+            var vm = new LibraryFoldersViewModel(lib, player, persistence, new SidebarViewModel(persistence, lib));
+            var view = new LibraryFoldersView { DataContext = vm };
+            var window = new Window { Width = 1200, Height = 800, Content = view };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var shown = view.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.IsEffectivelyVisible && t.FontSize == 14 && t.FontWeight == FontWeight.SemiBold)
+                .Select(t => t.Text).ToList();
+            Assert.DoesNotContain("Select a folder", shown);
+            Assert.Contains("Kein Ordner ausgewählt", shown);
+            window.Close();
+        }
+        finally
+        {
+            Noctis.Localization.Loc.Instance.SetCulture("en");
+        }
+    }
+}
