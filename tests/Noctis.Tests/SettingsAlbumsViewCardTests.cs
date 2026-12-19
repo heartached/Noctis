@@ -107,11 +107,12 @@ public class SettingsAlbumsViewCardTests
     }
 
     [AvaloniaFact]
-    public void PlayerTab_CardTilesFollowAndSetTheSetting()
+    public void PagesTab_CardTilesFollowAndSetTheSetting()
     {
         EnsureAppStyles();
         var (albums, settings) = Vms();
-        settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
+        // Layout B (owner 12-19): the Albums View rows moved from Player to Pages › Albums.
+        settings.ShowSettingsTab(SettingsViewModel.TabPages, SettingsViewModel.SubPagesAlbums);
         var view = new SettingsView { DataContext = settings };
         var window = new Window { Width = 920, Height = 900, Content = view };
         window.Show();
