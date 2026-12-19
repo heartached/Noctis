@@ -3286,7 +3286,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private double _replayGainPreampDb;
     /// <summary>On/off mirror of <see cref="ReplayGainMode"/> for the Settings toggle.</summary>
     [ObservableProperty] private bool _replayGainEnabled;
-    private string _lastActiveReplayGainMode = "Auto";
+    private const string FirstReplayGainMode = "Auto";
+    private string _lastActiveReplayGainMode = FirstReplayGainMode;
     private bool _suppressRgNotify;
 
     [ObservableProperty] private bool _gaplessPlaybackEnabled = true;
@@ -10519,6 +10520,8 @@ public partial class SettingsViewModel : ViewModelBase
             BpmKeyAnalysisEnabled = defaultSettings.BpmKeyAnalysisEnabled;
             WriteAnalysisToTags = defaultSettings.WriteAnalysisToTags;
             AutoReplayGainScanEnabled = defaultSettings.AutoReplayGainScanEnabled;
+            // The mode the switch brings back, as on a fresh install (it kept the last one used).
+            _lastActiveReplayGainMode = FirstReplayGainMode;
             ReplayGainMode = defaultSettings.ReplayGainMode;
             TrackTitleMarqueeEnabled = true;
             ArtistMarqueeEnabled = true;
