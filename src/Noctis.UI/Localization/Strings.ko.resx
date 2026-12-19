@@ -2070,8 +2070,8 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>잠시 숨긴 트랙이 없습니다.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UnSnooze" xml:space="preserve">
   <data name="Settings.SnoozedUntil" xml:space="preserve"><value>{0}까지</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
+  <data name="Settings.UnSnooze" xml:space="preserve">
     <value>숨김 해제</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>

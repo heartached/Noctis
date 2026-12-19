@@ -2070,8 +2070,8 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>スヌーズ中のトラックはありません。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.UnSnooze" xml:space="preserve">
   <data name="Settings.SnoozedUntil" xml:space="preserve"><value>{0}まで</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
+  <data name="Settings.UnSnooze" xml:space="preserve">
     <value>スヌーズ解除</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
