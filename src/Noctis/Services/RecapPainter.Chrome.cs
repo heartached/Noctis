@@ -113,7 +113,9 @@ public static partial class RecapPainter
         if (chrome.Paused)
         {
             var w = ctx.Measure(ctx.X.Paused, 11.5f, 600) + 22;
-            var r = SKRect.Create((LogicalWidth - w) / 2, 60, w, 24);
+            // In the header row, between the name and the buttons: at 60 it sat on the slide's
+            // headline (seen live 12-19, "Close behind" under the badge).
+            var r = SKRect.Create((LogicalWidth - w) / 2, 25, w, 24);
             ctx.FillRound(r, 12, new SKColor(0, 0, 0, 128));
             ctx.Text(ctx.X.Paused, r.Left, r.Top + (24 - 11.5f * 1.21f) / 2, w, 11.5f, 600, SKColors.White, Align.Center, log: false);
         }
