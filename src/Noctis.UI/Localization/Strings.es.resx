@@ -806,6 +806,7 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>Las canciones de aquí quedan fuera del aleatorio, la radio e Inicio hasta que termine su aplazamiento.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>No hay pistas pospuestas.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>Reactivar</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>Hasta el {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>Pistas quitadas</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>Estas canciones salieron de la biblioteca, pero sus archivos siguen en el disco.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>No hay pistas quitadas.</value><comment>Text in SettingsView.axaml</comment></data>

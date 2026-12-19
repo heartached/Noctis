@@ -92,6 +92,50 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
         finally { Loc.Instance.SetCulture("en"); }
     }
 
+    /// <summary>Settings › Library › Snoozed Tracks: each row said "Until Dec 20, 2026" through a
+    /// StringFormat, English in every language, and of the snooze's UTC end, not the local day.</summary>
+    [AvaloniaFact]
+    public async Task SnoozedRow_SaysUntilInTheChosenLanguage_OnTheLocalDay()
+    {
+        EnsureAppStyles();
+        Window? window = null;
+        try
+        {
+            var until = DateTime.SpecifyKind(new DateTime(2030, 1, 1, 23, 30, 0), DateTimeKind.Utc);
+            var local = until.ToLocalTime();
+            var library = new FakeLibraryService();
+            var song = Song("Lucid Dreams");
+            song.SnoozedUntil = until;
+            library.TrackList.Add(song);
+            var vm = new SettingsViewModel(new PersistenceService(_root), library, new FakePlayHistory());
+            await vm.LoadAsync();
+            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
+            vm.RefreshSnoozedTracks();
+            var view = new SettingsView { DataContext = vm };
+            window = new Window { Width = 1200, Height = 900, Content = view };
+            window.Show();
+            Pump(300);
+
+            var scroller = view.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "SnoozedTracksScroller");
+            scroller.BringIntoView();
+            Pump(200);
+            string UntilText() => scroller.GetVisualDescendants().OfType<TextBlock>()
+                .Select(t => t.Text ?? "").Single(t => t.Contains("2030"));
+
+            Assert.Equal("Until " + local.ToString("MMM d, yyyy", System.Globalization.CultureInfo.GetCultureInfo("en")), UntilText());
+
+            vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "de");
+            Pump(200);
+            Assert.StartsWith("Bis ", UntilText());
+            Assert.Contains(local.Day.ToString(), UntilText());
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+            window?.Close();
+        }
+    }
+
     private sealed class FakePlayHistory : IPlayHistoryService
     {
         public IReadOnlyList<PlayHistoryEvent> Events { get; } = new List<PlayHistoryEvent>();

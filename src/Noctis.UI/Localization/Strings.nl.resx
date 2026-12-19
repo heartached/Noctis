@@ -819,6 +819,7 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>Nummers hier blijven buiten shuffle, radio en Start tot hun maand voorbij is.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>Geen nummers die tijdelijk niet worden voorgesteld.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>Weer voorstellen</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>Tot {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>Verwijderde nummers</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>Deze nummers zijn uit de bibliotheek gehaald, maar hun bestanden staan nog op de schijf.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>Geen verwijderde nummers.</value><comment>Text in SettingsView.axaml</comment></data>

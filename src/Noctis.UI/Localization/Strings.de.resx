@@ -812,6 +812,7 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>Songs hier bleiben aus Zufällig, Radio und Start heraus, bis ihre Pause endet.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>Keine pausierten Titel.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>Pause aufheben</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>Bis {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>Entfernte Titel</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>Diese Songs haben die Bibliothek verlassen, aber ihre Dateien sind noch auf der Platte.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>Keine entfernten Titel.</value><comment>Text in SettingsView.axaml</comment></data>

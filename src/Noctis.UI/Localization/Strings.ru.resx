@@ -813,6 +813,7 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.HiddenFromShuffleRadio" xml:space="preserve"><value>Песни здесь не попадают в перемешивание, радио и на главную, пока не истечёт срок их скрытия.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoSnoozedTracks" xml:space="preserve"><value>Нет отложенных треков.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.UnSnooze" xml:space="preserve"><value>Вернуть</value><comment>Text in SettingsView.axaml</comment></data>
+  <data name="Settings.SnoozedUntil" xml:space="preserve"><value>До {0}</value><comment>Snoozed Tracks row in Settings; {0} = the day the snooze ends, e.g. Dec 20, 2026</comment></data>
   <data name="Settings.RemovedTracks" xml:space="preserve"><value>Удалённые треки</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.RemovedFromLibraryTheir" xml:space="preserve"><value>Эти песни убраны из медиатеки, но их файлы остались на диске.</value><comment>Text in SettingsView.axaml</comment></data>
   <data name="Settings.NoRemovedTracks" xml:space="preserve"><value>Нет удалённых треков.</value><comment>Text in SettingsView.axaml</comment></data>
