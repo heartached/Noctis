@@ -107,12 +107,14 @@ public partial class TopBarViewModel
         return HasViewModeToggle || HasSongsViewOptions ? "page" : string.Empty;
     }
 
-    /// <summary>The page tile's icon: the section's own glyph (Icons.axaml), else the View glyph.
-    /// Folders keeps the View glyph: its folder glyph is the Manage Folders button beside it.</summary>
+    /// <summary>The page tile's icon: the section's own glyph (the sidebar's), else the View glyph.
+    /// Folders wears the sidebar's folder too (12-18): Manage Folders beside it has its own
+    /// picture now, the folder with a plus.</summary>
     internal static string SectionIconKey(string section) => section switch
     {
         "home" => "HomeIcon",
         "songs" => "SongsIcon",
+        "folders" => "FoldersIcon",
         "playlists" => "PlaylistsIcon",
         "favorites" => "FavoritesIcon",
         _ => "ViewIcon",

@@ -106,7 +106,10 @@ public class TopBarCoverFlowGatingTests
         foreach (var section in new[] { "home", "songs", "albums", "artists", "folders", "playlists", "favorites", "" })
         {
             var key = TopBarViewModel.SectionIconKey(section);
-            Assert.True(Avalonia.Application.Current!.TryGetResource(key, null, out var g) && g is Avalonia.Media.Geometry, $"{section}: {key}");
+            // A geometry in Icons.axaml, or one of the sidebar's PNG masks (Folders, 12-18: the tile
+            // draws the mask where there is one).
+            Assert.True(Noctis.Converters.IconKeyToGeometryConverter.HasKey(key)
+                        || (Avalonia.Application.Current!.TryGetResource(key, null, out var g) && g is Avalonia.Media.Geometry), $"{section}: {key}");
         }
     }
 

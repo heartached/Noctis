@@ -43,7 +43,7 @@ public class TopBarCornerOrderTests
 
     private static readonly string[] IconKeys =
     {
-        "FilterIcon", "SortIcon", "ViewIcon", "ShuffleIcon", "FolderIcon", "CoverFlowIcon",
+        "FilterIcon", "SortIcon", "ViewIcon", "ShuffleIcon", "FolderAddIcon", "FolderIcon", "CoverFlowIcon",
         "GridViewIcon", "ListViewIcon", "ViewOptionsIcon", "SettingsIcon",
         "AlbumCarouselIcon", "LayoutIcon",
     };
@@ -162,7 +162,8 @@ public class TopBarCornerOrderTests
     [InlineData("Artists", "Filter|Sort|GridView")]
     [InlineData("Genres", "Sort|GridView")]
     // 11-23 feedback: Shuffle is the Songs page's accent pill on every page, not a grey icon.
-    [InlineData("Folders", "Folder|Sort|Pill:Shuffle|Pill:Play|View")]
+    // 12-18: Manage Folders wears the folder with a plus; the plain folder is the page's own.
+    [InlineData("Folders", "FolderAdd|Sort|Pill:Shuffle|Pill:Play|View")]
     [InlineData("Favorites", "Pill:Shuffle|Pill:Play|View")]
     [InlineData("Playlists", "Sort|Pill:New|View")]
     [InlineData("CoverFlow", "CoverFlow")]
@@ -589,6 +590,7 @@ public class TopBarCornerOrderTests
     [InlineData("Home", "home")]
     [InlineData("Favorites", "favorites")]
     [InlineData("Playlists", "playlists")]
+    [InlineData("Folders", "folders")] // 12-18: it wore the generic View glyph
     public void PageView_WearsTheSidebarsOwnIcon_InTheButtonAndItsTile(string page, string section)
     {
         // The sidebar's key for the page, and the bitmap its rail draws for it (SidebarView: a
@@ -889,6 +891,64 @@ public class TopBarCornerOrderTests
             var (songsVm, settings) = SongsViewOptionsDialogTests.Shell();
             using var options = new SongsViewOptionsViewModel(songsVm, settings);
             Assert.Equal(groups.Take(4).SelectMany(g => g), options.SortOptions.Select(o => o.Key));
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 12-18 (Artists, Genres, Folders, Playlists): the sort menus organised with lines like
+    /// the Songs one. What a thing is called, then what it counts (albums before songs, as the
+    /// list's columns and the tiles show them), then when it changed; then the direction.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Artists", "name,genre|albums,songs,time,plays|Ascending,Descending")]
+    [InlineData("Genres", "name|albums,songs,time|Ascending,Descending")]
+    [InlineData("Playlists", "default|name,tracks|created,modified")]
+    [InlineData("Folders", "default|modified-newest,modified-oldest")]
+    public void SortMenus_AreGroupedByLines(string page, string expected)
+    {
+        var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup);
+        try
+        {
+            var menu = Assert.IsType<MenuFlyout>(ButtonWith(corner, "SortIcon").Flyout);
+            var groups = new List<List<string>> { new() };
+            foreach (var item in menu.Items)
+            {
+                if (item is Separator) { groups.Add(new()); continue; }
+                if (item is MenuItem { CommandParameter: string key }) groups[^1].Add(key);
+            }
+            Assert.Equal(expected, string.Join("|", groups.Select(g => string.Join(",", g))));
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Owner 12-18: "making sure the icons are the right icons and in sync, high quality and
+    /// unique". The List tile (Artists, Genres) wears a drawing of the Grid's family, three rows of
+    /// a cover and its line, and no two tiles of a View row share a drawing.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Artists")]
+    [InlineData("Genres")]
+    public void ListTile_WearsItsOwnDrawing_OfTheGridsFamily(string page)
+    {
+        var (window, corner) = Mount(Pages.Single(p => p.Page == page).Setup);
+        try
+        {
+            var (flyout, card) = OpenViewMenu(corner);
+            var tiles = Tiles(card);
+            var glyphs = tiles.Select(t => t.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.TemplatedControl>()
+                .Single(c => c.Classes.Contains("view-glyph"))).ToList();
+            Assert.All(glyphs, g => Assert.True(g.IsEffectivelyVisible));
+            Assert.All(tiles, t => Assert.DoesNotContain(t.GetVisualDescendants().OfType<PathIcon>(), i => i.IsEffectivelyVisible));
+            Assert.True(Application.Current!.TryGetResource("GridViewGlyph", null, out var grid));
+            Assert.True(Application.Current!.TryGetResource("ListViewGlyph", null, out var list));
+            Assert.Same(grid, glyphs[0].Template);
+            Assert.Same(list, glyphs[1].Template);
+            Assert.Equal(new Size(28, 28), glyphs[1].Bounds.Size);
+            Assert.Equal(6, glyphs[1].GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>().Count());
+            Assert.Equal(glyphs.Count, glyphs.Select(g => g.Template).Distinct().Count());
+            flyout.Hide();
         }
         finally { window.Close(); }
     }
