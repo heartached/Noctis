@@ -408,10 +408,11 @@ public class GenreRules1217Tests : IDisposable
         await PumpUntil(() => page.Genre == "Rap");
         Assert.Equal(2, page.SongCount);
 
-        // The page left open in history follows on the next library update.
+        // The page left open in history follows on the next library update, spelled as the
+        // songs (and the Genres page) spell it, not as the old link did (12-18).
         lib.RaiseLibraryUpdated();
-        await PumpUntil(() => old.Genre == "rap");
-        Assert.Equal("rap", old.Genre);
+        await PumpUntil(() => old.Genre == "Rap");
+        Assert.Equal("Rap", old.Genre);
     }
 
     [AvaloniaFact]

@@ -68,6 +68,39 @@ public class GenrePageSections1218Tests
         Assert.DoesNotContain(snap.Artists, a => a.Name == "Eminem");
     }
 
+    /// <summary>"Rock" on most songs, "rock" on one: the Genres page shows one genre, spelled as
+    /// the library first has it. A Genre link on the "rock" song (Songs list, album or lyrics
+    /// page) passes the song's own spelling, and the page it opened was titled "rock", a page
+    /// that looked like another genre than the tile's.</summary>
+    [AvaloniaFact]
+    public async Task GenrePage_FromAnotherSpellingsLink_IsTitledAsTheGenresPageShowsIt()
+    {
+        var first = NewAlbum("Loud", "Band");
+        Song(first, "One", "Band", "Rock");
+        Song(first, "Two", "Band", "Rock");
+        var second = NewAlbum("Quiet", "Singer");
+        Song(second, "Three", "Singer", "Pop; rock");
+        var lib = Library(first, second);
+
+        var row = Assert.Single(GenresViewModel.BuildRows(lib.Albums), r => r.SongCount == 3);
+        Assert.Equal("Rock", row.Name);
+
+        using var fromLink = new GenreDetailViewModel("rock", lib, Player(lib));
+        await PumpUntil(() => fromLink.IsLoaded);
+        Assert.Equal(3, fromLink.SongCount);
+        Assert.Equal(row.Name, fromLink.DisplayName);
+        Assert.Equal(row.Name, fromLink.Genre);
+
+        // An update keeps the title (no flip back to the link's spelling and over again).
+        var titles = new List<string?>();
+        fromLink.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(GenreDetailViewModel.DisplayName)) titles.Add(fromLink.DisplayName); };
+        lib.RaiseLibraryUpdated();
+        await Task.Delay(150);
+        Pump();
+        Assert.Empty(titles);
+        Assert.Equal("Rock", fromLink.DisplayName);
+    }
+
     private static void Pump(int n = 3)
     {
         for (var i = 0; i < n; i++)
