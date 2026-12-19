@@ -121,7 +121,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>The app's accent (a slide with black and white artwork takes it).</summary>
-    private static SKColor AppAccent()
+    internal static SKColor AppAccent()
     {
         try
         {

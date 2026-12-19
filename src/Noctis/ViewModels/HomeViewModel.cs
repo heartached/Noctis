@@ -246,7 +246,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
 
     public HomeViewModel(PlayerViewModel player, ILibraryService library, SidebarViewModel sidebar,
         ArtistImageService? artistImages = null, IPlayHistoryService? playHistory = null,
-        SettingsViewModel? settings = null, LastFmTasteService? lastFmTaste = null)
+        SettingsViewModel? settings = null, LastFmTasteService? lastFmTaste = null,
+        IPersistenceService? persistence = null)
     {
         _player = player;
         _library = library;
@@ -254,6 +255,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         _artistImages = artistImages;
         _playHistory = playHistory;
         _settings = settings;
+        _persistence = persistence;
 
         InitSections();
         InitLastFm(lastFmTaste);
@@ -287,6 +289,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
                 else if (e.PropertyName is nameof(SettingsViewModel.HomeSectionOrder) or nameof(SettingsViewModel.HomeHiddenSections))
                     AdoptSectionSettings();
             };
+            // The story card waits for the card's saved state (Later, the x).
+            _settings.SettingsLoaded += (_, _) => Dispatcher.UIThread.Post(CheckStoryCard);
         }
 
         // Subscribe to counted plays for real-time updates: the rows mirror the play log, and
@@ -399,6 +403,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             _ = RefreshHighlightsAsync();
             // Last.fm mixes: the cached charts unless they're older than the TTL (#177).
             _ = RefreshLastFmAsync(force: false);
+            // The season's story card: at most once a day (nothing outside the season).
+            CheckStoryCard();
             return;
         }
         _isDirty = false;
@@ -483,6 +489,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             _ = RefreshLastFmAsync(force: false);
             _rowsBuilt = true;
             UpdateEmptyLibraryState();
+            CheckStoryCard();
             if (log) DebugLog.Write("Home", $"rebuild #{rebuild}: done");
         }
         catch (Exception ex)

@@ -118,6 +118,7 @@ public partial class HomeViewModel
         foreach (var section in _sections.Values) section.RaiseTexts();
         UpdateHighlightTexts();
         RewordLastFm();
+        StoryCard?.RaiseTexts();
     }
 
     partial void OnTimeRotationTitleChanged(string value) => TimeRotationSection?.RaiseTexts();

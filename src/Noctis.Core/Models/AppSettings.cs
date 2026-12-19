@@ -1018,6 +1018,17 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Songs Home's Most Played list shows; one of <see cref="HomeMostPlayedChoices"/>.</summary>
     public int HomeMostPlayedCount { get; set; } = 12;
 
+    /// <summary>Settings toggle: Home shows the yearly story card in its season (December and
+    /// January, owner 12-19). Off: never.</summary>
+    public bool HomeShowStoryCard { get; set; } = true;
+
+    /// <summary>The last season (story year) whose Home card was played or put away with its x:
+    /// it stays away until next December. 0: none.</summary>
+    public int HomeStoryCardDoneYear { get; set; }
+
+    /// <summary>The Home story card's Later: hidden until this local time (a week after).</summary>
+    public DateTime? HomeStoryCardLaterUntil { get; set; }
+
     /// <summary>The counts Most Played's Show pill offers.</summary>
     public static IReadOnlyList<int> HomeMostPlayedChoices { get; } = new[] { 12, 24 };
 
