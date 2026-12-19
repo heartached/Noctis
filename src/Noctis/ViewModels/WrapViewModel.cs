@@ -398,7 +398,7 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
 
         var coverage = new List<string>();
         if (stats.RecordedSince is { } since)
-            coverage.Add(Loc.T("Wrap.RecordedSince", since.ToString("MMM d", culture)));
+            coverage.Add(Loc.T("Wrap.RecordedSince", WrapPeriod.MonthDay(since, culture)));
         if (stats.ShortPlays > 0)
             coverage.Add(stats.ShortPlays == 1
                 ? Loc.T("Wrap.OneShortPlayLeftOut")
@@ -417,9 +417,9 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             : "—";
         LongestStreakText = stats.LongestStreakDays > 0 ? FormatDays(stats.LongestStreakDays) : "—";
         LongestStreakRangeText = stats.LongestStreakStart is { } streakStart && stats.LongestStreakDays > 1
-            ? $"{streakStart.ToString("MMM d", culture)} – {streakStart.AddDays(stats.LongestStreakDays - 1).ToString("MMM d", culture)}"
+            ? $"{WrapPeriod.MonthDay(streakStart, culture)} – {WrapPeriod.MonthDay(streakStart.AddDays(stats.LongestStreakDays - 1), culture)}"
             : string.Empty;
-        MostActiveDayText = stats.MostActiveDay is { } busiest ? busiest.ToString("MMM d", culture) : "—";
+        MostActiveDayText = stats.MostActiveDay is { } busiest ? WrapPeriod.MonthDay(busiest, culture) : "—";
         MostActiveDayDetailText = stats.MostActiveDay != null
             ? $"{WrapStatsBuilder.FormatPlays(stats.MostActiveDayPlays)} · {Loc.T("Wrap.MinutesShort", stats.MostActiveDayMinutes.ToString("N0", culture))}"
             : string.Empty;

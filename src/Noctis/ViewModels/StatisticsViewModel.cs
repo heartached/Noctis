@@ -609,6 +609,8 @@ public partial class StatisticsViewModel : ViewModelBase
         }
 
         var culture = CultureInfo.CurrentCulture;
+        // Weekday and month names in the UI language, beside its "Today" and "Yesterday".
+        var language = Loc.Instance.Culture;
         var today = nowLocal.Date;
         var i = 0;
         while (i < report.Recent.Count)
@@ -619,7 +621,7 @@ public partial class StatisticsViewModel : ViewModelBase
 
             rows.Add(new StatsDayHeader
             {
-                Text = DayLabel(day, today, culture),
+                Text = DayLabel(day, today, language),
                 CountText = PlaysLabel(end - i),
                 PlayIds = PlayIdsOf(report, i, end),
             });
@@ -751,8 +753,11 @@ public partial class StatisticsViewModel : ViewModelBase
     /// hours-only format ("348h 10m") beside the library's days, so one screen read two ways.</summary>
     internal static string FormatDuration(TimeSpan duration) => DurationText.Short(duration);
 
+    /// <summary>"Dec 14, 2025", "14. Dez. 2025": the UI language's words and order, as the album
+    /// page's dates (owner 11-30). A fixed "MMM d, yyyy" in the regional culture wrote
+    /// "Verlauf seit Dec 14, 2025" in German on an English Windows.</summary>
     private static string ShortDate(DateTime local) =>
-        local.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+        LocalDateFormat.Date(local, Loc.Instance.Culture, shortMonth: true);
 
     private static string DayLabel(DateTime day, DateTime today, CultureInfo culture)
     {

@@ -108,6 +108,11 @@ public readonly record struct WrapPeriod(WrapPeriodKind Kind, DateTime Start)
         return $"{first.ToString(monthDay, culture)} – {end}";
     }
 
+    /// <summary>"Dec 14", "14. Dez.": a day with its short month in the culture's order, as
+    /// <see cref="RangeLabel"/> writes them (a fixed "MMM d" read "Dez. 14" in German).</summary>
+    public static string MonthDay(DateTime day, CultureInfo culture) =>
+        day.ToString(culture.DateTimeFormat.MonthDayPattern.Replace("MMMM", "MMM"), culture);
+
     /// <summary>The kind's own name for the kind picker.</summary>
     public static string KindName(WrapPeriodKind kind) => Loc.T(kind switch
     {
