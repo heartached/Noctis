@@ -8247,6 +8247,15 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
     <value>非表示</value>
   </data>
+  <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
+    <value>新しい音楽</value>
+  </data>
+  <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve">
+    <value>メタデータソース</value>
+  </data>
+  <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve">
+    <value>ツール</value>
+  </data>
   <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve">
     <value>プログラムとアップデート</value>
   </data>

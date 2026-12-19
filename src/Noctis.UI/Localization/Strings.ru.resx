@@ -3436,6 +3436,9 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Жанры</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Теги и инструменты</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Скрытые</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>НОВАЯ МУЗЫКА</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>ИСТОЧНИКИ МЕТАДАННЫХ</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>ИНСТРУМЕНТЫ</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve"><value>Программы и обновления</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Settings.Sub.Advanced.Developer" xml:space="preserve"><value>Разработчик</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>Не скробблить эту песню</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
