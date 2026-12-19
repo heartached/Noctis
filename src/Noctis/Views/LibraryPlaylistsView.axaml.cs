@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Helpers;
 using Noctis.Localization;
@@ -196,13 +197,28 @@ public partial class LibraryPlaylistsView : UserControl
                 }
 
                 if (sv.Extent.Height < targetOffset && attempts < 10)
+                {
+                    // The page got shorter since (playlists deleted, a narrower window): a
+                    // settled layout has no further pass to count, so it stayed hidden. Once
+                    // the passes queued now have run, restore what fits.
+                    var waiting = _pendingScrollRestore;
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (waiting != null && ReferenceEquals(_pendingScrollRestore, waiting)) Restore(sv);
+                    }, DispatcherPriority.Background);
                     return;
+                }
 
+                Restore(sv);
+            };
+
+            void Restore(ScrollViewer sv)
+            {
                 var clampedOffset = Math.Min(targetOffset, Math.Max(0, sv.Extent.Height - sv.Viewport.Height));
                 sv.Offset = new Vector(0, clampedOffset);
                 Opacity = 1;
                 CancelPendingScrollRestore();
-            };
+            }
 
             LayoutUpdated += _pendingScrollRestore;
         }
