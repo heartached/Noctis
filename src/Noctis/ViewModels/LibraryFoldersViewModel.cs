@@ -90,7 +90,17 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
                 Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("FoldersRefresh", Refresh));
         };
         _library.LibraryUpdated += _libraryUpdatedHandler;
+
+        // The "2,144 items · 61.2 GB" line is built as a string: rebuild it on a live language switch.
+        _cultureChangedHandler = (_, _) =>
+        {
+            OnPropertyChanged(nameof(SortLabel));
+            UpdateFolderSummary();
+        };
+        Noctis.Localization.Loc.Instance.CultureChanged += _cultureChangedHandler;
     }
+
+    private EventHandler? _cultureChangedHandler;
 
     /// <summary>
     /// Set by MainWindowViewModel when Folders becomes (or stops being) the current view.
@@ -134,8 +144,12 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         if (!_isDirty && RootNodes.Count > 0)
             return;
         _isDirty = false;
+        // Refreshes overlap (a library update during the settings read or the build): only
+        // the newest may publish, or an older snapshot finishing last puts the old tree back.
+        var generation = ++_refreshGeneration;
 
         var settings = await _persistence.LoadSettingsAsync();
+        if (generation != _refreshGeneration) return;
         // Read before the snapshot: a scan ending in between errs toward "partial", and
         // the authoritative publish that follows refreshes again.
         var partial = _library.IsPublishingPartial;
@@ -161,6 +175,7 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             CaptureExpansion(root, expansion);
 
         var forest = await Task.Run(() => FolderTreeBuilder.Build(tracks, roots));
+        if (generation != _refreshGeneration) return;
 
         // A scan's progressive fill carries only the folders walked so far, so a selected
         // folder missing from it is "not walked yet", not removed. Deselecting here stuck:
@@ -179,16 +194,31 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             MarkHidden(root, hidden, parentHidden: false);
         }
 
-        RootNodes.Clear();
-        foreach (var root in forest)
-            RootNodes.Add(root);
+        // Clearing the tree drops its selection, and the TwoWay binding writes that null into
+        // SelectedNode: the open folder's list was emptied (and its scroll lost) on every
+        // library update before the re-select below filled it again.
+        _swappingForest = true;
+        try
+        {
+            RootNodes.Clear();
+            foreach (var root in forest)
+                RootNodes.Add(root);
+        }
+        finally
+        {
+            _swappingForest = false;
+        }
 
         // Re-select the equivalent node in the rebuilt forest (matched by path) so the
         // user stays in their folder and the track pane refreshes against the NEW node —
         // which includes any just-added tracks in folder order.
         if (reselected != null)
         {
-            SelectedNode = reselected;
+            // A refresh keeps the user's place: it does not re-run the search's reveal,
+            // which scrolled back to the first match on every library update.
+            _keepingPlace = true;
+            try { SelectedNode = reselected; }
+            finally { _keepingPlace = false; }
         }
         else
         {
@@ -198,7 +228,14 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         }
     }
 
-    partial void OnSelectedNodeChanged(FolderNode? value) => RebuildTrackPane();
+    partial void OnSelectedNodeChanged(FolderNode? value)
+    {
+        if (!_swappingForest) RebuildTrackPane();
+    }
+
+    private bool _swappingForest;
+    private bool _keepingPlace;
+    private int _refreshGeneration;
 
     /// <summary>Applies the top-bar search filter ("Find in Folders"). Empty clears it.</summary>
     public void ApplyFilter(string query)
@@ -225,10 +262,13 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             sink = SortTracks(sink, SortMode);
             for (int i = 0; i < sink.Count; i++)
                 sink[i].RowNumber = i + 1;
-            SelectedFolderTracks.ReplaceAll(sink);
+            // The same songs in the same order (a library update elsewhere, the folder
+            // re-selected after a rebuild): keep the list, so its scroll and selection stay.
+            if (!SameTracks(sink, SelectedFolderTracks))
+                SelectedFolderTracks.ReplaceAll(sink);
             UpdateFolderSummary();
 
-            if (hasFilter)
+            if (hasFilter && !_keepingPlace)
             {
                 var query = Helpers.SearchQuery.Parse(_currentFilter);
                 var match = sink.FirstOrDefault(query.Matches);
@@ -274,6 +314,14 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         FolderSummaryText = $"{items} · {size}";
     }
 
+    private static bool SameTracks(List<Track> a, IList<Track> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+            if (!ReferenceEquals(a[i], b[i])) return false;
+        return true;
+    }
+
     private static void Collect(FolderNode node, List<Track> sink)
     {
         // A hidden folder's tracks are out of the library everywhere, this pane included.
@@ -298,12 +346,19 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
             RestoreExpansion(child, map);
     }
 
-    private static void MarkHidden(FolderNode node, IReadOnlyList<string> hidden, bool parentHidden)
+    /// <summary>Marks the hidden folders and returns how many songs opening the node lists.</summary>
+    private static int MarkHidden(FolderNode node, IReadOnlyList<string> hidden, bool parentHidden)
     {
         node.IsHiddenFromLibrary = hidden.Any(f => FolderPathMatch.IsSame(f, node.FullPath));
         node.IsInHiddenFolder = parentHidden || node.IsHiddenFromLibrary;
+        var listed = node.IsInHiddenFolder ? 0 : node.DirectTracks.Count;
         foreach (var child in node.Children)
-            MarkHidden(child, hidden, node.IsInHiddenFolder);
+            listed += MarkHidden(child, hidden, node.IsInHiddenFolder);
+        // The count beside a folder is what opening it lists (a hidden sub-folder's songs are
+        // left out of the list); a hidden folder keeps its full count, what showing it brings back.
+        if (!node.IsInHiddenFolder)
+            node.TotalTrackCount = listed;
+        return listed;
     }
 
     private static FolderNode? FindNode(IReadOnlyList<FolderNode> forest, string fullPath)
@@ -530,6 +585,11 @@ public partial class LibraryFoldersViewModel : ViewModelBase, ISearchable, IDisp
         {
             _library.LibraryUpdated -= _libraryUpdatedHandler;
             _libraryUpdatedHandler = null;
+        }
+        if (_cultureChangedHandler != null)
+        {
+            Noctis.Localization.Loc.Instance.CultureChanged -= _cultureChangedHandler;
+            _cultureChangedHandler = null;
         }
     }
 }
