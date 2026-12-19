@@ -123,7 +123,20 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
     private void Resort()
     {
         if (!IsLoaded) return;
-        Rows.SyncTo(FilterRows(_allRows, _currentFilter, SortMode, SortAscending), r => r.Name, StringComparer.OrdinalIgnoreCase);
+        SyncRows(FilterRows(_allRows, _currentFilter, SortMode, SortAscending));
+    }
+
+    private bool _syncingRows;
+
+    /// <summary>Moves <see cref="Rows"/> to <paramref name="wanted"/> in place (one event a moved
+    /// row, for the list), then re-cuts the wall once: re-cut on every one of those events, a sort
+    /// click on hundreds of genres handed each line over again hundreds of times.</summary>
+    private void SyncRows(List<GenreRow> wanted)
+    {
+        _syncingRows = true;
+        try { Rows.SyncTo(wanted, r => r.Name, StringComparer.OrdinalIgnoreCase); }
+        finally { _syncingRows = false; }
+        SyncTileRows();
     }
 
     [ObservableProperty]
@@ -163,7 +176,7 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         Rows.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsEmpty));
-            SyncTileRows();
+            if (!_syncingRows) SyncTileRows();
         };
 
         // Like the other library pages: rebuild at once only while shown; a scan raises
@@ -217,7 +230,7 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
                 // selection and scroll stay; a Reset rebuilt every row.
                 _allRows = KeepUnchangedRows(_allRows, rows);
                 IsLoaded = true;
-                Rows.SyncTo(FilterRows(_allRows, _currentFilter, SortMode, SortAscending), r => r.Name, StringComparer.OrdinalIgnoreCase);
+                SyncRows(FilterRows(_allRows, _currentFilter, SortMode, SortAscending));
                 FillTileColors();
             });
         });

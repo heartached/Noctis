@@ -101,6 +101,48 @@ public class GenrePageSections1218Tests
         Assert.Equal("Rock", fromLink.DisplayName);
     }
 
+    /// <summary>A sort click on the colour wall of 400 genres: the rows move in place (one
+    /// event a moved row), and the wall's lines were re-cut after every one of those events, so
+    /// each line was handed over again hundreds of times (32,320 line replacements, the shown
+    /// tiles re-made each time) for one click. The wall is now re-cut once, after the move.</summary>
+    [AvaloniaFact]
+    public async Task Wall_ASortClick_HandsEachLineOverOnce_NotOnceAMovedGenre()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var albums = Enumerable.Range(0, 400).Select(i =>
+        {
+            var a = NewAlbum($"Album {i}", $"Artist {i}");
+            for (var k = 0; k <= i % 5; k++) Song(a, $"s{k}", $"Artist {i}", $"Genre {i:000}");
+            return a;
+        }).ToArray();
+        var lib = Library(albums);
+        using var vm = new GenresViewModel(lib, Player(lib));
+        var view = new Noctis.Views.GenresView { DataContext = vm };
+        var window = new Avalonia.Controls.Window { Width = 1400, Height = 900, Content = view };
+        window.Show();
+        try
+        {
+            vm.IsActive = true;
+            await PumpUntil(() => vm.Rows.Count == 400);
+            Pump();
+            var lines = vm.TileRows.Count;
+            var lineEvents = 0;
+            vm.TileRows.CollectionChanged += (_, _) => lineEvents++;
+
+            foreach (var sort in new[] { "Descending", "songs", "Ascending", "name" })
+            {
+                lineEvents = 0;
+                vm.SetSortCommand.Execute(sort);
+                Pump();
+                Assert.True(lineEvents <= lines, $"{sort}: {lineEvents} line changes for {lines} lines");
+                // The wall shows the rows in their order.
+                Assert.Equal(vm.Rows, vm.TileRows.SelectMany(l => l.Genres));
+            }
+            Assert.Equal("Genre 000", vm.Rows[0].Name);
+        }
+        finally { window.Close(); }
+    }
+
     private static void Pump(int n = 3)
     {
         for (var i = 0; i < n; i++)
