@@ -8249,6 +8249,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   </data>
   <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve">
     <value>البحث التلقائي</value>
+  </data>
   <data name="Settings.Sub.Pages.PlaylistPage" xml:space="preserve">
     <value>صفحة قائمة التشغيل</value>
   </data>

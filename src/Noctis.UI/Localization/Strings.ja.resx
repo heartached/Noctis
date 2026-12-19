@@ -8249,6 +8249,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   </data>
   <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve">
     <value>自動で探す</value>
+  </data>
   <data name="Settings.Sub.Pages.PlaylistPage" xml:space="preserve">
     <value>プレイリストページ</value>
   </data>
