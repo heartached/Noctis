@@ -365,4 +365,35 @@ public class FavoritesPageOrderTests1218d
 
         Assert.Equal(new[] { "Album 4", "Older 1" }, Shown(vm));
     }
+
+    /// <summary>
+    /// The library lists songs by their own artist, so a compilation's songs sit apart, by
+    /// artist. Songs of one album favourited together (or old favourites with no time) showed
+    /// in that artist order (track 3, 1, 2); they show in the album's disc and track order.
+    /// </summary>
+    [AvaloniaFact]
+    public void SongsOfOneAlbum_FavoritedTogether_ShowInAlbumOrder()
+    {
+        var lib = new FakeLibraryService();
+        var album = new Album { Id = Guid.NewGuid(), Name = "Hits", Artist = "Various Artists" };
+        Track Song(string artist, int disc, int number) => new()
+        {
+            Id = Guid.NewGuid(), Title = $"{disc}-{number} {artist}", Artist = artist, Album = "Hits", AlbumArtist = "Various Artists",
+            AlbumId = album.Id, DiscNumber = disc, TrackNumber = number, FilePath = $"/music/hits/{disc}-{number}.mp3",
+            Duration = TimeSpan.FromMinutes(3),
+        };
+        // In library order: by the song's artist.
+        var songs = new[] { Song("Abba", 2, 1), Song("Madonna", 1, 3), Song("Prince", 1, 1), Song("Queen", 1, 2), Song("Zappa", 2, 2) };
+        album.Tracks.AddRange(songs.OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber));
+        album.Tracks.Add(Song("Yes", 2, 3)); // not a favourite: the songs show one by one
+        ((List<Album>)lib.Albums).Add(album);
+        lib.TrackList.AddRange(songs);
+        lib.TrackList.Add(album.Tracks[^1]);
+        foreach (var t in songs) { t.IsFavorite = true; t.FavoritedAt = null; } // old favourites, no time
+
+        var vm = NewVm(lib);
+        vm.Refresh();
+
+        Assert.Equal(new[] { "1-1 Prince", "1-2 Queen", "1-3 Madonna", "2-1 Abba", "2-2 Zappa" }, Shown(vm));
+    }
 }

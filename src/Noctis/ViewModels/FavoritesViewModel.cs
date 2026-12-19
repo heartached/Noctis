@@ -309,8 +309,9 @@ public partial class FavoritesViewModel : ViewModelBase, ISearchable, IDisposabl
             }
             else
             {
-                // Individual tracks
-                foreach (var track in group)
+                // Individual tracks, in the album's disc and track order: the library lists
+                // songs by their own artist, which scattered a compilation's favourites.
+                foreach (var track in group.OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber))
                     items.Add((new FavoriteItem { Track = track }, FavoriteSortKey(track)));
             }
         }
