@@ -518,6 +518,10 @@ public partial class MainWindowViewModel : ViewModelBase
     // ── Cached content ViewModels (created once, reused) ──
 
     private readonly HomeViewModel _homeVm;
+
+    /// <summary>Home's view model: Settings › Home's "Yearly story card" row binds to its
+    /// <see cref="HomeViewModel.ShowStoryCard"/>.</summary>
+    public HomeViewModel HomeVm => _homeVm;
     private readonly LibrarySongsViewModel _songsVm;
     private readonly LibraryAlbumsViewModel _albumsVm;
     private readonly LibraryArtistsViewModel _artistsVm;
@@ -841,7 +845,8 @@ public partial class MainWindowViewModel : ViewModelBase
         });
         audioCd.StartWatching();
         _homeVm = new HomeViewModel(Player, library, Sidebar, artistImageService, playHistory, Settings,
-            App.Services?.GetService<LastFmTasteService>());
+            App.Services?.GetService<LastFmTasteService>(), persistence);
+        _homeVm.ShowNotice = text => ShowNotice(text);
         _songsVm = new LibrarySongsViewModel(library, Player, Sidebar, persistence, Settings);
         _albumsVm = new LibraryAlbumsViewModel(library, Player, Sidebar, Settings);
         // Keep the top-bar dropdown labels in sync with the Albums grid filters/sort.

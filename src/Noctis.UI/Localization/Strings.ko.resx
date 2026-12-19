@@ -3281,6 +3281,14 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>하이라이트</value>
     <comment>Home section header: the tall cards at the top (Home design E)</comment>
   </data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>나의 {0}년 Noctis 이야기가 준비됐어요</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>한 해의 인기 곡, 아티스트, 감상 시간을 짧은 이야기로.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>올해 지금까지의 인기 곡, 아티스트, 감상 시간을 짧은 이야기로.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>이야기 재생</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>나중에</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>내년까지 숨기기</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>일주일 동안 숨겼어요. 이야기는 통계에 남아 있어요.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>다음 12월까지 숨겼어요. 이야기는 통계에 남아 있어요.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve">
     <value>이번 주 가장 많이 들은</value>
     <comment>Home card caption: the album played most in the last seven days</comment>
@@ -7898,6 +7906,8 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
     <value>홈에 &quot;지난 두 주 동안 반복해서 들은 항목&quot; 행을 표시합니다.</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>연간 이야기 카드</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>12월에 한 해 이야기가 준비되면 홈에 카드를 표시합니다.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve">
     <value>숨긴 섹션</value>
     <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
@@ -10547,9 +10557,10 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.HiResLine" xml:space="preserve"><value>는 하이레졸루션, CD 음질 이상</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>기타</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>하이레졸루션으로 가장 많이 들은 곡</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>{0}보다 많이</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>{0}보다 적게</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>{0}와 같음</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>지난번보다 많이</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>지난번보다 적게</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>거의 같음</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>비교: {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0}분</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>시간에 따른 감상 시간</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>최고: {0}</value></data>

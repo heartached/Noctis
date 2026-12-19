@@ -1292,6 +1292,14 @@ Deezer en TIDAL: plak de link.</value></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Na een lange pauze weer in je oren</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Verder luisteren</value><comment>Home hero kicker above the last played track</comment></data>
   <data name="Home.Highlights" xml:space="preserve"><value>Hoogtepunten</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>Jouw {0} in Noctis staat klaar</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>Je topnummers, artiesten en uren van het jaar in een kort verhaal.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>Je topnummers, artiesten en uren van het jaar tot nu toe in een kort verhaal.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>Verhaal afspelen</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>Verbergen tot volgend jaar</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>Een week verborgen. Het verhaal blijft in Statistieken.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>Verborgen tot volgende december. Het verhaal blijft in Statistieken.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Deze week het meest gespeeld</value><comment>Home card caption: the album played most in the last seven days</comment></data>
   <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>Het meest gespeeld</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
   <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} keer gespeeld deze week|{0} keer gespeeld deze week</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
@@ -3324,6 +3332,8 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Hoesafbeeldingen</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>Veel gedraaid</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Toont de rij "Steeds opnieuw gedraaid in de afgelopen twee weken" op Start.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>Kaart met je jaarverhaal</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>Toont in december een kaart op Start als het verhaal van je jaar klaarstaat.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Verborgen onderdelen</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
   <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Haalt de onderdelen terug die je op Start hebt verborgen.</value><comment>Settings › Home row description</comment></data>
   <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Weer tonen</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
@@ -5357,9 +5367,10 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.HiResLine" xml:space="preserve"><value>was hi-res, boven cd-kwaliteit</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Overig</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Meest gespeeld in hi-res</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>Meer dan {0}</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>Minder dan {0}</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>Net zoveel als {0}</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>Meer dan de vorige keer</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Minder dan de vorige keer</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>Ongeveer evenveel</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>Vergeleken met {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minuten door de tijd</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>Drukst: {0}</value></data>

@@ -93,12 +93,7 @@ public static class RecapStoryBuilder
         // ── One pass, by the Wrap's rules ──
         var ends = new WrapStatsBuilder.PlayEnds(log);
         var resolver = new WrapStatsBuilder.TrackResolver(tracksById);
-        var primary = new Dictionary<string, string>(StringComparer.Ordinal);
-        string Primary(string artist)
-        {
-            if (!primary.TryGetValue(artist, out var p)) primary[artist] = p = Track.GetPrimaryArtist(artist).Trim();
-            return p;
-        }
+        var artistKeys = new WrapStatsBuilder.ArtistKeys();
         var logStart = log.Count > 0 ? log[0].PlayedAtUtc.ToLocalTime() : DateTime.MaxValue;
         var reachesBack = logStart < periodStart;
 
@@ -113,15 +108,17 @@ public static class RecapStoryBuilder
             if (local >= periodEnd) break; // oldest first
             var ran = ends.Ran(i);
             if (ran < WrapStatsBuilder.MinimumPlay) continue;
-            var artistKey = string.IsNullOrWhiteSpace(e.Artist) ? null : Primary(e.Artist);
+            // The Wrap's artist: the name the Artists page files the song under.
+            var track = resolver.Resolve(e);
+            var key = artistKeys.Of(e, track);
+            var artistKey = key.Length > 0 ? key : null;
             if (artistKey != null) artistFirst.TryAdd(artistKey, local);
             if (local < periodStart)
             {
                 if (artistKey != null) artistsBefore.Add(artistKey);
-                if (reachesBack) songsBefore.Add(SongKey(resolver.Resolve(e), e));
+                if (reachesBack) songsBefore.Add(SongKey(track, e));
                 continue;
             }
-            var track = resolver.Resolve(e);
             var minutes = e.Skipped ? 0 : WrapStatsBuilder.Heard(track, ran).TotalMinutes;
             plays.Add(new Play(e, local, track, minutes, artistKey, SongKey(track, e)));
         }

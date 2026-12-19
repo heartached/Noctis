@@ -1278,6 +1278,14 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>De vuelta a tus oídos tras un largo descanso</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Continuar escuchando</value><comment>Home hero kicker above the last played track</comment></data>
   <data name="Home.Highlights" xml:space="preserve"><value>Destacados</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>Tu {0} en Noctis está listo</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>Tus canciones, artistas y horas top del año en una historia corta.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>Tus canciones, artistas y horas top del año hasta ahora en una historia corta.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>Reproducir la historia</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>Más tarde</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>Ocultar hasta el año que viene</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>Oculta durante una semana. La historia sigue en Estadísticas.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>Oculta hasta el próximo diciembre. La historia sigue en Estadísticas.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Lo más escuchado esta semana</value><comment>Home card caption: the album played most in the last seven days</comment></data>
   <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>Lo más escuchado</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
   <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} reproducción esta semana|{0} reproducciones esta semana</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
@@ -3309,6 +3317,8 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Portadas</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>En bucle</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Muestra la fila «En repetición estas dos últimas semanas» en Inicio.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>Tarjeta de la historia del año</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>Muestra una tarjeta en Inicio en diciembre cuando tu historia del año está lista.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Secciones ocultas</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
   <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Recupera las secciones que ocultaste en Inicio.</value><comment>Settings › Home row description</comment></data>
   <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Mostrar de nuevo</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
@@ -5357,9 +5367,10 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.HiResLine" xml:space="preserve"><value>fueron de alta resolución, por encima de la calidad CD</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Otros</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Lo más escuchado en alta resolución</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>Más que {0}</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>Menos que {0}</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>Igual que {0}</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>Más que la última vez</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Menos que la última vez</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>Más o menos igual</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>Comparado con {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minutos a lo largo del tiempo</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>Lo más activo: {0}</value></data>

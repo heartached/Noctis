@@ -1292,6 +1292,14 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Back in your ears after a long break</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Continue listening</value><comment>Home hero kicker above the last played track</comment></data>
   <data name="Home.Highlights" xml:space="preserve"><value>Highlights</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>Your {0} in Noctis is ready</value><comment>Home story card title (December and January): {0} = the year ("2026")</comment></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>Your top songs, artists and hours of the year in a short story.</value><comment>Home story card line in January (last year, complete)</comment></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>Your top songs, artists and hours of the year so far in a short story.</value><comment>Home story card line in December (this year so far)</comment></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>Play the story</value><comment>Home story card button: opens the story</comment></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>Later</value><comment>Home story card button: hides the card for a week</comment></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>Hide until next year</value><comment>Home story card x: its tooltip and screen-reader name</comment></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>Hidden for a week. The story stays in Statistics.</value><comment>Message after Later</comment></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>Hidden until next December. The story stays in Statistics.</value><comment>Message after the x</comment></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Most played this week</value><comment>Home card caption: the album played most in the last seven days</comment></data>
   <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>Your most played</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
   <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} play this week|{0} plays this week</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
@@ -3324,6 +3332,8 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Artwork</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>Heavy Rotation</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Shows the &quot;On repeat these past two weeks&quot; row on Home.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>Yearly story card</value><comment>Settings &gt; Home switch: the yearly story card</comment></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>Shows a card on Home in December when your year's story is ready.</value><comment>Settings &gt; Home: description of the yearly story card switch (one short sentence)</comment></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Hidden sections</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
   <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Bring back the sections you hid from Home.</value><comment>Settings › Home row description</comment></data>
   <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Show again</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
@@ -5357,9 +5367,10 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="Recap.HiResLine" xml:space="preserve"><value>were hi-res, above CD quality</value><comment>Under a percentage ("31%")</comment></data>
   <data name="Recap.Other" xml:space="preserve"><value>Other</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Most played in hi-res</value><comment>Recap story (Statistics)</comment></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>More than {0}</value><comment>Compared with before: {0} = the previous period or stretch</comment></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>Less than {0}</value><comment>Recap story (Statistics)</comment></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>Same as {0}</value><comment>Recap story (Statistics)</comment></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>More than last time</value><comment>Title of the Compared with before slide: more listening than the previous period</comment></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Less than last time</value><comment>Title of the Compared with before slide: less listening than the previous period</comment></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>About the same</value><comment>Title of the Compared with before slide: the same within 1 %</comment></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>Compared with {0}</value><comment>Small line under the Compared with before title: {0} = the period compared with ("Jan 1 - Dec 19, 2025")</comment></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minutes over time</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>Busiest: {0}</value><comment>Recap story (Statistics)</comment></data>

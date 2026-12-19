@@ -1286,6 +1286,14 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>Снова звучит после долгого перерыва</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>Продолжить прослушивание</value><comment>Home hero kicker above the last played track</comment></data>
   <data name="Home.Highlights" xml:space="preserve"><value>Главное</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>Ваш {0} в Noctis готов</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>Ваши любимые песни, исполнители и часы года в короткой истории.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>Ваши любимые песни, исполнители и часы года на сегодня в короткой истории.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>Воспроизвести историю</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>Позже</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>Скрыть до следующего года</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>Скрыто на неделю. История остаётся в Статистике.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>Скрыто до следующего декабря. История остаётся в Статистике.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>Чаще всего на этой неделе</value><comment>Home card caption: the album played most in the last seven days</comment></data>
   <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>Чаще всего</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
   <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} прослушивание на этой неделе|{0} прослушивания на этой неделе|{0} прослушиваний на этой неделе</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
@@ -3318,6 +3326,8 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>Обложки</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>В активной ротации</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>Показывает на главной ряд «На повторе последние две недели».</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>Карточка истории года</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>Показывает в декабре карточку на главной, когда история вашего года готова.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>Скрытые разделы</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
   <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>Возвращает разделы, скрытые на странице «Главная».</value><comment>Settings › Home row description</comment></data>
   <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>Показать снова</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
@@ -5357,9 +5367,10 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.HiResLine" xml:space="preserve"><value>в Hi-Res, выше качества CD</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Другое</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Чаще всего в Hi-Res</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>Больше, чем {0}</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>Меньше, чем {0}</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>Столько же, сколько {0}</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>Больше, чем в прошлый раз</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Меньше, чем в прошлый раз</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>Примерно столько же</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>Для сравнения: {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} мин</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Минуты по времени</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>Пик: {0}</value></data>

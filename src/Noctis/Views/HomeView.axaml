@@ -15,6 +15,9 @@
         <!-- The Show pill menu marks the count in use (accent pill, like a Settings drop-down). -->
         <conv:IntEqualsConverter x:Key="IntEquals" />
 
+        <!-- The story card's x (LineIcon, 24-unit grid, centred on 12,12: dead centre in its circle). -->
+        <StreamGeometry x:Key="StoryCardCross">M8.25 8.25L15.75 15.75M15.75 8.25L8.25 15.75</StreamGeometry>
+
         <!-- The Highlights cards' scrim: black rising from the bottom (Home design E). -->
         <LinearGradientBrush x:Key="HomeCardScrim" StartPoint="0%,0%" EndPoint="0%,100%">
             <GradientStop Offset="0" Color="#00000000" />
@@ -817,6 +820,58 @@
             <Setter Property="OnBrush" Value="{DynamicResource AccentForegroundBrush}"/>
             <Setter Property="OffBrush" Value="{DynamicResource AccentForegroundBrush}"/>
         </Style>
+
+        <!-- ── The yearly story card (owner 12-19, hint V1). It carries its own dark cover-coloured
+             background, so its words and buttons keep their own colours in every theme. ── -->
+        <Style Selector="Button.story-pill">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.story-pill.story-play">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#141414"/>
+        </Style>
+        <Style Selector="Button.story-pill.story-play:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#ECECEE"/>
+            <Setter Property="Foreground" Value="#141414"/>
+        </Style>
+        <Style Selector="Button.story-pill.story-later">
+            <Setter Property="Background" Value="#29FFFFFF"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.story-pill.story-later:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#3DFFFFFF"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.story-x">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="#47000000"/>
+            <Setter Property="Foreground" Value="#D9FFFFFF"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.story-x:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#73000000"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.story-x controls|LineIcon">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="StrokeThickness" Value="1.8"/>
+        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="*">
@@ -824,6 +879,85 @@
                       Grid.Row="0"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PageStack">
+
+            <!-- ── The yearly story card (owner 12-19, hint V1): December and January, above
+                 every section; not a section itself (its own Later and x put it away). The
+                 code-behind shows it (the entrance, Home's content gliding down) and fits it to
+                 the page width: the faint year goes first, then the line, then the covers. ── -->
+            <Panel x:Name="StoryCardHost" IsVisible="False" Margin="{Binding Shelf.PageMargin}">
+                <Border x:Name="StoryCard" DataContext="{Binding StoryCard}"
+                        Margin="0,8,0,38" MinHeight="196" CornerRadius="18" ClipToBounds="True"
+                        Background="#FF1E1E22">
+                    <Panel x:DataType="vm:HomeStoryCard" Background="{Binding Background}">
+                        <!-- A brush, not an Image: the backdrop takes the card's size and never sets it. -->
+                        <Border x:Name="StoryBackdrop" IsHitTestVisible="False" RenderTransformOrigin="50%,50%">
+                            <Border.Background>
+                                <ImageBrush Source="{Binding Backdrop}" Stretch="Fill" />
+                            </Border.Background>
+                        </Border>
+                        <Border Background="{Binding Wash}" IsHitTestVisible="False" />
+                        <TextBlock x:Name="StoryYear" Text="{Binding YearText}"
+                                   FontSize="136" LineHeight="136" FontWeight="Bold" LetterSpacing="-7.5"
+                                   Foreground="#21FFFFFF" IsHitTestVisible="False"
+                                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,30,-26" />
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Panel x:Name="StoryArt" Width="160" Height="150" Margin="26,24,28,22" VerticalAlignment="Top"
+                                   IsHitTestVisible="False">
+                                <Border x:Name="StoryBackCover" Width="128" Height="128" Margin="30,4,0,0"
+                                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        CornerRadius="16" ClipToBounds="True" Opacity="0.8"
+                                        Background="#33FFFFFF" BoxShadow="0 10 26 0 #59000000"
+                                        RenderTransform="rotate(7deg)"
+                                        IsVisible="{Binding HasBackCover}">
+                                    <controls:CachedImage SourcePath="{Binding BackCover}" DecodeWidth="256" Stretch="UniformToFill" />
+                                </Border>
+                                <Border x:Name="StoryFrontCover" Width="140" Height="140" Margin="0,8,0,0"
+                                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        CornerRadius="16" ClipToBounds="True"
+                                        Background="#33FFFFFF" BoxShadow="0 14 34 0 #73000000">
+                                    <controls:CachedImage SourcePath="{Binding FrontCover}" DecodeWidth="280" Stretch="UniformToFill" />
+                                </Border>
+                            </Panel>
+                            <StackPanel x:Name="StoryText" Grid.Column="1" Margin="0,28,250,20" VerticalAlignment="Top"
+                                        FlowDirection="{Binding TextFlow}">
+                                <TextBlock x:Name="StoryLabel" Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{Binding AccentBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="StoryTitle" Text="{Binding Title}" FontSize="26" FontWeight="Bold"
+                                           LetterSpacing="-0.5" Foreground="White" Margin="0,2,0,6"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="StoryLine" Text="{Binding Line}" FontSize="14" LineHeight="19"
+                                           Foreground="#C7FFFFFF" TextWrapping="Wrap" MaxLines="2"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="470" HorizontalAlignment="Left" />
+                                <WrapPanel x:Name="StoryButtons" Margin="0,14,0,0" ItemSpacing="10" LineSpacing="8">
+                                    <Button x:Name="StoryPlay" Classes="story-pill story-play"
+                                            AutomationProperties.Name="{loc:T Home.Story.Play}"
+                                            Command="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).PlayStoryCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{StaticResource PlayIcon}" Width="12" Height="12" Foreground="#141414" />
+                                            <TextBlock Text="{Binding PlayText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="StoryLater" Classes="story-pill story-later"
+                                            AutomationProperties.Name="{loc:T Home.Story.Later}"
+                                            Command="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).StoryLaterCommand}">
+                                        <TextBlock Text="{Binding LaterText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                        <Button x:Name="StoryHide" Classes="story-x"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0"
+                                AutomationProperties.Name="{loc:T Home.Story.Hide}" ToolTip.Tip="{loc:T Home.Story.Hide}"
+                                Command="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).HideStoryCardCommand}">
+                            <controls:LineIcon Data="{StaticResource StoryCardCross}" />
+                        </Button>
+                        <!-- The mockup's 1 px inner ring. -->
+                        <Border CornerRadius="18" BorderThickness="1" BorderBrush="#17FFFFFF" IsHitTestVisible="False" />
+                    </Panel>
+                </Border>
+            </Panel>
+
             <!-- The sections, top to bottom in the order their ⌄ menus left them
                  (HomeViewModel.SectionOrder; the code-behind stacks them by Tag). -->
             <StackPanel x:Name="SectionsPanel" Margin="0,8,0,115" Spacing="46">
@@ -1770,6 +1904,7 @@
                     </ItemsControl>
                 </StackPanel>
 
+            </StackPanel>
             </StackPanel>
         </ScrollViewer>
 

@@ -3281,6 +3281,14 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>أبرز المحتوى</value>
     <comment>Home section header: the tall cards at the top (Home design E)</comment>
   </data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>{0} الخاص بك في Noctis جاهز</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>أفضل أغانيك وفنانيك وساعاتك في السنة في قصة قصيرة.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>أفضل أغانيك وفنانيك وساعاتك في السنة حتى الآن في قصة قصيرة.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>تشغيل القصة</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>لاحقًا</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>إخفاء حتى العام القادم</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>مخفية لمدة أسبوع. تبقى القصة في الإحصائيات.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>مخفية حتى ديسمبر القادم. تبقى القصة في الإحصائيات.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve">
     <value>الأكثر تشغيلًا هذا الأسبوع</value>
     <comment>Home card caption: the album played most in the last seven days</comment>
@@ -7898,6 +7906,8 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <value>يعرض صف «على التكرار خلال الأسبوعين الماضيين» في الصفحة الرئيسية.</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>بطاقة قصة العام</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>تعرض بطاقة في الرئيسية في ديسمبر عندما تكون قصة عامك جاهزة.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve">
     <value>الأقسام المخفية</value>
     <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
@@ -10547,9 +10557,10 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.HiResLine" xml:space="preserve"><value>كانت عالية الدقة، أعلى من جودة CD</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>أخرى</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>الأكثر تشغيلًا بدقة عالية</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>أكثر من {0}</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>أقل من {0}</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>مثل {0}</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>أكثر من المرة السابقة</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>أقل من المرة السابقة</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>تقريبًا بالقدر نفسه</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>مقارنةً بـ {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} دقيقة</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>الدقائق عبر الوقت</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>الذروة: {0}</value></data>

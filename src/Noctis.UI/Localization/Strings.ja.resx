@@ -3281,6 +3281,14 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>ハイライト</value>
     <comment>Home section header: the tall cards at the top (Home design E)</comment>
   </data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>{0}年のNoctisストーリーができました</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>1年間のトップの曲、アーティスト、再生時間を短いストーリーで。</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>今年これまでのトップの曲、アーティスト、再生時間を短いストーリーで。</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>ストーリーを再生</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>後で</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>来年まで非表示</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>1週間非表示にしました。ストーリーは統計に残ります。</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>次の12月まで非表示にしました。ストーリーは統計に残ります。</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve">
     <value>今週よく聴いた</value>
     <comment>Home card caption: the album played most in the last seven days</comment>
@@ -7898,6 +7906,8 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <value>ホームに「この二週間繰り返し聴いている曲」の行を表示します。</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>年間ストーリーカード</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>12月、1年のストーリーができたらホームにカードを表示します。</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve">
     <value>非表示のセクション</value>
     <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
@@ -10547,9 +10557,10 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.HiResLine" xml:space="preserve"><value>がハイレゾ（CD品質以上）</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>その他</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>ハイレゾで最多再生</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>{0}より多く</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>{0}より少なく</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>{0}と同じ</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>前回より多く</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>前回より少なく</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>ほぼ同じ</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>比較：{0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0}分</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>時間の推移</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>ピーク: {0}</value></data>

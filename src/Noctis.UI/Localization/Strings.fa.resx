@@ -1286,6 +1286,14 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Home.BackEarsAfterLong" xml:space="preserve"><value>پس از مدتی طولانی، دوباره در گوش شما</value><comment>Text in HomeView.axaml</comment></data>
   <data name="Home.ContinueListening" xml:space="preserve"><value>ادامهٔ گوش دادن</value><comment>Home hero kicker above the last played track</comment></data>
   <data name="Home.Highlights" xml:space="preserve"><value>برگزیده‌ها</value><comment>Home section header: the tall cards at the top (Home design E)</comment></data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>{0} شما در Noctis آماده است</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>آهنگ‌ها، هنرمندان و ساعت‌های برتر سال در یک داستان کوتاه.</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>آهنگ‌ها، هنرمندان و ساعت‌های برتر سال تا اینجا در یک داستان کوتاه.</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>پخش داستان</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>بعداً</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>پنهان تا سال بعد</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>برای یک هفته پنهان شد. داستان در آمار می‌ماند.</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>تا دسامبر بعد پنهان شد. داستان در آمار می‌ماند.</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve"><value>پرپخش‌ترین این هفته</value><comment>Home card caption: the album played most in the last seven days</comment></data>
   <data name="Home.MostPlayedAllTime" xml:space="preserve"><value>پرپخش‌ترین شما</value><comment>Home card caption when nothing was played this week: the album played most of all time</comment></data>
   <data name="Home.PlaysThisWeek" xml:space="preserve"><value>{0} بار پخش در این هفته|{0} بار پخش در این هفته</value><comment>Home card line: plays in the last seven days. Plural forms, see Mobile.Count.Songs. {0} = count</comment></data>
@@ -3318,6 +3326,8 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.Section.Artwork" xml:space="preserve"><value>کاور</value><comment>Settings section label</comment></data>
   <data name="Settings.HomeHeavyRotation" xml:space="preserve"><value>پرتکرارها</value><comment>Appearance › Home toggle</comment></data>
   <data name="Settings.HomeHeavyRotationDesc" xml:space="preserve"><value>ردیف «در دو هفتهٔ گذشته بارها شنیده‌اید» را در خانه نشان می‌دهد.</value><comment>Appearance › Home toggle description</comment></data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>کارت داستان سال</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>در دسامبر، وقتی داستان سال شما آماده است، کارتی در خانه نشان می‌دهد.</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve"><value>بخش‌های پنهان</value><comment>Settings › Home row title: sections hidden from Home with their menu</comment></data>
   <data name="Settings.HomeHiddenSectionsDesc" xml:space="preserve"><value>بخش‌هایی را که از خانه پنهان کرده‌اید برگردانید.</value><comment>Settings › Home row description</comment></data>
   <data name="Settings.HomeShowHiddenSections" xml:space="preserve"><value>نمایش دوباره</value><comment>Settings › Home button: show every hidden Home section again</comment></data>
@@ -5357,9 +5367,10 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.HiResLine" xml:space="preserve"><value>با کیفیت بالا بود، بالاتر از کیفیت CD</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>سایر</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>پرپخش‌ترین با کیفیت بالا</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>بیشتر از {0}</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>کمتر از {0}</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>برابر با {0}</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>بیشتر از دفعهٔ قبل</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>کمتر از دفعهٔ قبل</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>تقریباً همان‌قدر</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>در مقایسه با {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} دقیقه</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>دقیقه‌ها در طول زمان</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>اوج: {0}</value></data>

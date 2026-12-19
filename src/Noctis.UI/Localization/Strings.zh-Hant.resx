@@ -3281,6 +3281,14 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>精選</value>
     <comment>Home section header: the tall cards at the top (Home design E)</comment>
   </data>
+  <data name="Home.Story.Ready" xml:space="preserve"><value>你的 {0} 年 Noctis 故事已就緒</value></data>
+  <data name="Home.Story.Line" xml:space="preserve"><value>用一個短故事回顧這一年的熱門歌曲、藝人和聆聽時長。</value></data>
+  <data name="Home.Story.LineSoFar" xml:space="preserve"><value>用一個短故事回顧今年至今的熱門歌曲、藝人和聆聽時長。</value></data>
+  <data name="Home.Story.Play" xml:space="preserve"><value>播放故事</value></data>
+  <data name="Home.Story.Later" xml:space="preserve"><value>稍後</value></data>
+  <data name="Home.Story.Hide" xml:space="preserve"><value>隱藏到明年</value></data>
+  <data name="Home.Story.LaterNotice" xml:space="preserve"><value>已隱藏一週。故事仍在統計中。</value></data>
+  <data name="Home.Story.HideNotice" xml:space="preserve"><value>已隱藏到明年 12 月。故事仍在統計中。</value></data>
   <data name="Home.MostPlayedThisWeek" xml:space="preserve">
     <value>本週最常播放</value>
     <comment>Home card caption: the album played most in the last seven days</comment>
@@ -7898,6 +7906,8 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <value>在首頁上顯示「最近兩週反覆聆聽」一列。</value>
     <comment>Appearance › Home toggle description</comment>
   </data>
+  <data name="Settings.HomeStoryCard" xml:space="preserve"><value>年度故事卡片</value></data>
+  <data name="Settings.HomeStoryCardDesc" xml:space="preserve"><value>12 月你的年度故事就緒時，在首頁顯示一張卡片。</value></data>
   <data name="Settings.HomeHiddenSections" xml:space="preserve">
     <value>隱藏的區塊</value>
     <comment>Settings › Home row title: sections hidden from Home with their menu</comment>
@@ -10547,9 +10557,10 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Recap.HiResLine" xml:space="preserve"><value>為高解析度，高於 CD 音質</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>其他</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>最常播放的高解析度音樂</value></data>
-  <data name="Recap.MoreThan" xml:space="preserve"><value>多於{0}</value></data>
-  <data name="Recap.LessThan" xml:space="preserve"><value>少於{0}</value></data>
-  <data name="Recap.SameAs" xml:space="preserve"><value>與{0}相同</value></data>
+  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>比上次多</value></data>
+  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>比上次少</value></data>
+  <data name="Recap.AboutTheSame" xml:space="preserve"><value>差不多</value></data>
+  <data name="Recap.ComparedWith" xml:space="preserve"><value>對比：{0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} 分鐘</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>分鐘走勢</value></data>
   <data name="Recap.Busiest" xml:space="preserve"><value>最活躍：{0}</value></data>

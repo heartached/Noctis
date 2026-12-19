@@ -42,6 +42,7 @@ public partial class HomeView : UserControl
         }
         // The page inside the scroll viewer (its vertical bar excluded), as the mockup's 100 %.
         SectionsPanel.SizeChanged += (_, e) => { if (e.WidthChanged) (DataContext as HomeViewModel)?.UpdatePageWidth(e.NewSize.Width); };
+        InitStoryCard();
     }
 
     // ── Section order ──
@@ -59,11 +60,14 @@ public partial class HomeView : UserControl
             if (SectionsPanel.Bounds.Width > 0) _orderVm.UpdatePageWidth(SectionsPanel.Bounds.Width);
         }
         ApplySectionOrder();
+        SyncStoryCard(animate: false);
     }
 
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(HomeViewModel.SectionOrder)) ApplySectionOrder();
+        else if (e.PropertyName is nameof(HomeViewModel.IsStoryCardShown) or nameof(HomeViewModel.StoryCard))
+            SyncStoryCard(animate: true);
     }
 
     /// <summary>Stacks the sections in the view model's order (each section's Tag is its key).

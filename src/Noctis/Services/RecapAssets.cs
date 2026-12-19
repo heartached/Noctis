@@ -241,6 +241,32 @@ public sealed class RecapAssets
         return surface.Snapshot();
     }
 
+    /// <summary>A cover decoded at the size a slide's colours and backdrop are taken from (Home's
+    /// story card takes its colours from the same pixels); null when it can't be read.</summary>
+    internal static SKBitmap? LoadForLook(string path) => Load(path, BackgroundSide);
+
+    /// <summary>
+    /// Home's story card backdrop (hint V1's CSS): the cover over-filling a <paramref name="w"/> x
+    /// <paramref name="h"/> box (a tenth wider each side, 70 % taller above and below), blurred 44 px
+    /// at the card's <paramref name="cardHeight"/>, saturation 1.35, brightness 0.72. Made once.
+    /// </summary>
+    internal static SKImage CardBackdrop(SKBitmap art, int w, int h, float cardHeight)
+    {
+        var k = h / cardHeight;
+        var info = new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info);
+        var canvas = surface.Canvas;
+        canvas.Clear(new SKColor(0x11, 0x11, 0x11));
+        var dest = new SKRect(-0.1f * w, -0.7f * h, 1.1f * w, 1.7f * h);
+        var src = CoverSource(art.Width, art.Height, dest.Width / dest.Height, 0.5f, 0.5f);
+        using var image = SKImage.FromBitmap(art);
+        using var blur = SKImageFilter.CreateBlur(44f * k, 44f * k, SKShaderTileMode.Clamp);
+        using var colors = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.35f, 0.72f));
+        using var paint = new SKPaint { ImageFilter = blur, ColorFilter = colors, IsAntialias = true };
+        canvas.DrawImage(image, src, dest, new SKSamplingOptions(SKFilterMode.Linear), paint);
+        return surface.Snapshot();
+    }
+
     /// <summary>
     /// The blurred shadow of a rounded w x h box (story units), made once per shape at 1.5 px per
     /// unit, with the margin the blur spreads into. Drawn stretched: a blur has no detail to lose.
