@@ -89,8 +89,16 @@ public class SettingsLongLists1212Tests : IDisposable
             for (var i = 0; i < 20; i++) vm.MusicFolders.Add($"A:/music/folder {i}");
             Assert.Equal(40, vm.SnoozedTracks.Count);
             Pump(200);
-            foreach (var (name, items, max) in new[] { ("RemovedTracksScroller", 40, 330.0), ("SnoozedTracksScroller", 40, 330.0), ("MusicFoldersScroller", 20, 244.0) })
+            // Layout B (12-19): the two track lists are on Library › Hidden, the folders on Library › Folders.
+            foreach (var (name, items, max, sub) in new[]
+                     {
+                         ("RemovedTracksScroller", 40, 330.0, SettingsViewModel.SubLibraryHidden),
+                         ("SnoozedTracksScroller", 40, 330.0, SettingsViewModel.SubLibraryHidden),
+                         ("MusicFoldersScroller", 20, 244.0, SettingsViewModel.SubLibraryFolders),
+                     })
             {
+                vm.SelectSubTab(SettingsViewModel.TabLibrary, sub);
+                Pump(400);
                 var scroller = view.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == name);
                 // Brought into view, only the rows that show are built.
                 scroller.BringIntoView();

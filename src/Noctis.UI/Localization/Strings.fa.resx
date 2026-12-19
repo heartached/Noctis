@@ -3443,6 +3443,9 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>ژانرها</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>برچسب‌ها و ابزارها</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>پنهان</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>موسیقی جدید</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>منابع متادیتا</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>ابزارها</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve"><value>برنامه‌ها و به‌روزرسانی‌ها</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Settings.Sub.Advanced.Developer" xml:space="preserve"><value>توسعه‌دهنده</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>اسکرابل نکردن این آهنگ</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>

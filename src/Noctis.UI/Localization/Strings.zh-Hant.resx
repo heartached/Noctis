@@ -8268,6 +8268,15 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
     <value>已隱藏</value>
   </data>
+  <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
+    <value>新音樂</value>
+  </data>
+  <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve">
+    <value>詮釋資料來源</value>
+  </data>
+  <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve">
+    <value>工具</value>
+  </data>
   <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve">
     <value>程式和更新</value>
   </data>

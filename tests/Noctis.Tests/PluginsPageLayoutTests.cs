@@ -107,7 +107,7 @@ public class PluginsPageLayoutTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Page_IsTheSwitch_Search_Official_Community_ThenMakeYourOwn_WithEveryCommandWired()
+    public void Page_IsBuiltIn_OfficialUnderTheSearch_CommunityUnderItsSwitch_ThenMakeYourOwn_WithEveryCommandWired()
     {
         var (vm, host, _, persistence) = Mount();
         using var _p = persistence;
@@ -123,10 +123,17 @@ public class PluginsPageLayoutTests : IDisposable
 
             var list = view.FindControl<StackPanel>("PluginsListPage")!;
             int IndexOf(string name) => list.Children.IndexOf(view.FindControl<Control>(name)!);
-            Assert.Equal(0, IndexOf("CommunityPluginsCard"));
-            Assert.True(IndexOf("CommunityPluginsCard") < IndexOf("PluginsHeader"));
-            Assert.True(IndexOf("PluginsHeader") < IndexOf("OfficialPluginsSection"));
-            Assert.True(IndexOf("OfficialPluginsSection") < IndexOf("CommunityPluginsSection"));
+            // Layout B (owner 12-19): Built-in features, Official (the search and its actions at
+            // its top), Community (its switch above its cards), Make your own plugin.
+            Assert.Equal(0, IndexOf("BuiltInFeaturesSection"));
+            Assert.True(IndexOf("BuiltInFeaturesSection") < IndexOf("OfficialPluginsGroup"));
+            Assert.True(IndexOf("OfficialPluginsGroup") < IndexOf("CommunityPluginsGroup"));
+            var official = view.FindControl<StackPanel>("OfficialPluginsGroup")!;
+            Assert.True(official.Children.IndexOf(view.FindControl<Control>("PluginsHeader")!)
+                        < official.Children.IndexOf(view.FindControl<Control>("OfficialPluginsSection")!));
+            var community = view.FindControl<StackPanel>("CommunityPluginsGroup")!;
+            Assert.True(community.Children.IndexOf(view.FindControl<Control>("CommunityPluginsCard")!)
+                        < community.Children.IndexOf(view.FindControl<Control>("CommunityPluginsSection")!));
             // Make your own plugin closes the grid page.
             Assert.Equal(list.Children.Count - 1, IndexOf("MakePluginCard"));
             // The grid and a plugin's page are the Plugins tab's two children.
@@ -188,8 +195,14 @@ public class PluginsPageLayoutTests : IDisposable
 
             var card = view.FindControl<Border>("MakePluginCard")!;
             Assert.True(card.IsEffectivelyVisible);
+            // Layout B: the name is the section's title right above the card.
+            var title = view.FindControl<TextBlock>("MakePluginTitle")!;
+            Assert.Equal(Loc.T("Plugins.Make.Title"), title.Text);
+            Assert.True(title.IsEffectivelyVisible);
+            var list = (StackPanel)card.Parent!;
+            Assert.Equal(list.Children.IndexOf(title) + 1, list.Children.IndexOf(card));
             var texts = card.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-            foreach (var key in new[] { "Plugins.Make.Title", "Plugins.Make.Line", "Plugins.Make.Step1Title", "Plugins.Make.Step1",
+            foreach (var key in new[] { "Plugins.Make.Line", "Plugins.Make.Step1Title", "Plugins.Make.Step1",
                          "Plugins.Make.Step2Title", "Plugins.Make.Step2", "Plugins.Make.Step3Title", "Plugins.Make.Step3",
                          "Plugins.Make.Guide", "Plugins.Submit" })
                 Assert.Contains(Loc.T(key), texts);

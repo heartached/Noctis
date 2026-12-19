@@ -8268,6 +8268,15 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
     <value>숨김</value>
   </data>
+  <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
+    <value>새 음악</value>
+  </data>
+  <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve">
+    <value>메타데이터 소스</value>
+  </data>
+  <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve">
+    <value>도구</value>
+  </data>
   <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve">
     <value>프로그램 및 업데이트</value>
   </data>

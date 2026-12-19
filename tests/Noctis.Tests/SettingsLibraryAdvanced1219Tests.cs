@@ -109,7 +109,7 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
             library.TrackList.Add(song);
             var vm = new SettingsViewModel(new PersistenceService(_root), library, new FakePlayHistory());
             await vm.LoadAsync();
-            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
+            vm.ShowSettingsTab(SettingsViewModel.TabLibrary, SettingsViewModel.SubLibraryHidden); // layout B: its sub-tab
             vm.RefreshSnoozedTracks();
             var view = new SettingsView { DataContext = vm };
             window = new Window { Width = 1200, Height = 900, Content = view };
@@ -149,7 +149,7 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
             var vm = new SettingsViewModel(new PersistenceService(_root), new FakeLibraryService(), new FakePlayHistory());
             await vm.LoadAsync();
             vm.HideSmallArtists = true;
-            vm.SelectedSettingsTab = SettingsViewModel.TabLibrary;
+            vm.ShowSettingsTab(SettingsViewModel.TabLibrary, SettingsViewModel.SubLibraryGrouping); // layout B: its sub-tab
             var view = new SettingsView { DataContext = vm };
             window = new Window { Width = 1200, Height = 900, Content = view };
             window.Show();
@@ -163,17 +163,22 @@ public class SettingsLibraryAdvanced1219Tests : IDisposable
             Assert.Contains("3 songs", Shown());
 
             // The NEW badge's length picker (Playlist Page) is rebuilt the same way on a switch.
+            // Layout B: it moved to Pages › Songs and playlists.
+            vm.ShowSettingsTab(SettingsViewModel.TabPages, SettingsViewModel.SubPagesPlaylists);
+            Pump(300);
             var badge = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "PlaylistNewBadgeDaysCombo");
             string State(ComboBox c) => $"idx {c.SelectedIndex} item '{c.SelectedItem}' box '{c.SelectionBoxItem}'";
             Assert.Equal("7 days", badge.SelectionBoxItem?.ToString());
 
             vm.LanguageChoice = vm.LanguageOptions.Single(o => o.Code == "ru");
             Pump(300);
+            Assert.True(badge.SelectionBoxItem?.ToString() == "7 дней", $"badge {State(badge)}");
+            Assert.Equal(7, vm.PlaylistNewBadgeDays);
+            vm.ShowSettingsTab(SettingsViewModel.TabLibrary, SettingsViewModel.SubLibraryGrouping);
+            Pump(300);
             Assert.True(Shown().Contains("3 песни"), $"shown '{Shown()}' {State(combo)}");
             Assert.DoesNotContain("songs", Shown());
             Assert.Equal(3, vm.SmallArtistMinSongs);
-            Assert.True(badge.SelectionBoxItem?.ToString() == "7 дней", $"badge {State(badge)}");
-            Assert.Equal(7, vm.PlaylistNewBadgeDays);
         }
         finally
         {

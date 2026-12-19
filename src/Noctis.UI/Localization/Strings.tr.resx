@@ -3464,6 +3464,9 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Türler</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Etiketler ve araçlar</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Gizli</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>YENİ MÜZİK</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>META VERİ KAYNAKLARI</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>ARAÇLAR</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve"><value>Programlar ve güncellemeler</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Settings.Sub.Advanced.Developer" xml:space="preserve"><value>Geliştirici</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>Bu Şarkıyı Scrobble Etme</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
