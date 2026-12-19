@@ -3456,6 +3456,8 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.Sub.Audio.Transitions" xml:space="preserve"><value>Geçişler</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Volume" xml:space="preserve"><value>Ses düzeyi</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Surround" xml:space="preserve"><value>SURROUND</value><comment>Small heading in Settings › Audio › Output over the 5.1 / 7.1 and headphone rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Lyrics.FullScreen" xml:space="preserve"><value>TAM EKRAN</value><comment>Small heading in Settings › Lyrics › Behaviour over the full-screen rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve"><value>OTOMATİK ARAMA</value><comment>Small heading in Settings › Lyrics › Saving over the rows that find lyrics without being asked (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve"><value>Klasörler</value><comment>Settings sub-tab strip label, short for Folders and scanning (Library)</comment></data>
   <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve"><value>Albümler ve sanatçılar</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Gruplama</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>

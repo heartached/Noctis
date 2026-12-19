@@ -8244,6 +8244,12 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.Sub.Audio.Surround" xml:space="preserve">
     <value>サラウンド</value>
   </data>
+  <data name="Settings.Sub.Lyrics.FullScreen" xml:space="preserve">
+    <value>全画面</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve">
+    <value>自動で探す</value>
+  </data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve">
     <value>フォルダー</value>
   </data>

@@ -3453,6 +3453,8 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Sub.Audio.Transitions" xml:space="preserve"><value>Transitions</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Volume" xml:space="preserve"><value>Volume</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Surround" xml:space="preserve"><value>SURROUND</value><comment>Small heading in Settings › Audio › Output over the 5.1 / 7.1 and headphone rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Lyrics.FullScreen" xml:space="preserve"><value>FULL SCREEN</value><comment>Small heading in Settings › Lyrics › Behaviour over the full-screen rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve"><value>FIND BY ITSELF</value><comment>Small heading in Settings › Lyrics › Saving over the rows that find lyrics without being asked (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve"><value>Folders</value><comment>Settings sub-tab strip label, short for Folders and scanning (Library)</comment></data>
   <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve"><value>Albums and artists</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Grouping</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>

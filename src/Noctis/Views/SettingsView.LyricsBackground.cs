@@ -50,14 +50,16 @@ public partial class SettingsView
         }
     }
 
-    /// <summary>The Lyrics tab is shown (the view model switched to it first): its Lyrics
-    /// background section title goes to the top of the page.</summary>
+    /// <summary>The Lyrics tab is shown on its Background sub-tab (the view model picked both
+    /// first): the sub-tab's title goes to the top of the page, or its card while the strip shows
+    /// (layout B hides the title then, and a hidden control has no place on the page).</summary>
     private void ScrollToLyricsBackground()
     {
         Dispatcher.UIThread.Post(() =>
         {
+            Visual anchor = LyricsBackgroundSectionTitle.IsEffectivelyVisible ? LyricsBackgroundSectionTitle : LyricsBackgroundCard;
             if (SettingsScrollViewer.Content is not Visual content
-                || LyricsBackgroundSectionTitle.TranslatePoint(default, content) is not { } at) return;
+                || anchor.TranslatePoint(default, content) is not { } at) return;
             SettingsScrollViewer.Offset = new Vector(SettingsScrollViewer.Offset.X, Math.Max(0, at.Y - 8));
         }, DispatcherPriority.Loaded);
     }

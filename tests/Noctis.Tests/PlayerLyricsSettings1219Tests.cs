@@ -92,7 +92,8 @@ public sealed class PlayerLyricsSettings1219Tests : IDisposable
     {
         var vm = new SettingsViewModel(new PersistenceService(Path.Combine(_root, "profile")), new FakeLibraryService(), new NoOpPlayHistory());
         await vm.LoadAsync();
-        vm.SelectedSettingsTab = SettingsViewModel.TabLyrics;
+        // Layout B (owner 12-19): the box is on the Lyrics tab's Saving sub-tab.
+        vm.ShowSettingsTab(SettingsViewModel.TabLyrics, SettingsViewModel.SubLyricsSaving);
         vm.SelectedLyricsLocationOption = vm.LyricsLocationOptions.Single(o => o.Value == "Subfolder");
         var view = new SettingsView { DataContext = vm };
         var window = new Window { Width = 920, Height = 720, Content = view };

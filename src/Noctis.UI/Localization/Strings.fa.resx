@@ -3435,6 +3435,8 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.Sub.Audio.Transitions" xml:space="preserve"><value>گذارها</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Volume" xml:space="preserve"><value>بلندی صدا</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
   <data name="Settings.Sub.Audio.Surround" xml:space="preserve"><value>صدای فراگیر</value><comment>Small heading in Settings › Audio › Output over the 5.1 / 7.1 and headphone rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Lyrics.FullScreen" xml:space="preserve"><value>تمام‌صفحه</value><comment>Small heading in Settings › Lyrics › Behaviour over the full-screen rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve"><value>جست‌وجوی خودکار</value><comment>Small heading in Settings › Lyrics › Saving over the rows that find lyrics without being asked (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve"><value>پوشه‌ها</value><comment>Settings sub-tab strip label, short for Folders and scanning (Library)</comment></data>
   <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve"><value>آلبوم‌ها و هنرمندان</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>گروه‌بندی</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>

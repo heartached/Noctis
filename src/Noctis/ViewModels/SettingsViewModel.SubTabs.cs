@@ -100,7 +100,7 @@ public partial class SettingsViewModel
             new(SubPlayerCoverFlow, "Settings.Sub.Player.CoverFlow"),
         }),
 
-        new(TabLyrics, StripOn: false, new SubTabSpec[]
+        new(TabLyrics, StripOn: true, new SubTabSpec[]
         {
             new(SubLyricsLook, "Settings.Sub.Lyrics.Look"),
             new(SubLyricsBehaviour, "Settings.Sub.Lyrics.Behaviour"),

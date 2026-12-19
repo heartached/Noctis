@@ -8244,6 +8244,12 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.Sub.Audio.Surround" xml:space="preserve">
     <value>서라운드</value>
   </data>
+  <data name="Settings.Sub.Lyrics.FullScreen" xml:space="preserve">
+    <value>전체 화면</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.FindByItself" xml:space="preserve">
+    <value>자동으로 찾기</value>
+  </data>
   <data name="Settings.Sub.Library.Folders" xml:space="preserve">
     <value>폴더</value>
   </data>

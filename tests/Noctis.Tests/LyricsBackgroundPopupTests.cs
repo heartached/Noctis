@@ -524,7 +524,8 @@ public class LyricsBackgroundPopupTests : IDisposable
             var view = new SettingsView { DataContext = s.Settings };
             win.Content = view;
             win.Show();
-            s.Settings.SelectedSettingsTab = SettingsViewModel.TabLyrics;
+            // Layout B (owner 12-19): the card is on the Lyrics tab's Background sub-tab.
+            s.Settings.ShowSettingsTab(SettingsViewModel.TabLyrics, SettingsViewModel.SubLyricsBackground);
             await Pump(50);
 
             var card = view.FindControl<Border>("LyricsBackgroundCard")!;
