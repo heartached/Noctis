@@ -3421,7 +3421,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                         <TextBlock Text="{loc:T Settings.TitleBar}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.TitleBarHint, MacVariant=True}"
+                        <TextBlock Text="{loc:T Settings.TitleBarHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ComboBox Grid.Column="1"

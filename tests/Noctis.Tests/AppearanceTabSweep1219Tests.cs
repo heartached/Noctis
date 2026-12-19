@@ -62,6 +62,23 @@ public class AppearanceTabSweep1219Tests : IDisposable
         Assert.False(vm.IsCustomAccentSelected);
     }
 
+    /// <summary>
+    /// The macOS wording of the Appearance tab's descriptions ({loc:T ..., MacVariant=True}) is
+    /// held to the same rule as every Settings description, one short sentence
+    /// (SettingsDescriptionLengthTests reads only the main keys): Title Bar's read two sentences,
+    /// 106 characters, on a Mac.
+    /// </summary>
+    [Theory]
+    [InlineData("Settings.TitleBarHint")]
+    [InlineData("Settings.AppIconDesc")]
+    public void MacWording_OfAppearanceDescriptions_IsOneShortSentence(string key)
+    {
+        var mac = Noctis.Localization.Loc.English(key + "Mac") ?? Noctis.Localization.Loc.English(key);
+        Assert.NotNull(mac);
+        Assert.True(mac!.Length <= 75, $"{key} on macOS: {mac.Length} chars");
+        Assert.Single(System.Text.RegularExpressions.Regex.Split(mac.Trim(), @"(?<=[.!?])\s+(?=[A-Z""(])"));
+    }
+
     /// <summary>The 40 px colour disc of a swatch / the custom tile, as laid out on screen
     /// (render transforms included), relative to <paramref name="relativeTo"/>.</summary>
     private static Rect DiscRect(Control owner, Visual relativeTo)

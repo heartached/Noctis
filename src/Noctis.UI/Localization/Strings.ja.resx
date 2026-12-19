@@ -1294,7 +1294,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Settings.UiScaleDefault" xml:space="preserve"><value>{0}% (デフォルト)</value><comment>Interface Size choice for the normal size; {0} = 100 (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar" xml:space="preserve"><value>タイトルバー</value><comment>Settings › Appearance row title: the main window's title bar (Discord 12-15, SettingsView.axaml)</comment></data>
   <data name="Settings.TitleBarHint" xml:space="preserve"><value>システムのタイトルバーをそのまま使うか、ウィンドウに溶け込ませます。</value><comment>Settings › Appearance › Title Bar description (choices: Default, Windows buttons, Mac buttons)</comment></data>
-  <data name="Settings.TitleBarHintMac" xml:space="preserve"><value>「既定」は標準のタイトルバーをそのまま使います。「Mac のボタン」ではタイトルバーをウィンドウに溶け込ませ、ボタンをページの上に表示します。</value><comment>macOS wording of Settings.TitleBarHint (Loc.Platform): there the choices are Default and Mac buttons</comment></data>
   <data name="Settings.TitleBar.Default" xml:space="preserve"><value>既定</value><comment>Title Bar choice: the system's own title bar (SettingsViewModel)</comment></data>
   <data name="Settings.TitleBar.Windows" xml:space="preserve"><value>Windows のボタン</value><comment>Title Bar choice: no separate bar, minimize / maximize / close drawn like Windows at the top right</comment></data>
   <data name="Settings.TitleBar.Mac" xml:space="preserve"><value>Mac のボタン</value><comment>Title Bar choice: no separate bar, the three round red / yellow / green buttons of macOS at the top left</comment></data>
