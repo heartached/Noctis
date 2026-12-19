@@ -116,7 +116,7 @@ public partial class SettingsViewModel
             new(SubAudioEqualizer, "Settings.Section.Equalizer"),
         }),
 
-        new(TabLibrary, StripOn: false, new SubTabSpec[]
+        new(TabLibrary, StripOn: true, new SubTabSpec[]
         {
             new(SubLibraryFolders, "Settings.Sub.Library.Folders", "Settings.Section.Folders"),
             new(SubLibraryGrouping, "Settings.Sub.Library.Grouping", "Settings.Sub.Library.AlbumsArtists"),

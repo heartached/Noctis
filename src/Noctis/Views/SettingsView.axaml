@@ -7157,7 +7157,10 @@
             </StackPanel>
 
             <StackPanel x:Name="LibraryTabPanel" Classes="tab-page" IsVisible="{Binding IsLibraryTabVisible}" Spacing="4">
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Folders}" Margin="0,2,0,8"/>
+            <!-- Layout B (owner 12-19): one SettingsSubTabPage per sub-tab, in strip order
+                 (SettingsViewModel.SubTabTabs); only the picked one shows. -->
+            <sv:SettingsSubTabPage SubTab="folders" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.Folders}" Margin="0,2,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
@@ -7263,35 +7266,6 @@
                 </StackPanel>
             </Border>
             </controls:CollapsibleContent>
-            <!-- GitHub #71: off = dropped files play / queue from where they are, nothing is
-                 moved into Noctis Imports or added to the library. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.ImportDroppedFiles}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ImportDroppedFilesHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ImportDroppedFiles}"
-                                          IsChecked="{Binding ImportDroppedMedia}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Owner 12-16: new files of a song the library already has (same release) stay out. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.SkipKnownSongs}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.SkipKnownSongsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.SkipKnownSongs}"
-                                          IsChecked="{Binding SkipKnownSongs}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -7349,35 +7323,6 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <!-- Discord (jfoifs): a music folder on an SD card / USB drive that is not always there. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.HideDisconnectedDrives}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.HideDisconnectedDrivesHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.HideDisconnectedDrives}"
-                                          IsChecked="{Binding HideSongsOnDisconnectedDrives}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Discord request (MusicBee's Inbox): new songs found in the music folders wait
-                 on the sidebar's Inbox page until added to the library or deleted. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.Inbox}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.InboxHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.Inbox}"
-                                          IsChecked="{Binding InboxEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0">
@@ -7393,144 +7338,74 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- Album page song rows: a clickable heart on every row (Discord 11-24, sina). -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.AlbumPage}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
+            <!-- New music: what happens to songs that arrive (found in the folders or dropped). -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Library.NewMusic}"/>
+            <!-- Discord request (MusicBee's Inbox): new songs found in the music folders wait
+                 on the sidebar's Inbox page until added to the library or deleted. -->
+            <Border Classes="setting-row first">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.AlbumSongHearts}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AlbumSongHeartsHint}"
+                        <TextBlock Text="{loc:T Settings.Inbox}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.InboxHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.AlbumSongHearts}"
-                                          IsChecked="{Binding AlbumShowSongHearts}"
+                                          AutomationProperties.Name="{loc:T Settings.Inbox}"
+                                          IsChecked="{Binding InboxEnabled}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <!-- Discord 12-15: the album's songs the library lacks, under its songs (off for Duckyvictus). -->
+            <!-- GitHub #71: off = dropped files play / queue from where they are, nothing is
+                 moved into Noctis Imports or added to the library. -->
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.AlbumMissingSongs}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.AlbumMissingSongsHint}"
+                        <TextBlock Text="{loc:T Settings.ImportDroppedFiles}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ImportDroppedFilesHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.AlbumMissingSongs}"
-                                          IsChecked="{Binding AlbumShowMissingSongs}"
+                                          AutomationProperties.Name="{loc:T Settings.ImportDroppedFiles}"
+                                          IsChecked="{Binding ImportDroppedMedia}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- GitHub #74: playlist page furniture, each opt-out. -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.PlaylistPage}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
+            <!-- Owner 12-16: new files of a song the library already has (same release) stay out. -->
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistAlbumHeaders}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistAlbumHeadersHint}"
+                        <TextBlock Text="{loc:T Settings.SkipKnownSongs}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.SkipKnownSongsHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.PlaylistAlbumHeaders}"
-                                          IsChecked="{Binding PlaylistShowAlbumHeaders}"
+                                          AutomationProperties.Name="{loc:T Settings.SkipKnownSongs}"
+                                          IsChecked="{Binding SkipKnownSongs}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
+            <!-- Discord (jfoifs): a music folder on an SD card / USB drive that is not always there. -->
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistNewBadge}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistNewBadgeHintDays}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <!-- 11-23: how long a track stays NEW (was always 7 days); greyed while the badge is off. -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <ComboBox x:Name="PlaylistNewBadgeDaysCombo"
-                                  AutomationProperties.Name="{loc:T Settings.PlaylistNewBadgeDuration}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding PlaylistNewBadgeDayOptions}"
-                                  SelectedItem="{Binding SelectedPlaylistNewBadgeDaysOption}"
-                                  IsEnabled="{Binding PlaylistShowNewBadge}"
-                                  MinWidth="110"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                        <controls:LottieToggle AutomationProperties.Name="{loc:T Settings.PlaylistNewBadge}"
-                                              IsChecked="{Binding PlaylistShowNewBadge}"
-                                              VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-            <!-- Discord (DendyAly 11-02): the Featured Artists / Suggested rail; also in the page's options menu. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistSideRail}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistSideRailHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1" x:Name="PlaylistSideRailToggle"
-                                          AutomationProperties.Name="{loc:T Settings.PlaylistSideRail}"
-                                          IsChecked="{Binding PlaylistShowSideRail}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistAddedColumn}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistAddedColumnHint}"
+                        <TextBlock Text="{loc:T Settings.HideDisconnectedDrives}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HideDisconnectedDrivesHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
                     <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.PlaylistAddedColumn}"
-                                          IsChecked="{Binding PlaylistShowAddedColumn}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{loc:T Settings.PlaylistFavoriteColumn}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.PlaylistFavoriteColumnHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.PlaylistFavoriteColumn}"
-                                          IsChecked="{Binding PlaylistShowFavoriteColumn}"
+                                          AutomationProperties.Name="{loc:T Settings.HideDisconnectedDrives}"
+                                          IsChecked="{Binding HideSongsOnDisconnectedDrives}"
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Organisation}" Margin="0,16,0,8"/>
+            <sv:SettingsSubTabPage SubTab="grouping" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Library.AlbumsArtists}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.CollapseAlbumEditions}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowOneTilePer}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.CollapseAlbumEditions}"
-                                          IsChecked="{Binding CollapseAlbumEditions}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
             <!-- GitHub #193: the automatic grouping of #178 can be switched off (on by default);
                  #190: and written into the files, only while it is on. -->
             <Border Classes="setting-row">
@@ -7581,33 +7456,6 @@
                 </StackPanel>
             </Border>
             <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.MergeFeaturedArtistsFrom}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.TurnFeatXTrack}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.MergeFeaturedArtistsFrom}"
-                                          IsChecked="{Binding MergeFeaturedFromTitles}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #187: artist lines as the tag writes them; display only -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ShowArtistsAsTagged}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowArtistsAsTaggedHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ShowArtistsAsTagged}"
-                                          IsChecked="{Binding ShowArtistsAsTagged}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
                 <StackPanel Spacing="12">
                     <StackPanel Spacing="2">
                         <TextBlock Text="{loc:T Settings.GroupArtistsBy}" FontSize="15" FontWeight="SemiBold"/>
@@ -7637,6 +7485,33 @@
                         </RadioButton>
                     </Grid>
                 </StackPanel>
+            </Border>
+            <!-- GitHub #187: artist lines as the tag writes them; display only -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ShowArtistsAsTagged}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowArtistsAsTaggedHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ShowArtistsAsTagged}"
+                                          IsChecked="{Binding ShowArtistsAsTagged}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.MergeFeaturedArtistsFrom}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.TurnFeatXTrack}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.MergeFeaturedArtistsFrom}"
+                                          IsChecked="{Binding MergeFeaturedFromTitles}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
             </Border>
             <Border Classes="setting-row">
                 <StackPanel Spacing="12">
@@ -7756,6 +7631,113 @@
                     </Grid>
                 </StackPanel>
             </Border>
+            <Border Classes="setting-row">
+                <!-- GitHub #99. Toggle + its word list share a spacing-free panel so the gap folds
+                     with the body (see the Album page colour block). -->
+                <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.IgnoreLeadingWordsInArtistSort}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.IgnoreLeadingWordsInArtistSortHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.IgnoreLeadingWordsInArtistSort}"
+                                          IsChecked="{Binding IgnoreLeadingWordsInArtistSort}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IgnoreLeadingWordsInArtistSort}" Lift="10" Motion="Glide">
+                <StackPanel Classes="sub-setting" Spacing="12" Margin="0,12,0,0">
+                    <ItemsControl ItemsSource="{Binding ArtistSortIgnoredWords}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="sys:String">
+                                <Border Padding="12,4,6,4" Margin="0,0,6,6" CornerRadius="14"
+                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="{Binding}" FontSize="13" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Content="{loc:T Settings.Text}"
+                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveArtistSortIgnoredWordCommand}"
+                                                CommandParameter="{Binding}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                FontSize="11"
+                                                Opacity="0.5"
+                                                Cursor="Hand"
+                                                Padding="4,2"
+                                                ToolTip.Tip="{loc:T Settings.RemoveWordTip}"
+                                                AutomationProperties.Name="{loc:T Settings.RemoveWordTip}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0" Classes="settings-search"
+                                 AutomationProperties.Name="{loc:T Settings.AddWordEG}"
+                                 Text="{Binding NewArtistSortIgnoredWord, Mode=TwoWay}"
+                                 PlaceholderText="{loc:T Settings.AddWordEG}"
+                                 Padding="14,6"
+                                 MaxWidth="320" HorizontalAlignment="Left" MinWidth="220">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding AddArtistSortIgnoredWordCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
+                                Command="{Binding AddArtistSortIgnoredWordCommand}"/>
+                        <Button Grid.Column="2" Classes="pill" Content="{loc:T Settings.Reset}"
+                                VerticalAlignment="Center"
+                                Command="{Binding ResetArtistSortIgnoredWordsCommand}"/>
+                    </Grid>
+                </StackPanel>
+                </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            <!-- GitHub #233: hide small artists from the Artists page. Same toggle + folding
+                 sub-setting shape as the ignored words above; the page's filter menu flips it. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.HideSmallArtists}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HideSmallArtistsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.HideSmallArtists}"
+                                          IsChecked="{Binding HideSmallArtists}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding HideSmallArtists}" Lift="10" Motion="Glide">
+                <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                    <TextBlock Grid.Column="0" Text="{loc:T Settings.HideArtistsFewerThan}" FontSize="13" VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.HideArtistsFewerThan}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding SmallArtistMinSongsOptions}"
+                              SelectedItem="{Binding SmallArtistMinSongsChoice, Mode=TwoWay}"
+                              MinWidth="140"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+                </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="genres" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Library.Genres}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
             <Border Classes="setting-row">
                 <!-- GitHub #260: genre separators, built like the artist ones above. ';' always
                      splits (the stored join), so it is not a chip. -->
@@ -7888,130 +7870,18 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
-            <Border Classes="setting-row">
-                <!-- GitHub #99. Toggle + its word list share a spacing-free panel so the gap folds
-                     with the body (see the Album page colour block). -->
-                <StackPanel>
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.IgnoreLeadingWordsInArtistSort}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.IgnoreLeadingWordsInArtistSortHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.IgnoreLeadingWordsInArtistSort}"
-                                          IsChecked="{Binding IgnoreLeadingWordsInArtistSort}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IgnoreLeadingWordsInArtistSort}" Lift="10" Motion="Glide">
-                <StackPanel Classes="sub-setting" Spacing="12" Margin="0,12,0,0">
-                    <ItemsControl ItemsSource="{Binding ArtistSortIgnoredWords}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="sys:String">
-                                <Border Padding="12,4,6,4" Margin="0,0,6,6" CornerRadius="14"
-                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="{Binding}" FontSize="13" FontWeight="SemiBold"
-                                                   VerticalAlignment="Center"/>
-                                        <Button Content="{loc:T Settings.Text}"
-                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveArtistSortIgnoredWordCommand}"
-                                                CommandParameter="{Binding}"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                FontSize="11"
-                                                Opacity="0.5"
-                                                Cursor="Hand"
-                                                Padding="4,2"
-                                                ToolTip.Tip="{loc:T Settings.RemoveWordTip}"
-                                                AutomationProperties.Name="{loc:T Settings.RemoveWordTip}"/>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                        <TextBox Grid.Column="0" Classes="settings-search"
-                                 AutomationProperties.Name="{loc:T Settings.AddWordEG}"
-                                 Text="{Binding NewArtistSortIgnoredWord, Mode=TwoWay}"
-                                 PlaceholderText="{loc:T Settings.AddWordEG}"
-                                 Padding="14,6"
-                                 MaxWidth="320" HorizontalAlignment="Left" MinWidth="220">
-                            <TextBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding AddArtistSortIgnoredWordCommand}"/>
-                            </TextBox.KeyBindings>
-                        </TextBox>
-                        <Button Grid.Column="1" Classes="pill" Content="{loc:T Settings.Add}"
-                                Command="{Binding AddArtistSortIgnoredWordCommand}"/>
-                        <Button Grid.Column="2" Classes="pill" Content="{loc:T Settings.Reset}"
-                                VerticalAlignment="Center"
-                                Command="{Binding ResetArtistSortIgnoredWordsCommand}"/>
-                    </Grid>
-                </StackPanel>
-                </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            <!-- GitHub #233: hide small artists from the Artists page. Same toggle + folding
-                 sub-setting shape as the ignored words above; the page's filter menu flips it. -->
-            <Border Classes="setting-row">
-                <StackPanel>
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.HideSmallArtists}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.HideSmallArtistsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.HideSmallArtists}"
-                                          IsChecked="{Binding HideSmallArtists}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-                <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding HideSmallArtists}" Lift="10" Motion="Glide">
-                <Grid Classes="sub-setting" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-                    <TextBlock Grid.Column="0" Text="{loc:T Settings.HideArtistsFewerThan}" FontSize="13" VerticalAlignment="Center"/>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.HideArtistsFewerThan}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding SmallArtistMinSongsOptions}"
-                              SelectedItem="{Binding SmallArtistMinSongsChoice, Mode=TwoWay}"
-                              MinWidth="140"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-                </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            <!-- Discord 11-24, Halil: hide the stars everywhere for people who never rate songs.
-                 Edit Info keeps its rating field; smart playlist rules on rating still work. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ShowStarRatings}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowStarRatingsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ShowStarRatings}"
-                                          IsChecked="{Binding ShowStarRatings}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Metadata}" Margin="0,16,0,8"/>
+            <sv:SettingsSubTabPage SubTab="tools" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Library.TagsTools}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
-            <Border Classes="setting-row">
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Library.MetadataSources}"/>
+            <TextBlock Classes="card-note" Text="{loc:T Settings.TagSourcesSearchMetadata}"/>
+            <Border Classes="setting-row first">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="{loc:T Settings.TagSourcesSearchMetadata}"
-                               FontSize="12" Opacity="0.5" Margin="0,0,0,4"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                             <TextBlock Text="{loc:T Settings.Deezer}" FontSize="13" FontWeight="SemiBold"/>
@@ -8034,35 +7904,17 @@
                     </Grid>
                 </StackPanel>
             </Border>
-            </StackPanel>
-            </Border>
-
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.Tools}" Margin="0,16,0,8"/>
-            <!-- One group card, one row per tool: glyph, title + one-line description, action. -->
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
+            <!-- One row per tool: glyph, title + one-line description, action. -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Library.ToolsHeading}"/>
+            <Border Classes="setting-row first">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <controls:LineIcon Grid.Column="0" Classes="tool-icon" Data="{DynamicResource LineOrganizeFiles}"/>
+                    <controls:LineIcon Grid.Column="0" Classes="tool-icon" Data="{DynamicResource LineFindMetadata}"/>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.OrganizeFiles}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.RenameMoveFilesInto}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:T Settings.FindMetadata}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.IdentifyPoorlyTaggedTracks}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenOrganizeFilesCommand}"
-                            AutomationProperties.Name="{loc:T Settings.Organize}" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:T Settings.Organize}"/>
-                    </Button>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <controls:LineIcon Grid.Column="0" Classes="tool-icon" Data="{DynamicResource LineDuplicates}"/>
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.FindDuplicates}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.FindDuplicateTracksRemove}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenDuplicateFinderCommand}"
-                            AutomationProperties.Name="{loc:T Settings.FindDuplicates}" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenMetadataFinderCommand}"
+                            AutomationProperties.Name="{loc:T Settings.FindMetadata}" VerticalAlignment="Center" Margin="12,0,0,0">
                         <TextBlock Text="{loc:T Settings.Find}"/>
                     </Button>
                 </Grid>
@@ -8110,14 +7962,27 @@
             </Border>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <controls:LineIcon Grid.Column="0" Classes="tool-icon" Data="{DynamicResource LineFindMetadata}"/>
+                    <controls:LineIcon Grid.Column="0" Classes="tool-icon" Data="{DynamicResource LineDuplicates}"/>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Settings.FindMetadata}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.IdentifyPoorlyTaggedTracks}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:T Settings.FindDuplicates}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.FindDuplicateTracksRemove}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenMetadataFinderCommand}"
-                            AutomationProperties.Name="{loc:T Settings.FindMetadata}" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenDuplicateFinderCommand}"
+                            AutomationProperties.Name="{loc:T Settings.FindDuplicates}" VerticalAlignment="Center" Margin="12,0,0,0">
                         <TextBlock Text="{loc:T Settings.Find}"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <controls:LineIcon Grid.Column="0" Classes="tool-icon" Data="{DynamicResource LineOrganizeFiles}"/>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.OrganizeFiles}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.RenameMoveFilesInto}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="pill-action" Command="{Binding OpenOrganizeFilesCommand}"
+                            AutomationProperties.Name="{loc:T Settings.Organize}" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="{loc:T Settings.Organize}"/>
                     </Button>
                 </Grid>
             </Border>
@@ -8136,8 +8001,10 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.HiddenTracks}" Margin="0,16,0,8"/>
+            <sv:SettingsSubTabPage SubTab="hidden" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.HiddenTracks}" Margin="0,16,0,8"/>
             <Border Classes="setting-card group-card">
             <StackPanel>
             <Border Classes="setting-row">
@@ -8264,6 +8131,7 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
             </StackPanel>
 
             <StackPanel x:Name="AdvancedTabPanel" Classes="tab-page" IsVisible="{Binding IsAdvancedTabVisible}" Spacing="4">

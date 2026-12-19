@@ -44,6 +44,7 @@ public class SettingsSwitchFolds1217Tests
         ["ReplayGainOptions"] = SettingsViewModel.SubAudioVolume,
         ["SaveAnalysisFold"] = SettingsViewModel.SubAudioTransitions,
         ["EqualizerOptions"] = SettingsViewModel.SubAudioEqualizer,
+        ["AlbumGroupingWriteTagsFold"] = SettingsViewModel.SubLibraryGrouping,
     };
 
     private static (SettingsViewModel vm, SettingsView view, Window window) Open(string tab, Action<SettingsViewModel> setup, string? fold = null)
