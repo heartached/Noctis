@@ -286,7 +286,7 @@ public class BuiltInFeaturesTests : IDisposable
     }
 
     /// <summary>A feature switched off leaves no usable settings behind: Player hides the Mini
-    /// player section (like the Albums View card), Lyrics closes the visualizer's options under
+    /// player sub-tab and its card, Lyrics closes the visualizer's options under
     /// its greyed switch and says where the feature was turned off.</summary>
     [AvaloniaFact]
     public void SettingsPages_HideTheOptionsOfAFeatureThatIsOff()
@@ -303,19 +303,25 @@ public class BuiltInFeaturesTests : IDisposable
             // Tab pages are realized on their first visit (GitHub #139): visit Lyrics too.
             vm.SelectedSettingsTab = SettingsViewModel.TabLyrics;
             Dispatcher.UIThread.RunJobs();
-            var miniTitle = view.FindControl<TextBlock>("MiniPlayerSectionTitle")!;
+            // Layout B (owner 12-19): the Mini player section is Player's "Mini" sub-tab; with the
+            // feature off its card hides and the strip stops offering the sub-tab.
             var miniCard = view.FindControl<Border>("MiniPlayerSectionCard")!;
             var vizOptions = view.FindControl<Noctis.Controls.CollapsibleContent>("LyricsVisualizerOptions")!;
             var vizHint = view.FindControl<Noctis.Controls.CollapsibleContent>("LyricsVisualizerFeatureOffHint")!;
+            string[] PlayerSubTabs() => vm.SubTabsOf(SettingsViewModel.TabPlayer).Select(s => s.Key).ToArray();
+            vm.SelectSubTab(SettingsViewModel.TabPlayer, SettingsViewModel.SubPlayerMini);
+            Dispatcher.UIThread.RunJobs();
 
-            Assert.True(miniTitle.IsVisible && miniCard.IsVisible);
+            Assert.True(miniCard.IsVisible);
+            Assert.Contains(SettingsViewModel.SubPlayerMini, PlayerSubTabs());
             Assert.True(vizOptions.IsOpen);
             Assert.False(vizHint.IsOpen);
 
             vm.MiniPlayerEnabled = false;
             vm.VisualizerEnabled = false;
             Dispatcher.UIThread.RunJobs();
-            Assert.False(miniTitle.IsVisible);
+            Assert.DoesNotContain(SettingsViewModel.SubPlayerMini, PlayerSubTabs());
+            Assert.Equal(SettingsViewModel.SubPlayerButtons, vm.SelectedSubTab(SettingsViewModel.TabPlayer));
             Assert.False(miniCard.IsVisible);
             Assert.False(vizOptions.IsOpen);
             Assert.True(vizHint.IsOpen);
@@ -324,7 +330,8 @@ public class BuiltInFeaturesTests : IDisposable
             vm.MiniPlayerEnabled = true;
             vm.VisualizerEnabled = true;
             Dispatcher.UIThread.RunJobs();
-            Assert.True(miniTitle.IsVisible && miniCard.IsVisible);
+            Assert.Contains(SettingsViewModel.SubPlayerMini, PlayerSubTabs());
+            Assert.True(miniCard.IsVisible);
             Assert.True(vizOptions.IsOpen);
             Assert.False(vizHint.IsOpen);
         }

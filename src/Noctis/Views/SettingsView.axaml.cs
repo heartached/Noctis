@@ -859,6 +859,7 @@ public partial class SettingsView : UserControl
         {
             _trackedViewModel.PropertyChanged -= OnSettingsViewModelPropertyChanged;
             _trackedViewModel.SubTabPicked -= OnSubTabPicked;
+            _trackedViewModel.SubTabsChanged -= OnSubTabsChanged;
         }
 
         _trackedViewModel = DataContext as SettingsViewModel;
@@ -867,6 +868,7 @@ public partial class SettingsView : UserControl
         {
             _trackedViewModel.PropertyChanged += OnSettingsViewModelPropertyChanged;
             _trackedViewModel.SubTabPicked += OnSubTabPicked;
+            _trackedViewModel.SubTabsChanged += OnSubTabsChanged;
             ApplySubTabVisibility();
             UpdateSubTabStrip();
             ShowTabPage(_trackedViewModel.SelectedSettingsTab, animate: false);
@@ -999,6 +1001,7 @@ public partial class SettingsView : UserControl
         {
             _trackedViewModel.PropertyChanged -= OnSettingsViewModelPropertyChanged;
             _trackedViewModel.SubTabPicked -= OnSubTabPicked;
+            _trackedViewModel.SubTabsChanged -= OnSubTabsChanged;
             _trackedViewModel = null;
         }
         base.OnDetachedFromVisualTree(e);

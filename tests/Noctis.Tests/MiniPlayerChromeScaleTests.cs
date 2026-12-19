@@ -536,7 +536,8 @@ public class MiniPlayerChromeScaleTests
         foreach (var light in new[] { false, true })
         {
             var settings = MakeViewModel().Settings;
-            settings.SelectedSettingsTab = SettingsViewModel.TabPlayer;
+            // Layout B (owner 12-19): the card is Player's Mini player sub-tab.
+            settings.ShowSettingsTab(SettingsViewModel.TabPlayer, SettingsViewModel.SubPlayerMini);
             var view = new SettingsView { DataContext = settings };
             var window = new Window
             {

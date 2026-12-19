@@ -494,10 +494,13 @@ public class SettingsSubTabs1219Tests : IDisposable
         var player = view.PlayerTabPanel;
         var audio = view.AudioTabPanel;
         var playback = Page(view, SettingsViewModel.TabPlayer, SettingsViewModel.SubPlayerPlayback);
-        // Player has no strip yet: its Playback section shows with its title, like any section.
-        Assert.False(vm.IsSubTabStripVisible);
+        // Player is converted: its Playback sub-tab shows once picked, under the strip (no title).
+        Assert.True(vm.IsSubTabStripVisible);
+        Assert.False(playback.IsVisible);
+        vm.SelectSubTab(SettingsViewModel.TabPlayer, SettingsViewModel.SubPlayerPlayback);
+        Pump(30);
         Assert.True(playback.IsEffectivelyVisible);
-        Assert.True(TitleOf(playback).IsEffectivelyVisible);
+        Assert.False(TitleOf(playback).IsVisible);
 
         foreach (var name in new[] { "Count a play after", "Autoplay", "Keep Shuffle On", "Previous Restarts the Song", "Explicit Content" })
         {
