@@ -38,6 +38,7 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
         ArtistTable.AddHandler(PointerPressedEvent, OnArtistTablePointerPressed, RoutingStrategies.Tunnel);
         ArtistTable.ContainerPrepared += OnArtistTableContainerPrepared;
         ArtistTable.ContainerClearing += OnArtistTableContainerClearing;
+        ArtistTable.SelectionChanged += OnArtistTableSelectionChanged;
 
         // GitHub #318: multi-select in both layouts (Ctrl / Shift + click, Ctrl+A, Esc, a
         // rubber band over the grid), kept by artist in the view model.
@@ -142,6 +143,36 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
     {
         vm.ClearArtistSelection();
         ArtistTable.SelectedItem = null;
+        _keyboardArtistId = null;
+    }
+
+    /// <summary>The artist the list's keyboard place (ArtistTable.SelectedItem) is on. A rebuild
+    /// (a portrait sweep's tick, a counted play, a library update) hands the list new rows and the
+    /// ListBox dropped its selected one, so the arrow keys started over at the first row and Enter
+    /// did nothing; the place is put back on the same artist's new row.</summary>
+    private Guid? _keyboardArtistId;
+
+    private void OnArtistTableSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        // A null here is the rebuild's reset (ClearListSelection forgets the place itself).
+        if (ArtistTable.SelectedItem is ArtistListRow row) _keyboardArtistId = row.Artist.Id;
+    }
+
+    private void OnListRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (_keyboardArtistId is not { } id) return;
+        // After the ListBox has taken the reset (it clears its selection on it).
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_vm is not { } vm || _keyboardArtistId != id || ArtistTable.SelectedItem != null) return;
+            var rows = vm.ListRows;
+            for (var i = 0; i < rows.Count; i++)
+                if (rows[i].Artist.Id == id)
+                {
+                    ArtistTable.SelectedIndex = i;
+                    return;
+                }
+        }, DispatcherPriority.Send);
     }
 
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
@@ -577,13 +608,16 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
         if (_vm != null)
         {
             _vm.ArtistRows.CollectionChanged -= OnArtistRowsChanged;
+            _vm.ListRows.CollectionChanged -= OnListRowsChanged;
             _vm.ArtistSelectionChanged -= OnArtistSelectionChanged;
         }
 
         _vm = DataContext as LibraryArtistsViewModel;
+        _keyboardArtistId = null;
         if (_vm != null)
         {
             _vm.ArtistRows.CollectionChanged += OnArtistRowsChanged;
+            _vm.ListRows.CollectionChanged += OnListRowsChanged;
             _vm.ArtistSelectionChanged += OnArtistSelectionChanged;
             _scrollResetFilterKey = _vm.FilterKey;
             _band ??= new TileRubberBand<Artist>(this, ArtistListBox, BandLayer, BandRect, _vm.SelectedArtists,
@@ -633,6 +667,7 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
         if (_vm != null)
         {
             _vm.ArtistRows.CollectionChanged -= OnArtistRowsChanged;
+            _vm.ListRows.CollectionChanged -= OnListRowsChanged;
             _vm.ArtistSelectionChanged -= OnArtistSelectionChanged;
             // The selection does not wait for the page to come back (as on Albums).
             _band?.Cancel();
@@ -686,6 +721,8 @@ public partial class LibraryArtistsView : UserControl, ITrackSelectionSource
         {
             _vm.ArtistRows.CollectionChanged -= OnArtistRowsChanged;
             _vm.ArtistRows.CollectionChanged += OnArtistRowsChanged;
+            _vm.ListRows.CollectionChanged -= OnListRowsChanged;
+            _vm.ListRows.CollectionChanged += OnListRowsChanged;
             _vm.ArtistSelectionChanged -= OnArtistSelectionChanged;
             _vm.ArtistSelectionChanged += OnArtistSelectionChanged;
             _scrollResetFilterKey = _vm.FilterKey;
