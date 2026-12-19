@@ -5309,7 +5309,11 @@
             </StackPanel>
 
             <StackPanel x:Name="LyricsTabPanel" Classes="tab-page" IsVisible="{Binding IsLyricsTabVisible}" Spacing="4">
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.LyricsPage}" Margin="0,2,0,8"/>
+            <!-- Layout B (owner 12-19): one SettingsSubTabPage per sub-tab, in strip order
+                 (SettingsViewModel.SubTabTabs); only the picked one shows. Now Playing Artwork and
+                 Disc Scratching came from Player (they have no feature gate: always shown). -->
+            <sv:SettingsSubTabPage SubTab="look" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Lyrics.Look}" Margin="0,2,0,8"/>
             <!-- Style presets from content packs (only while an enabled pack provides some). -->
             <Border Classes="setting-card" IsVisible="{Binding HasLyricsPresets}" Margin="0,0,0,8">
                 <StackPanel Spacing="10">
@@ -5350,6 +5354,199 @@
             </Border>
             <Border Classes="setting-card group-card">
             <StackPanel>
+            <Border Classes="setting-row">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Settings.NowPlayingArtwork}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.HowCoverAppearsLyrics}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                        <RadioButton Grid.Column="0" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Settings.Cover}"
+                                     GroupName="NowPlayingArtwork"
+                                     IsChecked="{Binding IsArtworkStyleCover, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Settings.AlbumCoverAsTip}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Rectangle Canvas.Left="3" Canvas.Top="3" Width="22" Height="22" RadiusX="5" RadiusY="5"
+                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Settings.Cover}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="1" Classes="transition-card medium-card"
+                                     GroupName="NowPlayingArtwork"
+                                     IsChecked="{Binding IsArtworkStyleCompactDisc, Mode=TwoWay}"
+                                     AutomationProperties.Name="{loc:T Mobile.NowPlayingArtwork.CD}"
+                                     ToolTip.Tip="{loc:T Settings.SpinningCompactDiscTip}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Ellipse Canvas.Left="2" Canvas.Top="2" Width="24" Height="24"
+                                             Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="8"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Mobile.NowPlayingArtwork.CD}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="2" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Settings.Vinyl}"
+                                     GroupName="NowPlayingArtwork"
+                                     IsChecked="{Binding IsArtworkStyleVinyl, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Settings.SleeveRecordPeekingOutTip}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Ellipse Canvas.Left="10" Canvas.Top="6" Width="16" Height="16"
+                                             Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="5"/>
+                                    <Rectangle Canvas.Left="2" Canvas.Top="5" Width="18" Height="18" RadiusX="3" RadiusY="3"
+                                               Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Settings.Vinyl}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Grid.Column="3" Classes="transition-card medium-card"
+                                     AutomationProperties.Name="{loc:T Settings.Cassette}"
+                                     GroupName="NowPlayingArtwork"
+                                     IsChecked="{Binding IsArtworkStyleCassette, Mode=TwoWay}"
+                                     ToolTip.Tip="{loc:T Settings.CassetteCoverItsLabelTip}">
+                            <StackPanel Spacing="8">
+                                <Canvas Classes="medium-glyph">
+                                    <Rectangle Canvas.Left="2" Canvas.Top="6" Width="24" Height="16" RadiusX="4" RadiusY="4"
+                                               Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}" StrokeThickness="2.5"/>
+                                    <Ellipse Canvas.Left="7" Canvas.Top="11.5" Width="5" Height="5"
+                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                    <Ellipse Canvas.Left="16" Canvas.Top="11.5" Width="5" Height="5"
+                                             Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                </Canvas>
+                                <TextBlock Text="{loc:T Settings.Cassette}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <!-- Disc scratching (Discord, Mistery "Scratching"): grab the CD / record on the
+                 lyrics page or the Sleeve mini player and turn it to move through the song. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.DiscScratching}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.DiscScratchingDesc}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.DiscScratching}"
+                                          IsChecked="{Binding DiscScratching}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Apple Music word motion (sung words float up, held notes glow). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsGlowAndLift}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsGlowAndLiftHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsGlowAndLift}"
+                                          IsChecked="{Binding LyricsGlowAndLift}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Plugin API 1.8: a plugin renderer draws the lyric lines. Shown only when a
+                 renderer plugin runs (or a stored choice waits for its plugin). -->
+            <Border Classes="setting-row" IsVisible="{Binding HasLyricsRendererChoice}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.LyricsRenderer}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsRendererHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
+                              AutomationProperties.Name="{loc:T Settings.LyricsRenderer}"
+                              ItemsSource="{Binding LyricsRendererOptions}"
+                              SelectedItem="{Binding SelectedLyricsRendererOption, Mode=TwoWay}"/>
+                </Grid>
+            </Border>
+            <!-- Minimum line opacity: floors the lyrics page's distance ramp so every line
+                 stays visible and clickable (jump anywhere in the song from its lyrics). -->
+            <Border Classes="setting-row">
+                <!-- The slider is 200 px wide while there is room, and shares the row with its title
+                     below that: a fixed 200 left the title 49 px at the smallest window. -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*" MaxWidth="200"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsMinLineOpacity}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsMinLineOpacityHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:SmoothSlider x:Name="LyricsMinLineOpacitySlider" Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="60"
+                            AutomationProperties.Name="{loc:T Settings.LyricsMinLineOpacity}"
+                            SteppedValue="{Binding LyricsMinLineOpacity, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            DoubleTapped="OnLyricsMinLineOpacitySliderDoubleTapped"/>
+                    <TextBlock Grid.Column="2" Text="{Binding LyricsMinLineOpacity, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
+                               VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
+                    <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsMinLineOpacity, Mode=TwoWay}" DefaultValue="15"
+                            AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.JoinSplitWords}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.KeepWordsWholeWhen}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.JoinSplitWords}"
+                                          IsChecked="{Binding LyricsJoinSplitWords}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Lyric layers (issue #78): display-only, the lyrics are not reloaded. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ShowTranslations}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowTranslationsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ShowTranslations}"
+                                          IsChecked="{Binding LyricsShowTranslations}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ShowRomanization}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowRomanizationHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ShowRomanization}"
+                                          IsChecked="{Binding LyricsShowRomanization}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.ShowBackgroundVocals}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.ShowBackgroundVocalsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.ShowBackgroundVocals}"
+                                          IsChecked="{Binding LyricsShowBackgroundVocals}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
             <Border Classes="setting-row">
                 <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
@@ -5448,7 +5645,90 @@
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
+            <!-- GitHub #181: the lyrics page's progress bar draws the song's waveform (off by default). -->
             <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsWaveformSeekBar}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsWaveformSeekBarHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsWaveformSeekBar}"
+                                          IsChecked="{Binding LyricsWaveformSeekBarEnabled}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="behaviour" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Lyrics.Behaviour}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <!-- 11-23 feedback: off keeps a scrolled-away lyrics view where it is until Follow. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsAutoReturn}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsAutoReturnHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoReturn}"
+                                          IsChecked="{Binding LyricsAutoReturnToLine}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord 12-08: the lyrics side panel stays docked at the right while browsing, the
+                 page making room for it, and is open again at the next start (off by default). -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsPanelDocked}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsPanelDockedHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsPanelDocked}"
+                                          IsChecked="{Binding LyricsPanelDocked}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Discord request: songs with no lyrics (or instrumentals) centre the player
+                 on the lyrics page instead of leaving the lyrics side empty. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsCenterWhenNoLyrics}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsCenterWhenNoLyricsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsCenterWhenNoLyrics}"
+                                          IsChecked="{Binding LyricsCenterWhenNoLyrics}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Hide Lyrics on the Lyrics page (Discord, f7uh): also in the island's Lyrics Display
+                 menu, which is out of reach while the island is hidden in full screen. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsPageHideLyrics}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsPageHideLyricsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsPageHideLyrics}"
+                                          IsChecked="{Binding LyricsPageHideLyrics}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- Full screen: the lyrics page while the window fills the screen. -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Lyrics.FullScreen}"/>
+            <Border Classes="setting-row first">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2">
                         <TextBlock Text="{loc:T Settings.FullscreenLyricsFocus}" FontSize="15" FontWeight="SemiBold"/>
@@ -5491,478 +5771,18 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <!-- Hide Lyrics on the Lyrics page (Discord, f7uh): also in the island's Lyrics Display
-                 menu, which is out of reach while the island is hidden in full screen. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsPageHideLyrics}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsPageHideLyricsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsPageHideLyrics}"
-                                          IsChecked="{Binding LyricsPageHideLyrics}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Minimum line opacity: floors the lyrics page's distance ramp so every line
-                 stays visible and clickable (jump anywhere in the song from its lyrics). -->
-            <Border Classes="setting-row">
-                <!-- The slider is 200 px wide while there is room, and shares the row with its title
-                     below that: a fixed 200 left the title 49 px at the smallest window. -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*" MaxWidth="200"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsMinLineOpacity}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsMinLineOpacityHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:SmoothSlider x:Name="LyricsMinLineOpacitySlider" Grid.Column="1" Classes="accent-slider" Step="1" Minimum="0" Maximum="60"
-                            AutomationProperties.Name="{loc:T Settings.LyricsMinLineOpacity}"
-                            SteppedValue="{Binding LyricsMinLineOpacity, Mode=TwoWay}" VerticalAlignment="Center" Margin="16,0,0,0"
-                            DoubleTapped="OnLyricsMinLineOpacitySliderDoubleTapped"/>
-                    <TextBlock Grid.Column="2" Text="{Binding LyricsMinLineOpacity, StringFormat='{}{0}%'}" FontSize="12" Opacity="0.7"
-                               VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="36" TextAlignment="Right"/>
-                    <controls:SettingResetButton Grid.Column="3" Value="{Binding LyricsMinLineOpacity, Mode=TwoWay}" DefaultValue="15"
-                            AutomationProperties.Name="{loc:T Settings.ResetToDefault}" Content="{loc:T Settings.Reset}"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.JoinSplitWords}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.KeepWordsWholeWhen}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.JoinSplitWords}"
-                                          IsChecked="{Binding LyricsJoinSplitWords}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Apple Music word motion (sung words float up, held notes glow). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsGlowAndLift}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsGlowAndLiftHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsGlowAndLift}"
-                                          IsChecked="{Binding LyricsGlowAndLift}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Plugin API 1.8: a plugin renderer draws the lyric lines. Shown only when a
-                 renderer plugin runs (or a stored choice waits for its plugin). -->
-            <Border Classes="setting-row" IsVisible="{Binding HasLyricsRendererChoice}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:T Settings.LyricsRenderer}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsRendererHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
-                              AutomationProperties.Name="{loc:T Settings.LyricsRenderer}"
-                              ItemsSource="{Binding LyricsRendererOptions}"
-                              SelectedItem="{Binding SelectedLyricsRendererOption, Mode=TwoWay}"/>
-                </Grid>
-            </Border>
-            <!-- Discord request: songs with no lyrics (or instrumentals) centre the player
-                 on the lyrics page instead of leaving the lyrics side empty. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsCenterWhenNoLyrics}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsCenterWhenNoLyricsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsCenterWhenNoLyrics}"
-                                          IsChecked="{Binding LyricsCenterWhenNoLyrics}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- 11-23 feedback: off keeps a scrolled-away lyrics view where it is until Follow. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsAutoReturn}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsAutoReturnHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoReturn}"
-                                          IsChecked="{Binding LyricsAutoReturnToLine}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Discord 12-08: the lyrics side panel stays docked at the right while browsing, the
-                 page making room for it, and is open again at the next start (off by default). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsPanelDocked}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsPanelDockedHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsPanelDocked}"
-                                          IsChecked="{Binding LyricsPanelDocked}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #181: the lyrics page's progress bar draws the song's waveform (off by default). -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsWaveformSeekBar}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsWaveformSeekBarHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsWaveformSeekBar}"
-                                          IsChecked="{Binding LyricsWaveformSeekBarEnabled}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- Lyric layers (issue #78): display-only, the lyrics are not reloaded. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ShowTranslations}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowTranslationsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ShowTranslations}"
-                                          IsChecked="{Binding LyricsShowTranslations}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ShowRomanization}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowRomanizationHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ShowRomanization}"
-                                          IsChecked="{Binding LyricsShowRomanization}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.ShowBackgroundVocals}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.ShowBackgroundVocalsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.ShowBackgroundVocals}"
-                                          IsChecked="{Binding LyricsShowBackgroundVocals}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.OnlineLyrics}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="{loc:T Settings.UseOnlineLyricsWhen}"
-                               FontSize="12" Opacity="0.5" Margin="0,0,0,4"/>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.LRCLIB}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.CommunityLyricsDatabase}" FontSize="11" Opacity="0.5"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.LRCLIB}"
-                                              IsChecked="{Binding LrcLibEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.NetEaseCloudMusic}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.LargeSyncedLyricsCatalog}" FontSize="11" Opacity="0.5"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.NetEaseCloudMusic}"
-                                              IsChecked="{Binding NetEaseEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.Musixmatch}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.MusixmatchHint}" FontSize="11" Opacity="0.5"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.Musixmatch}"
-                                              IsChecked="{Binding MusixmatchEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.LrcRed}" FontSize="13" FontWeight="SemiBold"/>
-                            <!-- Wraps: it also says the model can word-sync from the lyrics page. -->
-                            <TextBlock Text="{loc:T Settings.LrcRedHint}" FontSize="11" Opacity="0.5"
-                                       TextWrapping="Wrap" Margin="0,0,12,0"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.LrcRed}"
-                                              IsChecked="{Binding LrcRedEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.Unison}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.UnisonHint}" FontSize="11" Opacity="0.5"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.Unison}"
-                                              IsChecked="{Binding UnisonEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.Kugou}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.KugouHint}" FontSize="11" Opacity="0.5"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.Kugou}"
-                                              IsChecked="{Binding KugouEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.YouTubeMusicLyrics}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.YouTubeMusicLyricsHint}" FontSize="11" Opacity="0.5"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.YouTubeMusicLyrics}"
-                                              IsChecked="{Binding YouTubeMusicLyricsEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <!-- GitHub #265: Genius, plain lyrics only, before lrcmux. -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.Genius}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.GeniusHint}" FontSize="11" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.Genius}"
-                                              IsChecked="{Binding GeniusEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <!-- GitHub #219: lrcmux, asked last, off by default. -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Settings.LrcMux}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.LrcMuxHint}" FontSize="11" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T Settings.LrcMux}"
-                                              IsChecked="{Binding LrcMuxEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <TextBlock Text="{loc:T Settings.LyricsSourcesPickerHint}"
-                               FontSize="11" Opacity="0.5" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
-
-            <!-- GitHub #135: where saved lyrics go, and the automatic download. -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.SavingLyrics}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:T Settings.LyricsSaveTarget}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsSaveTargetHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.LyricsSaveTarget}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding LyricsSaveTargetOptions}"
-                              SelectedItem="{Binding SelectedLyricsSaveTargetOption}"
-                              MinWidth="200"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <!-- Spacing-free: each fold carries its own gap inside its animated height, so a closing
-                     block doesn't snap the row by the panel's Spacing on its last frame. -->
-                <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T Settings.LyricsLocation}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.LyricsLocationHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1"
-                                  AutomationProperties.Name="{loc:T Settings.LyricsLocation}"
-                                  Classes="pill-list"
-                                  ItemsSource="{Binding LyricsLocationOptions}"
-                                  SelectedItem="{Binding SelectedLyricsLocationOption}"
-                                  MinWidth="260"
-                                  VerticalAlignment="Center"
-                                  CornerRadius="999"
-                                  Padding="14,8"/>
-                    </Grid>
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLyricsLocationSubfolder}" Lift="10" Motion="Glide">
-                    <StackPanel Spacing="4" Margin="0,10,0,0">
-                        <TextBlock Text="{loc:T Settings.LyricsSubfolderName}" FontSize="13" FontWeight="SemiBold"/>
-                        <!-- Taken when the box is left: a name half typed must not become a folder. -->
-                        <TextBox AutomationProperties.Name="{loc:T Settings.LyricsSubfolderName}"
-                                 Text="{Binding LyricsSubfolderName, UpdateSourceTrigger=LostFocus}"
-                                 LostFocus="OnLyricsSubfolderNameBoxLostFocus"
-                                 MaxLength="64"
-                                 CornerRadius="999"
-                                 Padding="14,8"
-                                 BorderThickness="1.5"
-                                 MinHeight="0" />
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLyricsLocationCentral}" Lift="10" Motion="Glide">
-                    <StackPanel Spacing="4" Margin="0,10,0,0">
-                        <TextBlock Text="{loc:T Settings.LyricsFolder}" FontSize="13" FontWeight="SemiBold"/>
-                        <Grid ColumnDefinitions="*,Auto,Auto">
-                            <TextBox Grid.Column="0"
-                                     AutomationProperties.Name="{loc:T Settings.LyricsFolder}"
-                                     Text="{Binding LyricsFolder}"
-                                     IsReadOnly="True"
-                                     Watermark="{loc:T Settings.LyricsFolderNotSet}"
-                                     CornerRadius="999"
-                                     Padding="14,8"
-                                     BorderThickness="1.5"
-                                     MinHeight="0" />
-                            <Button Classes="pill-action" Grid.Column="1"
-                                    Content="{loc:T Settings.Browse}"
-                                    Command="{Binding BrowseLyricsFolderCommand}"
-                                    Margin="8,0,0,0"/>
-                            <Button Classes="pill-action" Grid.Column="2"
-                                    Content="{loc:T Settings.Clear}"
-                                    Command="{Binding ClearLyricsFolderCommand}"
-                                    IsVisible="{Binding HasLyricsFolder}"
-                                    Margin="8,0,0,0"/>
-                        </Grid>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                    <!-- Every mode can gather the files (Beside brings them back beside the songs). -->
-                    <Button Classes="pill-action" Content="{loc:T Settings.LyricsFolderMove}"
-                            Command="{Binding MoveLyricsFilesCommand}"
-                            HorizontalAlignment="Left"
-                            Margin="0,12,0,0"/>
-                    <controls:CollapsibleContent IsOpen="{Binding LyricsFolderStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
-                    <TextBlock Text="{Binding LyricsFolderStatus}" Margin="0,8,0,0"
-                               FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsAutoDownload}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsAutoDownloadHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoDownload}"
-                                          IsChecked="{Binding LyricsAutoDownload}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                        <TextBlock Text="{loc:T Settings.LyricsPreferredType}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsPreferredTypeHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <ComboBox Grid.Column="1"
-                              AutomationProperties.Name="{loc:T Settings.LyricsPreferredType}"
-                              Classes="pill-list"
-                              ItemsSource="{Binding LyricsPreferredTypeOptions}"
-                              SelectedItem="{Binding SelectedLyricsPreferredTypeOption}"
-                              MinWidth="200"
-                              VerticalAlignment="Center"
-                              CornerRadius="999"
-                              Padding="14,8"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #194: plain lyrics → look for the preferred synced kind, keep the plain ones when none. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsUpgradePlain}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsUpgradePlainHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsUpgradePlain}"
-                                          IsChecked="{Binding LyricsUpgradePlain}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #195: songs new to the library get a background bulk lyrics run. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsAutoFindNew}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsAutoFindNewHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoFindNew}"
-                                          IsChecked="{Binding LyricsAutoFindNew}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            <!-- GitHub #219: the whole library, gradually, in the background. -->
-            <Border Classes="setting-row">
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Text="{loc:T Settings.LyricsAutoFindLibrary}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.LyricsAutoFindLibraryHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        <!-- GitHub #283: how far it is, and that it ends. -->
-                        <TextBlock Text="{Binding LyricsAutoFindStatusText}"
-                                   IsVisible="{Binding LyricsAutoFindStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                   FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                    </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoFindLibrary}"
-                                          IsChecked="{Binding LyricsAutoFindLibrary}"
-                                          VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-            </StackPanel>
-            </Border>
-
+            <sv:SettingsSubTabPage SubTab="background" Spacing="4">
             <!-- Discord 11-29 (Halil: "lyrics background settings are way too spread out"): everything
                  behind the lyrics in one place, with Music videos right below. Before, the colour was only
                  in the island's ⋯ menu, the background video and the music video switches only in Lyrics
                  Studio's Backdrops fold, the flowing style and Behind the Sidebar in the Lyrics page card.
                  The lyrics page's island ⋯ ▸ Lyrics background settings lands here
                  (SettingsViewModel.RequestLyricsBackgroundSection). Setting keys are unchanged. -->
-            <TextBlock x:Name="LyricsBackgroundSectionTitle" Classes="section-title" Text="{loc:T Settings.Section.LyricsBackground}" Margin="0,16,0,8"/>
+            <TextBlock x:Name="LyricsBackgroundSectionTitle" Classes="section-title subtab-title" Text="{loc:T Settings.Sub.Lyrics.Background}" Margin="0,16,0,8"/>
             <Border x:Name="LyricsBackgroundCard" Classes="setting-card group-card">
             <StackPanel>
             <!-- Discord 12-17 (Halil: the background was set in four places that silently overrode
@@ -6057,13 +5877,354 @@
             </Border>
             </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
 
+            <sv:SettingsSubTabPage SubTab="sources" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.OnlineLyrics}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <TextBlock Classes="card-note" Text="{loc:T Settings.UseOnlineLyricsWhen}" Margin="0,12,0,0"/>
+            <TextBlock Classes="card-note" Text="{loc:T Settings.LyricsSourcesPickerHint}" Margin="0,2,0,4"/>
+            <Border Classes="setting-row">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.LRCLIB}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.CommunityLyricsDatabase}" FontSize="11" Opacity="0.5"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.LRCLIB}"
+                                              IsChecked="{Binding LrcLibEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.NetEaseCloudMusic}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.LargeSyncedLyricsCatalog}" FontSize="11" Opacity="0.5"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.NetEaseCloudMusic}"
+                                              IsChecked="{Binding NetEaseEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.Musixmatch}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusixmatchHint}" FontSize="11" Opacity="0.5"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.Musixmatch}"
+                                              IsChecked="{Binding MusixmatchEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.LrcRed}" FontSize="13" FontWeight="SemiBold"/>
+                            <!-- Wraps: it also says the model can word-sync from the lyrics page. -->
+                            <TextBlock Text="{loc:T Settings.LrcRedHint}" FontSize="11" Opacity="0.5"
+                                       TextWrapping="Wrap" Margin="0,0,12,0"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.LrcRed}"
+                                              IsChecked="{Binding LrcRedEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.Unison}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.UnisonHint}" FontSize="11" Opacity="0.5"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.Unison}"
+                                              IsChecked="{Binding UnisonEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.Kugou}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.KugouHint}" FontSize="11" Opacity="0.5"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.Kugou}"
+                                              IsChecked="{Binding KugouEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.YouTubeMusicLyrics}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.YouTubeMusicLyricsHint}" FontSize="11" Opacity="0.5"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.YouTubeMusicLyrics}"
+                                              IsChecked="{Binding YouTubeMusicLyricsEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- GitHub #265: Genius, plain lyrics only, before lrcmux. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.Genius}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.GeniusHint}" FontSize="11" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.Genius}"
+                                              IsChecked="{Binding GeniusEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- GitHub #219: lrcmux, asked last, off by default. -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.LrcMux}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.LrcMuxHint}" FontSize="11" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.LrcMux}"
+                                              IsChecked="{Binding LrcMuxEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="saving" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.SavingLyrics}" Margin="0,16,0,8"/>
+            <!-- GitHub #135: where saved lyrics go, and the automatic download. -->
+            <Border Classes="setting-card group-card">
+            <StackPanel>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.LyricsSaveTarget}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsSaveTargetHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.LyricsSaveTarget}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding LyricsSaveTargetOptions}"
+                              SelectedItem="{Binding SelectedLyricsSaveTargetOption}"
+                              MinWidth="200"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <!-- Spacing-free: each fold carries its own gap inside its animated height, so a closing
+                     block doesn't snap the row by the panel's Spacing on its last frame. -->
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.LyricsLocation}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.LyricsLocationHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.LyricsLocation}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding LyricsLocationOptions}"
+                                  SelectedItem="{Binding SelectedLyricsLocationOption}"
+                                  MinWidth="260"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLyricsLocationSubfolder}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="4" Margin="0,10,0,0">
+                        <TextBlock Text="{loc:T Settings.LyricsSubfolderName}" FontSize="13" FontWeight="SemiBold"/>
+                        <!-- Taken when the box is left: a name half typed must not become a folder. -->
+                        <TextBox AutomationProperties.Name="{loc:T Settings.LyricsSubfolderName}"
+                                 Text="{Binding LyricsSubfolderName, UpdateSourceTrigger=LostFocus}"
+                                 LostFocus="OnLyricsSubfolderNameBoxLostFocus"
+                                 MaxLength="64"
+                                 CornerRadius="999"
+                                 Padding="14,8"
+                                 BorderThickness="1.5"
+                                 MinHeight="0" />
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding IsLyricsLocationCentral}" Lift="10" Motion="Glide">
+                    <StackPanel Spacing="4" Margin="0,10,0,0">
+                        <TextBlock Text="{loc:T Settings.LyricsFolder}" FontSize="13" FontWeight="SemiBold"/>
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <TextBox Grid.Column="0"
+                                     AutomationProperties.Name="{loc:T Settings.LyricsFolder}"
+                                     Text="{Binding LyricsFolder}"
+                                     IsReadOnly="True"
+                                     Watermark="{loc:T Settings.LyricsFolderNotSet}"
+                                     CornerRadius="999"
+                                     Padding="14,8"
+                                     BorderThickness="1.5"
+                                     MinHeight="0" />
+                            <Button Classes="pill-action" Grid.Column="1"
+                                    Content="{loc:T Settings.Browse}"
+                                    Command="{Binding BrowseLyricsFolderCommand}"
+                                    Margin="8,0,0,0"/>
+                            <Button Classes="pill-action" Grid.Column="2"
+                                    Content="{loc:T Settings.Clear}"
+                                    Command="{Binding ClearLyricsFolderCommand}"
+                                    IsVisible="{Binding HasLyricsFolder}"
+                                    Margin="8,0,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <!-- Every mode can gather the files (Beside brings them back beside the songs). -->
+                    <Button Classes="pill-action" Content="{loc:T Settings.LyricsFolderMove}"
+                            Command="{Binding MoveLyricsFilesCommand}"
+                            HorizontalAlignment="Left"
+                            Margin="0,12,0,0"/>
+                    <controls:CollapsibleContent IsOpen="{Binding LyricsFolderStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Lift="10" Motion="Glide">
+                    <TextBlock Text="{Binding LyricsFolderStatus}" Margin="0,8,0,0"
+                               FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{loc:T Settings.LyricsPreferredType}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsPreferredTypeHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.LyricsPreferredType}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding LyricsPreferredTypeOptions}"
+                              SelectedItem="{Binding SelectedLyricsPreferredTypeOption}"
+                              MinWidth="200"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
+                </Grid>
+            </Border>
+            <!-- Find by itself: what Noctis looks up without being asked. -->
+            <TextBlock Classes="card-heading" Text="{loc:T Settings.Sub.Lyrics.FindByItself}"/>
+            <Border Classes="setting-row first">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsAutoDownload}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsAutoDownloadHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoDownload}"
+                                          IsChecked="{Binding LyricsAutoDownload}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- GitHub #194: plain lyrics → look for the preferred synced kind, keep the plain ones when none. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsUpgradePlain}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsUpgradePlainHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsUpgradePlain}"
+                                          IsChecked="{Binding LyricsUpgradePlain}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- GitHub #195: songs new to the library get a background bulk lyrics run. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsAutoFindNew}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsAutoFindNewHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoFindNew}"
+                                          IsChecked="{Binding LyricsAutoFindNew}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <!-- GitHub #219: the whole library, gradually, in the background. -->
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{loc:T Settings.LyricsAutoFindLibrary}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.LyricsAutoFindLibraryHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        <!-- GitHub #283: how far it is, and that it ends. -->
+                        <TextBlock Text="{Binding LyricsAutoFindStatusText}"
+                                   IsVisible="{Binding LyricsAutoFindStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <controls:LottieToggle Grid.Column="1"
+                                          AutomationProperties.Name="{loc:T Settings.LyricsAutoFindLibrary}"
+                                          IsChecked="{Binding LyricsAutoFindLibrary}"
+                                          VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <sv:SettingsSubTabPage SubTab="videos" Spacing="4">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.MusicVideos}" Margin="0,16,0,8"/>
+            <Border x:Name="MusicVideosCard" Classes="setting-card group-card">
+            <StackPanel>
+            <!-- Music videos from disk (the clip named like the song, or a song's own lyrics background
+                 video playing in step): moved here from Lyrics Studio's Backdrops fold. Where the clip
+                 shows and how; the page's Audio / Video switch picks full size. -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.ShowMusicVideos}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideosHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.ShowMusicVideos}"
+                                              IsChecked="{Binding MusicVideosEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding MusicVideosEnabled}" Lift="10" Motion="Glide">
+                    <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.MusicVideoBehindLyrics}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideoBehindLyricsHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.MusicVideoBehindLyrics}"
+                                              IsChecked="{Binding MusicVideoAsBackground}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.RoundedCorners}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideoRoundedHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.RoundedCorners}"
+                                              IsChecked="{Binding MusicVideoRoundedCorners}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T LyricsStudio.MusicVideoAudio}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.MusicVideoAudioHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T LyricsStudio.MusicVideoAudio}"
+                                              IsChecked="{Binding MusicVideoUseVideoAudio}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
             <!-- Discord #feedback 11-25: music videos streamed from YouTube behind the lyrics.
                  Off by default (it sends the song's artist and title to YouTube); needs yt-dlp,
                  which the row under the toggle installs. -->
-            <TextBlock Classes="section-title" Text="{loc:T Settings.Section.MusicVideos}" Margin="0,16,0,8"/>
-            <Border Classes="setting-card group-card">
-            <StackPanel>
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
@@ -6216,65 +6377,7 @@
             </controls:CollapsibleContent>
             </StackPanel>
             </Border>
-            <!-- Music videos from disk (the clip named like the song, or a song's own lyrics background
-                 video playing in step): moved here from Lyrics Studio's Backdrops fold. Where the clip
-                 shows and how; the page's Audio / Video switch picks full size. -->
-            <Border x:Name="LocalMusicVideosCard" Classes="setting-card group-card" Margin="0,8,0,0">
-            <StackPanel>
-            <Border Classes="setting-row">
-                <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T LyricsStudio.ShowMusicVideos}" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.MusicVideosHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T LyricsStudio.ShowMusicVideos}"
-                                              IsChecked="{Binding MusicVideosEnabled}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <controls:CollapsibleContent Classes="search-while-folded" IsOpen="{Binding MusicVideosEnabled}" Lift="10" Motion="Glide">
-                    <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T LyricsStudio.MusicVideoBehindLyrics}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.MusicVideoBehindLyricsHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T LyricsStudio.MusicVideoBehindLyrics}"
-                                              IsChecked="{Binding MusicVideoAsBackground}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T LyricsStudio.RoundedCorners}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.MusicVideoRoundedHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T LyricsStudio.RoundedCorners}"
-                                              IsChecked="{Binding MusicVideoRoundedCorners}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                            <TextBlock Text="{loc:T LyricsStudio.MusicVideoAudio}" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:T Settings.MusicVideoAudioHint}"
-                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:LottieToggle Grid.Column="1"
-                                              AutomationProperties.Name="{loc:T LyricsStudio.MusicVideoAudio}"
-                                              IsChecked="{Binding MusicVideoUseVideoAudio}"
-                                              VerticalAlignment="Center"/>
-                    </Grid>
-                    </StackPanel>
-                    </controls:CollapsibleContent>
-                </StackPanel>
-            </Border>
-            </StackPanel>
-            </Border>
+            </sv:SettingsSubTabPage>
 
             </StackPanel>
 
