@@ -131,6 +131,35 @@ public class FoldersPage1218Tests
         window.Close();
     }
 
+    /// <summary>Leaving the page (its view is thrown away) and coming back on a new view keeps
+    /// the open deep folder and its list.</summary>
+    [AvaloniaFact]
+    public async Task ComingBack_OnANewView_KeepsTheOpenDeepFolder()
+    {
+        EnsureAppStyles();
+        var (lib, _, vm) = Make();
+        for (var i = 0; i < 40; i++)
+            lib.TrackList.Add(Song($"Song {i:000}", "Deep", "Sub", $"{i:000}.flac"));
+        var window = new Window { Width = 1400, Height = 900, Content = new LibraryFoldersView { DataContext = vm } };
+        window.Show();
+        vm.IsActive = true;
+        await PumpUntil(() => vm.RootNodes.Count > 0);
+        var sub = vm.RootNodes[0].Children.Single().Children.Single();
+        vm.SelectedNode = sub;
+        Pump();
+
+        window.Content = null;
+        vm.IsActive = false;
+        Pump();
+        window.Content = new LibraryFoldersView { DataContext = vm };
+        vm.IsActive = true;
+        Pump();
+
+        Assert.Same(sub, vm.SelectedNode);
+        Assert.Equal(40, vm.SelectedFolderTracks.Count);
+        window.Close();
+    }
+
     /// <summary>Two refreshes overlap (a slow settings read, then a quick one after the media
     /// folders changed): the older one finishing last must not put the old tree back.</summary>
     [AvaloniaFact]
