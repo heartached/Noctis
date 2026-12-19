@@ -3317,6 +3317,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="LyricsStudio.EngineUnavailableWindows" xml:space="preserve"><value>Başlatılamadı — bu bilgisayar konuşma motorunu yükleyemiyor. Microsoft Visual C++ Redistributable (x64) paketini kur, ardından Noctis'i yeniden başlat.</value><comment>Lyrics Studio status line on Windows when the speech engine (Whisper) fails to load. Keep "Microsoft Visual C++ Redistributable (x64)" in English: it is the download's name</comment></data>
   <data name="Settings.Desc.General" xml:space="preserve"><value>Dili, Noctis'in nasıl başladığını ve kenar çubuğunun nasıl çalıştığını ayarlar.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Appearance" xml:space="preserve"><value>Temalardan ve renklerden kapaklara kadar Noctis'in görünümünü değiştirir.</value><comment>Settings page description</comment></data>
+  <data name="Settings.Desc.Pages" xml:space="preserve"><value>Her sayfanın ne gösterdiğini ayarlar: Ana Sayfa, albümler, sanatçılar, şarkılar ve çalma listeleri.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Player" xml:space="preserve"><value>Oynatıcıyı, mini oynatıcıyı, Cover Flow'u ve kuyruğu ayarlar.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Lyrics" xml:space="preserve"><value>Sözlerin nasıl göründüğünü ve Noctis'in onları nerede bulduğunu ayarlar.</value><comment>Settings page description</comment></data>
   <data name="Settings.Desc.Shortcuts" xml:space="preserve"><value>Değiştirmek için bir kısayola tıklayın.</value><comment>Settings page description</comment></data>
@@ -3406,6 +3407,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="ThemeEditor.Subtitle" xml:space="preserve"><value>Üç renk seç ve önizlemeye bak.</value><comment>Dialog subtitle</comment></data>
   <data name="Settings.Tab.General" xml:space="preserve"><value>Genel</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Appearance" xml:space="preserve"><value>Görünüm</value><comment>Settings rail</comment></data>
+  <data name="Settings.Tab.Pages" xml:space="preserve"><value>Sayfalar</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Player" xml:space="preserve"><value>Oynatıcı</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Lyrics" xml:space="preserve"><value>Şarkı Sözleri</value><comment>Settings rail</comment></data>
   <data name="Settings.Tab.Shortcuts" xml:space="preserve"><value>Kısayollar</value><comment>Settings rail</comment></data>
@@ -3422,6 +3424,41 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.Group.Library" xml:space="preserve"><value>Kitaplık</value><comment>Settings rail</comment></data>
   <data name="Settings.Group.Connect" xml:space="preserve"><value>Bağlantı</value><comment>Settings rail</comment></data>
   <data name="Settings.Group.More" xml:space="preserve"><value>Daha Fazla</value><comment>Settings rail</comment></data>
+  <data name="Settings.Sub.General.Basics" xml:space="preserve"><value>Temel</value><comment>Settings › General section name (layout B)</comment></data>
+  <data name="Settings.Sub.Appearance.Colours" xml:space="preserve"><value>Renkler</value><comment>Settings sub-tab strip label and name (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.Window" xml:space="preserve"><value>Pencere</value><comment>Settings sub-tab strip label, short for Window and glass (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.WindowGlass" xml:space="preserve"><value>Pencere ve cam</value><comment>Settings sub-tab name (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.Text" xml:space="preserve"><value>Metin</value><comment>Settings sub-tab strip label, short for Scrolling text (Appearance)</comment></data>
+  <data name="Settings.Sub.Appearance.ScrollingText" xml:space="preserve"><value>Kayan metin</value><comment>Settings sub-tab name (Appearance): titles and names that scroll when too long</comment></data>
+  <data name="Settings.Sub.Appearance.MovingArtwork" xml:space="preserve"><value>Hareketli kapaklar</value><comment>Settings sub-tab name (Appearance): animated artwork</comment></data>
+  <data name="Settings.Sub.Pages.Albums" xml:space="preserve"><value>Albümler</value><comment>Settings sub-tab strip label and name (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.ArtistPage" xml:space="preserve"><value>Sanatçı sayfası</value><comment>Settings sub-tab strip label and name (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.Playlists" xml:space="preserve"><value>Çalma listeleri</value><comment>Settings sub-tab strip label, short for Songs and playlists (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.SongsPlaylists" xml:space="preserve"><value>Şarkılar ve çalma listeleri</value><comment>Settings sub-tab name (Pages)</comment></data>
+  <data name="Settings.Sub.Pages.AlbumPageStrip" xml:space="preserve"><value>Albüm</value><comment>Settings sub-tab strip label for Album page (Pages); a shorter word where the language needs it</comment></data>
+  <data name="Settings.Sub.Pages.ArtistPageStrip" xml:space="preserve"><value>Sanatçı</value><comment>Settings sub-tab strip label for Artist page (Pages); a shorter word where the language needs it</comment></data>
+  <data name="Settings.Sub.Player.QueueStrip" xml:space="preserve"><value>Kuyruk</value><comment>Settings sub-tab strip label for Queue (Player); a shorter word where the language needs it</comment></data>
+  <data name="Settings.Sub.Player.Buttons" xml:space="preserve"><value>Düğmeler</value><comment>Settings sub-tab strip label and name (Player): the island buttons</comment></data>
+  <data name="Settings.Sub.Player.Island" xml:space="preserve"><value>Ada</value><comment>Settings sub-tab strip label, short for Player island (Player)</comment></data>
+  <data name="Settings.Sub.Player.Mini" xml:space="preserve"><value>Mini</value><comment>Settings sub-tab strip label, short for Mini player (Player)</comment></data>
+  <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve"><value>Cover Flow</value><comment>Settings sub-tab strip label and name (Player); a feature name</comment></data>
+  <data name="Settings.Sub.Lyrics.Look" xml:space="preserve"><value>Stil</value><comment>Settings sub-tab strip label and name (Lyrics): how lyrics look</comment></data>
+  <data name="Settings.Sub.Lyrics.Behaviour" xml:space="preserve"><value>Davranış</value><comment>Settings sub-tab strip label and name (Lyrics): how the lyrics page behaves</comment></data>
+  <data name="Settings.Sub.Lyrics.Background" xml:space="preserve"><value>Arka plan</value><comment>Settings sub-tab strip label and name (Lyrics)</comment></data>
+  <data name="Settings.Sub.Lyrics.Sources" xml:space="preserve"><value>Kaynaklar</value><comment>Settings sub-tab strip label, short for Online lyrics (Lyrics)</comment></data>
+  <data name="Settings.Sub.Lyrics.Saving" xml:space="preserve"><value>Kaydetme</value><comment>Settings sub-tab strip label, short for Saving lyrics (Lyrics)</comment></data>
+  <data name="Settings.Sub.Lyrics.Videos" xml:space="preserve"><value>Videolar</value><comment>Settings sub-tab strip label, short for Music videos (Lyrics)</comment></data>
+  <data name="Settings.Sub.Audio.Transitions" xml:space="preserve"><value>Geçişler</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
+  <data name="Settings.Sub.Audio.Volume" xml:space="preserve"><value>Ses düzeyi</value><comment>Settings sub-tab strip label and name (Audio)</comment></data>
+  <data name="Settings.Sub.Audio.Surround" xml:space="preserve"><value>SURROUND</value><comment>Small heading in Settings › Audio › Output over the 5.1 / 7.1 and headphone rows (written in capitals where the language has them)</comment></data>
+  <data name="Settings.Sub.Library.Folders" xml:space="preserve"><value>Klasörler</value><comment>Settings sub-tab strip label, short for Folders and scanning (Library)</comment></data>
+  <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve"><value>Albümler ve sanatçılar</value><comment>Settings sub-tab name (Library)</comment></data>
+  <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Gruplama</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>
+  <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Türler</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
+  <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Etiketler ve araçlar</value><comment>Settings sub-tab name (Library)</comment></data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Gizli</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve"><value>Programlar ve güncellemeler</value><comment>Settings › Advanced section name (layout B)</comment></data>
+  <data name="Settings.Sub.Advanced.Developer" xml:space="preserve"><value>Geliştirici</value><comment>Settings › Advanced section name (layout B)</comment></data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>Bu Şarkıyı Scrobble Etme</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontAlbum" xml:space="preserve"><value>Bu Albümü Scrobble Etme</value><comment>Album menu: keep this album off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontArtist" xml:space="preserve"><value>Bu Sanatçıyı Scrobble Etme</value><comment>Artist menu: keep this artist off Last.fm / ListenBrainz</comment></data>

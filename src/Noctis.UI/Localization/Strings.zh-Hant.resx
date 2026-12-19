@@ -7811,6 +7811,9 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <value>變更 Noctis 的外觀，從主題、顏色到封面。</value>
     <comment>Settings page description</comment>
   </data>
+  <data name="Settings.Desc.Pages" xml:space="preserve">
+    <value>設定每個頁面顯示的內容：首頁、專輯、藝人、歌曲和播放清單。</value>
+  </data>
   <data name="Settings.Desc.Player" xml:space="preserve">
     <value>設定播放器、迷你播放器、Cover Flow 和佇列。</value>
     <comment>Settings page description</comment>
@@ -8094,6 +8097,9 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>外觀</value>
   </data>
+  <data name="Settings.Tab.Pages" xml:space="preserve">
+    <value>頁面</value>
+  </data>
   <data name="Settings.Tab.Player" xml:space="preserve">
     <value>播放器</value>
   </data>
@@ -8141,6 +8147,111 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   </data>
   <data name="Settings.Group.More" xml:space="preserve">
     <value>更多</value>
+  </data>
+  <data name="Settings.Sub.General.Basics" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Colours" xml:space="preserve">
+    <value>顏色</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Window" xml:space="preserve">
+    <value>視窗</value>
+  </data>
+  <data name="Settings.Sub.Appearance.WindowGlass" xml:space="preserve">
+    <value>視窗和玻璃</value>
+  </data>
+  <data name="Settings.Sub.Appearance.Text" xml:space="preserve">
+    <value>文字</value>
+  </data>
+  <data name="Settings.Sub.Appearance.ScrollingText" xml:space="preserve">
+    <value>捲動文字</value>
+  </data>
+  <data name="Settings.Sub.Appearance.MovingArtwork" xml:space="preserve">
+    <value>動態封面</value>
+  </data>
+  <data name="Settings.Sub.Pages.Albums" xml:space="preserve">
+    <value>專輯</value>
+  </data>
+  <data name="Settings.Sub.Pages.ArtistPage" xml:space="preserve">
+    <value>藝人頁面</value>
+  </data>
+  <data name="Settings.Sub.Pages.Playlists" xml:space="preserve">
+    <value>播放清單</value>
+  </data>
+  <data name="Settings.Sub.Pages.SongsPlaylists" xml:space="preserve">
+    <value>歌曲和播放清單</value>
+  </data>
+  <data name="Settings.Sub.Pages.AlbumPageStrip" xml:space="preserve">
+    <value>專輯頁面</value>
+  </data>
+  <data name="Settings.Sub.Pages.ArtistPageStrip" xml:space="preserve">
+    <value>藝人頁面</value>
+  </data>
+  <data name="Settings.Sub.Player.QueueStrip" xml:space="preserve">
+    <value>佇列</value>
+  </data>
+  <data name="Settings.Sub.Player.Buttons" xml:space="preserve">
+    <value>按鈕</value>
+  </data>
+  <data name="Settings.Sub.Player.Island" xml:space="preserve">
+    <value>播放島</value>
+  </data>
+  <data name="Settings.Sub.Player.Mini" xml:space="preserve">
+    <value>迷你</value>
+  </data>
+  <data name="Settings.Sub.Player.CoverFlow" xml:space="preserve">
+    <value>Cover Flow</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Look" xml:space="preserve">
+    <value>外觀</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Behaviour" xml:space="preserve">
+    <value>行為</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Background" xml:space="preserve">
+    <value>背景</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Sources" xml:space="preserve">
+    <value>來源</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Saving" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="Settings.Sub.Lyrics.Videos" xml:space="preserve">
+    <value>影片</value>
+  </data>
+  <data name="Settings.Sub.Audio.Transitions" xml:space="preserve">
+    <value>過渡</value>
+  </data>
+  <data name="Settings.Sub.Audio.Volume" xml:space="preserve">
+    <value>音量</value>
+  </data>
+  <data name="Settings.Sub.Audio.Surround" xml:space="preserve">
+    <value>環繞音效</value>
+  </data>
+  <data name="Settings.Sub.Library.Folders" xml:space="preserve">
+    <value>資料夾</value>
+  </data>
+  <data name="Settings.Sub.Library.AlbumsArtists" xml:space="preserve">
+    <value>專輯和藝人</value>
+  </data>
+  <data name="Settings.Sub.Library.Grouping" xml:space="preserve">
+    <value>分組</value>
+  </data>
+  <data name="Settings.Sub.Library.Genres" xml:space="preserve">
+    <value>曲風</value>
+  </data>
+  <data name="Settings.Sub.Library.TagsTools" xml:space="preserve">
+    <value>標籤和工具</value>
+  </data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
+    <value>已隱藏</value>
+  </data>
+  <data name="Settings.Sub.Advanced.ProgramsUpdates" xml:space="preserve">
+    <value>程式和更新</value>
+  </data>
+  <data name="Settings.Sub.Advanced.Developer" xml:space="preserve">
+    <value>開發者</value>
   </data>
   <data name="Scrobble.DontSong" xml:space="preserve"><value>不記錄這首歌曲</value><comment>Song menu: keep this song off Last.fm / ListenBrainz</comment></data>
   <data name="Scrobble.DontAlbum" xml:space="preserve"><value>不記錄這張專輯</value><comment>Album menu: keep this album off Last.fm / ListenBrainz</comment></data>
