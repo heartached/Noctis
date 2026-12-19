@@ -1,0 +1,120 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Noctis.Controls;
+using Noctis.Helpers;
+using Noctis.Localization;
+using Noctis.Models;
+using Noctis.Services;
+using Noctis.ViewModels;
+using Noctis.Views;
+using Xunit;
+
+namespace Noctis.Tests;
+
+/// <summary>
+/// 12-19 Settings sweep, the shell (rail, search box) and the General / Shortcuts / About tabs.
+/// </summary>
+[Collection("Localization")]
+public class SettingsShellSweep1219Tests
+{
+    private static Border Card(params string[] texts)
+    {
+        var stack = new StackPanel();
+        foreach (var t in texts) stack.Children.Add(new TextBlock { Text = t });
+        var card = new Border { Child = stack };
+        card.Classes.Add(SettingsSearchIndex.CardClass);
+        return card;
+    }
+
+    /// <summary>
+    /// The search counts a section's name as its cards' text ("about" finds the About cards), but
+    /// it used the English key: in German "Über" (the rail's own word for About) found nothing,
+    /// while the English "about" still did.
+    /// </summary>
+    [AvaloniaFact]
+    public void Search_MatchesTheSectionName_InTheUiLanguage()
+    {
+        try
+        {
+            Loc.Instance.SetCulture("de");
+            var label = Loc.T(SettingsViewModel.TabLabelKey(SettingsViewModel.TabAbout));
+            Assert.Equal("Über", label);
+
+            var panel = new StackPanel();
+            var card = Card("Noctis");
+            panel.Children.Add(card);
+            var index = SettingsSearchIndex.Build(new[] { (SettingsViewModel.TabAbout, (Control)panel) });
+
+            Assert.Same(card, Assert.Single(index.Query("über")).Card);
+            Assert.Same(card, Assert.Single(index.Query("about")).Card); // the English word still works
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+        }
+    }
+
+    /// <summary>
+    /// A Shortcuts chip waiting for a chord when the sheet closes (a click on the backdrop takes no
+    /// focus, so the chip keeps it): the recording must end with the sheet, or every shortcut stays
+    /// off (the window's handler stands down while a row records) and the next key pressed in the
+    /// app is bound to that row.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task ClosingTheSheet_WhileAChipRecords_EndsTheRecording()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
+        Window? window = null;
+        try
+        {
+            var vm = new SettingsViewModel(new PersistenceService(root), new FakeLibraryService(), new NoOpPlayHistory());
+            await vm.LoadAsync();
+            vm.SelectedSettingsTab = SettingsViewModel.TabShortcuts;
+            var view = new SettingsView { DataContext = vm };
+            // MainWindow's SettingsOverlay: hidden once the sheet has closed.
+            var overlay = new Panel { Children = { view } };
+            window = new Window { Width = 900, Height = 1400, Content = overlay };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var chip = view.GetVisualDescendants().OfType<ShortcutKeyChip>().First(c => c.IsEffectivelyVisible);
+            var row = (ShortcutRowViewModel)chip.DataContext!;
+            var before = vm.ShortcutService.Get(row.Action);
+            chip.Focus();
+            row.BeginRecordCommand.Execute(null);
+            Assert.True(vm.Shortcuts.IsRecording);
+
+            // The sheet closes: the view model leaves Settings, the overlay goes.
+            vm.OnSettingsLeft();
+            overlay.IsVisible = false;
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.None);
+
+            Assert.False(vm.Shortcuts.IsRecording);
+            Assert.Equal(before, vm.ShortcutService.Get(row.Action));
+        }
+        finally
+        {
+            window?.Close();
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
+    private sealed class NoOpPlayHistory : IPlayHistoryService
+    {
+        public System.Collections.Generic.IReadOnlyList<PlayHistoryEvent> Events => Array.Empty<PlayHistoryEvent>();
+        public Task PreloadAsync() => Task.CompletedTask;
+        public void RecordPlay(Track track) { }
+        public void RecordSkip(Track track) { }
+        public Task FlushAsync() => Task.CompletedTask;
+    }
+}
