@@ -77,4 +77,32 @@ public class ConnectSettingsSweep1219Tests : IDisposable
         vm.SelectedSettingsTab = SettingsViewModel.TabIntegrations;
         Assert.Equal("", vm.LastFmError);
     }
+
+    /// <summary>
+    /// TIDAL is signed in from Import Playlist too (a TIDAL link offers "Sign in", the same
+    /// service), and a refresh token TIDAL refuses is forgotten by the service. The tile read
+    /// IsTidalConnected, set once at start and by its own buttons only: it said "Not connected"
+    /// with Connect while TIDAL was signed in, or "Signed in" after the service had let go.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task TidalTile_FollowsTheService_WhenTheTabOrSettingsOpens()
+    {
+        var tidal = new FakeTidal();
+        var vm = await IntegrationTiles1217Tests.NewSettings(_root);
+        vm.IsTidalAvailable = true;
+        vm.SetTidal(tidal);
+        Assert.Equal(Loc.T("Settings.NotConnected"), vm.TidalTileStatus);
+
+        tidal.IsConnected = true; // signed in from Import Playlist
+        vm.SelectedSettingsTab = SettingsViewModel.TabGeneral;
+        vm.SelectedSettingsTab = SettingsViewModel.TabIntegrations;
+        Assert.True(vm.IsTidalConnected);
+        Assert.Equal(Loc.T("Integrations.Tile.SignedIn"), vm.TidalTileStatus);
+        Assert.Equal(Loc.T("Integrations.Tile.Manage"), vm.TidalTileAction);
+
+        tidal.IsConnected = false; // the refresh was refused: the service forgot the sign-in
+        vm.RefreshShownTabData(); // Settings opened again, on Integrations (MainWindowViewModel.OpenSettings)
+        Assert.False(vm.IsTidalConnected);
+        Assert.Equal(Loc.T("Settings.NotConnected"), vm.TidalTileStatus);
+    }
 }

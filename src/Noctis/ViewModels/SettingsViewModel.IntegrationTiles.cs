@@ -128,6 +128,13 @@ public partial class SettingsViewModel
 
     private void CancelTidalLogin() => _tidalLoginCts?.Cancel();
 
+    /// <summary>TIDAL is signed in from Import Playlist too (the same service), and a refresh token
+    /// TIDAL refuses is forgotten there: the tile reads the service when its tab or Settings opens.</summary>
+    private void RefreshTidalConnected()
+    {
+        if (_tidal is not null && !IsTidalBusy) IsTidalConnected = _tidal.IsConnected;
+    }
+
     // ── The tiles: one status line and one button each ──
 
     private static string T(string key) => Loc.T(key);

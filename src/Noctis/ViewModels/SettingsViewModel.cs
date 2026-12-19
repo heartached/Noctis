@@ -537,6 +537,10 @@ public partial class SettingsViewModel : ViewModelBase
             // Frosted Background was only re-read when the switch itself moved.
             OnPropertyChanged(nameof(MiniPlayerFrostUnavailable));
         }
+        else if (tab == TabIntegrations)
+        {
+            RefreshTidalConnected();
+        }
     }
 
     // ── Profile ──
