@@ -36,6 +36,9 @@ public class DevLogRefreshCoalescingTests
         var bridge = DebugLog.VlcBridgeEnabled;
         using var persistence = new TestPersistenceService();
         var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistory());
+        // The pane is rebuilt only while it can be seen (12-19): Settings open on Advanced.
+        vm.IsSettingsShown = () => true;
+        vm.SelectedSettingsTab = SettingsViewModel.TabAdvanced;
         try
         {
             vm.DeveloperMode = true;
@@ -74,6 +77,9 @@ public class DevLogRefreshCoalescingTests
         var bridge = DebugLog.VlcBridgeEnabled;
         using var persistence = new TestPersistenceService();
         var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpPlayHistory());
+        // The pane is rebuilt only while it can be seen (12-19): Settings open on Advanced.
+        vm.IsSettingsShown = () => true;
+        vm.SelectedSettingsTab = SettingsViewModel.TabAdvanced;
         try
         {
             vm.DeveloperMode = true;

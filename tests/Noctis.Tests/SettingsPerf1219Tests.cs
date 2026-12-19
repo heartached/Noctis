@@ -90,6 +90,62 @@ public class SettingsPerf1219Tests : IDisposable
         finally { SettingsView.WarmUpEnabled = keep; }
     }
 
+    /// <summary>
+    /// Developer Mode's log pane (Advanced) was rebuilt after every burst of log lines for the whole
+    /// session, Settings open or not: the newest 100 lines joined into a new string and set on the
+    /// pane. It is now rebuilt only while the pane can be seen, and made current when its tab shows.
+    /// </summary>
+    [AvaloniaFact]
+    public void DevLogPane_IsNotRebuiltWhileItCannotBeSeen()
+    {
+        var loggerOn = DebugLogger.IsEnabled;
+        var mirror = DebugLogger.MirrorPlaybackToSessionLog;
+        var bridge = DebugLog.VlcBridgeEnabled;
+        using var persistence = new TestPersistenceService();
+        var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NullHistory());
+        var shown = false;
+        vm.IsSettingsShown = () => shown;
+        try
+        {
+            vm.DeveloperMode = true;
+            Dispatcher.UIThread.RunJobs();
+            var tag = Guid.NewGuid().ToString("N");
+
+            // Settings closed: 200 log lines, each its own burst.
+            var bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 200; i++)
+            {
+                DebugLog.Write("Test", $"{tag} closed {i}");
+                Dispatcher.UIThread.RunJobs();
+            }
+            bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            if (Environment.GetEnvironmentVariable("NOCTIS_SETTINGS_PERF_PROBE") is { } outFile)
+                File.AppendAllLines(outFile, new[] { $"dev log: 200 lines while closed allocated {bytes / 1024} KB on the UI thread" });
+            Assert.DoesNotContain(tag, vm.DevLogText);
+
+            // Opened on Advanced: the pane is current at once, then live.
+            shown = true;
+            vm.SelectedSettingsTab = SettingsViewModel.TabAdvanced;
+            Assert.Contains($"{tag} closed 199", vm.DevLogText);
+            DebugLog.Write("Test", $"{tag} open");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains($"{tag} open", vm.DevLogText);
+
+            // Another tab: not rebuilt.
+            vm.SelectedSettingsTab = SettingsViewModel.TabGeneral;
+            DebugLog.Write("Test", $"{tag} general");
+            Dispatcher.UIThread.RunJobs();
+            Assert.DoesNotContain($"{tag} general", vm.DevLogText);
+        }
+        finally
+        {
+            vm.DeveloperMode = false;
+            DebugLogger.IsEnabled = loggerOn;
+            DebugLogger.MirrorPlaybackToSessionLog = mirror;
+            DebugLog.VlcBridgeEnabled = bridge;
+        }
+    }
+
     private static void EnsureAppStyles()
     {
         var app = Application.Current!;
