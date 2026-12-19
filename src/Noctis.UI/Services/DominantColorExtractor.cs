@@ -141,7 +141,7 @@ public static class DominantColorExtractor
     /// Two-means clustering of the usable pixels into a darker dominant and a secondary
     /// colour. <paramref name="pixels"/> is BGRA. Pure, so it runs on any thread.
     /// </summary>
-    private static (Color Dominant, Color Secondary) PaletteFromPixels(byte[] pixels, int width, int height, int rowBytes)
+    internal static (Color Dominant, Color Secondary) PaletteFromPixels(byte[] pixels, int width, int height, int rowBytes)
     {
         const int brightnessMin = 15;
         const int brightnessMax = 240;

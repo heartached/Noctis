@@ -170,7 +170,7 @@
                 Padding="28,20,20,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto,10,Auto,14,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,10,Auto,10,Auto,14,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{DynamicResource PageLineRecap}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -225,9 +225,24 @@
                     </Button>
                 </StackPanel>
 
+                <!-- The same period played as a story (12-19). -->
+                <Button x:Name="RecapButton"
+                        Grid.Column="7"
+                        Classes="pill-secondary"
+                        Height="40" MinHeight="40" Padding="14,0"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="{loc:T Recap.OpenTip}"
+                        AutomationProperties.Name="{loc:T Recap.OpenTip}"
+                        Click="OnRecapClick">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:T Recap.Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Solid accent like the Settings sheet's X (owner 10-09: "match that"). -->
                 <Button x:Name="CloseButton"
-                        Grid.Column="7"
+                        Grid.Column="9"
                         Classes="pill-primary"
                         Width="36" Height="36" MinHeight="36" Padding="0"
                         VerticalAlignment="Top"

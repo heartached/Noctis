@@ -76,6 +76,14 @@ public partial class StatisticsViewModel : ViewModelBase
         await Views.WrapDialog.ShowAsync(vm);
     }
 
+    /// <summary>Opens the listening recap story (this year) over the current play log.</summary>
+    [RelayCommand]
+    private async Task OpenRecap()
+    {
+        var vm = new RecapViewModel(_playHistory, _library, App.Services?.GetService<IWrapArchiveService>());
+        await Views.RecapDialog.ShowAsync(vm);
+    }
+
     // ── Period ──
 
     /// <summary>The window every listening figure covers. Streaks always span the whole log.</summary>

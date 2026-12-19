@@ -10355,4 +10355,98 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="LyricsBg.Manage" xml:space="preserve"><value>إدارة</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>الغلاف المموّه ثابتًا أو متحركًا، أو لون، أو تدرّج، أو فيديو.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>مقترحات</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.OpenTip" xml:space="preserve"><value>تشغيل قصة استماعك</value></data>
+  <data name="Recap.Everything" xml:space="preserve"><value>كل شيء</value></data>
+  <data name="Recap.Since" xml:space="preserve"><value>منذ {0}</value></data>
+  <data name="Recap.Your" xml:space="preserve"><value>{0} الخاص بك</value></data>
+  <data name="Recap.SoFar" xml:space="preserve"><value>حتى الآن</value></data>
+  <data name="Recap.StartToFinish" xml:space="preserve"><value>من البداية إلى النهاية</value></data>
+  <data name="Recap.Range" xml:space="preserve"><value>من {0} إلى {1}</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>أول أغنية في سجلك</value></data>
+  <data name="Recap.FirstSongOf" xml:space="preserve"><value>أول أغنية في {0}</value></data>
+  <data name="Recap.ListenedFor" xml:space="preserve"><value>استمعت لمدة</value></data>
+  <data name="Recap.MinutesWord" xml:space="preserve"><value>دقيقة|دقيقة|دقيقتين|دقائق|دقيقة|دقيقة</value></data>
+  <data name="Recap.Hours" xml:space="preserve"><value>{0} ساعة|{0} ساعة|{0} ساعتان|{0} ساعات|{0} ساعة|{0} ساعة</value></data>
+  <data name="Recap.DaysOf" xml:space="preserve"><value>{0} من {1} يومًا</value></data>
+  <data name="Recap.MinADay" xml:space="preserve"><value>{0} دقيقة يوميًا</value></data>
+  <data name="Recap.MostAt" xml:space="preserve"><value>غالبًا في {0}</value></data>
+  <data name="Recap.Night" xml:space="preserve"><value>في وقت متأخر من الليل تضغط على التشغيل</value></data>
+  <data name="Recap.Morning" xml:space="preserve"><value>في الصباح تضغط على التشغيل</value></data>
+  <data name="Recap.Afternoon" xml:space="preserve"><value>بعد الظهر تضغط على التشغيل</value></data>
+  <data name="Recap.Evening" xml:space="preserve"><value>في المساء تضغط على التشغيل</value></data>
+  <data name="Recap.PlaysByHour" xml:space="preserve"><value>مرات التشغيل حسب الساعة</value></data>
+  <data name="Recap.MostPlayedAt" xml:space="preserve"><value>الأكثر تشغيلًا في {0}</value></data>
+  <data name="Recap.BusiestDay" xml:space="preserve"><value>أكثر الأيام نشاطًا</value></data>
+  <data name="Recap.Minutes" xml:space="preserve"><value>{0} دقيقة|{0} دقيقة|{0} دقيقتان|{0} دقائق|{0} دقيقة|{0} دقيقة</value></data>
+  <data name="Recap.Plays" xml:space="preserve"><value>{0} مرة تشغيل|{0} مرة تشغيل|{0} مرتا تشغيل|{0} مرات تشغيل|{0} مرة تشغيل|{0} مرة تشغيل</value></data>
+  <data name="Recap.LongestStreak" xml:space="preserve"><value>أطول سلسلة</value></data>
+  <data name="Recap.Days" xml:space="preserve"><value>{0} يوم|{0} يوم|{0} يومان|{0} أيام|{0} يومًا|{0} يوم</value></data>
+  <data name="Recap.SoundsTitle" xml:space="preserve"><value>أصواتك</value></data>
+  <data name="Recap.SoundsSub" xml:space="preserve"><value>أنواعك الأبرز حسب التشغيل|نوعك الأبرز حسب التشغيل|نوعاك الأبرزان حسب التشغيل|أبرز {0} أنواع لديك حسب التشغيل|أبرز {0} نوعًا لديك حسب التشغيل|أبرز {0} نوع لديك حسب التشغيل</value></data>
+  <data name="Recap.CloseBehind" xml:space="preserve"><value>قريبون جدًا</value></data>
+  <data name="Recap.ArtistsSub" xml:space="preserve"><value>لا فنانين آخرين|فنانك التالي|فنانَاك التاليان|فنانوك الـ{0} التالون|فنانوك الـ{0} التالون|فنانوك الـ{0} التالون</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>فنانك رقم 1</value></data>
+  <data name="Recap.AboutHours" xml:space="preserve"><value>نحو {0} ساعة|نحو {0} ساعة|نحو ساعتين|نحو {0} ساعات|نحو {0} ساعة|نحو {0} ساعة</value></data>
+  <data name="Recap.WithYouSince" xml:space="preserve"><value>معك منذ {0}</value></data>
+  <data name="Recap.MostPlayed" xml:space="preserve"><value>الأكثر تشغيلًا: {0}</value></data>
+  <data name="Recap.TopSongLine" xml:space="preserve"><value>أغنيتك الأولى، {0}، {1}</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>ألبومك الأول</value></data>
+  <data name="Recap.AllSongs" xml:space="preserve"><value>كل أغانيه الـ{0}|أغنيته الوحيدة|أغنيتاه كلتاهما|كل أغانيه الـ{0}|كل أغانيه الـ{0}|كل أغانيه الـ{0}</value></data>
+  <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} من {0} أغنية|{1} من {0} أغنية|{1} من أغنيتين|{1} من {0} أغانٍ|{1} من {0} أغنية|{1} من {0} أغنية</value></data>
+  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>الأكثر تشغيلًا منه: {0}</value></data>
+  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>فنان جديد|فنان جديد|فنانان جديدان|فنانين جدد|فنانًا جديدًا|فنان جديد</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>و{0} أغنية سمعتها لأول مرة|وأغنية واحدة سمعتها لأول مرة|وأغنيتان سمعتهما لأول مرة|و{0} أغانٍ سمعتها لأول مرة|و{0} أغنية سمعتها لأول مرة|و{0} أغنية سمعتها لأول مرة</value></data>
+  <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>أول تشغيل في {0}</value></data>
+  <data name="Recap.LosslessLine" xml:space="preserve"><value>من مرات تشغيلك كانت بلا فقدان</value></data>
+  <data name="Recap.HiResLine" xml:space="preserve"><value>كانت عالية الدقة، أعلى من جودة CD</value></data>
+  <data name="Recap.Other" xml:space="preserve"><value>أخرى</value></data>
+  <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>الأكثر تشغيلًا بدقة عالية</value></data>
+  <data name="Recap.MoreThan" xml:space="preserve"><value>أكثر من {0}</value></data>
+  <data name="Recap.LessThan" xml:space="preserve"><value>أقل من {0}</value></data>
+  <data name="Recap.SameAs" xml:space="preserve"><value>مثل {0}</value></data>
+  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>الدقائق عبر الوقت</value></data>
+  <data name="Recap.Busiest" xml:space="preserve"><value>الذروة: {0}</value></data>
+  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}، غالبًا {1}</value></data>
+  <data name="Recap.TopArtists" xml:space="preserve"><value>أبرز الفنانين</value></data>
+  <data name="Recap.TopSongs" xml:space="preserve"><value>أبرز الأغاني</value></data>
+  <data name="Recap.TopGenreLossless" xml:space="preserve"><value>النوع الأبرز {0}، {1} بلا فقدان</value></data>
+  <data name="Recap.TopGenre" xml:space="preserve"><value>النوع الأبرز {0}</value></data>
+  <data name="Recap.SaveImage" xml:space="preserve"><value>حفظ الصورة</value></data>
+  <data name="Recap.SaveAllImages" xml:space="preserve"><value>حفظ كل الصور</value></data>
+  <data name="Recap.SaveVideo" xml:space="preserve"><value>حفظ الفيديو</value></data>
+  <data name="Recap.ComingSoon" xml:space="preserve"><value>قريبًا</value></data>
+  <data name="Recap.Copy" xml:space="preserve"><value>نسخ</value></data>
+  <data name="Recap.Replay" xml:space="preserve"><value>تشغيل من جديد</value></data>
+  <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>لم تستمع بما يكفي بعد</value></data>
+  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>استمع إلى المزيد من الموسيقى في هذه الفترة، ثم عد لمشاهدة قصتك.</value></data>
+  <data name="Recap.Paused" xml:space="preserve"><value>متوقف مؤقتًا</value></data>
+  <data name="Recap.Slide.Opening" xml:space="preserve"><value>البداية</value></data>
+  <data name="Recap.Slide.Minutes" xml:space="preserve"><value>وقت الاستماع</value></data>
+  <data name="Recap.Slide.When" xml:space="preserve"><value>متى تستمع</value></data>
+  <data name="Recap.Slide.Genres" xml:space="preserve"><value>أصواتك</value></data>
+  <data name="Recap.Slide.Artists" xml:space="preserve"><value>الفنانون من 5 إلى 2</value></data>
+  <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>فنانك رقم 1</value></data>
+  <data name="Recap.Slide.Songs" xml:space="preserve"><value>أبرز الأغاني</value></data>
+  <data name="Recap.Slide.Album" xml:space="preserve"><value>أبرز ألبوم</value></data>
+  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>الاكتشافات</value></data>
+  <data name="Recap.Slide.Quality" xml:space="preserve"><value>جودة الصوت</value></data>
+  <data name="Recap.Slide.Compare" xml:space="preserve"><value>مقارنة بما قبل</value></data>
+  <data name="Recap.Slide.End" xml:space="preserve"><value>البطاقة الختامية</value></data>
+  <data name="Recap.Seconds" xml:space="preserve"><value>{0} ث</value></data>
+  <data name="Recap.Skipped" xml:space="preserve"><value>تم تخطيها</value></data>
+  <data name="Recap.PauseTip" xml:space="preserve"><value>إيقاف مؤقت (Space)</value></data>
+  <data name="Recap.PlayTip" xml:space="preserve"><value>تشغيل (Space)</value></data>
+  <data name="Recap.MuteTip" xml:space="preserve"><value>كتم الصوت (M)</value></data>
+  <data name="Recap.UnmuteTip" xml:space="preserve"><value>إلغاء الكتم (M)</value></data>
+  <data name="Recap.ReplayTip" xml:space="preserve"><value>تشغيل من جديد (R)</value></data>
+  <data name="Recap.CloseTip" xml:space="preserve"><value>إغلاق (Esc)</value></data>
+  <data name="Recap.Period" xml:space="preserve"><value>الفترة</value></data>
+  <data name="Recap.Speed" xml:space="preserve"><value>السرعة</value></data>
+  <data name="Recap.Slides" xml:space="preserve"><value>الشرائح</value></data>
+  <data name="Recap.Actions" xml:space="preserve"><value>الحفظ والمشاركة</value></data>
+  <data name="Recap.Keys" xml:space="preserve"><value>انقر النصف الأيسر أو اضغط ← للتالي، والنصف الأيمن أو → للرجوع. Space أو الضغط المطوّل للإيقاف المؤقت، M لكتم الصوت، R للتشغيل من جديد، Esc للإغلاق.</value></data>
+  <data name="Recap.SavedImages" xml:space="preserve"><value>لم تُحفظ أي صورة|حُفظت صورة واحدة|حُفظت صورتان|حُفظت {0} صور|حُفظت {0} صورة|حُفظت {0} صورة</value></data>
 </root>

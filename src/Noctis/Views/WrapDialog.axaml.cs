@@ -154,6 +154,22 @@ public partial class WrapDialog : Window
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Plays the period on screen as a story, over this dialog.</summary>
+    private async void OnRecapClick(object? sender, RoutedEventArgs e)
+    {
+        // async void: an escaped exception would crash the app.
+        if (Vm is not { } vm) return;
+        try
+        {
+            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, vm.SelectedPeriod);
+            await RecapDialog.ShowAsync(recap, this);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WrapDialog] Recap failed: {ex.Message}");
+        }
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         // An open period list takes its own Esc first; otherwise Esc closes, animated.

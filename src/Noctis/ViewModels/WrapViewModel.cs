@@ -152,6 +152,11 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     /// <summary>The stats on screen.</summary>
     public WrapStats Stats => _stats;
 
+    // The sources the recap story opened from this dialog reads (RecapViewModel).
+    internal IPlayHistoryService PlayHistory => _playHistory;
+    internal ILibraryService Library => _library;
+    internal IWrapArchiveService Archive => _archive;
+
     /// <summary>"Noctis Wrap December 2026.png": the period's name, without characters a file
     /// name cannot hold (a culture's date can carry a slash).</summary>
     public string SuggestedFileName
@@ -366,7 +371,7 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     /// The portrait the Artists page and Home's Top Artists show: ArtistImageService's cache,
     /// keyed by the artist id (custom pictures included). Nothing is downloaded here.
     /// </summary>
-    private static string? CachedArtistImage(string name)
+    internal static string? CachedArtistImage(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
         if (App.Services?.GetService(typeof(ArtistImageService)) is not ArtistImageService images) return null;

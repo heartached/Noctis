@@ -1,0 +1,328 @@
+using System.Collections.Concurrent;
+using Noctis.Helpers;
+using SkiaSharp;
+
+namespace Noctis.Services;
+
+/// <summary>A slide's two colours from its artwork (look B, "Cover colours").</summary>
+public readonly record struct RecapLook(SKColor Wash, SKColor Deep, SKColor Accent);
+
+/// <summary>
+/// Everything the recap painter reads that is expensive to make, made once per story before it
+/// plays: the typefaces, the words (<see cref="RecapTexts"/>), every cover and portrait decoded
+/// at the size the export needs, and per slide its two colours and its blurred background. After
+/// the constructor nothing here changes but the small text caches, so the live view's render
+/// thread and an export can read it at once. Reference counted: the view and each frame in flight
+/// hold it; the last release frees the images.
+/// </summary>
+public sealed class RecapAssets
+{
+    /// <summary>Longest side a cover is kept at: the largest place one is drawn (the top artist's
+    /// photo, 500 logical px tall) at the export's 1080 x 1920.</summary>
+    private const int MaxImageSide = 1024;
+    /// <summary>Longest side of a slide's blurred background (it is drawn blurred, so small is enough).</summary>
+    private const int BackgroundSide = 360;
+
+    /// <summary>Per cover: the image at its kept size, then halved down to about 100 px (its own
+    /// mip levels: Skia rebuilt mipmaps of a raster image on every draw, 13 ms for one cover at
+    /// 1080 x 1920).</summary>
+    private readonly Dictionary<string, SKImage[]> _images = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SKImage?[] _backgrounds;
+    private readonly RecapLook[] _looks;
+    private int _refs = 1;
+
+    public RecapStory Story { get; }
+    public RecapTexts Texts { get; }
+    public SKTypeface Regular { get; }
+    public SKTypeface Medium { get; }
+    public SKTypeface SemiBold { get; }
+    public SKTypeface Bold { get; }
+
+    /// <summary>Fitted / cut text per (text, size, weight, width): measuring is the costly part of a frame.</summary>
+    internal readonly ConcurrentDictionary<(string, float, int, float), string> Fitted = new();
+    internal readonly ConcurrentDictionary<(string, float, int, float), List<string>> Wrapped = new();
+    internal readonly ConcurrentDictionary<(string, int, float, float), float> FitSizes = new();
+    internal readonly ConcurrentDictionary<(string, float, int), float> Widths = new();
+    private readonly Dictionary<(float, float, float, float), (SKImage, float)> _shadows = new();
+    private readonly object _shadowLock = new();
+
+    /// <param name="appAccent">The app's accent: the colour of a slide whose artwork is black and
+    /// white or missing.</param>
+    /// <param name="texts">The words, made by the caller on the UI thread (they follow the UI language).</param>
+    public RecapAssets(RecapStory story, RecapTexts texts, SKColor appAccent)
+    {
+        Story = story;
+        Texts = texts;
+        Regular = ShareCardRenderer.ResolveTypeface(SKFontStyleWeight.Normal);
+        Medium = ShareCardRenderer.ResolveTypeface(SKFontStyleWeight.Medium);
+        SemiBold = ShareCardRenderer.ResolveTypeface(SKFontStyleWeight.SemiBold);
+        Bold = ShareCardRenderer.ResolveTypeface(SKFontStyleWeight.Bold);
+
+        foreach (var path in Paths(story))
+        {
+            if (_images.ContainsKey(path)) continue;
+            using var bitmap = Load(path, MaxImageSide);
+            if (bitmap != null) _images[path] = Levels(bitmap);
+        }
+
+        _backgrounds = new SKImage?[story.Slides.Count];
+        _looks = new RecapLook[story.Slides.Count];
+        var byArt = new Dictionary<string, (SKImage? Bg, RecapLook Look)>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < story.Slides.Count; i++)
+        {
+            var art = story.Slides[i].ArtworkPath;
+            if (art != null && byArt.TryGetValue(art, out var done))
+            {
+                (_backgrounds[i], _looks[i]) = (done.Bg, done.Look);
+                continue;
+            }
+            using var small = art != null ? Load(art, BackgroundSide) : null;
+            _looks[i] = LookOf(small, art, appAccent);
+            _backgrounds[i] = small != null ? BlurredBackground(small, _looks[i]) : null;
+            if (art != null) byArt[art] = (_backgrounds[i], _looks[i]);
+        }
+    }
+
+    /// <summary>The decoded image of a cover or portrait; null when it has none or it can't be read.</summary>
+    public SKImage? Image(string? path) => path != null && _images.TryGetValue(path, out var img) ? img[0] : null;
+
+    /// <summary>The smallest level of the cover still at least <paramref name="pixels"/> on its
+    /// longer side (drawn with plain bilinear sampling, at most 2 : 1 down).</summary>
+    public SKImage? Image(string? path, float pixels)
+    {
+        if (path == null || !_images.TryGetValue(path, out var levels)) return null;
+        for (var i = levels.Length - 1; i > 0; i--)
+            if (Math.Max(levels[i].Width, levels[i].Height) >= pixels) return levels[i];
+        return levels[0];
+    }
+
+    private static SKImage[] Levels(SKBitmap bitmap)
+    {
+        var levels = new List<SKImage> { SKImage.FromBitmap(bitmap) };
+        var w = bitmap.Width;
+        var h = bitmap.Height;
+        var source = bitmap;
+        while (Math.Max(w, h) > 200)
+        {
+            w = Math.Max(1, w / 2);
+            h = Math.Max(1, h / 2);
+            var next = source.Resize(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+            if (next == null) break;
+            levels.Add(SKImage.FromBitmap(next));
+            if (!ReferenceEquals(source, bitmap)) source.Dispose();
+            source = next;
+        }
+        if (!ReferenceEquals(source, bitmap)) source.Dispose();
+        return levels.ToArray();
+    }
+
+    public SKImage? Background(int slide) => slide >= 0 && slide < _backgrounds.Length ? _backgrounds[slide] : null;
+
+    public RecapLook Look(int slide) => slide >= 0 && slide < _looks.Length ? _looks[slide] : default;
+
+    public SKTypeface Face(int weight) => weight switch
+    {
+        >= 700 => Bold,
+        >= 600 => SemiBold,
+        >= 500 => Medium,
+        _ => Regular,
+    };
+
+    /// <summary>Every image the story's slides draw.</summary>
+    private static IEnumerable<string> Paths(RecapStory s)
+    {
+        var all = new List<string?>();
+        all.AddRange(s.Slides.Select(x => x.ArtworkPath));
+        all.AddRange(s.Wall);
+        all.Add(s.FirstSong?.ArtworkPath);
+        all.Add(s.PeakHourSong?.ArtworkPath);
+        all.AddRange(s.Songs.Select(x => x.ArtworkPath));
+        all.AddRange(s.Genres.Select(x => x.ArtworkPath));
+        foreach (var a in s.Artists.Concat(s.NewArtistList)) { all.Add(a.ImagePath); all.Add(a.ArtworkPath); }
+        all.Add(s.Album?.ArtworkPath);
+        all.Add(s.HiRes?.ArtworkPath);
+        all.Add(s.BestBucketSong?.ArtworkPath);
+        return all.Where(p => !string.IsNullOrEmpty(p)).Select(p => p!);
+    }
+
+    private static SKBitmap? Load(string path, int side)
+    {
+        try
+        {
+            var decoded = SkiaArtworkDecoder.DecodeSubsampled(path, side * 2);
+            if (decoded == null) return null;
+            var longest = Math.Max(decoded.Width, decoded.Height);
+            if (longest <= side) return decoded;
+            using (decoded)
+            {
+                var k = side / (float)longest;
+                var info = new SKImageInfo(Math.Max(1, (int)Math.Round(decoded.Width * k)), Math.Max(1, (int)Math.Round(decoded.Height * k)),
+                    SKColorType.Rgba8888, SKAlphaType.Premul);
+                return decoded.Resize(info, new SKSamplingOptions(SKCubicResampler.Mitchell));
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The slide's colours: the wash and the deep tone from the cover's vibrant colour (the share
+    /// card's and "accent follows album art"'s sampling, <see cref="ArtworkVibrantColor"/>), the
+    /// accent from its second colour (<see cref="DominantColorExtractor"/>'s palette). A black and
+    /// white (or missing) cover takes the app's accent mixed with its darkest tone instead.
+    /// </summary>
+    internal static RecapLook LookOf(SKBitmap? art, string? path, SKColor appAccent)
+    {
+        float h, s, h2, s2;
+        var (darkest, second) = Palette(art);
+        var grey = art == null || (path != null && ArtworkVibrantColor.GetAccentHex(path) == null);
+        if (grey)
+        {
+            var mixed = Mix(appAccent, darkest, 0.5f);
+            mixed.ToHsl(out h, out s, out _);
+            appAccent.ToHsl(out h2, out s2, out _);
+            s /= 100f; s2 /= 100f;
+        }
+        else
+        {
+            ArtworkVibrantColor.Derive(art).ToHsl(out h, out s, out _);
+            second.ToHsl(out h2, out s2, out _);
+            s /= 100f; s2 /= 100f;
+            if (s2 <= 0.15f) { h2 = h; s2 = Math.Max(s2, s * 0.6f); }
+        }
+        var wash = SKColor.FromHsl(h, Math.Min(s, 0.62f) * 100f, 25f);
+        var deep = SKColor.FromHsl(h, Math.Min(s, 0.55f) * 100f, 10f);
+        var accent = SKColor.FromHsl(h2, (s2 > 0.15f ? Math.Max(s2, 0.6f) : s2) * 100f, 76f);
+        return new RecapLook(wash, deep, accent);
+    }
+
+    /// <summary>The cover's darker and lighter colour (two-means over a 50 x 50 sample).</summary>
+    private static (SKColor Dark, SKColor Light) Palette(SKBitmap? art)
+    {
+        if (art == null) return (new SKColor(0x10, 0x10, 0x12), new SKColor(0x3A, 0x1C, 0x71));
+        const int n = 50;
+        using var sample = art.Resize(new SKImageInfo(n, n, SKColorType.Bgra8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear));
+        if (sample == null) return (new SKColor(0x10, 0x10, 0x12), new SKColor(0x3A, 0x1C, 0x71));
+        var (dark, light) = DominantColorExtractor.PaletteFromPixels(sample.Bytes, n, n, sample.RowBytes);
+        return (new SKColor(dark.R, dark.G, dark.B), new SKColor(light.R, light.G, light.B));
+    }
+
+    private static SKColor Mix(SKColor a, SKColor b, float t) => new(
+        (byte)(a.Red + (b.Red - a.Red) * t), (byte)(a.Green + (b.Green - a.Green) * t), (byte)(a.Blue + (b.Blue - a.Blue) * t));
+
+    /// <summary>
+    /// The slide's backdrop, made once: the cover filling a 9:16 frame with a fifth of overscan on
+    /// each side, blurred (46 px at the 405 px story width), saturation 1.35 and brightness 0.72,
+    /// as the mockup's CSS. Small: it is drawn stretched, and blur hides the scale.
+    /// </summary>
+    private static SKImage BlurredBackground(SKBitmap art, RecapLook look)
+    {
+        const int w = 180, h = 320;
+        const float k = w / RecapPainter.LogicalWidth;
+        var info = new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info);
+        var canvas = surface.Canvas;
+        canvas.Clear(new SKColor(0x11, 0x11, 0x11));
+        var dest = new SKRect(-0.2f * w, -0.2f * h, 1.2f * w, 1.2f * h);
+        var src = CoverSource(art.Width, art.Height, dest.Width / dest.Height, 0.5f, 0.5f);
+        using var image = SKImage.FromBitmap(art);
+        using var blur = SKImageFilter.CreateBlur(46f * k, 46f * k, SKShaderTileMode.Clamp);
+        using var colors = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.35f, 0.72f));
+        using var paint = new SKPaint { ImageFilter = blur, ColorFilter = colors, IsAntialias = true };
+        canvas.DrawImage(image, src, dest, new SKSamplingOptions(SKFilterMode.Linear), paint);
+        // The wash (the slide's colour, deeper to the bottom) baked in: smooth, so the small
+        // backdrop holds it, and a frame then draws one image instead of an image and a gradient.
+        using var wash = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(0, h),
+            new[] { look.Wash.WithAlpha(128), look.Wash.WithAlpha(128), look.Deep.WithAlpha(240) }, new[] { 0f, 0.4f, 1f }, SKShaderTileMode.Clamp);
+        using var washPaint = new SKPaint { Shader = wash };
+        canvas.DrawRect(0, 0, w, h, washPaint);
+        return surface.Snapshot();
+    }
+
+    /// <summary>
+    /// The blurred shadow of a rounded w x h box (story units), made once per shape at 1.5 px per
+    /// unit, with the margin the blur spreads into. Drawn stretched: a blur has no detail to lose.
+    /// </summary>
+    internal (SKImage Image, float Pad) ShadowSprite(float w, float h, float radius, float blur)
+    {
+        var key = (w, h, radius, blur);
+        lock (_shadowLock)
+        {
+            if (_shadows.TryGetValue(key, out var done)) return done;
+            const float k = 1.5f;
+            var pad = blur * 1.2f;
+            var info = new SKImageInfo((int)Math.Ceiling((w + 2 * pad) * k), (int)Math.Ceiling((h + 2 * pad) * k), SKColorType.Rgba8888, SKAlphaType.Premul);
+            using var surface = SKSurface.Create(info);
+            surface.Canvas.Clear(SKColors.Transparent);
+            surface.Canvas.Scale(info.Width / (w + 2 * pad), info.Height / (h + 2 * pad));
+            using var mask = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur / 2f);
+            using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, MaskFilter = mask };
+            surface.Canvas.DrawRoundRect(new SKRect(pad, pad, pad + w, pad + h), radius, radius, paint);
+            var made = (surface.Snapshot(), pad);
+            _shadows[key] = made;
+            return made;
+        }
+    }
+
+    /// <summary>CSS saturate(s) then brightness(b) as one colour matrix.</summary>
+    private static float[] SaturateBrightness(float s, float b)
+    {
+        const float r = 0.213f, g = 0.715f, bl = 0.072f;
+        return new[]
+        {
+            (r + (1 - r) * s) * b, (g - g * s) * b, (bl - bl * s) * b, 0, 0,
+            (r - r * s) * b, (g + (1 - g) * s) * b, (bl - bl * s) * b, 0, 0,
+            (r - r * s) * b, (g - g * s) * b, (bl + (1 - bl) * s) * b, 0, 0,
+            0, 0, 0, 1, 0,
+        };
+    }
+
+    /// <summary>The part of a w x h image that fills a box of <paramref name="aspect"/> (object-fit:
+    /// cover), placed by <paramref name="fx"/> / <paramref name="fy"/> (object-position).</summary>
+    internal static SKRect CoverSource(float w, float h, float aspect, float fx, float fy)
+    {
+        if (w / h > aspect)
+        {
+            var cw = h * aspect;
+            var x = (w - cw) * fx;
+            return new SKRect(x, 0, x + cw, h);
+        }
+        var ch = w / aspect;
+        var y = (h - ch) * fy;
+        return new SKRect(0, y, w, y + ch);
+    }
+
+    /// <summary>Adds a holder. False when the assets were already freed.</summary>
+    public bool TryRetain()
+    {
+        while (true)
+        {
+            var current = Volatile.Read(ref _refs);
+            if (current <= 0) return false;
+            if (Interlocked.CompareExchange(ref _refs, current + 1, current) == current) return true;
+        }
+    }
+
+    /// <summary>Drops a holder; the last one out frees the images.</summary>
+    public void Release()
+    {
+        if (Interlocked.Decrement(ref _refs) != 0) return;
+        foreach (var levels in _images.Values)
+            foreach (var img in levels) img.Dispose();
+        _images.Clear();
+        foreach (var bg in _backgrounds.Distinct()) bg?.Dispose();
+        lock (_shadowLock)
+        {
+            foreach (var (img, _) in _shadows.Values) img.Dispose();
+            _shadows.Clear();
+        }
+        Regular.Dispose();
+        Medium.Dispose();
+        SemiBold.Dispose();
+        Bold.Dispose();
+    }
+
+    public bool IsAlive => Volatile.Read(ref _refs) > 0;
+}
