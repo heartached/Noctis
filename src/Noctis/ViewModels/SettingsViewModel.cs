@@ -8929,6 +8929,9 @@ public partial class SettingsViewModel : ViewModelBase
         if (idx < 0) return;
 
         _suppressEqNotify = true;
+        // "Custom" picked over a built-in plays its bands on the Custom path: fold the
+        // built-in's pre-amp in first, as a band edit does, or the level jumps (+7 dB on Rock).
+        if (idx == 0) FoldBuiltInPreampIntoUserPreamp();
         SelectedEqPresetIndex = idx;
         _suppressEqNotify = false;
 
