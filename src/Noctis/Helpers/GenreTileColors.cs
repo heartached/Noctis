@@ -33,13 +33,24 @@ public static class GenreTileColors
     private static readonly ConcurrentDictionary<string, (DateTime Stamp, Color? Color)> Cache =
         new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The cover colour from the cache, without reading the file (any thread).</summary>
-    public static bool TryGetCached(string path, out Color? color)
+    /// <summary>The cover colour from the cache, without reading the picture (any thread); none
+    /// when the file changed since (a new cover overwrites the album's file at the same path).</summary>
+    public static bool TryGetCached(string path, out Color? color) => TryGetCached(path, Stamp(path), out color);
+
+    /// <summary><see cref="TryGetCached(string, out Color?)"/> for a file time already read (<see cref="Stamp"/>).</summary>
+    public static bool TryGetCached(string path, DateTime stamp, out Color? color)
     {
         color = null;
-        if (!Cache.TryGetValue(path, out var hit)) return false;
+        if (!Cache.TryGetValue(path, out var hit) || hit.Stamp != stamp) return false;
         color = hit.Color;
         return true;
+    }
+
+    /// <summary>The cover file's write time: what tells a new cover at the same path (any thread).</summary>
+    public static DateTime Stamp(string path)
+    {
+        try { return File.GetLastWriteTimeUtc(path); }
+        catch { return DateTime.MinValue; }
     }
 
     /// <summary>

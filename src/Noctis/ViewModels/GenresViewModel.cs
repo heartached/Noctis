@@ -378,8 +378,9 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         return !tagged && GenreRow.IsUnknownKey(genre);
     }
 
-    /// <summary>One row per genre: songs carrying it, albums with at least one such song.</summary>
-    internal static List<GenreRow> BuildRows(IEnumerable<Album> albums)
+    /// <summary>One row per genre: songs carrying it, albums with at least one such song. Without
+    /// <paramref name="coverStamps"/> no cover file is looked at (the Merge list, on the UI thread).</summary>
+    internal static List<GenreRow> BuildRows(IEnumerable<Album> albums, bool coverStamps = true)
     {
         // Grouped as the genre rules compare (case, and hyphens and spaces with one spelling on).
         var comparer = GenreRules.NameComparer;
@@ -419,15 +420,21 @@ public partial class GenresViewModel : ViewModelBase, ISearchable, IDisposable
         return acc.Values
             .OrderBy(a => GenreRow.IsUnknownKey(a.Name) ? 1 : 0)
             .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(a => new GenreRow
+            .Select(a =>
             {
-                Name = GenreRow.IsUnknownKey(a.Name) ? GenreRow.UnknownKey : a.Name,
-                AlbumCount = a.Albums,
-                SongCount = a.Songs,
-                TotalDuration = TimeSpan.FromTicks(a.Ticks),
-                ArtworkPath = a.Art,
-                // A cover read before (another visit, another genre with the same cover): its colour at once.
-                CoverColor = a.Art != null && GenreTileColors.TryGetCached(a.Art, out var cached) ? cached : null,
+                // A new cover overwrites the album's file: its time tells the tile to read it again.
+                var stamp = a.Art != null && coverStamps ? GenreTileColors.Stamp(a.Art) : default;
+                return new GenreRow
+                {
+                    Name = GenreRow.IsUnknownKey(a.Name) ? GenreRow.UnknownKey : a.Name,
+                    AlbumCount = a.Albums,
+                    SongCount = a.Songs,
+                    TotalDuration = TimeSpan.FromTicks(a.Ticks),
+                    ArtworkPath = a.Art,
+                    ArtworkStamp = stamp,
+                    // A cover read before (another visit, another genre with the same cover): its colour at once.
+                    CoverColor = a.Art != null && GenreTileColors.TryGetCached(a.Art, stamp, out var cached) ? cached : null,
+                };
             })
             .ToList();
     }

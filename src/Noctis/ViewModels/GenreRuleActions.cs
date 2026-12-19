@@ -75,7 +75,7 @@ public sealed class GenreRuleActions
 
     /// <summary>The genres to merge into: every shown genre but this one and Unknown, A→Z.</summary>
     internal List<GenreChoiceRow> Choices(string genre)
-        => GenresViewModel.BuildRows(_library.Albums.ToList())
+        => GenresViewModel.BuildRows(_library.Albums.ToList(), coverStamps: false)
             .Where(r => !r.IsUnknown && !GenreRules.SameName(r.Name, genre))
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(r => new GenreChoiceRow(r.Name, r.SongCount))

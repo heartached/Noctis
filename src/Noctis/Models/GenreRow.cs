@@ -32,6 +32,10 @@ public sealed class GenreRow : INotifyPropertyChanged
 
     public bool HasArtwork => !string.IsNullOrEmpty(ArtworkPath);
 
+    /// <summary>The cover file's write time when the row was built: a new cover written over the
+    /// same file makes the row new, so the tile reads its colour again.</summary>
+    internal DateTime ArtworkStamp { get; init; }
+
     /// <summary>"346 albums" / "1,607 songs": the tile's two count lines, in the language's plural forms.</summary>
     public string AlbumsText => Loc.Plural("Count.Albums", AlbumCount);
     public string SongsText => Loc.Plural("Count.Songs", SongCount);
@@ -101,7 +105,8 @@ public sealed class GenreRow : INotifyPropertyChanged
         string.Equals(Name, other.Name, StringComparison.Ordinal)
         && AlbumCount == other.AlbumCount && SongCount == other.SongCount
         && TotalDuration == other.TotalDuration
-        && string.Equals(ArtworkPath, other.ArtworkPath, StringComparison.Ordinal);
+        && string.Equals(ArtworkPath, other.ArtworkPath, StringComparison.Ordinal)
+        && ArtworkStamp == other.ArtworkStamp;
 
     public static bool IsUnknownKey(string? genre) => string.Equals(genre?.Trim(), UnknownKey, StringComparison.OrdinalIgnoreCase);
 

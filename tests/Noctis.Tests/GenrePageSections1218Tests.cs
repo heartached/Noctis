@@ -67,4 +67,66 @@ public class GenrePageSections1218Tests
         // Eminem's song on the compilation is not Pop: he is not one of its artists.
         Assert.DoesNotContain(snap.Artists, a => a.Name == "Eminem");
     }
+
+    private static void Pump(int n = 3)
+    {
+        for (var i = 0; i < n; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task PumpUntil(Func<bool> condition, int budgetMs = 8000)
+    {
+        var deadline = Environment.TickCount64 + budgetMs;
+        while (Environment.TickCount64 < deadline && !condition())
+        {
+            Pump(1);
+            await Task.Delay(5);
+        }
+        Pump();
+    }
+
+    private static PlayerViewModel Player(FakeLibraryService lib) =>
+        new(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
+
+    /// <summary>An album's cover is one file per album ({albumId}.jpg): a new cover overwrites
+    /// it. The genre's tile kept the old cover's colour (the colour cache was read without the
+    /// file's time, and the row, same path and counts, was kept) until the app restarted.</summary>
+    [AvaloniaFact]
+    public async Task Wall_ANewCoverAtTheSamePath_RecoloursTheTile()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"noctis-genrecover-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var red = new SkiaSharp.SKColor(0xD0, 0x20, 0x20);
+            var blue = new SkiaSharp.SKColor(0x20, 0x40, 0xE0);
+            var path = ArtistOverviewShotsTests.Art(dir, "cover", red, red);
+            var album = NewAlbum("Red Album", "Band");
+            album.ArtworkPath = path;
+            Song(album, "One", "Band", "Rock");
+            var lib = Library(album);
+            using var vm = new GenresViewModel(lib, Player(lib)) { IsActive = true };
+            await PumpUntil(() => vm.Rows.Count == 1 && vm.Rows[0].CoverColor != null);
+            var before = vm.Rows[0].CoverColor!.Value;
+            Assert.True(before.R > before.B, $"red cover read as {before}");
+
+            // The same file, a new picture (a newer write time), and the library says so.
+            ArtistOverviewShotsTests.Art(dir, "blue", blue, blue);
+            File.Copy(Path.Combine(dir, "blue.png"), path, overwrite: true);
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+            lib.RaiseLibraryUpdated();
+            await PumpUntil(() => vm.Rows[0].CoverColor is { } c && c.B > c.R, budgetMs: 3000);
+
+            var after = vm.Rows[0].CoverColor!.Value;
+            Assert.True(after.B > after.R, $"the tile kept the old cover's colour {after}");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
 }
