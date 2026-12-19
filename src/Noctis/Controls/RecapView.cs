@@ -66,6 +66,9 @@ public sealed class RecapView : Control
     /// <summary>Frames drawn (tests, diagnostics).</summary>
     internal int FramesRequested { get; private set; }
 
+    /// <summary>Pictures handed to the renderer, frame loop or not (a paused step draws one).</summary>
+    internal int Renders { get; private set; }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -118,6 +121,7 @@ public sealed class RecapView : Control
     public override void Render(DrawingContext context)
     {
         if (_vm?.Assets is not { } assets || _vm.Playback is not { } playback || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        Renders++;
         context.Custom(new RecapDrawOp(new Rect(Bounds.Size), assets, playback.Frame, _vm.Chrome(_clock.Elapsed.TotalMilliseconds),
             _vm.ReducedMotion, (float)CornerRadius));
     }

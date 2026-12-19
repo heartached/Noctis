@@ -87,14 +87,28 @@ public sealed class RecapPlayback
 
     public void SetHeld(bool held) => Held = held;
 
+    /// <summary>
+    /// Where every slide's own motion is over (the painter's longest entrance ends at 3000 ms:
+    /// a count from 1500 ms over 1500 ms, a row from 2200 ms over 800 ms). A step taken while paused
+    /// lands here, so the still picture shows the slide built.
+    /// </summary>
+    public const double SettledMs = 3200;
+
+    /// <summary>The moment of slide <paramref name="i"/> a paused step shows (and plays on from).</summary>
+    public double Settled(int i) => Math.Min(Duration(i), SettledMs);
+
     private void Go(int index, int direction)
     {
         index = Math.Clamp(index, 0, _durations.Length - 1);
-        From = index == Index ? -1 : Index;
+        // Paused (or held), no frames run: a change animation would freeze on its first frame
+        // (the old slide, or the new one still empty). The target shows built instead, no change,
+        // and plays on from there when the story goes on.
+        var still = IsStopped;
+        From = index == Index || still ? -1 : Index;
         FromT = Math.Min(T, Duration(Index));
         Direction = direction;
         Index = index;
-        T = 0;
+        T = still ? Settled(index) : 0;
         SlideChanged?.Invoke(index);
     }
 }
