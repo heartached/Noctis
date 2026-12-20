@@ -221,7 +221,9 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{Binding WarningText}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding PreservedCrashBanner}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T Settings.NoteRemovesAllArtwork}\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"", "Foreground", 4.5, SettingsCard),
+            // Two confirms use the line since 12-19: Clear Artwork Cache (first) and Reset Settings.
+            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"@1", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"@2", "Foreground", 4.5, SettingsCard),
             // The account tile's; Create your account's pop-up shows it as popup-error (the case below).
             new Case(Settings, "Text=\"{Binding ServerUserError}\"@1", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding NoctisServerError}\"", "Foreground", 4.5, SettingsCard),
