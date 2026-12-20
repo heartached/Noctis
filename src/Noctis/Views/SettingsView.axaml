@@ -9866,13 +9866,11 @@
                 <!-- Layout B (owner 12-20, design "B, Tabs": "make sure all of the placements are
                      correct and the information is accurate"): Overview, Top played, Library and
                      History, the period pill in the header (SettingsViewModel.Statistics.cs). Sizes
-                     from the design (mockups-1220-statistics, stats.css): cards 18 round, 20 / 16
-                     inside, 10 apart; figures 44 / 27 / 19; list rows 44 with 32 px pictures; hour
-                     bars 96 high, 5 apart. Every figure is the Statistics page's own. -->
-                <Style Selector="Border.setting-card.stats-card">
-                    <Setter Property="CornerRadius" Value="18"/>
-                    <Setter Property="Padding" Value="20,16"/>
-                </Style>
+                     from the design (mockups-1220-statistics, stats.css): cards 10 apart; figures
+                     44 / 27 / 19; list rows 44 with 32 px pictures; hour bars 96 high, 5 apart. The
+                     cards themselves are the Settings cards of every other tab (24 round, 22 / 16
+                     inside): the design's 18 / 20 came from the mockup's frame, not from the app.
+                     Every figure is the Statistics page's own. -->
                 <Style Selector="TextBlock.stats-fig">
                     <Setter Property="FontSize" Value="19"/>
                     <Setter Property="FontWeight" Value="Bold"/>
@@ -10041,7 +10039,7 @@
             <!-- The listening story (owner 12-19), first on the page: Settings closes and the story
                  opens. A row of its own: the name ("2026 Wrapped", its year by RecapSeason.StoryYear)
                  and Play only (owner 12-20: no line under the name). -->
-            <Border Classes="setting-card stats-card" x:Name="StatsStoryCard" Padding="20,13,16,13">
+            <Border Classes="setting-card stats-card" x:Name="StatsStoryCard" Padding="22,13,16,13">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0" x:Name="StatsStoryName" Margin="0,0,12,0" VerticalAlignment="Center"
                                Text="{Binding Name, Source={x:Static vm:RecapOffer.Instance}}"
@@ -10101,9 +10099,12 @@
             <!-- Plays by hour: the page's Listening by Hour bars for the period. -->
             <Border Classes="setting-card stats-card" x:Name="StatsHoursCard">
                 <StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <!-- The title keeps its width; the peak line takes the rest and trims in a very
+                         narrow pane instead of sticking out of the card. -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <TextBlock Classes="stats-head" Text="{loc:T Recap.PlaysByHour}"/>
                         <TextBlock Grid.Column="1" x:Name="StatsPeakHour" Classes="stats-label" Margin="0" VerticalAlignment="Center"
+                                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxLines="1"
                                    Text="{Binding StatsPeakHourText}" IsVisible="{Binding HasPlays}"/>
                     </Grid>
                     <TextBlock Classes="stats-note" Margin="0,8,0,0" Text="{Binding StatsEmptyText}" IsVisible="{Binding !HasPlays}"/>

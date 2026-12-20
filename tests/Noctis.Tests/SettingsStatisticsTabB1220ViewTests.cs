@@ -165,8 +165,9 @@ public class SettingsStatisticsTabB1220ViewTests : IDisposable
         Assert.True(In(story, panel).Bottom <= In(listening, panel).Top);
         Assert.InRange(In(listening, panel).Top - In(story, panel).Bottom, 9.5, 10.5); // 10 apart
         Assert.InRange(In(hours, panel).Top - In(listening, panel).Bottom, 9.5, 10.5);
-        Assert.Equal(new CornerRadius(18), listening.CornerRadius);
-        Assert.Equal(new Thickness(20, 16), listening.Padding);
+        // The cards are the Settings cards of every other tab (not a size of their own).
+        Assert.Equal(new CornerRadius(24), listening.CornerRadius);
+        Assert.Equal(new Thickness(22, 16), listening.Padding);
 
         // Time listened, large, at the left: its numbers 44, its units 20 (the app's own words).
         var time = Named<StatsDurationText>(panel, "StatsTimeListened");
