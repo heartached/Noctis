@@ -164,6 +164,64 @@ public class LyricsStudioExplicitBadge1220Tests : IDisposable
         finally { win.Close(); }
     }
 
+    /// <summary>
+    /// The sidebar page's own "Choose songs" list (step 1's "Add songs" tab) put the title and its
+    /// badge in a horizontal StackPanel: a StackPanel measures its children unbounded, so a long
+    /// title never trimmed and pushed its badge out of the title column. It trims now, as the
+    /// pop-up picker's rows do, and the badge stays right after it.
+    /// </summary>
+    [AvaloniaFact]
+    public void ChooseSongsTab_LongExplicitTitle_Trims_AndKeepsItsBadge()
+    {
+        GenresScrollCostTests.EnsureAppStyles();
+        var tracks = new[] { Song("Ballin", true), Song(LongTitle, true), Song("Clean Song", false) };
+        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+        var studio = new LyricsStudioViewModel(tracks, new IdleEngine(_root), new LyricsWriter(null!, null), new FakeLibraryService(), player,
+            () => new AppSettings { LyricsStudioWordTimings = true }, _ => { });
+        studio.Confirm = _ => Task.FromResult(true);
+        var page = new LyricsStudioPageViewModel(new FakeLibraryService(), () => true, _ => studio) { Studio = studio };
+        var deadline = Environment.TickCount64 + 5000;
+        while (!page.Picker.SuggestionsLoad.IsCompleted && Environment.TickCount64 < deadline) Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+        foreach (var t in tracks)
+            page.Picker.Results.Add(new LyricsStudioPickRow
+            {
+                IsAlbum = false, Title = t.Title, Subtitle = $"{t.Artist} · {t.Album}", IsExplicit = t.IsExplicit, Tracks = new[] { t }, StateText = "LRC",
+            });
+        var view = new LyricsStudioView { DataContext = page };
+        var win = new Window { Width = 1000, Height = 900, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
+        win.Show();
+        try
+        {
+            Settle(win);
+            view.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "AddTab").IsChecked = true;
+            Settle(win);
+            var list = view.GetVisualDescendants().OfType<ItemsControl>().Single(c => ReferenceEquals(c.ItemsSource, page.Picker.Results));
+
+            TextBlock Title(string title) => list.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == title && t.IsEffectivelyVisible);
+            Border Badge(string title) => ((Control)Title(title).GetVisualParent()!).GetVisualChildren().OfType<Border>().Single(b => b.Classes.Contains("explicit-badge"));
+
+            Assert.True(Badge("Ballin").IsEffectivelyVisible);
+            Assert.False(Badge("Clean Song").IsVisible);
+
+            var longTitle = Title(LongTitle);
+            var longBadge = Badge(LongTitle);
+            var line = (Control)longTitle.GetVisualParent()!;
+            var column = (Control)line.GetVisualParent()!;   // the row's title column
+            Assert.True(longTitle.Bounds.Width < NaturalWidth(longTitle) - 20,
+                $"the long title is {longTitle.Bounds.Width:F1}px of {NaturalWidth(longTitle):F1}px: not trimmed");
+            Assert.True(longBadge.IsEffectivelyVisible);
+            Assert.True(line.Bounds.Left + longBadge.Bounds.Right <= column.Bounds.Width + 0.5,
+                $"badge ends at {line.Bounds.Left + longBadge.Bounds.Right:F1} of a {column.Bounds.Width:F1}px title column");
+            Assert.Equal(longTitle.Bounds.Right + longBadge.Margin.Left, longBadge.Bounds.Left, 1.0);
+
+            var ballin = Title("Ballin");
+            Assert.Equal(ballin.Bounds.Right + Badge("Ballin").Margin.Left, Badge("Ballin").Bounds.Left, 1);
+            Assert.Equal(6, Badge("Ballin").Bounds.Left - ballin.Bounds.Right, 0.5);   // the pop-up picker's gap
+        }
+        finally { win.Close(); }
+    }
+
     private sealed class IdleEngine(string root) : ILyricsStudioEngine
     {
         public bool HasFfmpeg => true;
