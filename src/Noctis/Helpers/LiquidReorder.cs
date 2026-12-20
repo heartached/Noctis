@@ -44,6 +44,12 @@ public sealed class LiquidReorder
     /// with the pointer's speed, the shake the owner saw (12-18).
     /// </summary>
     internal const double FullScaleWidth = 420;
+    /// <summary>
+    /// The same for height: a card up to this tall (any one row's) lifts and stretches as designed;
+    /// a taller one (the queue's card carrying a selection, GitHub #325) by the same DIPs, so its
+    /// far rows stay over their slots instead of swinging with the pointer's speed.
+    /// </summary>
+    internal const double FullScaleHeight = 96;
     /// <summary>Covers the list rows' 0.15s opacity fade when the landed row reappears.</summary>
     private const int CardHoldMs = 160;
 
@@ -461,7 +467,7 @@ public sealed class LiquidReorder
         var lift = 1 + (LiftScale - 1) * EaseOutBack(_lift);
         var stretch = Math.Min(MaxStretch, Math.Abs(_cardVelocity) / 6000);
         scale.ScaleX = WidthScale(lift * (1 - stretch * 0.5), _card.Bounds.Width);
-        scale.ScaleY = lift * (1 + stretch);
+        scale.ScaleY = HeightScale(lift * (1 + stretch), _card.Bounds.Height);
         move.Y = _cardY;
     }
 
@@ -469,6 +475,10 @@ public sealed class LiquidReorder
     /// itself up to <see cref="FullScaleWidth"/>, past it the same change in DIPs as a card that wide.</summary>
     internal static double WidthScale(double scale, double width)
         => width > FullScaleWidth ? 1 + (scale - 1) * FullScaleWidth / width : scale;
+
+    /// <summary>The vertical scale for a card <paramref name="height"/> tall (see <see cref="FullScaleHeight"/>).</summary>
+    internal static double HeightScale(double scale, double height)
+        => height > FullScaleHeight ? 1 + (scale - 1) * FullScaleHeight / height : scale;
 
     private static double EaseOutBack(double t)
     {
