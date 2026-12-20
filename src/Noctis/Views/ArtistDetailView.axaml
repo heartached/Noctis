@@ -234,8 +234,7 @@
                                                            TextWrapping="Wrap"
                                                            TextTrimming="CharacterEllipsis"
                                                            MaxLines="2">
-                                                    <Run Text="{Binding Name}" />
-                                                    <InlineUIContainer BaselineAlignment="Center">
+                                                    <Run Text="{Binding Name}" /><InlineUIContainer BaselineAlignment="Center">
                                                         <Border Classes="explicit-badge compact"
                                                                 Margin="4,0,0,0"
                                                                 IsVisible="{Binding IsExplicit}"
@@ -339,8 +338,7 @@
                                    FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="1">
-                            <Run Text="{Binding Track.Title}" />
-                            <InlineUIContainer BaselineAlignment="Center">
+                            <Run Text="{Binding Track.Title}" /><InlineUIContainer BaselineAlignment="Center">
                                 <Border Classes="explicit-badge compact"
                                         Margin="6,0,0,0"
                                         IsVisible="{Binding Track.IsExplicit}"
@@ -455,8 +453,7 @@
                                        FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis"
                                        MaxLines="1">
-                                <Run Text="{Binding Track.Title}" />
-                                <InlineUIContainer BaselineAlignment="Center">
+                                <Run Text="{Binding Track.Title}" /><InlineUIContainer BaselineAlignment="Center">
                                     <Border Classes="explicit-badge compact"
                                             Margin="6,0,0,0"
                                             IsVisible="{Binding Track.IsExplicit}"
@@ -560,8 +557,7 @@
                                    TextWrapping="Wrap"
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="2">
-                            <Run Text="{Binding Title}" />
-                            <InlineUIContainer BaselineAlignment="Center">
+                            <Run Text="{Binding Title}" /><InlineUIContainer BaselineAlignment="Center">
                                 <Border Classes="explicit-badge compact"
                                         Margin="4,0,0,0"
                                         IsVisible="{Binding IsExplicit}"
@@ -1219,8 +1215,7 @@
                                 </TextBlock>
                                 <TextBlock x:Name="LatestReleaseName" FontSize="16" FontWeight="SemiBold"
                                            TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis">
-                                    <Run Text="{Binding LatestRelease.Name, FallbackValue=''}" />
-                                    <InlineUIContainer BaselineAlignment="Center">
+                                    <Run Text="{Binding LatestRelease.Name, FallbackValue=''}" /><InlineUIContainer BaselineAlignment="Center">
                                         <Border Classes="explicit-badge compact" Margin="4,0,0,0"
                                                 IsVisible="{Binding LatestRelease.IsExplicit, FallbackValue=False}"
                                                 ToolTip.Tip="{loc:T ArtistDetail.ExplicitTip}">

@@ -88,8 +88,7 @@
                                                            TextWrapping="Wrap"
                                                            TextTrimming="CharacterEllipsis"
                                                            MaxLines="2">
-                                                    <Run Text="{Binding Name}" />
-                                                    <InlineUIContainer BaselineAlignment="Center">
+                                                    <Run Text="{Binding Name}" /><InlineUIContainer BaselineAlignment="Center">
                                                         <Border Classes="explicit-badge compact"
                                                                 Margin="4,0,0,0"
                                                                 IsVisible="{Binding IsExplicit}"
