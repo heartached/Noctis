@@ -269,6 +269,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value></data>
   <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve"><value>رنگ تأکیدی را با کاور آهنگ در حال پخش هماهنگ می‌کند.</value><comment>Appearance toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve"><value>رنگ تأکیدی روی نام هنرمند و آلبوم</value><comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>نام هنرمندان، آلبوم‌ها و ژانرها را با رنگ تأکیدی نمایش می‌دهد.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve"><value>برجسته کردن آهنگ کلیک‌شده</value><comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve"><value>آهنگی را که روی آن کلیک کرده‌اید در فهرست‌ها علامت‌دار نگه می‌دارد.</value><comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve"><value>برجسته‌سازی آهنگ در حال پخش</value><comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve"><value>ردیف آهنگ در حال پخش را پر می‌کند یا فقط عنوانش را رنگی می‌کند.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve"><value>کل ردیف</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve"><value>فقط عنوان</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>رنگ‌آمیزی پنجره با رنگ تأکیدی</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>به پس‌زمینهٔ پنجره سایهٔ ملایمی از رنگ تأکیدی می‌دهد.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.Borders" xml:space="preserve"><value>حاشیه‌ها</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>

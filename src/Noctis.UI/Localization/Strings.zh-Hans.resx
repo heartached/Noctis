@@ -654,6 +654,30 @@ Deezer 和 TIDAL：粘贴链接。</value></data>
     <value>用强调色显示艺人、专辑和流派名称。</value>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
   </data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve">
+    <value>高亮点击的歌曲</value>
+    <comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve">
+    <value>在歌曲列表中保留你点击的歌曲的标记。</value>
+    <comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve">
+    <value>正在播放歌曲的高亮</value>
+    <comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve">
+    <value>填充正在播放歌曲的整行，或只给标题上色。</value>
+    <comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve">
+    <value>整行</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve">
+    <value>仅标题</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>用强调色为窗口着色</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>

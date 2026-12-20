@@ -1782,6 +1782,14 @@
                                         <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource SelectionStrokeBrush}"/>
                                     </Style>
+                                    <!-- Settings › Highlight Clicked Song off (Discord 12-19): one row picked by a
+                                         plain click shows no mark, only the hover any row has. -->
+                                    <Style Selector=":is(Window).quiet-click-select ListBox.sel-click:not(.sel-multi) ListBoxItem.ctrl-selected Border.queue-row">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                    </Style>
+                                    <Style Selector=":is(Window).quiet-click-select ListBox.sel-click:not(.sel-multi) ListBoxItem.ctrl-selected Border.queue-row:pointerover">
+                                        <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}"/>
+                                    </Style>
                                     <!-- GitHub #134 (Keep Played Songs). Played rows: same size, a
                                          little dimmed, a check in the number slot. -->
                                     <Style Selector="TextBlock.queue-fg">

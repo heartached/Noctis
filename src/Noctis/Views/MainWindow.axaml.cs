@@ -125,6 +125,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// the accent-link names in song lists (Styles.axaml) to the plain text colour.</summary>
     private void ApplyTrackLinkAccent(bool accent) => Classes.Set("plain-track-links", !accent);
 
+    /// <summary>Discord 12-19: Settings › Highlight Clicked Song off (quiet-click-select: a row picked
+    /// by a plain click shows no mark) and Playing Song Highlight "Title Only" (playing-title-only:
+    /// no fill on the playing row, its title in the accent). Styles.axaml and each list's styles.</summary>
+    internal static void ApplySongRowMarks(StyledElement window, SettingsViewModel settings)
+    {
+        window.Classes.Set("quiet-click-select", !settings.HighlightClickedSong);
+        window.Classes.Set("playing-title-only", settings.PlayingSongHighlight == SettingsViewModel.PlayingHighlightTitleOnly);
+    }
+
     private EventHandler? _accentWindowTintGlassHandler;
     private EventHandler? _themeResourcesApplyingHandler;
 
@@ -820,6 +829,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                         ApplyArtworkAccent();
                     else if (e.PropertyName == nameof(SettingsViewModel.AccentTrackLinks))
                         ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
+                    else if (e.PropertyName is nameof(SettingsViewModel.HighlightClickedSong) or nameof(SettingsViewModel.PlayingSongHighlight))
+                        ApplySongRowMarks(this, vm.Settings);
                     else if (e.PropertyName == nameof(SettingsViewModel.TintWindowWithAccent))
                         ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
                     else if (e.PropertyName == nameof(SettingsViewModel.Borders))
@@ -827,6 +838,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                 };
                 vm.Settings.PropertyChanged += _artworkAccentSettingsHandler;
                 ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
+                ApplySongRowMarks(this, vm.Settings);
                 ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
                 (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 _accentWindowTintGlassHandler = (_, _) => RefreshLiquidGlassForAccentTint();
@@ -3258,6 +3270,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     {
         // One selected row is a quiet fill, two or more have the outline, as in the song lists.
         listBox.Classes.Set(TrackListKeys<Track>.MultiClass, _queueSelection is { Count: > 1 });
+        listBox.Classes.Set(TrackListKeys<Track>.ClickClass, _queueSelection is { IsClickPick: true });
         foreach (var container in listBox.GetRealizedContainers())
             container.Classes.Set(QueueSelectedClass,
                 _queueSelection?.Contains(listBox.IndexFromContainer(container)) == true);

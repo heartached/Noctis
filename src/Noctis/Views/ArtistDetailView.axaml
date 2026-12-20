@@ -334,7 +334,7 @@
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" Margin="6,0,12,0">
-                        <TextBlock FontSize="13.5"
+                        <TextBlock Classes="song-row-title" FontSize="13.5"
                                    FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"
                                    MaxLines="1">
@@ -449,7 +449,7 @@
                                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                         </Border>
                         <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center" Margin="14,0,16,0">
-                            <TextBlock FontSize="13"
+                            <TextBlock Classes="song-row-title" FontSize="13"
                                        FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis"
                                        MaxLines="1">

@@ -250,18 +250,18 @@
          its fill sits on a Border with no transition; do the same here by dropping the
          transitions while the row is playing (both directions: leaving .playing would
          otherwise tween the same way back). -->
-    <Style Selector="Button.song-row.playing">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing">
         <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
         <Setter Property="Transitions">
             <Transitions />
         </Setter>
     </Style>
-    <Style Selector="Button.song-row.playing /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Transitions">
             <Transitions />
         </Setter>
     </Style>
-    <Style Selector="Button.song-row.playing:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
     </Style>
     <!-- ...and while held down. Fluent paints its own pressed chrome (#66FFFFFF, a 40%
@@ -269,25 +269,31 @@
          button was down: double-clicking a track made the row flash white between the
          two presses (user, 09-14). Home never showed it because its fill sits on an
          opaque body Border in front of the presenter, not on the button itself. -->
-    <Style Selector="Button.song-row.playing:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
     </Style>
-    <Style Selector="Button.song-row.playing TextBlock">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
-    <Style Selector="Button.song-row.playing PathIcon">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing PathIcon">
         <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
-    <Style Selector="Button.song-row.playing TextBlock.song-row-dim">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing TextBlock.song-row-dim">
         <Setter Property="Opacity" Value="0.85" />
     </Style>
     <!-- The favourite heart paints itself in the app red (#E74856 default OnBrush): on
          the accent-filled playing row it vanished into the fill when the accent is red
          (user, 09-14). Same two setters the track lists use in Styles.axaml's
          Border.now-playing rule, with this page's playing foreground. -->
-    <Style Selector="Button.song-row.playing ctrl|HeartIcon">
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing ctrl|HeartIcon">
         <Setter Property="OnBrush" Value="{DynamicResource AccentForegroundBrush}" />
         <Setter Property="OffBrush" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <!-- Settings › Appearance › Playing Song Highlight "Title Only" (Discord 12-19, Luwi): the rules
+         above stay off (MainWindow's playing-title-only class), the row looks like any other and
+         only its title takes the accent. -->
+    <Style Selector=":is(Window).playing-title-only Button.song-row.playing TextBlock.song-row-title">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
     </Style>
     <!-- Row artwork play overlay (09-14): hidden until the row is hovered. -->
     <Style Selector="Button.art-play-overlay">

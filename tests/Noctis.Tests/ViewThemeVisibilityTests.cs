@@ -365,6 +365,19 @@ public class ViewThemeVisibilityTests
         });
     }
 
+    /// <summary>Discord 12-19 (Luwi): Settings › Playing Song Highlight "Title Only" leaves the playing
+    /// row unfilled and draws its title in the accent, on the page as the artist / album links are.</summary>
+    [AvaloniaFact]
+    public void PlayingSongTitleOnly_TitleIsReadableOnEveryTheme()
+    {
+        AssertReadable(new[]
+        {
+            new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).playing-title-only Border.now-playing TextBlock.one-line-explicit-title,", "Foreground", 3.0, Array.Empty<string>()),
+            new Case("src/Noctis/Views/ArtistPageStyles.axaml", "Selector=\":is(Window).playing-title-only Button.song-row.playing TextBlock.song-row-title\"", "Foreground", 3.0, Array.Empty<string>()),
+            new Case("src/Noctis/Views/HomeView.axaml", "Selector=\":is(Window).playing-title-only Border.chart-body.playing TextBlock.chart-title\"", "Foreground", 3.0, Array.Empty<string>()),
+        });
+    }
+
     /// <summary>The playlist's drag card was a fixed #E62A2A2A grey with the title in
     /// AccentForegroundBrush (black for light accents: 1.3:1 on the grey) and the artist in the
     /// theme's accent / secondary text (#99000000 on Light: 1.2:1). It follows the theme now.</summary>

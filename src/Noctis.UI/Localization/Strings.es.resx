@@ -265,6 +265,12 @@ Deezer y TIDAL: pega el enlace.</value></data>
   <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve"><value>Ajusta el color de acento a la portada de la canción que suena.</value><comment>Appearance toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve"><value>Color de acento en artistas y álbumes</value><comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Muestra los nombres de artista, álbum y género en el color de acento.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve"><value>Resaltar la canción pulsada</value><comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve"><value>Mantiene marcada en las listas la canción en la que hiciste clic.</value><comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve"><value>Resaltado de la canción en reproducción</value><comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve"><value>Rellena la fila de la canción en reproducción o colorea solo su título.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve"><value>Fila completa</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve"><value>Solo el título</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Teñir la ventana con el color de acento</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Da al fondo de la ventana un ligero tono del color de acento.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.Borders" xml:space="preserve"><value>Bordes</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>

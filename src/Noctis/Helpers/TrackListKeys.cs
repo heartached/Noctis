@@ -29,6 +29,11 @@ public sealed class TrackListKeys<T> where T : class
     /// <summary>On the page's lists while two or more rows are selected: the ring's outline.</summary>
     public const string MultiClass = "sel-multi";
 
+    /// <summary>On the page's lists while the selection is one row picked by a plain click
+    /// (<see cref="MultiSelectHelper.IsClickPick"/>): with Settings › Highlight Clicked Song off
+    /// that row shows no mark (Styles.axaml, the window's quiet-click-select class).</summary>
+    public const string ClickClass = "sel-click";
+
     /// <summary>Room the floating playback island takes at the bottom of a list (RowReveal's inset).</summary>
     public const double BottomInset = 82;
 
@@ -79,6 +84,7 @@ public sealed class TrackListKeys<T> where T : class
 
     private int _cursorAt = -1;
     private bool? _multi;
+    private bool? _click;
 
     /// <summary>A row was clicked (plain, Ctrl or Shift): the keys go on from it.</summary>
     public void Clicked(T row, int index = -1)
@@ -99,13 +105,23 @@ public sealed class TrackListKeys<T> where T : class
     public void SyncRing()
     {
         var multi = Selected.Count > 1;
-        if (_multi == multi) return;
+        var click = MultiSelectHelper.IsClickPick(Selected);
+        if (_multi == multi && _click == click) return;
         _multi = multi;
-        foreach (var list in Lists()) list.Classes.Set(MultiClass, multi);
+        _click = click;
+        foreach (var list in Lists())
+        {
+            list.Classes.Set(MultiClass, multi);
+            list.Classes.Set(ClickClass, click);
+        }
     }
 
     /// <summary>A list that was realized after the selection changed (an album's disc) takes the ring's state.</summary>
-    public void SyncRing(StyledElement list) => list.Classes.Set(MultiClass, Selected.Count > 1);
+    public void SyncRing(StyledElement list)
+    {
+        list.Classes.Set(MultiClass, Selected.Count > 1);
+        list.Classes.Set(ClickClass, MultiSelectHelper.IsClickPick(Selected));
+    }
 
     /// <summary>
     /// The keys. True when the key was used: it is then marked handled, so the ListBox's own key
@@ -165,6 +181,8 @@ public sealed class TrackListKeys<T> where T : class
         target = Math.Clamp(target, 0, count - 1);
         if (KeyAt(target) is not { } row) return false;
 
+        // Keyboard users see where they are, also with Highlight Clicked Song off.
+        MultiSelectHelper.ForgetClickPick(Selected);
         if (extend)
         {
             var anchor = GetAnchor();

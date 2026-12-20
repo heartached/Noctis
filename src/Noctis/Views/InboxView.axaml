@@ -38,7 +38,7 @@
             <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
         </Style>
         <!-- MUST stay last: equal-origin styles resolve by declaration order. -->
-        <Style Selector="Border.row-body.now-playing">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.row-body.now-playing">
             <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
         </Style>
         <Style Selector="Button.row-icon">
@@ -149,7 +149,7 @@
 
                             <!-- Title, then artist · album (its folder is where it landed). -->
                             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="{Binding TitleDisplay}" FontSize="14"
+                                <TextBlock Classes="one-line-explicit-title" Text="{Binding TitleDisplay}" FontSize="14"
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip.Tip="{Binding FilePath}" />
                                 <StackPanel Orientation="Horizontal" Spacing="4">

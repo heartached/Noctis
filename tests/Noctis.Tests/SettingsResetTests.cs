@@ -158,6 +158,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.AppIcon)] = _ => "ruby",
         [nameof(AppSettings.CoverFlowSource)] = _ => nameof(CoverFlowSource.Albums), // 12-17: unknown names load as "UpNext"
         [nameof(AppSettings.Borders)] = _ => "Subtle", // unknown names load as "Normal"
+        [nameof(AppSettings.PlayingSongHighlight)] = _ => "TitleOnly", // unknown names load as "FullRow"
         [nameof(AppSettings.PlayCountThresholdPercent)] = _ => 75,
         [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
         [nameof(AppSettings.QueuePanelWidth)] = _ => 400.0,

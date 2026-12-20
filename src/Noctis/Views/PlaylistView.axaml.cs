@@ -765,6 +765,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             e.Handled = true;
             var anchorAt = _rangeAnchor == null ? -1 : vm.PageIndexOf(_rangeAnchor);
             if (anchorAt < 0) { anchorAt = index; _rangeAnchor = row; }
+            MultiSelectHelper.ForgetClickPick(_selectedRows);
             if (!e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)) _selectedRows.Clear();
             for (var i = Math.Min(anchorAt, index); i <= Math.Max(anchorAt, index); i++)
                 if (vm.PageRowAt(i) is { } spanned) _selectedRows.Add(spanned);
@@ -805,11 +806,13 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             {
                 _selectedRows.Clear();
                 _selectedRows.Add(row);
+                MultiSelectHelper.NoteClickPick(_selectedRows, row);
                 PaintRows();
             }
             else
             {
                 e.Handled = true;
+                MultiSelectHelper.ForgetClickPick(_selectedRows);
                 if (!_selectedRows.Remove(row)) _selectedRows.Add(row);
                 MultiSelectHelper.SetSelectedVisual(item, _selectedRows.Contains(row));
             }
@@ -847,6 +850,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             e.Handled = true;
             var all = vm.PageRows();
             var allSelected = all.Count > 0 && all.All(_selectedRows.Contains);
+            MultiSelectHelper.ForgetClickPick(_selectedRows);
             _selectedRows.Clear();
             if (!allSelected) _selectedRows.UnionWith(all);
             PaintRows();
@@ -1392,6 +1396,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             {
                 _selectedRows.Clear();
                 _selectedRows.Add(selectOnly);
+                MultiSelectHelper.NoteClickPick(_selectedRows, selectOnly);
                 PaintRows();
                 SyncSelectionToViewModel();
             }

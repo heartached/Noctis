@@ -269,6 +269,12 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve"><value>Подбирает акцентный цвет под обложку текущей песни.</value><comment>Appearance toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve"><value>Акцентный цвет для имён исполнителей и альбомов</value><comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Показывает имена исполнителей, альбомов и жанров акцентным цветом.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve"><value>Выделять нажатую песню</value><comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve"><value>Оставляет нажатую песню отмеченной в списках песен.</value><comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve"><value>Выделение играющей песни</value><comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve"><value>Заливает строку играющей песни или окрашивает только её название.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve"><value>Вся строка</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve"><value>Только название</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Окрашивать окно акцентным цветом</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Придаёт фону окна лёгкий оттенок акцентного цвета.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.Borders" xml:space="preserve"><value>Рамки</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>

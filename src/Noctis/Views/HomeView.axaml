@@ -808,16 +808,20 @@
         </Style>
         <!-- The playing track: the row filled in the accent colour with contrasting text,
              exactly as the artist page's song rows (user ask 09-14). -->
-        <Style Selector="Border.chart-body.playing">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.chart-body.playing">
             <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}"/>
             <Setter Property="CornerRadius" Value="8"/>
         </Style>
-        <Style Selector="Border.chart-body.playing TextBlock">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.chart-body.playing TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
         </Style>
-        <Style Selector="Border.chart-body.playing controls|HeartIcon">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.chart-body.playing controls|HeartIcon">
             <Setter Property="OnBrush" Value="{DynamicResource AccentForegroundBrush}"/>
             <Setter Property="OffBrush" Value="{DynamicResource AccentForegroundBrush}"/>
+        </Style>
+        <!-- Settings › Playing Song Highlight "Title Only" (Discord 12-19): no fill, the title in the accent. -->
+        <Style Selector=":is(Window).playing-title-only Border.chart-body.playing TextBlock.chart-title">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}"/>
         </Style>
 
         <!-- ── The yearly story card (owner 12-19, hint V1). It carries its own dark cover-coloured

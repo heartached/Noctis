@@ -654,6 +654,30 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>アーティスト名、アルバム名、ジャンル名をアクセントカラーで表示します。</value>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
   </data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve">
+    <value>クリックした曲をハイライト</value>
+    <comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve">
+    <value>クリックした曲を曲リストでマークしたままにします。</value>
+    <comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve">
+    <value>再生中の曲の表示</value>
+    <comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve">
+    <value>再生中の曲の行を塗りつぶすか、タイトルだけに色を付けます。</value>
+    <comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve">
+    <value>行全体</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve">
+    <value>タイトルのみ</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>ウィンドウをアクセントカラーで色付け</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>

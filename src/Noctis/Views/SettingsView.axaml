@@ -3445,6 +3445,38 @@
                                               VerticalAlignment="Center"/>
                     </Grid>
 
+                    <!-- Discord 12-19 (Andre): the row clicked to play a song stays marked -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{loc:T Settings.HighlightClickedSong}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.HighlightClickedSongHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.HighlightClickedSong}"
+                                              IsChecked="{Binding HighlightClickedSong}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Discord 12-19 (Luwi): the playing song's row filled, or its title alone in the accent -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{loc:T Settings.PlayingSongHighlight}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.PlayingSongHighlightHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1"
+                                  x:Name="PlayingSongHighlightCombo"
+                                  AutomationProperties.Name="{loc:T Settings.PlayingSongHighlight}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding PlayingHighlightOptions}"
+                                  SelectedItem="{Binding SelectedPlayingHighlightOption}"
+                                  MinWidth="140"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+
                     <!-- GitHub #240: a subtle accent shade on the window and page background -->
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="2">

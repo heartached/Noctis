@@ -805,6 +805,68 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    /// <summary>Discord 12-19 (Andre): a row picked by a plain click keeps its mark (MainWindow's
+    /// quiet-click-select class when off).</summary>
+    [ObservableProperty] private bool _highlightClickedSong = true;
+
+    partial void OnHighlightClickedSongChanged(bool value)
+    {
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>Playing Song Highlight values: the accent fill, or the title alone in the accent.</summary>
+    public const string PlayingHighlightFullRow = "FullRow";
+    public const string PlayingHighlightTitleOnly = "TitleOnly";
+
+    /// <summary>Discord 12-19 (Luwi): how song lists mark the playing song (MainWindow's
+    /// playing-title-only class for <see cref="PlayingHighlightTitleOnly"/>).</summary>
+    [ObservableProperty] private string _playingSongHighlight = PlayingHighlightFullRow;
+
+    private static string NormalizePlayingHighlight(string? value) =>
+        value == PlayingHighlightTitleOnly ? PlayingHighlightTitleOnly : PlayingHighlightFullRow;
+
+    partial void OnPlayingSongHighlightChanged(string value)
+    {
+        var normal = NormalizePlayingHighlight(value);
+        if (normal != value)
+        {
+            PlayingSongHighlight = normal;
+            return;
+        }
+        OnPropertyChanged(nameof(SelectedPlayingHighlightOption));
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>One row of the Playing Song Highlight picker.</summary>
+    public sealed record PlayingHighlightOption(string Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<PlayingHighlightOption> PlayingHighlightOptions
+    {
+        get => _playingHighlightOptions;
+        private set => SetProperty(ref _playingHighlightOptions, value);
+    }
+    private IReadOnlyList<PlayingHighlightOption> _playingHighlightOptions = BuildPlayingHighlightOptions();
+
+    private static IReadOnlyList<PlayingHighlightOption> BuildPlayingHighlightOptions() => new[]
+    {
+        new PlayingHighlightOption(PlayingHighlightFullRow, Loc.T("Settings.PlayingSongHighlightFullRow")),
+        new PlayingHighlightOption(PlayingHighlightTitleOnly, Loc.T("Settings.PlayingSongHighlightTitleOnly")),
+    };
+
+    public PlayingHighlightOption? SelectedPlayingHighlightOption
+    {
+        get => PlayingHighlightOptions.FirstOrDefault(o => o.Value == PlayingSongHighlight);
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            PlayingSongHighlight = value.Value;
+        }
+    }
+
     /// <summary>GitHub #240: the window and page background take a subtle shade of the accent
     /// (MainWindow applies it through App.SetTintWindowWithAccent).</summary>
     [ObservableProperty] private bool _tintWindowWithAccent;
@@ -1776,6 +1838,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedTitleBarStyleOption));
         BordersOptions = BuildBordersOptions();
         OnPropertyChanged(nameof(SelectedBordersOption));
+        PlayingHighlightOptions = BuildPlayingHighlightOptions();
+        OnPropertyChanged(nameof(SelectedPlayingHighlightOption));
         RelabelAnimatedArtworkStrings();
         RelabelMusicVideoStrings();
         SystemDarkThemeOptions = BuildSystemDarkThemeOptions();
@@ -4346,6 +4410,8 @@ public partial class SettingsViewModel : ViewModelBase
             CustomAccentHex = ActiveAccentHex;
             AccentFollowsArtwork = _settings.AccentFollowsArtwork;
             AccentTrackLinks = _settings.AccentTrackLinks;
+            HighlightClickedSong = _settings.HighlightClickedSong;
+            PlayingSongHighlight = NormalizePlayingHighlight(_settings.PlayingSongHighlight);
             TintWindowWithAccent = _settings.TintWindowWithAccent;
             Borders = BorderStrength.Normalize(_settings.Borders);
             AppIcon = AppIconService.Normalize(_settings.AppIcon);
@@ -5054,6 +5120,8 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AccentBeforeCustomThemeName = _accentBeforeCustomThemeName;
         _settings.AccentFollowsArtwork = AccentFollowsArtwork;
         _settings.AccentTrackLinks = AccentTrackLinks;
+        _settings.HighlightClickedSong = HighlightClickedSong;
+        _settings.PlayingSongHighlight = NormalizePlayingHighlight(PlayingSongHighlight);
         _settings.TintWindowWithAccent = TintWindowWithAccent;
         _settings.Borders = BorderStrength.Normalize(Borders);
         _settings.AppIcon = AppIconService.Normalize(AppIcon);
@@ -10300,6 +10368,8 @@ public partial class SettingsViewModel : ViewModelBase
             CustomAccentHex = ActiveAccentHex;
             AccentFollowsArtwork = defaultSettings.AccentFollowsArtwork;
             AccentTrackLinks = defaultSettings.AccentTrackLinks;
+            HighlightClickedSong = defaultSettings.HighlightClickedSong;
+            PlayingSongHighlight = NormalizePlayingHighlight(defaultSettings.PlayingSongHighlight);
             TintWindowWithAccent = defaultSettings.TintWindowWithAccent;
             Borders = BorderStrength.Normalize(defaultSettings.Borders);
             AppIcon = AppIconService.Normalize(defaultSettings.AppIcon);

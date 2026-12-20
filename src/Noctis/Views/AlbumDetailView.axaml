@@ -140,7 +140,7 @@
             <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
             <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <Style Selector="Border.now-playing PathIcon.row-dots-icon">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing PathIcon.row-dots-icon">
             <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         </Style>
         <!-- The header "…": the artist page's round chip (ArtistDetailView Button.hero-chip).
@@ -319,7 +319,7 @@
         <Style Selector="controls|HeartIcon.faint-heart">
             <Setter Property="OffBrush" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
         </Style>
-        <Style Selector="Border.now-playing controls|HeartIcon.faint-heart">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing controls|HeartIcon.faint-heart">
             <Setter Property="OffBrush" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         </Style>
         <Style Selector="Button.row-heart:pointerover controls|HeartIcon.faint-heart">
@@ -462,11 +462,16 @@
              (#81D1BDBF on Wine) = a white flicker on dark accents (NowPlayingRowSnapTests).
              Transitions MUST be the first setter: setters apply in order, and after
              Background the 40ms tween still catches the change. -->
-        <Style Selector="Border.row-body.now-playing">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.row-body.now-playing">
             <Setter Property="Transitions">
                 <Transitions />
             </Setter>
             <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
+        </Style>
+        <!-- Settings › Playing Song Highlight "Title Only" on a cover's tint: the tint's own link
+             colour, read against the tint (the app rule's accent is read against the theme page). -->
+        <Style Selector=":is(Window).playing-title-only StackPanel.on-tint Border.now-playing TextBlock.one-line-explicit-title">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintLinkBrush}" />
         </Style>
     </UserControl.Styles>
 

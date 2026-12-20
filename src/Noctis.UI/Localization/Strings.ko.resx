@@ -654,6 +654,30 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>아티스트, 앨범, 장르 이름을 강조 색상으로 표시합니다.</value>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
   </data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve">
+    <value>클릭한 곡 강조</value>
+    <comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve">
+    <value>클릭한 곡을 곡 목록에서 표시된 상태로 유지합니다.</value>
+    <comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve">
+    <value>재생 중인 곡 강조</value>
+    <comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve">
+    <value>재생 중인 곡의 행을 채우거나 제목에만 색을 입힙니다.</value>
+    <comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve">
+    <value>행 전체</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve">
+    <value>제목만</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>창에 강조 색상 입히기</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>
