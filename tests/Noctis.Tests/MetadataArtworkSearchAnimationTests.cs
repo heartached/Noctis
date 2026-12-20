@@ -486,7 +486,19 @@ public class MetadataArtworkSearchAnimationTests
             Assert.NotSame(still, animated);
             Assert.Equal(Loc.T("Metadata.ChooseArtwork"), still.Title);
             Assert.Equal(Loc.T("Metadata.ChooseAnimatedArtwork"), animated.Title);
-            Assert.Equal(still.Subtitle, animated.Subtitle);
+
+            // Owner 12-20: no heading over the search box ("Choose Animated Artwork" / "From
+            // Apple Music" are gone from both); the title only names the card for a screen reader.
+            foreach (var card in new[] { still, animated })
+            {
+                Assert.Equal(card.Title, Avalonia.Automation.AutomationProperties.GetName(card));
+                var texts = card.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+                Assert.DoesNotContain(card.Title, texts);
+                Assert.DoesNotContain("From Apple Music", texts);
+                var box = card.GetLogicalDescendants().OfType<TextBox>().First(t => t.Name == "ChooserSearchBox");
+                var stack = Assert.IsType<StackPanel>(((Control)box.Parent!).Parent);
+                Assert.Same(box.Parent, stack.Children[0]);
+            }
         }
         finally { win.Close(); PumpUntil(() => !win.IsVisible); }
     }

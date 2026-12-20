@@ -9,7 +9,8 @@ namespace Noctis.Controls;
 /// <summary>
 /// The Edit Info artwork chooser card: one design for the Artwork and the Animated Artwork
 /// search pop-ups (owner 11-04: "make sure the pop up for animated artwork and artwork are the
-/// same"). Header, a search box to refine and search again in place, the searching / nothing
+/// same"). A search box to refine and search again in place (no heading over it, owner 12-20:
+/// <see cref="Title"/> is only the card's name for screen readers), the searching / nothing
 /// found state, a grid of album tiles (<see cref="ViewModels.IArtworkChooserItem"/>: cover,
 /// title, artist, detail, a pill per quality) and the checking-more / downloading / error
 /// footers. Each tab binds its own view-model state to it.
@@ -18,9 +19,6 @@ public partial class ArtworkChooserCard : UserControl
 {
     public static readonly StyledProperty<string?> TitleProperty =
         AvaloniaProperty.Register<ArtworkChooserCard, string?>(nameof(Title));
-
-    public static readonly StyledProperty<string?> SubtitleProperty =
-        AvaloniaProperty.Register<ArtworkChooserCard, string?>(nameof(Subtitle));
 
     public static readonly StyledProperty<string?> QueryProperty =
         AvaloniaProperty.Register<ArtworkChooserCard, string?>(nameof(Query), defaultBindingMode: BindingMode.TwoWay);
@@ -134,6 +132,11 @@ public partial class ArtworkChooserCard : UserControl
         {
             UpdateResultsLayout();
         }
+        else if (change.Property == TitleProperty)
+        {
+            // Not drawn (owner 12-20): the title is the pop-up's name for a screen reader.
+            Avalonia.Automation.AutomationProperties.SetName(this, Title ?? string.Empty);
+        }
     }
 
     private void OnSectionsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -148,7 +151,6 @@ public partial class ArtworkChooserCard : UserControl
     }
 
     public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
-    public string? Subtitle { get => GetValue(SubtitleProperty); set => SetValue(SubtitleProperty, value); }
     public string? Query { get => GetValue(QueryProperty); set => SetValue(QueryProperty, value); }
     public string? QueryHint { get => GetValue(QueryHintProperty); set => SetValue(QueryHintProperty, value); }
     public string? SearchBoxHint { get => GetValue(SearchBoxHintProperty); set => SetValue(SearchBoxHintProperty, value); }

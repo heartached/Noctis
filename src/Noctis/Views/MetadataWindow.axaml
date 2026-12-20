@@ -1083,7 +1083,6 @@
                                                              LibraryTitle="{Binding ArtworkLibraryArtist}"
                                                              LibraryDetail="{Binding ArtworkLibraryDetail}"
                                                              Title="{loc:T Metadata.ChooseArtwork}"
-                                                             Subtitle="{loc:T Metadata.FromAppleMusic}"
                                                              SearchBoxHint="{loc:T Metadata.ArtSearchBoxHint}"
                                                              Query="{Binding ArtworkSearchInput, Mode=TwoWay}"
                                                              QueryHint="{Binding ArtworkSearchQueryHint}"
@@ -1279,7 +1278,6 @@
                                 <!-- The same card as the Artwork chooser (Controls/ArtworkChooserCard). -->
                                 <controls:ArtworkChooserCard x:Name="AnimatedSearchCard"
                                                              Title="{loc:T Metadata.ChooseAnimatedArtwork}"
-                                                             Subtitle="{loc:T Metadata.FromAppleMusic}"
                                                              SearchBoxHint="{loc:T Metadata.AnimSearchBoxHint}"
                                                              Query="{Binding AnimatedSearchInput, Mode=TwoWay}"
                                                              QueryHint="{Binding AnimatedSearchQueryHint}"
