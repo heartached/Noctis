@@ -279,7 +279,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         foreach (var row in SlideRows) row.IsCurrent = row.Index == index;
         var story = Story;
         IsOnEndCard = story != null && story.Slides[index].Kind == RecapSlideKind.End;
-        if (story != null) _audio.Cue(story.Slides[index].Clip, story.Slides[index].Duration);
+        if (story != null) _audio.Cue(story.Slides[index].Clip, story.Slides[index].Duration, index + 1 < story.Slides.Count ? story.Slides[index + 1].Clip : null);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

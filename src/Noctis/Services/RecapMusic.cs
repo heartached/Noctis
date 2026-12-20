@@ -18,6 +18,10 @@ public interface IRecapVoice : IDisposable
 
     /// <summary>Waits until <see cref="IDisposable.Dispose"/> has closed the file and the output.</summary>
     bool WaitReleased(TimeSpan timeout);
+
+    /// <summary>The song's first samples reached the output (the fade-in counts from here, not
+    /// from the cue: opening a file can take a while). Fakes: at once.</summary>
+    bool Sounding => true;
 }
 
 /// <summary>Opens clip players (the app: on the main player's LibVLC, see <see cref="VlcRecapVoice"/>).</summary>
@@ -75,6 +79,9 @@ public sealed class RecapMusic : IRecapAudio
         public double RampStart;
         public double RampMs;
 
+        /// <summary>The fade-in waits for the first samples (<see cref="IRecapVoice.Sounding"/>).</summary>
+        public bool Waiting;
+
         public float Env(double now) => RampMs <= 0 || now >= RampStart + RampMs
             ? To
             : From + (To - From) * (float)Math.Clamp((now - RampStart) / RampMs, 0, 1);
@@ -104,6 +111,9 @@ public sealed class RecapMusic : IRecapAudio
 
     private Voice? _live;
     private readonly List<Voice> _leaving = new();
+    // The next slide's song, opened ahead (paused, silent) so it sounds the moment its slide comes.
+    private IRecapVoice? _ahead;
+    private RecapClip? _aheadClip;
 
     private bool _cuedOnce;
     private bool _pausedMain;
@@ -126,8 +136,8 @@ public sealed class RecapMusic : IRecapAudio
 
     /// <summary>Players started, for the log line and tests.</summary>
     public int Started { get { lock (_gate) return _started; } }
-    /// <summary>Players open now (live and fading out).</summary>
-    public int Open { get { lock (_gate) return (_live != null ? 1 : 0) + _leaving.Count; } }
+    /// <summary>Players open now (live, fading out and opened ahead).</summary>
+    public int Open { get { lock (_gate) return (_live != null ? 1 : 0) + _leaving.Count + (_ahead != null ? 1 : 0); } }
     /// <summary>The story paused the main player (and will resume it on close).</summary>
     public bool PausedMain { get { lock (_gate) return _pausedMain; } }
 
@@ -156,6 +166,47 @@ public sealed class RecapMusic : IRecapAudio
     public void SetSpeed(double speed)
     {
         lock (_gate) _speed = speed > 0 ? speed : 1;
+    }
+
+    public void Cue(RecapClip? clip, TimeSpan slideDuration, RecapClip? next)
+    {
+        lock (_gate)
+        {
+            Cue(clip, slideDuration);
+            Prepare(next);
+        }
+    }
+
+    /// <summary>Opens <paramref name="next"/> ahead, paused and silent, unless it is the song
+    /// playing now or nothing could play it; drops a prepared song that is no longer next.</summary>
+    private void Prepare(RecapClip? next)
+    {
+        if (_closed) return;
+        var want = next != null && !next.SameSong(_clip) && !string.IsNullOrEmpty(next.FilePath)
+                   && !_muted && !_yielded && _voices != null && _main?.ExclusiveHoldsDevice != true
+                   ? next : null;
+        if (want != null && _aheadClip != null && Matches(_aheadClip, want)) return;
+        DropAhead();
+        if (want == null) return;
+        IRecapVoice? player;
+        try { player = _voices!.Start(want.FilePath!, want.StartOffset); }
+        catch { player = null; }
+        if (player == null) return;
+        player.SetPaused(true);
+        player.SetGain(0);
+        _started++;
+        _ahead = player;
+        _aheadClip = want;
+    }
+
+    private static bool Matches(RecapClip a, RecapClip b) => a.SameSong(b) && a.StartOffset == b.StartOffset
+        && string.Equals(a.FilePath, b.FilePath, StringComparison.OrdinalIgnoreCase);
+
+    private void DropAhead()
+    {
+        _ahead?.Dispose();
+        _ahead = null;
+        _aheadClip = null;
     }
 
     public void Cue(RecapClip? clip, TimeSpan slideDuration)
@@ -223,18 +274,32 @@ public sealed class RecapMusic : IRecapAudio
         if (!string.IsNullOrEmpty(path) && _voices != null)
         {
             var at = _clip.StartOffset + TimeSpan.FromMilliseconds(Math.Max(0, _now - _clipStart));
-            try { player = _voices.Start(path, at); }
-            catch { player = null; }
+            if (_ahead != null && _aheadClip != null && Matches(_aheadClip, _clip) && at == _clip.StartOffset)
+            {
+                // Opened ahead: it only has to go on.
+                player = _ahead;
+                _ahead = null;
+                _aheadClip = null;
+                if (!_paused) player.SetPaused(false);
+            }
+            else
+            {
+                try { player = _voices.Start(path, at); }
+                catch { player = null; }
+                if (player != null)
+                {
+                    _started++;
+                    if (_paused) player.SetPaused(true);
+                }
+            }
         }
         if (player == null)
         {
             MarkSilent();
             return;
         }
-        _started++;
-        if (_paused) player.SetPaused(true);
         player.SetGain(0);
-        _live = new Voice { Player = player, Path = path!, From = 0, To = 1, RampStart = _now, RampMs = fadeMs };
+        _live = new Voice { Player = player, Path = path!, From = 0, To = 1, RampStart = _now, RampMs = fadeMs, Waiting = true };
     }
 
     private void MarkSilent()
@@ -287,7 +352,16 @@ public sealed class RecapMusic : IRecapAudio
                 _live = null;
                 MarkSilent();
             }
-            else live.Player.SetGain(live.Env(_now) * Tail() * level);
+            else
+            {
+                if (live.Waiting)
+                {
+                    // Silent until its first samples come out; then the fade-in starts from zero.
+                    live.RampStart = _now;
+                    if (live.Player.Sounding) live.Waiting = false;
+                }
+                live.Player.SetGain(live.Env(_now) * Tail() * level);
+            }
         }
     }
 
@@ -306,6 +380,7 @@ public sealed class RecapMusic : IRecapAudio
                 _pausedMain = false;
                 if (_live != null) Leave(_live, MuteFadeMs);
                 _live = null;
+                DropAhead();
             }
             Apply();
         }
@@ -340,6 +415,7 @@ public sealed class RecapMusic : IRecapAudio
             {
                 if (_live != null) Leave(_live, _paused ? 0 : MuteFadeMs);
                 _live = null;
+                DropAhead();
             }
             else if (_clip != null && _live == null)
             {
@@ -360,6 +436,7 @@ public sealed class RecapMusic : IRecapAudio
             _clip = null;
             _clipSilent = false;
             _tailAt = double.PositiveInfinity;
+            DropAhead();
             Apply();
         }
     }
@@ -380,6 +457,12 @@ public sealed class RecapMusic : IRecapAudio
                 _leaving[i].Player.Dispose();
                 gone.Add(_leaving[i].Player);
                 _leaving.RemoveAt(i);
+            }
+            if (_ahead != null && _aheadClip?.FilePath is { } aheadPath
+                && string.Equals(Full(aheadPath), Full(path), StringComparison.OrdinalIgnoreCase))
+            {
+                gone.Add(_ahead);
+                DropAhead();
             }
             if (_live != null && Same(_live))
             {
@@ -412,6 +495,7 @@ public sealed class RecapMusic : IRecapAudio
 
     private void ReleaseAll()
     {
+        DropAhead();
         _live?.Player.Dispose();
         _live = null;
         foreach (var v in _leaving) v.Player.Dispose();
