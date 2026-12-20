@@ -501,7 +501,7 @@ internal sealed class RecapPcmSink : IRecapSink
         // Silence first: the gain stage reaches the target (0) on it, not on the song.
         var prime = new byte[rate * PrimeMs / 1000 * 4];
         _buffer.AddSamples(prime, 0, prime.Length);
-        _gain = new WasapiGainOutput.GainSampleProvider(new SongTap(this, _buffer.ToSampleProvider()), 2, rate);
+        _gain = new WasapiGainOutput.GainSampleProvider(new SongTap(this, _buffer.ToSampleProvider()), 2, rate, initialGain: 0f);
         _gain.SetTarget(0);
         try
         {

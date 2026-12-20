@@ -702,10 +702,15 @@ internal sealed class WasapiGainOutput : IDisposable
         private int _fadeLeft;                  // fade-in frames still to apply
         private bool _fadePending;              // fade in the next source audio
 
-        public GainSampleProvider(ISampleProvider src, int channels, int sampleRate)
+        /// <param name="initialGain">The applied gain before any audio flowed. 1 for the main
+        /// player's sinks; a recap clip passes 0: the applied gain only moves while frames are
+        /// read, so a clip that starts mid-song at 1 let its first milliseconds out at full
+        /// level whenever LibVLC's start-up flush had dropped the silence queued ahead of it.</param>
+        public GainSampleProvider(ISampleProvider src, int channels, int sampleRate, float initialGain = 1f)
         {
             _src = src;
             _channels = channels;
+            _current = _target = Math.Clamp(initialGain, 0f, 1f);
             _step = 1f / (sampleRate * 0.015f);
             _rampFrames = Math.Max(1, sampleRate / 200);
             _lastFrame = new float[channels];
