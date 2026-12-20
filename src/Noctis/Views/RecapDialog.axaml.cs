@@ -216,7 +216,8 @@ public partial class RecapDialog : Window
     private void OnYearMenuOpening(object? sender, EventArgs e)
     {
         if (Vm is not { } vm) return;
-        YearMenu.Items.Clear();
+        // Index 0 is the hidden placeholder from the XAML; see there.
+        for (var i = YearMenu.Items.Count - 1; i >= 1; i--) YearMenu.Items.RemoveAt(i);
         foreach (var option in vm.YearOptions)
         {
             var item = new MenuItem { Header = option.Name, Tag = option.Year };

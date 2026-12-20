@@ -555,6 +555,12 @@ public class RecapWrapped1220Tests : IDisposable
             var items = w.YearMenu.Items.OfType<MenuItem>().ToList();
             Assert.Equal(new[] { "2026 Wrapped", "2025 Wrapped" }, items.Select(i => (string)i.Header!));
             Assert.Contains("current", items[0].Classes);
+            // Seen live 12-20: the menu opened as an empty pill (the rows were in Items, none was on
+            // screen) until the markup got the hidden first row the app's other filled menus have.
+            // The headless host shows the rows either way, so this only guards their layout; the
+            // live picture is the evidence for the fix.
+            Assert.True(PumpUntil(() => items.All(i => i.IsEffectivelyVisible && i.Bounds.Height > 10 && i.Bounds.Width > 40)),
+                "the year rows are not shown: " + string.Join(", ", items.Select(i => $"{i.Header} visible={i.IsEffectivelyVisible} {i.Bounds}")));
             items[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             w.YearMenu.Hide();
             Assert.True(PumpUntil(() => rig.Vm.Period == RecapSeason.PeriodOf(2025) && !rig.Vm.IsLoading && rig.Vm.Story?.Period == RecapSeason.PeriodOf(2025)));

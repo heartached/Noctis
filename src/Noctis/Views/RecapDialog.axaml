@@ -165,11 +165,9 @@
 
         <controls:RecapView x:Name="StoryView" CornerRadius="0" />
 
-        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    IsVisible="{Binding ShowSpinner}">
-            <Ellipse Classes="loading-spinner" HorizontalAlignment="Center" IsVisible="{Binding ShowSpinner}" />
-            <TextBlock Text="{loc:T Wrap.Building}" FontSize="13" Opacity="0.7" />
-        </StackPanel>
+        <!-- While the story is built: the spinner alone (owner 12-20: nothing extra on this screen). -->
+        <Ellipse Classes="loading-spinner" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsVisible="{Binding ShowSpinner}" />
 
         <Panel x:Name="Corners">
             <Panel.Transitions>
@@ -194,7 +192,12 @@
                               StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.75" VerticalAlignment="Center" />
                     </StackPanel>
                     <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedLeft" />
+                        <!-- Filled per open (OnYearMenuOpening). The hidden first row is needed: a menu
+                             that is empty in the markup opened empty (seen live 12-20), as the player
+                             bar's chapters and quick playlist menus note. -->
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <Separator IsVisible="False" />
+                        </MenuFlyout>
                     </Button.Flyout>
                 </Button>
             </Panel>
