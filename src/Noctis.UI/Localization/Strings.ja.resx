@@ -4742,10 +4742,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>アートワークを選択</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>Apple Music から</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Standard" xml:space="preserve">
     <value>標準</value>
     <comment>Content in MetadataWindow.axaml</comment>
@@ -8001,7 +7997,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>非表示のトラック</value>
+    <value>スヌーズ中と削除したトラック</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -8279,7 +8275,7 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
     <value>タグとツール</value>
   </data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
-    <value>非表示</value>
+    <value>スヌーズと削除</value>
   </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>新しい音楽</value>

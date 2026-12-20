@@ -128,7 +128,8 @@ public class SettingsLibraryAdvancedPluginsLayoutB1219Tests : IDisposable
     {
         var (view, vm) = await OpenAsync(SettingsViewModel.TabLibrary);
         Assert.True(vm.IsSubTabStripVisible);
-        Assert.Equal(new[] { "Folders", "Grouping", "Genres", "Tools", "Hidden" },
+        // Owner 12-20: "Hidden" became "Snoozed & Removed" (the page holds those two lists).
+        Assert.Equal(new[] { "Folders", "Grouping", "Genres", "Tools", "Snoozed & Removed" },
             view.SubTabStripForTests!.Children.OfType<RadioButton>().Select(s => ((TextBlock)s.Content!).Text));
         Assert.Equal(new[] { SettingsViewModel.SubLibraryFolders, SettingsViewModel.SubLibraryGrouping, SettingsViewModel.SubLibraryGenres,
                 SettingsViewModel.SubLibraryTools, SettingsViewModel.SubLibraryHidden },

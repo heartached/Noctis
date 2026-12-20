@@ -4742,10 +4742,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>아트워크 선택</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>Apple Music에서</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Standard" xml:space="preserve">
     <value>표준</value>
     <comment>Content in MetadataWindow.axaml</comment>
@@ -8001,7 +7997,7 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>숨긴 트랙</value>
+    <value>잠시 숨긴 트랙과 제거된 트랙</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -8279,7 +8275,7 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
     <value>태그 및 도구</value>
   </data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
-    <value>숨김</value>
+    <value>잠시 숨김 및 제거</value>
   </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>새 음악</value>

@@ -1843,7 +1843,6 @@ Deezer и TIDAL: вставьте ссылку.</value></data>
   <data name="Metadata.TagsNotCoveredBy" xml:space="preserve"><value>Теги, которых нет на других вкладках, и добавленные вами.</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Artwork" xml:space="preserve"><value>Обложка</value><comment>Header in MetadataWindow.axaml</comment></data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve"><value>Выбрать обложку</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve"><value>Из Apple Music</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Standard" xml:space="preserve"><value>Стандартная</value><comment>Content in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Max" xml:space="preserve"><value>Максимальная</value><comment>Content in MetadataWindow.axaml</comment></data>
   <data name="Metadata.ArtSearchBoxHint" xml:space="preserve"><value>Альбом или исполнитель</value><comment>Artwork chooser (ArtworkChooserCard / MetadataViewModel)</comment></data>
@@ -3369,7 +3368,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.Section.Organisation" xml:space="preserve"><value>Упорядочивание</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Metadata" xml:space="preserve"><value>Источники метаданных</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Tools" xml:space="preserve"><value>Инструменты</value><comment>Settings section label</comment></data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve"><value>Скрытые треки</value><comment>Settings section label</comment></data>
+  <data name="Settings.Section.HiddenTracks" xml:space="preserve"><value>Отложенные и удалённые треки</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Storage" xml:space="preserve"><value>Хранилище</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.AudioTools" xml:space="preserve"><value>Вспомогательные программы</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Updates" xml:space="preserve"><value>Обновления и режим разработчика</value><comment>Settings section label</comment></data>
@@ -3453,7 +3452,7 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Группировка</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Жанры</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Теги и инструменты</value><comment>Settings sub-tab name (Library)</comment></data>
-  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Скрытые</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Отложенные и удалённые</value><comment>Settings sub-tab strip label (Library): the snoozed and the removed tracks; was "Hidden" until 12-20</comment></data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>НОВАЯ МУЗЫКА</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>ИСТОЧНИКИ МЕТАДАННЫХ</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>ИНСТРУМЕНТЫ</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>

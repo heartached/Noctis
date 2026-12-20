@@ -1849,7 +1849,6 @@ Saving replaces them with the lyrics on screen. A lyrics file Noctis didn't writ
   <data name="Metadata.TagsNotCoveredBy" xml:space="preserve"><value>Tags not covered by other tabs, plus any you add.</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Artwork" xml:space="preserve"><value>Artwork</value><comment>Header in MetadataWindow.axaml</comment></data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve"><value>Choose Artwork</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve"><value>From Apple Music</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Standard" xml:space="preserve"><value>Standard</value><comment>Content in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Max" xml:space="preserve"><value>Max</value><comment>Content in MetadataWindow.axaml</comment></data>
   <data name="Metadata.ArtSearchBoxHint" xml:space="preserve"><value>Album or artist</value><comment>Artwork chooser (ArtworkChooserCard / MetadataViewModel)</comment></data>
@@ -3387,7 +3386,7 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Section.Organisation" xml:space="preserve"><value>Organisation</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Metadata" xml:space="preserve"><value>Metadata sources</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Tools" xml:space="preserve"><value>Tools</value><comment>Settings section label</comment></data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve"><value>Hidden tracks</value><comment>Settings section label</comment></data>
+  <data name="Settings.Section.HiddenTracks" xml:space="preserve"><value>Snoozed and removed tracks</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Storage" xml:space="preserve"><value>Storage</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.AudioTools" xml:space="preserve"><value>Helper programs</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Updates" xml:space="preserve"><value>Updates and developer</value><comment>Settings section label</comment></data>
@@ -3471,7 +3470,7 @@ The lines and their timings are dropped and an empty lyrics box opens for your o
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Grouping</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Genres</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Tags and tools</value><comment>Settings sub-tab name (Library)</comment></data>
-  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Hidden</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Snoozed &amp; Removed</value><comment>Settings sub-tab strip label (Library): the snoozed and the removed tracks; was "Hidden" until 12-20</comment></data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>NEW MUSIC</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>METADATA SOURCES</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>TOOLS</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>

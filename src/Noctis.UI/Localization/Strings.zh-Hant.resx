@@ -4742,10 +4742,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>選擇封面</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>來自 Apple Music</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Standard" xml:space="preserve">
     <value>標準</value>
     <comment>Content in MetadataWindow.axaml</comment>
@@ -8001,7 +7997,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>隱藏曲目</value>
+    <value>暫時隱藏和已移除的曲目</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -8279,7 +8275,7 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
     <value>標籤和工具</value>
   </data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
-    <value>已隱藏</value>
+    <value>暫時隱藏和已移除</value>
   </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>新音樂</value>

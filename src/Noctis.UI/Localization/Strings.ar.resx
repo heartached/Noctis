@@ -4742,10 +4742,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>اختيار الغلاف</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>من Apple Music</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Standard" xml:space="preserve">
     <value>قياسي</value>
     <comment>Content in MetadataWindow.axaml</comment>
@@ -8001,7 +7997,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>المقاطع المخفية</value>
+    <value>المقاطع المؤجلة والمُزالة</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -8279,7 +8275,7 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
     <value>الوسوم والأدوات</value>
   </data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
-    <value>المخفية</value>
+    <value>المؤجلة والمُزالة</value>
   </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>موسيقى جديدة</value>

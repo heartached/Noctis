@@ -1829,7 +1829,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Metadata.TagsNotCoveredBy" xml:space="preserve"><value>Diğer sekmelerde yer almayan etiketler ve senin eklediklerin.</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Artwork" xml:space="preserve"><value>Kapak</value><comment>Header in MetadataWindow.axaml</comment></data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve"><value>Kapak Seç</value><comment>Text in MetadataWindow.axaml</comment></data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve"><value>Apple Music'ten</value><comment>Text in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Standard" xml:space="preserve"><value>Standart</value><comment>Content in MetadataWindow.axaml</comment></data>
   <data name="Metadata.Max" xml:space="preserve"><value>En yüksek</value><comment>Content in MetadataWindow.axaml</comment></data>
   <data name="Metadata.ArtSearchBoxHint" xml:space="preserve"><value>Albüm veya sanatçı</value><comment>Artwork chooser (ArtworkChooserCard / MetadataViewModel)</comment></data>
@@ -3390,7 +3389,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.Section.Organisation" xml:space="preserve"><value>Düzenleme</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Metadata" xml:space="preserve"><value>Meta veri kaynakları</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Tools" xml:space="preserve"><value>Araçlar</value><comment>Settings section label</comment></data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve"><value>Gizli parçalar</value><comment>Settings section label</comment></data>
+  <data name="Settings.Section.HiddenTracks" xml:space="preserve"><value>Ertelenen ve kaldırılan parçalar</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Storage" xml:space="preserve"><value>Depolama</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.AudioTools" xml:space="preserve"><value>Yardımcı programlar</value><comment>Settings section label</comment></data>
   <data name="Settings.Section.Updates" xml:space="preserve"><value>Güncellemeler ve geliştirici</value><comment>Settings section label</comment></data>
@@ -3474,7 +3473,7 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.Sub.Library.Grouping" xml:space="preserve"><value>Gruplama</value><comment>Settings sub-tab strip label, short for Albums and artists (Library)</comment></data>
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Türler</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Etiketler ve araçlar</value><comment>Settings sub-tab name (Library)</comment></data>
-  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Gizli</value><comment>Settings sub-tab strip label, short for Hidden tracks (Library)</comment></data>
+  <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Ertelenen ve kaldırılan</value><comment>Settings sub-tab strip label (Library): the snoozed and the removed tracks; was "Hidden" until 12-20</comment></data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>YENİ MÜZİK</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>META VERİ KAYNAKLARI</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>ARAÇLAR</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>
