@@ -275,6 +275,9 @@ public class StatisticsReportTests
 
         Assert.Equal(2, r.CurrentStreakDays);
         Assert.Equal(18, r.LongestStreakDays);
+        // The period's own longest run (Settings › Statistics): today and yesterday.
+        Assert.Equal(2, r.PeriodLongestStreakDays);
+        Assert.Equal(18, Build(new[] { t }, events, ListeningPeriod.AllTime).PeriodLongestStreakDays);
     }
 
     [Fact]

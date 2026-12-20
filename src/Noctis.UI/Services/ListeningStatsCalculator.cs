@@ -266,6 +266,11 @@ public sealed class ListeningReport
     public int CurrentStreakDays { get; init; }
     public int LongestStreakDays { get; init; }
 
+    /// <summary>The longest run of days in a row with a counted play INSIDE the period (Settings ›
+    /// Statistics shows it beside the period's other figures: owner 12-20, "7 Days" must not show
+    /// an 18-day streak). Equal to <see cref="LongestStreakDays"/> for All Time.</summary>
+    public int PeriodLongestStreakDays { get; init; }
+
     /// <summary>Whole log: how many events it holds and when the oldest was played.</summary>
     public int LoggedPlays { get; init; }
     public DateTime? FirstPlayLocal { get; init; }
@@ -512,6 +517,7 @@ public static class ListeningReportBuilder
             PlayDays = periodDays.Count,
             CurrentStreakDays = current,
             LongestStreakDays = longest,
+            PeriodLongestStreakDays = ListeningStatsCalculator.ComputeStreaks(periodDays, today).longest,
             LoggedPlays = events.Count,
             FirstPlayLocal = first,
             HourCounts = hours,

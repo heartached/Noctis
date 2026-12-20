@@ -270,7 +270,7 @@ public partial class StatisticsViewModel : ViewModelBase
         public string DeltaText = "", DeltaCaption = "", DeltaTip = "";
         public string ListeningTimeText = "", ListeningDetailText = "";
         public string StreakText = "", LongestStreakText = "";
-        /// <summary>The longest streak alone ("18 days"), and the period's days with music (Settings › Statistics).</summary>
+        /// <summary>The period's longest streak alone ("5 days"), and the period's days with music (Settings › Statistics).</summary>
         public string LongestStreakDaysText = "", DaysWithMusicText = "";
         public string UniqueArtistsText = "", UniqueTracksText = "";
         public string PeakHourText = "";
@@ -476,8 +476,10 @@ public partial class StatisticsViewModel : ViewModelBase
         r.ListeningTimeText = FormatDuration(TimeSpan.FromTicks(report.ListenedTicks));
         r.ListeningDetailText = Loc.T("Stats.ListenedDetail", Count(report.CompletedPlays), Count(report.SkippedPlays));
         r.StreakText = DaysLabel(report.CurrentStreakDays);
-        r.LongestStreakDaysText = DaysLabel(report.LongestStreakDays);
-        r.LongestStreakText = Loc.T("Stats.LongestStreak", r.LongestStreakDaysText);
+        // The page's line is the record over the whole log; the Settings tab's figure sits among
+        // the period's figures and counts inside the period.
+        r.LongestStreakDaysText = DaysLabel(report.PeriodLongestStreakDays);
+        r.LongestStreakText = Loc.T("Stats.LongestStreak", DaysLabel(report.LongestStreakDays));
         r.DaysWithMusicText = Count(report.PlayDays);
         r.UniqueArtistsText = Count(report.UniqueArtists);
         r.UniqueTracksText = report.UniqueTracks == 1

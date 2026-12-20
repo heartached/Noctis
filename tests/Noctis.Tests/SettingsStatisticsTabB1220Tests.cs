@@ -130,24 +130,26 @@ public class SettingsStatisticsTabB1220Tests : IDisposable
         Run(vm.RefreshLibraryStatsAsync());
     }
 
-    // The hand count, period by period: plays, time listened, days with music, the busiest hour,
+    // The hand count, period by period: plays, time listened, days with music, the longest run of
+    // days in a row inside the period (12-20..22 and 12-31..01-02 are three; This Year holds only
+    // 01-01 and 01-02), the busiest hour,
     // the top lists with their counts (ties go to the more recently played, as on the page).
     public static IEnumerable<object[]> Periods() => new[]
     {
-        new object[] { ListeningPeriod.AllTime, "11", "31 min", "9", "Most played at 8 PM",
+        new object[] { ListeningPeriod.AllTime, "11", "31 min", "9", "3 days", "Most played at 8 PM",
             "Ann 6|Bob 3|Dee 1|Cid 1", "Alpha/Ann 9|Beta/Cid 1", "One/Ann 6|Two/Bob 3|Gone/Dee 1|Three/Cid 1" },
-        new object[] { ListeningPeriod.Last30Days, "10", "28 min", "8", "Most played at 7 PM",
+        new object[] { ListeningPeriod.Last30Days, "10", "28 min", "8", "3 days", "Most played at 7 PM",
             "Ann 5|Bob 3|Dee 1|Cid 1", "Alpha/Ann 8|Beta/Cid 1", "One/Ann 5|Two/Bob 3|Gone/Dee 1|Three/Cid 1" },
-        new object[] { ListeningPeriod.Last7Days, "6", "16 min", "4", "Most played at 7 PM",
+        new object[] { ListeningPeriod.Last7Days, "6", "16 min", "4", "3 days", "Most played at 7 PM",
             "Bob 2|Ann 2|Dee 1|Cid 1", "Alpha/Ann 4|Beta/Cid 1", "Two/Bob 2|One/Ann 2|Gone/Dee 1|Three/Cid 1" },
-        new object[] { ListeningPeriod.ThisYear, "4", "10 min", "2", "Most played at 7 PM",
+        new object[] { ListeningPeriod.ThisYear, "4", "10 min", "2", "2 days", "Most played at 7 PM",
             "Bob 2|Ann 1|Dee 1", "Alpha/Ann 3", "Two/Bob 2|One/Ann 1|Gone/Dee 1" },
     };
 
     [AvaloniaTheory]
     [MemberData(nameof(Periods))]
     public void EveryPeriodFigure_IsTheHandCount_AndThePagesOwn(ListeningPeriod period, string plays, string time, string days,
-        string peak, string artists, string albums, string songs)
+        string streak, string peak, string artists, string albums, string songs)
     {
         var f = new Fixture();
         var vm = Tab(f);
@@ -159,9 +161,10 @@ public class SettingsStatisticsTabB1220Tests : IDisposable
         Assert.Equal(time, vm.TimeListened);
         Assert.Equal(page.ListeningTimeText, vm.TimeListened);
         Assert.Equal(days, vm.StatsDaysWithMusic);
-        // Longest streak: the page's, which spans the whole log (12-20..12-22, and 12-31..01-02).
-        Assert.Equal("3 days", vm.StatsLongestStreak);
-        Assert.Equal(page.LongestStreakText, $"Longest: {vm.StatsLongestStreak}");
+        // Longest streak: inside the picked period on the tab (owner 12-20: it follows the pill);
+        // the page's "Longest" line stays the record over the whole log.
+        Assert.Equal(streak, vm.StatsLongestStreak);
+        Assert.Equal("Longest: 3 days", page.LongestStreakText);
         Assert.Equal("1", vm.LibrarySummary.LikedText);
         Assert.Equal(peak, vm.StatsPeakHourText);
         Assert.Equal(page.HourBars.Select(b => (b.Count, b.BarHeight, b.IsPeak)), vm.StatsHourBars.Select(b => (b.Count, b.BarHeight, b.IsPeak)));
