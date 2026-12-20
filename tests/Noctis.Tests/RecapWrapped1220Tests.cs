@@ -510,7 +510,7 @@ public class RecapWrapped1220Tests : IDisposable
         {
             var w = rig.Win;
             PumpUntil(() => false, 50);
-            foreach (var target in new[] { 5, 2, 9 })
+            foreach (var target in new[] { 5, 2, 8 })
             {
                 var seg = w.ProgressStrip.SegmentRect(target);
                 var at = w.ProgressStrip.TranslatePoint(seg.Center, w)!.Value;

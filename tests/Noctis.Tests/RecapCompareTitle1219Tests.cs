@@ -6,67 +6,6 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// 12-19 story fix: the comparison slide's title was "More than Jan 1 – Dec 19, 2025", two lines
-/// of a date range. 12-20b (owner: plain words, no cute lines): the title is the one label
-/// "Compared with 2025"; the change itself is the big number under it.
-/// </summary>
-[Collection("Localization")]
-public class RecapCompareTitle1219Tests
-{
-    private static readonly DateTime Now = new(2026, 12, 19, 20, 0, 0, DateTimeKind.Local);
-
-    private static (List<PlayHistoryEvent> Log, Dictionary<Guid, Track> ById) Listening(int playsIn2025, int playsIn2026)
-    {
-        var tracks = Enumerable.Range(0, 4).Select(i => new Track
-        {
-            Id = Guid.NewGuid(), Title = $"Song {i}", Artist = $"Artist {i}", Album = $"Album {i}", AlbumId = Guid.NewGuid(),
-            Duration = TimeSpan.FromMinutes(3), FilePath = $"C:/m/{i}.flac", Codec = "Flac Audio",
-        }).ToList();
-        var log = new List<PlayHistoryEvent>();
-        void Add(int count, DateTime day)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                var t = tracks[i % tracks.Count];
-                log.Add(new PlayHistoryEvent
-                {
-                    Id = Guid.NewGuid(), TrackId = t.Id, Title = t.Title, Artist = t.Artist,
-                    PlayedAtUtc = day.AddMinutes(4 * i).ToUniversalTime(),
-                });
-            }
-        }
-        Add(playsIn2025, new DateTime(2025, 1, 1, 0, 30, 0));
-        Add(playsIn2026, new DateTime(2026, 2, 1, 12, 0, 0));
-        return (log, tracks.ToDictionary(t => t.Id));
-    }
-
-    [Theory]
-    [InlineData(12, 30)]
-    [InlineData(30, 12)]
-    [InlineData(20, 20)]
-    public void CompareTitle_IsThePlainLabel_ComparedWithThePreviousPeriod(int before, int now)
-    {
-        Loc.Instance.SetCulture("en");
-        try
-        {
-            var (log, byId) = Listening(before, now);
-            var period = new WrapPeriod(WrapPeriodKind.Year, new DateTime(2026, 1, 1));
-            var story = RecapStoryBuilder.Build(log, byId, period, Now);
-            Assert.Contains(story.Slides, s => s.Kind == RecapSlideKind.Compare);
-            var texts = new RecapTexts(story);
-
-            Assert.Equal(Loc.T("Recap.ComparedWith", texts.ComparePrev), texts.CompareTitle);
-            Assert.StartsWith("Compared with ", texts.CompareTitle);
-            Assert.Contains("2025", texts.CompareTitle);
-        }
-        finally
-        {
-            Loc.Instance.SetCulture("en");
-        }
-    }
-}
-
-/// <summary>
 /// 12-19 story fix (the lead, live): "Time listened" with 39 minutes showed "39 minutes" over a
 /// chip "1 hour". The hours chip shows from a whole hour up and never rounds up (DurationText's
 /// rule on the Statistics page: whole hours, the minutes cut).

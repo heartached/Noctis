@@ -266,8 +266,8 @@ public class RecapWide1220Tests : IDisposable
                 // Built: everything at full opacity.
                 Assert.All(log, b => Assert.InRange(b.Alpha, 0.999f, 1.001f));
                 // Pictures: the slides that show artwork draw it (the story has a cover for each).
-                if (kind is RecapSlideKind.Minutes or RecapSlideKind.Songs or RecapSlideKind.Album or RecapSlideKind.TopArtist
-                    or RecapSlideKind.Artists or RecapSlideKind.Genres or RecapSlideKind.When)
+                if (kind is RecapSlideKind.Songs or RecapSlideKind.Album or RecapSlideKind.TopArtist
+                    or RecapSlideKind.Artists or RecapSlideKind.End)
                     Assert.Contains(log, b => b.Text == "[picture]");
             }
         }
@@ -323,39 +323,12 @@ public class RecapWide1220Tests : IDisposable
         Assert.Equal("Top artists", x.ArtistsTitle);
         Assert.Equal("Minutes listened", x.MinutesLabel);
         Assert.Equal("Lossless", x.LosslessLine);
-        Assert.StartsWith("Compared with ", x.CompareTitle);
-        Assert.Contains(story.Slides, sl => sl.Kind == RecapSlideKind.Compare);
-        foreach (var gone in new[] { "Recap.SoFar", "Recap.Night", "Recap.CloseBehind", "Recap.WithYouSince", "Recap.SoundsTitle", "Recap.MoreThanLastTime" })
+        foreach (var gone in new[] { "Recap.SoFar", "Recap.Night", "Recap.CloseBehind", "Recap.WithYouSince", "Recap.SoundsTitle", "Recap.MoreThanLastTime",
+                     "Recap.ComparedWith", "Recap.BusiestDay", "Recap.LongestStreak", "Recap.NewArtistsWord", "Recap.Slide.Compare" })
             Assert.Equal(gone, Loc.T(gone)); // the key is gone: Loc gives the key back
     }
 
     // ── Motion ──
-
-    [Fact]
-    public void Wide_TheYearRisesAndFadesIn_ThroughTheRealDraw()
-    {
-        var (story, _) = Story();
-        using var h = new AssetsHolder(story);
-        RecapTextBox Year(double t)
-        {
-            var log = new List<RecapTextBox>();
-            RecapPainter.RenderBitmap(h.A, new RecapFrame(0, t), 1920, 1080, textLog: log).Dispose();
-            return log.First(b => b.Text == "2026");
-        }
-        var built = Year(4000);
-        var samples = new[] { 400.0, 650, 900, 1150, 1400 }.Select(Year).ToList();
-        for (var i = 0; i < samples.Count; i++)
-        {
-            Assert.True(samples[i].Alpha > 0 && samples[i].Alpha < 1, $"alpha at sample {i}: {samples[i].Alpha}");
-            Assert.True(samples[i].Drawn.Top > built.Drawn.Top, $"still below its place at sample {i}");
-            if (i > 0)
-            {
-                Assert.True(samples[i].Alpha > samples[i - 1].Alpha, "the alpha only grows");
-                Assert.True(samples[i].Drawn.Top < samples[i - 1].Drawn.Top, "it only rises");
-            }
-        }
-        Assert.Equal(1f, built.Alpha, 3);
-    }
 
     [Fact]
     public void Wide_NothingJumps_AtTheHandOverOrTheEndOfAChange_AndTheFirstFrameIsDark()
@@ -371,47 +344,13 @@ public class RecapWide1220Tests : IDisposable
             using var first = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, 0, i - 1, before), w, ht, reduced);
             Assert.True(Differing(last, first) == 0, $"{story.Slides[i].Kind}: the first frame of the change differs from the last before it");
 
-            var end = RecapPainter.TransitionMs(reduced);
+            var end = RecapPainter.WideTransitionMs(reduced);
             using var inChange = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, end, i - 1, before), w, ht, reduced);
             using var settled = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, end), w, ht, reduced);
             Assert.True(Differing(inChange, settled) == 0, $"{story.Slides[i].Kind}: the change's end differs from the slide alone");
         }
         using var start = RecapPainter.RenderBitmap(h.A, new RecapFrame(0, 0), w, ht);
         Assert.All(start.Pixels, p => Assert.True(p.Red == 0x11 && p.Green == 0x11 && p.Blue == 0x11));
-    }
-
-    [Fact]
-    public void Wide_AChange_TheOldTitleLeavesSideways_TheNewComesInLater_ReducedOnlyFades()
-    {
-        var (story, _) = Story();
-        using var h = new AssetsHolder(story);
-        var x = new RecapTexts(story);
-        var genres = story.IndexOf(RecapSlideKind.Genres);
-        var artists = story.IndexOf(RecapSlideKind.Artists);
-        List<RecapTextBox> At(double t, bool reduced = false)
-        {
-            var log = new List<RecapTextBox>();
-            RecapPainter.RenderBitmap(h.A, new RecapFrame(artists, t, genres, 6000), 1920, 1080, reduced, textLog: log).Dispose();
-            return log;
-        }
-        var oldBuilt = new List<RecapTextBox>();
-        RecapPainter.RenderBitmap(h.A, new RecapFrame(genres, 6000), 1920, 1080, textLog: oldBuilt).Dispose();
-        var oldLeft = oldBuilt.First(b => b.Text == x.GenresTitle).Drawn.Left;
-
-        var mid = At(240);
-        var leaving = mid.First(b => b.Text == x.GenresTitle);
-        Assert.True(leaving.Drawn.Left < oldLeft - 5, "the old title moves left");
-        Assert.InRange(leaving.Alpha, 0.05f, 0.97f);
-        Assert.DoesNotContain(At(350), b => b.Text == x.GenresTitle); // gone after the exit
-        var coming = At(450).First(b => b.Text == x.ArtistsTitle);
-        var cameIn = At(3000).First(b => b.Text == x.ArtistsTitle);
-        Assert.InRange(coming.Alpha, 0.05f, 0.95f);
-        Assert.True(coming.Drawn.Left > cameIn.Drawn.Left, "the new title comes in from the right");
-
-        var faded = At(150, reduced: true);
-        var oldR = faded.First(b => b.Text == x.GenresTitle);
-        Assert.Equal(oldLeft, oldR.Drawn.Left, 1);
-        Assert.InRange(oldR.Alpha, 0.4f, 0.6f);
     }
 
     [Fact]
@@ -429,9 +368,10 @@ public class RecapWide1220Tests : IDisposable
             return double.Parse(shown.Replace(",", ""));
         }
         var total = story.Stats.TotalMinutes;
-        var quarter = ValueAt(450 + 1900 * 0.25);
-        var half = ValueAt(450 + 1900 * 0.5);
-        Assert.InRange(quarter, total * 0.4, total * 0.8); // ease-out: well past a quarter after a quarter of the time
+        // 12-20 "bands": from 500 ms after the swap (900 ms), 1.5 s, quartic out (the mockup's count()).
+        var quarter = ValueAt(900 + 1500 * 0.25);
+        var half = ValueAt(900 + 1500 * 0.5);
+        Assert.InRange(quarter, total * 0.6, total * 0.75); // 1 - 0.75^4 = 0.68 after a quarter of the time
         Assert.True(half > quarter && half < total);
         Assert.Equal(total, ValueAt(4000));
         _ = x;
@@ -461,7 +401,7 @@ public class RecapWide1220Tests : IDisposable
         {
             ("Opening", t => new RecapFrame(0, 500 + t)),
             ("Songs", t => new RecapFrame(story.IndexOf(RecapSlideKind.Songs), 500 + t)),
-            ("When", t => new RecapFrame(story.IndexOf(RecapSlideKind.When), 500 + t)),
+            ("Minutes", t => new RecapFrame(story.IndexOf(RecapSlideKind.Minutes), 500 + t)),
             ("change Opening>Minutes", t => new RecapFrame(1, t % 1000, 0, 3500)),
         })
         {
@@ -479,7 +419,7 @@ public class RecapWide1220Tests : IDisposable
             _out.WriteLine($"WIDE FRAME COST {name} {w}x{ht}: median {times[60]:0.00} ms, p90 {times[108]:0.00} ms");
         }
         // The backdrop alone: one stretched image per frame (two during a change).
-        foreach (var (name, image) in new[] { ("plate", h.A.WideBackground(story.IndexOf(RecapSlideKind.Songs))!), ("wall", h.A.WallImage!) })
+        foreach (var (name, image) in new[] { ("plate", h.A.WideBackground(story.IndexOf(RecapSlideKind.Songs))!) })
         {
             var times = new List<double>();
             var sw = new Stopwatch();

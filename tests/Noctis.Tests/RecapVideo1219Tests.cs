@@ -388,10 +388,10 @@ public class RecapVideo1219Tests : IDisposable
         var a = Clip("A", @"C:\m\a.flac", 54);
         var story = ShortStory(
             (RecapSlideKind.Opening, 4, a), (RecapSlideKind.Minutes, 7, a),
-            (RecapSlideKind.When, 7, Clip("B", @"C:\m\missing.flac", 40)),
+            (RecapSlideKind.Artists, 7, Clip("B", @"C:\m\missing.flac", 40)),
             (RecapSlideKind.Genres, 6, Clip("C", @"C:\m\c.mp3", 20)),
             (RecapSlideKind.Artists, 6, Clip("D", @"C:\m\d.m4a", 0.1)),
-            (RecapSlideKind.Compare, 8, Clip("E", @"C:\m\e.flac", 45, fadeOut: true)),
+            (RecapSlideKind.Quality, 8, Clip("E", @"C:\m\e.flac", 45, fadeOut: true)),
             (RecapSlideKind.End, 6, null));
         var parts = RecapVideo.AudioParts(story, c => !c.FilePath!.Contains("missing"));
         Assert.Equal(new[] { @"C:\m\a.flac", @"C:\m\c.mp3", @"C:\m\d.m4a", @"C:\m\e.flac" }, parts.Select(p => p.FilePath));
@@ -423,7 +423,7 @@ public class RecapVideo1219Tests : IDisposable
         var story = ShortStory(
             (RecapSlideKind.Opening, 1, Clip("G", good, 10)),
             (RecapSlideKind.Minutes, 1, Clip("M", Path.Combine(_dir, "gone.flac"), 10)),
-            (RecapSlideKind.When, 1, Clip("B", bad, 10)),
+            (RecapSlideKind.Artists, 1, Clip("B", bad, 10)),
             (RecapSlideKind.End, 1, null));
         var assets = AssetsOf(story);
         try

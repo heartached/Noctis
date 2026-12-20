@@ -44,7 +44,7 @@ public sealed class RecapAssets
     internal readonly ConcurrentDictionary<(string, float, int, float), List<string>> Wrapped = new();
     internal readonly ConcurrentDictionary<(string, int, float, float), float> FitSizes = new();
     internal readonly ConcurrentDictionary<(string, float, int), float> Widths = new();
-    private readonly Dictionary<(float, float, float, float), (SKImage, float)> _shadows = new();
+    private readonly Dictionary<(float, float, float, float, float), (SKImage, float)> _shadows = new();
     private readonly object _shadowLock = new();
 
     /// <param name="appAccent">The app's accent: the colour of a slide whose artwork is black and
@@ -88,16 +88,53 @@ public sealed class RecapAssets
             _widePlates[i] = WidePlate(small, _looks[i]);
             if (art != null) byArt[art] = (_backgrounds[i], _widePlates[i], _looks[i]);
         }
-        var opening = story.IndexOf(RecapSlideKind.Opening);
-        WallImage = Wall.Count > 0 ? WideWall(opening >= 0 ? _looks[opening] : default) : null;
+        // The colour of each top artist's band and each genre's bar: from its own picture.
+        foreach (var path in story.Artists.Select(a => a.ImagePath != null && _images.ContainsKey(a.ImagePath) ? a.ImagePath : a.ArtworkPath)
+                     .Concat(story.Genres.Select(g => g.ArtworkPath)))
+        {
+            if (path == null || _colors.ContainsKey(path) || !_images.TryGetValue(path, out var levels)) continue;
+            using var small = SKBitmap.FromImage(levels[^1]);
+            _colors[path] = BandColorOf(small, path);
+        }
+        _wipes = new SKColor[story.Slides.Count];
+        for (var i = 0; i < story.Slides.Count; i++)
+            _wipes[i] = story.Slides[i].Kind is RecapSlideKind.Opening or RecapSlideKind.End ? SKColors.White : WipeColorOf(_looks[i]);
     }
 
     /// <summary>The opening's covers that could be read, most played first.</summary>
     public IReadOnlyList<string> Wall { get; }
 
-    /// <summary>The wide opening's wall: every cover of <see cref="Wall"/> in a tilted grid,
-    /// softly blurred and dimmed, made once (a frame only moves it). Null without covers.</summary>
-    public SKImage? WallImage { get; }
+    private readonly Dictionary<string, SKColor> _colors = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SKColor[] _wipes;
+
+    /// <summary>Neutral band: a picture in black and white, or none.</summary>
+    internal static readonly SKColor NeutralBand = new(0x3B, 0x3B, 0x40);
+
+    /// <summary>The colour a top artist's band or a genre's bar takes from its picture (dark enough
+    /// for white type); neutral grey without one.</summary>
+    public SKColor BandColor(string? path) => path != null && _colors.TryGetValue(path, out var c) ? c : NeutralBand;
+
+    /// <summary>The colour the change into slide <paramref name="slide"/> sweeps in with: a clear
+    /// mid tone of its own colour (white into the opening and the summary).</summary>
+    public SKColor WipeColor(int slide) => slide >= 0 && slide < _wipes.Length ? _wipes[slide] : SKColors.White;
+
+    /// <summary>The vibrant colour of a picture at a third of full lightness (the mockup's band
+    /// colours, #2f5673, #5a3f33: white type reads on them); a grey picture gives the neutral band.</summary>
+    internal static SKColor BandColorOf(SKBitmap? art, string? path)
+    {
+        if (art == null || (path != null && ArtworkVibrantColor.GetAccentHex(path) == null)) return NeutralBand;
+        ArtworkVibrantColor.Derive(art).ToHsl(out var h, out var sat, out _);
+        sat /= 100f;
+        if (sat < 0.12f) return NeutralBand;
+        return SKColor.FromHsl(h, Math.Clamp(sat, 0.35f, 0.7f) * 100f, 31f);
+    }
+
+    internal static SKColor WipeColorOf(RecapLook look)
+    {
+        look.Wash.ToHsl(out var h, out var sat, out _);
+        sat /= 100f;
+        return sat < 0.1f ? new SKColor(0xE9, 0xE9, 0xEE) : SKColor.FromHsl(h, Math.Clamp(sat, 0.45f, 0.75f) * 100f, 52f);
+    }
 
     /// <summary>A slide's backdrop for a landscape screen (see <see cref="WidePlate"/>).</summary>
     public SKImage? WideBackground(int slide) => slide >= 0 && slide < _widePlates.Length ? _widePlates[slide] : null;
@@ -117,6 +154,18 @@ public sealed class RecapAssets
 
     private static SKImage[] Levels(SKBitmap bitmap)
     {
+        // In the screen's own pixel format (a decoder may give RGBA): a cover in another format
+        // cost a conversion per pixel at every draw (12-20: a 480 cover's strips at 2560 x 1440).
+        if (bitmap.ColorType != SKColorType.Bgra8888)
+        {
+            var copy = bitmap.Copy(SKColorType.Bgra8888);
+            if (copy != null)
+            {
+                var levelsOfCopy = Levels(copy);
+                copy.Dispose();
+                return levelsOfCopy;
+            }
+        }
         var levels = new List<SKImage> { SKImage.FromBitmap(bitmap) };
         var w = bitmap.Width;
         var h = bitmap.Height;
@@ -125,7 +174,8 @@ public sealed class RecapAssets
         {
             w = Math.Max(1, w / 2);
             h = Math.Max(1, h / 2);
-            var next = source.Resize(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+            // The screen's own pixel format: drawing another one costs a conversion per pixel.
+            var next = source.Resize(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
             if (next == null) break;
             levels.Add(SKImage.FromBitmap(next));
             if (!ReferenceEquals(source, bitmap)) source.Dispose();
@@ -154,13 +204,11 @@ public sealed class RecapAssets
         all.AddRange(s.Slides.Select(x => x.ArtworkPath));
         all.AddRange(s.Wall);
         all.Add(s.FirstSong?.ArtworkPath);
-        all.Add(s.PeakHourSong?.ArtworkPath);
         all.AddRange(s.Songs.Select(x => x.ArtworkPath));
         all.AddRange(s.Genres.Select(x => x.ArtworkPath));
-        foreach (var a in s.Artists.Concat(s.NewArtistList)) { all.Add(a.ImagePath); all.Add(a.ArtworkPath); }
+        foreach (var a in s.Artists) { all.Add(a.ImagePath); all.Add(a.ArtworkPath); }
         all.Add(s.Album?.ArtworkPath);
         all.Add(s.HiRes?.ArtworkPath);
-        all.Add(s.BestBucketSong?.ArtworkPath);
         return all.Where(p => !string.IsNullOrEmpty(p)).Select(p => p!);
     }
 
@@ -176,7 +224,7 @@ public sealed class RecapAssets
             {
                 var k = side / (float)longest;
                 var info = new SKImageInfo(Math.Max(1, (int)Math.Round(decoded.Width * k)), Math.Max(1, (int)Math.Round(decoded.Height * k)),
-                    SKColorType.Rgba8888, SKAlphaType.Premul);
+                    SKColorType.Bgra8888, SKAlphaType.Premul);
                 return decoded.Resize(info, new SKSamplingOptions(SKCubicResampler.Mitchell));
             }
         }
@@ -355,10 +403,8 @@ public sealed class RecapAssets
         return made;
     }
 
-    /// <summary>The image a slide's wide backdrop is made from: the wall on the opening, else its plate.</summary>
-    internal SKImage? ScreenSource(int slide) =>
-        slide >= 0 && slide < Story.Slides.Count && Story.Slides[slide].Kind == RecapSlideKind.Opening && WallImage != null
-            ? WallImage : WideBackground(slide);
+    /// <summary>The image a slide's wide backdrop is made from: its plate.</summary>
+    internal SKImage? ScreenSource(int slide) => WideBackground(slide);
 
     /// <summary>The size a screen-sized backdrop is made at for a w x h screen.</summary>
     internal static (int W, int H) ScreenSize(int w, int h) => ((int)Math.Ceiling(w * ScreenOverscan), (int)Math.Ceiling(h * ScreenOverscan));
@@ -375,58 +421,95 @@ public sealed class RecapAssets
         return surface.Snapshot();
     }
 
-    /// <summary>Size of the wide opening's wall image (drawn to cover any landscape screen).</summary>
-    internal const int WallWidth = 1600, WallHeight = 900;
+    /// <summary>The wide opening's rows: covers of <see cref="RecapPainter.OpeningTile"/> stage units,
+    /// <see cref="RecapPainter.OpeningGap"/> apart, rounded 16, dimmed to 42 % (the mockup's
+    /// brightness(.42) saturate(1.05)).</summary>
+    private readonly object _rowLock = new();
+    private readonly Dictionary<(int Row, int Scale, int From, int To), SKImage> _rows = new();
 
     /// <summary>
-    /// The opening's wall for a landscape screen: the covers in rows tilted by 8 degrees, each row
-    /// starting a little further along, over the slide's deep colour; blurred softly, dimmed, and
-    /// darker towards the edges and the middle band where the year sits. Made once.
+    /// Row <paramref name="row"/> of the wide opening as one image at the screen's pixel size: the
+    /// covers from stage x <paramref name="fromU"/> to <paramref name="toU"/> (cover k of the row
+    /// sits at k x step), dimmed, made once per screen and copied 1 : 1 by a frame (sliding a
+    /// strip costs one copy; fifteen covers drawn and dimmed per frame cost several). Null without covers.
     /// </summary>
-    private SKImage WideWall(RecapLook look)
+    internal SKImage? OpeningRow(int row, float pxPerUnit, int fromU, int toU)
     {
-        const int w = WallWidth, h = WallHeight;
-        var info = new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using var surface = SKSurface.Create(info);
-        var canvas = surface.Canvas;
-        canvas.Clear(look.Deep.Alpha == 0 ? new SKColor(0x11, 0x11, 0x11) : look.Deep.WithAlpha(255));
-        const float tile = 190, gap = 14, step = tile + gap;
-        using (var layer = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(3f, 3f) })
+        if (Wall.Count == 0 || pxPerUnit <= 0 || toU <= fromU || !IsAlive) return null;
+        var key = (row, (int)Math.Round(pxPerUnit * 1000), fromU, toU);
+        lock (_rowLock)
         {
-            canvas.SaveLayer(layer);
-            canvas.Translate(w / 2f, h / 2f);
-            canvas.RotateDegrees(-8);
+            if (_rows.TryGetValue(key, out var done)) return done;
+            // Another screen's copies of this row go (each row reaches its own stretch of the stage).
+            foreach (var old in _rows.Keys.Where(k => k.Scale != key.Item2 || (k.Row == row && (k.From != fromU || k.To != toU))).ToList())
+            {
+                _rows[old].Dispose();
+                _rows.Remove(old);
+            }
+            const float tile = RecapPainter.OpeningTile, step = RecapPainter.OpeningTile + RecapPainter.OpeningGap;
+            var w = (int)Math.Ceiling((toU - fromU) * pxPerUnit);
+            var h = (int)Math.Ceiling(tile * pxPerUnit);
+            using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
+            if (surface == null) return null;
+            var canvas = surface.Canvas;
+            canvas.Clear(SKColors.Transparent);
+            canvas.Scale(pxPerUnit);
+            canvas.Translate(-fromU, 0);
             using var paint = new SKPaint { IsAntialias = true };
             var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
-            var k = 0;
-            for (var row = -4; row <= 4; row++)
+            using var dim = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.05f, 0.42f));
+            paint.ColorFilter = dim;
+            var offset = row * 5;
+            for (var k = (int)Math.Floor(fromU / step); k * step < toU; k++)
             {
-                var shift = row * step * 0.37f;
-                for (var col = -6; col <= 6; col++)
-                {
-                    var r = SKRect.Create(col * step + shift % step - tile / 2, row * step - tile / 2, tile, tile);
-                    var path = Wall[(k++ * 7 + row * 3 + 40) % Wall.Count];
-                    var image = Image(path, tile);
-                    if (image == null) continue;
-                    var src = CoverSource(image.Width, image.Height, 1, 0.5f, 0.5f);
-                    var m = SKMatrix.CreateScaleTranslation(tile / src.Width, tile / src.Height, r.Left - src.Left * tile / src.Width, r.Top - src.Top * tile / src.Height);
-                    using var shader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling, m);
-                    paint.Shader = shader;
-                    canvas.DrawRoundRect(r, 12, 12, paint);
-                    paint.Shader = null;
-                }
+                var path = Wall[(((k + offset) % Wall.Count) + Wall.Count) % Wall.Count];
+                var image = Image(path, tile * pxPerUnit);
+                if (image == null) continue;
+                var r = SKRect.Create(k * step, 0, tile, tile);
+                var src = CoverSource(image.Width, image.Height, 1, 0.5f, 0.5f);
+                var m = SKMatrix.CreateScaleTranslation(tile / src.Width, tile / src.Height, r.Left - src.Left * tile / src.Width, r.Top - src.Top * tile / src.Height);
+                using var shader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling, m);
+                paint.Shader = shader;
+                canvas.DrawRoundRect(r, 16, 16, paint);
+                paint.Shader = null;
             }
-            canvas.Restore();
+            var made = surface.Snapshot();
+            _rows[key] = made;
+            return made;
         }
-        using (var dim = new SKPaint { Color = new SKColor(0, 0, 0, 140) })
-            canvas.DrawRect(0, 0, w, h, dim);
-        using (var tint = new SKPaint { Color = look.Deep.Alpha == 0 ? SKColors.Transparent : look.Deep.WithAlpha(70) })
-            canvas.DrawRect(0, 0, w, h, tint);
-        using (var edge = SKShader.CreateRadialGradient(new SKPoint(w / 2f, h / 2f), w * 0.6f,
-            new[] { new SKColor(0, 0, 0, 110), new SKColor(0, 0, 0, 40), new SKColor(0, 0, 0, 150) }, new[] { 0f, 0.5f, 1f }, SKShaderTileMode.Clamp))
-        using (var edgePaint = new SKPaint { Shader = edge })
-            canvas.DrawRect(0, 0, w, h, edgePaint);
-        return surface.Snapshot();
+    }
+
+    private readonly object _runLock = new();
+    private readonly Dictionary<(string Text, int Scale), SKImage> _runs = new();
+
+    /// <summary>
+    /// A top artist's name as the band's faint running type (bold, white at 20 %), drawn once at
+    /// the screen's pixel size: a frame copies it a few times along the band instead of drawing
+    /// five lines of 74-unit type (several ms at 2560 x 1440).
+    /// </summary>
+    internal SKImage? RunImage(string text, float size, float pxPerUnit)
+    {
+        if (string.IsNullOrEmpty(text) || pxPerUnit <= 0 || !IsAlive) return null;
+        var key = (text, (int)Math.Round(pxPerUnit * 1000));
+        lock (_runLock)
+        {
+            if (_runs.TryGetValue(key, out var done)) return done;
+            foreach (var old in _runs.Keys.Where(k => k.Scale != key.Item2).ToList())
+            {
+                _runs[old].Dispose();
+                _runs.Remove(old);
+            }
+            using var paint = new SKPaint { IsAntialias = true, Typeface = Bold, TextSize = size * pxPerUnit, Color = new SKColor(255, 255, 255, 51) };
+            var w = (int)Math.Ceiling(ShareCardRenderer.MeasureTextFallback(paint, text)) + 2;
+            var h = (int)Math.Ceiling(size * 1.21f * pxPerUnit);
+            using var surface = SKSurface.Create(new SKImageInfo(Math.Max(1, w), Math.Max(1, h), SKColorType.Bgra8888, SKAlphaType.Premul));
+            if (surface == null) return null;
+            surface.Canvas.Clear(SKColors.Transparent);
+            ShareCardRenderer.DrawTextFallback(surface.Canvas, text, 1, 0.97f * size * pxPerUnit, paint);
+            var made = surface.Snapshot();
+            _runs[key] = made;
+            return made;
+        }
     }
 
     /// <summary>A cover decoded at the size a slide's colours and backdrop are taken from (Home's
@@ -459,21 +542,28 @@ public sealed class RecapAssets
     /// The blurred shadow of a rounded w x h box (story units), made once per shape at 1.5 px per
     /// unit, with the margin the blur spreads into. Drawn stretched: a blur has no detail to lose.
     /// </summary>
-    internal (SKImage Image, float Pad) ShadowSprite(float w, float h, float radius, float blur)
+    /// <param name="hollowDy">Not null: the box itself (moved up by it, where it sits over its
+    /// shadow) cut out of the sprite, for a see-through box.</param>
+    internal (SKImage Image, float Pad) ShadowSprite(float w, float h, float radius, float blur, float? hollowDy = null)
     {
-        var key = (w, h, radius, blur);
+        var key = (w, h, radius, blur, hollowDy ?? float.NaN);
         lock (_shadowLock)
         {
             if (_shadows.TryGetValue(key, out var done)) return done;
             const float k = 1.5f;
             var pad = blur * 1.2f;
-            var info = new SKImageInfo((int)Math.Ceiling((w + 2 * pad) * k), (int)Math.Ceiling((h + 2 * pad) * k), SKColorType.Rgba8888, SKAlphaType.Premul);
+            var info = new SKImageInfo((int)Math.Ceiling((w + 2 * pad) * k), (int)Math.Ceiling((h + 2 * pad) * k), SKColorType.Bgra8888, SKAlphaType.Premul);
             using var surface = SKSurface.Create(info);
             surface.Canvas.Clear(SKColors.Transparent);
             surface.Canvas.Scale(info.Width / (w + 2 * pad), info.Height / (h + 2 * pad));
             using var mask = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur / 2f);
             using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, MaskFilter = mask };
             surface.Canvas.DrawRoundRect(new SKRect(pad, pad, pad + w, pad + h), radius, radius, paint);
+            if (hollowDy is { } dy)
+            {
+                using var cut = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Clear };
+                surface.Canvas.DrawRoundRect(new SKRect(pad, pad - dy, pad + w, pad + h - dy), radius, radius, cut);
+            }
             var made = (surface.Snapshot(), pad);
             _shadows[key] = made;
             return made;
@@ -533,7 +623,16 @@ public sealed class RecapAssets
             _screens.Clear();
         }
         foreach (var bg in _widePlates.Distinct()) bg?.Dispose();
-        WallImage?.Dispose();
+        lock (_rowLock)
+        {
+            foreach (var img in _rows.Values) img.Dispose();
+            _rows.Clear();
+        }
+        lock (_runLock)
+        {
+            foreach (var img in _runs.Values) img.Dispose();
+            _runs.Clear();
+        }
         lock (_shadowLock)
         {
             foreach (var (img, _) in _shadows.Values) img.Dispose();

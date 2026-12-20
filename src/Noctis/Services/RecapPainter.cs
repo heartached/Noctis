@@ -172,15 +172,13 @@ public static partial class RecapPainter
         {
             case RecapSlideKind.Opening: Opening(ctx, t, look); break;
             case RecapSlideKind.Minutes: Minutes(ctx, t, look); break;
-            case RecapSlideKind.When: When(ctx, t, look); break;
-            case RecapSlideKind.Genres: Genres(ctx, t, look); break;
             case RecapSlideKind.Artists: Artists(ctx, t, look); break;
             case RecapSlideKind.TopArtist: TopArtist(ctx, t, look); break;
             case RecapSlideKind.Songs: Songs(ctx, t, look); break;
             case RecapSlideKind.Album: Album(ctx, t, look, s.Duration.TotalMilliseconds); break;
-            case RecapSlideKind.Discoveries: Discoveries(ctx, t, look); break;
+            case RecapSlideKind.Genres: Genres(ctx, t, look); break;
+            case RecapSlideKind.Milestones: Milestones(ctx, t); break;
             case RecapSlideKind.Quality: Quality(ctx, t, look); break;
-            case RecapSlideKind.Compare: Compare(ctx, t, look); break;
             case RecapSlideKind.End: End(ctx, t, look); break;
             default: NotEnough(ctx, look); break;
         }

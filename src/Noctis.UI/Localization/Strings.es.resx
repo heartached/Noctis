@@ -5364,31 +5364,28 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.MinADay" xml:space="preserve"><value>{0} min al día</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>Reproducciones por hora</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>Lo más escuchado a las {0}</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>Día más activo</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0} minuto|{0} minutos</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} reproducción|{0} reproducciones</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>Racha más larga</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0} día|{0} días</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Artista n.º 1</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>alrededor de {0} hora|alrededor de {0} horas</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>Lo más escuchado: {0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Álbum principal</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>Su {0} canción|Sus {0} canciones</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} de {0} canción|{1} de {0} canciones</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>artista nuevo|artistas nuevos</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} canción nueva|{0} canciones nuevas</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>Escuchado por primera vez el {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Otros</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Lo más escuchado en alta resolución</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>Comparado con {0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minutos a lo largo del tiempo</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>Lo más activo: {0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}, sobre todo {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>Artistas principales</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>Canciones principales</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>Género principal {0}, {1} sin pérdida</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>Género principal {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>Hitos</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>Artista n.º 1 por mes</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>Canción n.º 1</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>reproducción|reproducciones</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>minuto escuchado|minutos escuchados</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>canción escuchada|canciones escuchadas</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>artista escuchado|artistas escuchados</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>Minutos escuchados</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>Géneros principales</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>Sin pérdida</value></data>
@@ -5402,15 +5399,12 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.Paused" xml:space="preserve"><value>En pausa</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>Inicio</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Tiempo escuchado</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>Cuándo escuchas</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>Tus sonidos</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>Artistas n.º 5 a n.º 2</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>Tu artista n.º 1</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>Canciones principales</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>Álbum principal</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>Descubrimientos</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>Calidad de sonido</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>Comparado con antes</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>Tarjeta final</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>omitida</value></data>

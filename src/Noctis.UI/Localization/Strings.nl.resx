@@ -5364,31 +5364,28 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.MinADay" xml:space="preserve"><value>{0} min per dag</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>Afspeelbeurten per uur</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>Meest gespeeld om {0}</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>Drukste dag</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0} minuut|{0} minuten</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} keer afgespeeld|{0} keer afgespeeld</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>Langste reeks</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0} dag|{0} dagen</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Nummer 1 artiest</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>ongeveer {0} uur|ongeveer {0} uur</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>Meest gespeeld: {0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Topalbum</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>Alle {0} nummer|Alle {0} nummers</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} van {0} nummer|{1} van {0} nummers</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>nieuwe artiest|nieuwe artiesten</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} nieuw nummer|{0} nieuwe nummers</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>Voor het eerst gespeeld op {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Overig</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Meest gespeeld in hi-res</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>Vergeleken met {0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minuten door de tijd</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>Drukst: {0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}, vooral {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>Topartiesten</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>Topnummers</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>Topgenre {0}, {1} lossless</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>Topgenre {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>Mijlpalen</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>Nummer 1 artiest per maand</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>Topnummer</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>keer afgespeeld|keer afgespeeld</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>minuut geluisterd|minuten geluisterd</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>nummer gespeeld|nummers gespeeld</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>artiest beluisterd|artiesten beluisterd</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>Minuten geluisterd</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>Topgenres</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>Verliesvrij</value></data>
@@ -5402,15 +5399,12 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.Paused" xml:space="preserve"><value>Gepauzeerd</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>Opening</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Luistertijd</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>Wanneer je luistert</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>Jouw geluid</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>Artiesten #5 tot #2</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>Je nummer 1 artiest</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>Topnummers</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>Topalbum</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>Ontdekkingen</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>Geluidskwaliteit</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>Vergeleken met eerder</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>Eindkaart</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>overgeslagen</value></data>

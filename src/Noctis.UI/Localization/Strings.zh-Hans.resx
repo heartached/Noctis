@@ -10572,31 +10572,28 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.MinADay" xml:space="preserve"><value>每天 {0} 分钟</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>按小时统计的播放</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0} 最常播放</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>最活跃的一天</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0} 分钟</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} 次播放</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>最长连续天数</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0} 天</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>第一名艺人</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>约 {0} 小时</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>最常播放：{0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>第一名专辑</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>全部 {0} 首</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0} 首中的 {1} 首</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>位新艺人</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} 首新歌</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>首次播放于 {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>其他</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>最常播放的高解析度音乐</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>对比：{0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} 分钟</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>分钟走势</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>最活跃：{0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}，主要是 {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>热门艺人</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>热门歌曲</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>热门流派 {0}，{1} 无损</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>热门流派 {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>里程碑</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>每月第一名艺人</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>第一名歌曲</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>次播放</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>分钟收听</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>首歌曲</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>位艺人</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>收听分钟数</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>热门流派</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>无损</value></data>
@@ -10610,15 +10607,12 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.Paused" xml:space="preserve"><value>已暂停</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>开场</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>聆听时长</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>聆听时段</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>你的声音</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>第 5 到第 2 名艺人</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>你的第一名艺人</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>热门歌曲</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>热门专辑</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>新发现</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>音质</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>与之前相比</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>结尾卡片</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0} 秒</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>已跳过</value></data>

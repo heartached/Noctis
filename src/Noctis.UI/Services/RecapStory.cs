@@ -7,15 +7,13 @@ public enum RecapSlideKind
 {
     Opening,
     Minutes,
-    When,
-    Genres,
     Artists,
     TopArtist,
     Songs,
     Album,
-    Discoveries,
+    Genres,
+    Milestones,
     Quality,
-    Compare,
     End,
     /// <summary>The one card a period with too little listening gets instead of a story.</summary>
     NotEnough,
@@ -94,8 +92,17 @@ public sealed class RecapGenre
     public string? ArtworkPath { get; init; }
 }
 
-/// <summary>A file format's share of the plays the library could place ("FLAC", 74).</summary>
-public sealed record RecapFormat(string Name, double Percent);
+/// <summary>A file format's share of the plays the library could place ("FLAC", 74); lossless
+/// when every play of it was of a lossless file.</summary>
+public sealed record RecapFormat(string Name, double Percent, bool Lossless = false);
+
+/// <summary>A calendar month of the period and the artist played most in it.</summary>
+public sealed record RecapMonthTop(DateTime Month, string Artist, int Plays);
+
+public enum RecapMilestoneKind { Minutes, Songs, Artists }
+
+/// <summary>A threshold the period reached ("5,000 minutes listened"): the highest of its kind.</summary>
+public sealed record RecapMilestone(RecapMilestoneKind Kind, long Threshold);
 
 /// <summary>The most played hi-res album and its format line ("24-bit/96 kHz FLAC").</summary>
 public sealed record RecapHiRes(string Album, string? ArtworkPath, string Quality);
@@ -123,23 +130,17 @@ public sealed class RecapStory
     public DateTime? FirstSongAt { get; init; }
     /// <summary>The hour most plays started in (0-23), -1 without plays.</summary>
     public int PeakHour { get; init; } = -1;
-    public RecapSong? PeakHourSong { get; init; }
     public IReadOnlyList<RecapArtist> Artists { get; init; } = Array.Empty<RecapArtist>();
     public IReadOnlyList<RecapSong> Songs { get; init; } = Array.Empty<RecapSong>();
     public RecapAlbum? Album { get; init; }
     public IReadOnlyList<RecapGenre> Genres { get; init; } = Array.Empty<RecapGenre>();
-    /// <summary>Artists first heard in the period (the Wrap's count); null when the log does not
-    /// reach back before the period.</summary>
-    public int? NewArtists { get; init; }
-    /// <summary>Songs first heard in the period; null as <see cref="NewArtists"/>.</summary>
-    public int? NewSongs { get; init; }
-    /// <summary>The most played of the new artists (up to three), with the day each was first played.</summary>
-    public IReadOnlyList<RecapArtist> NewArtistList { get; init; } = Array.Empty<RecapArtist>();
     public IReadOnlyList<RecapFormat> Formats { get; init; } = Array.Empty<RecapFormat>();
     public RecapHiRes? HiRes { get; init; }
-    /// <summary>The timeline bar with the most minutes (-1: none).</summary>
-    public int BestBucket { get; init; } = -1;
-    public RecapSong? BestBucketSong { get; init; }
+    /// <summary>Per calendar month of the period with counted plays, oldest first, its most played
+    /// artist; empty for a week or a month.</summary>
+    public IReadOnlyList<RecapMonthTop> TopArtistByMonth { get; init; } = Array.Empty<RecapMonthTop>();
+    /// <summary>The thresholds the period reached, at most one per kind (minutes, songs, artists).</summary>
+    public IReadOnlyList<RecapMilestone> Milestones { get; init; } = Array.Empty<RecapMilestone>();
     /// <summary>Covers for the opening wall (up to 15, most played first).</summary>
     public IReadOnlyList<string> Wall { get; init; } = Array.Empty<string>();
 
