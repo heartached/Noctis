@@ -737,9 +737,7 @@ public class MarqueeTextBlock : UserControl
             _textBlock.TextTrimming = _overflow > OverflowThreshold
                 ? TextTrimming.CharacterEllipsis
                 : TextTrimming.None;
-            var staticWidth = viewportWidth;
-            if (InlineContent is { IsVisible: true, Bounds.Width: > 0 } ic2)
-                staticWidth = Math.Max(0, staticWidth - _contentPanel.Spacing - ic2.Bounds.Width);
+            var staticWidth = Math.Max(0, viewportWidth - InlineContentRoom());
             _textBlock.Width = _overflow > OverflowThreshold ? staticWidth : double.NaN;
             ShowLoopCopy(false);
             ApplyEdgeFade(null);
@@ -939,9 +937,21 @@ public class MarqueeTextBlock : UserControl
         var width = formatted.WidthIncludingTrailingWhitespace;
 
         // Include inline content width + spacing when present and visible
-        if (InlineContent is { IsVisible: true, Bounds.Width: > 0 } ic)
-            width += _contentPanel.Spacing + ic.Bounds.Width;
+        width += InlineContentRoom();
 
         return width;
     }
+
+    /// <summary>
+    /// What the inline content (the E badge) adds to the row after the text: the panel's gap,
+    /// its width and its own margin; 0 when there is none or it is hidden. The margin counts:
+    /// 12-20, a badge with a -2 px margin (the Cover Flow titles, to sit the Albums tile's 4 px
+    /// after the text) made the text measure 2 px wider than it was drawn, over the overflow
+    /// threshold, so a title that fit "overflowed", showed its loop copy, changed the viewport
+    /// and was recalculated for ever (the window took no input while it laid itself out).
+    /// </summary>
+    private double InlineContentRoom() =>
+        InlineContent is { IsVisible: true, Bounds.Width: > 0 } ic
+            ? Math.Max(0, _contentPanel.Spacing + ic.Bounds.Width + ic.Margin.Left + ic.Margin.Right)
+            : 0;
 }
