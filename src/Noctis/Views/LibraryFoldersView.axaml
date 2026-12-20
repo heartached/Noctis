@@ -94,7 +94,7 @@
              this is what makes the box win on striped and hovered rows alike. -->
         <!-- Snap onto/off the fill; see AlbumDetailView (white flicker on dark accents).
              Transitions must stay the first setter. -->
-        <Style Selector="Border.row-body.now-playing">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.row-body.now-playing">
             <Setter Property="Transitions">
                 <Transitions />
             </Setter>

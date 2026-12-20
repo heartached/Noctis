@@ -1435,20 +1435,24 @@
          Lives on the row's inner Border (class toggled by Track.IsNowPlaying), so when the
          class is removed the setters revert cleanly and the row returns to normal.
          PlaylistView's row-body carries its own stripe/hover backgrounds at view
-         scope (which outranks app styles), so it re-applies this fill locally. -->
-    <Style Selector="Border.now-playing">
+         scope (which outranks app styles), so it re-applies this fill locally.
+         Settings › Appearance › Playing Song Highlight "Title Only" (Discord 12-19, Luwi: the
+         filled playing row reads as selected): MainWindow's playing-title-only class turns the
+         fill and its row foreground off (each list's own fill rule carries the same :not), the
+         playing row looks like any other and only its title takes the accent (below). -->
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing">
         <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
         <Setter Property="CornerRadius" Value="4" />
     </Style>
-    <Style Selector="Border.now-playing :is(TextBlock)">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing :is(TextBlock)">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
-    <Style Selector="Border.now-playing PathIcon.row-dots-icon">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing PathIcon.row-dots-icon">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
     <!-- The playing row is filled with the accent: gold stars on it could not be read on a
          yellow or orange accent, so they take the row's own text colour here. -->
-    <Style Selector="Border.now-playing controls|RatingStars">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing controls|RatingStars">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         <Setter Property="EmptyForeground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
@@ -1465,14 +1469,18 @@
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <!-- Keep the explicit "E" badge glyph on the row foreground, not the page foreground. -->
-    <Style Selector="Border.now-playing TextBlock.explicit-badge-text">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing TextBlock.explicit-badge-text">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
     <!-- The favorite heart defaults to the app's red; on a red (or any dark) accent row
          it vanished into the fill. Both states take the row foreground here. -->
-    <Style Selector="Border.now-playing controls|HeartIcon">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing controls|HeartIcon">
         <Setter Property="OnBrush" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         <Setter Property="OffBrush" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
+    </Style>
+    <!-- "Title Only": the playing song's title in the accent, as the artist / album links. -->
+    <Style Selector=":is(Window).playing-title-only Border.now-playing TextBlock.one-line-explicit-title, :is(Window).playing-title-only Border.now-playing controls|HighlightTextBlock.one-line-explicit-title">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
     </Style>
 
     <!-- Note: track-list items get their container template from TrackListBoxItemTheme
@@ -1633,6 +1641,13 @@
     <Style Selector="ListBox.sel-multi ListBoxItem /template/ Border.select-ring, ListBox.check-mode ListBoxItem /template/ Border.select-ring">
         <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
         <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <!-- Settings › Appearance › Highlight Clicked Song off (Discord 12-19, Andre: the row clicked
+         to play a song stayed marked while the next one played): one row picked by a plain
+         click (the list's .sel-click, TrackListKeys) shows no mark. Two or more rows, checkbox
+         mode and a row reached with the arrow keys keep theirs. After the .ctrl-selected rule. -->
+    <Style Selector=":is(Window).quiet-click-select ListBox.sel-click:not(.sel-multi):not(.check-mode) ListBoxItem /template/ Border.select-ring">
+        <Setter Property="Opacity" Value="0" />
     </Style>
     <!-- MultiSelectHelper sets .sel-instant around a selection change that must land on this
          frame: a container realized or recycled on scroll takes its state without a fade. -->

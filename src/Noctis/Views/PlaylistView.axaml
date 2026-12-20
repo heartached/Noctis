@@ -752,7 +752,7 @@
                                 <Setter Property="Opacity" Value="0.1" />
                                 <Setter Property="IsHitTestVisible" Value="False" />
                             </Style>
-                            <Style Selector="Border.row-body:pointerover Border.row-line, Border.row-body.now-playing Border.row-line, ListBoxItem.ctrl-selected Border.row-line">
+                            <Style Selector="Border.row-body:pointerover Border.row-line, :is(Window):not(.playing-title-only) Border.row-body.now-playing Border.row-line, ListBoxItem.ctrl-selected Border.row-line">
                                 <Setter Property="Opacity" Value="0" />
                             </Style>
                             <!-- Added: folds on a narrow page (code-behind sets .narrow on the list). -->
@@ -773,7 +773,7 @@
                                  so the box wins on even, hovered and ctrl-selected rows alike. -->
                             <!-- Snap onto/off the fill; see AlbumDetailView (white flicker on dark accents).
                                  Transitions must stay the first setter. -->
-                            <Style Selector="Border.row-body.now-playing">
+                            <Style Selector=":is(Window):not(.playing-title-only) Border.row-body.now-playing">
                                 <Setter Property="Transitions">
                                     <Transitions />
                                 </Setter>
