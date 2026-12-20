@@ -10551,8 +10551,8 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="LyricsBg.Manage" xml:space="preserve"><value>管理</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>ぼかしたジャケット（静止か動き）、色、グラデーション、または動画。</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>おすすめ</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>リスニングストーリーを再生</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0}～{1}</value></data>
   <data name="Recap.FirstSongLog" xml:space="preserve"><value>最初の曲</value></data>
@@ -10621,15 +10621,13 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>排他モードがオンの間は音楽が流れません</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>もう一度再生 (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>閉じる (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>期間</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>速度</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>スライド</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>保存と共有</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>右半分のクリックか → で次へ、左半分か ← で前へ。Space か長押しで一時停止、M でミュート、R でもう一度、Esc で閉じます。</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>前へ (←)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>次へ (→)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>共有</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>年を選択</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>音楽なしで動画を保存</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>画像をコピー</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0}枚の画像を保存しました</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>音楽あり</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>音楽なし</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>曲がまるごと入った投稿は、一部のサイトでミュートされることがあります。</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>動画の作成に失敗しました: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>フォルダーを開く</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg が見つかりません — 設定 → 詳細 → ヘルパープログラム でパスを指定してください。</value></data>

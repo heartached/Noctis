@@ -605,7 +605,7 @@ public class Recap1219Tests : IDisposable
         return condition();
     }
 
-    /// <summary>The pop-up opens with the story, the keys step / pause / mute, and Esc closes it.</summary>
+    /// <summary>The story opens over the whole window, the keys step / pause / mute, and Esc closes it.</summary>
     [AvaloniaFact]
     public void Dialog_Opens_KeysDriveTheStory_EscCloses()
     {
@@ -629,8 +629,8 @@ public class Recap1219Tests : IDisposable
         var view = win.FindControl<Controls.RecapView>("StoryView")!;
         Assert.Same(vm, view.Player);
         Assert.True(PumpUntil(() => view.Bounds.Height > 400));
-        Assert.Equal(9.0 / 16, view.Bounds.Width / view.Bounds.Height, 2);
-        Assert.Equal(12, win.FindControl<ItemsControl>("SlideList")!.ItemCount);
+        // 12-20: the story is painted over the whole window.
+        Assert.Equal(win.ClientSize, view.Bounds.Size);
 
         win.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
         Assert.Equal(1, vm.CurrentIndex);
@@ -644,8 +644,7 @@ public class Recap1219Tests : IDisposable
         win.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
         win.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
         Assert.False(vm.IsPaused);
-        Assert.True(win.FindControl<Button>("SaveVideoButton")!.IsEnabled);
-        Assert.True(win.FindControl<RadioButton>("WithMusicChoice")!.IsChecked);
+        Assert.True(win.FindControl<Button>("ShareButton")!.IsEnabled);
 
         win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Assert.True(PumpUntil(() => closed > 0, 3000));

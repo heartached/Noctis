@@ -5349,8 +5349,8 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Управлять</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>Размытая обложка, неподвижная или в движении, цвет, градиент или видео.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Рекомендации</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>Воспроизвести историю прослушиваний</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>С {0} по {1}</value></data>
   <data name="Recap.FirstSongLog" xml:space="preserve"><value>Первая песня</value></data>
@@ -5419,15 +5419,13 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Музыка выключена, пока включён монопольный режим</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>Смотреть снова (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>Закрыть (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>Период</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>Скорость</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>Слайды</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>Сохранить и поделиться</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>Щёлкните правую половину или → для следующего слайда, левую половину или ← для предыдущего. Пробел или удержание — пауза, M — звук, R — заново, Esc — закрыть.</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>Назад (←)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>Далее (→)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>Поделиться</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>Выбрать год</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Сохранить видео без музыки</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>Копировать изображение</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>Сохранено {0} изображение|Сохранено {0} изображения|Сохранено {0} изображений</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>С музыкой</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Без музыки</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>На некоторых сайтах в постах с целыми песнями могут отключить звук.</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>Ошибка видео: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg не найден — укажите путь в «Настройки → Дополнительно → Вспомогательные программы».</value></data>

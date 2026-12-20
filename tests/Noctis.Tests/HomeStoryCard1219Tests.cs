@@ -62,7 +62,7 @@ public class HomeStoryCard1219Tests : IDisposable
 
     /// <summary>Four songs on two albums, <paramref name="plays"/> counted plays in 2026 (the
     /// first song most), Settings loaded from the data folder (the card's state lives there).</summary>
-    private async Task<Rig> Build(int plays, DateTime? clock = null, bool refresh = true)
+    private async Task<Rig> Build(int plays, DateTime? clock = null, bool refresh = true, DateTime? playsFrom = null)
     {
         var lib = new FakeLibraryService();
         var red = Cover("red", new SKColor(200, 40, 60), new SKColor(250, 200, 80));
@@ -85,7 +85,7 @@ public class HomeStoryCard1219Tests : IDisposable
         var songs = new[] { Add("Lucid Dreams", "Legends", red), Add("Bandit", "Legends", red), Add("Robbery", "Death Race", blue), Add("Hear Me Calling", "Death Race", blue) };
         lib.Albums = albums;
         var log = new FakeHistoryLog();
-        var start = new DateTime(2026, 2, 1, 12, 0, 0);
+        var start = playsFrom ?? new DateTime(2026, 2, 1, 12, 0, 0);
         for (var i = 0; i < plays; i++)
             log.Seed(songs[i % 5 == 4 ? 0 : i % 4], start.AddMinutes(4 * i).ToUniversalTime());
 
@@ -124,7 +124,7 @@ public class HomeStoryCard1219Tests : IDisposable
         Assert.True(card.IsSoFar);
         Assert.Equal("Your 2026 in Noctis is ready", card.Title);
         Assert.Equal(Loc.T("Home.Story.LineSoFar"), card.Line);
-        Assert.Equal("Afterglow", card.Label);
+        Assert.Equal("2026 Wrapped", card.Label);
         Assert.EndsWith("red.png", card.FrontCover);
         Assert.EndsWith("blue.png", card.BackCover);
         Assert.NotNull(card.Backdrop);
@@ -141,6 +141,27 @@ public class HomeStoryCard1219Tests : IDisposable
         Assert.Equal(2026, rig.Home.StoryCard!.Year);
         Assert.False(rig.Home.StoryCard.IsSoFar);
         Assert.Equal(Loc.T("Home.Story.Line"), rig.Home.StoryCard.Line);
+    }
+
+    /// <summary>12-20 year rule: in January, last year with too little listening for a story
+    /// gives this year's; Play still ends the season the card belongs to (last year's), so next
+    /// December's card comes.</summary>
+    [AvaloniaFact]
+    public async Task January_LastYearTooLittle_ShowsThisYear_AndPlayEndsOnlyThisSeason()
+    {
+        var rig = await Build(plays: 20, clock: new DateTime(2027, 1, 20, 9, 0, 0), playsFrom: new DateTime(2027, 1, 2, 12, 0, 0));
+        Assert.True(rig.Home.IsStoryCardShown);
+        Assert.Equal(2027, rig.Home.StoryCard!.Year);
+        Assert.Equal(2026, rig.Home.StoryCard.SeasonYear);
+        Assert.True(rig.Home.StoryCard.IsSoFar);
+        Assert.Equal("2027 Wrapped", rig.Home.StoryCard.Label);
+        RecapViewModel? opened = null;
+        rig.Home.ShowStory = vm => { opened = vm; return Task.CompletedTask; };
+        await rig.Home.PlayStoryCommand.ExecuteAsync(null);
+        Assert.Equal(new WrapPeriod(WrapPeriodKind.Year, new DateTime(2027, 1, 1)), opened!.Period);
+        opened.Dispose();
+        await rig.Home.StorySave;
+        Assert.Equal(2026, OnDisk(_dir).HomeStoryCardDoneYear);
     }
 
     [AvaloniaFact]

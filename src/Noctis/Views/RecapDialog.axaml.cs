@@ -5,7 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Automation;
-using Avalonia.VisualTree;
+using Avalonia.Threading;
 using Avalonia.Platform.Storage;
 using Noctis.Helpers;
 using Noctis.Localization;
@@ -15,24 +15,46 @@ using Noctis.ViewModels;
 namespace Noctis.Views;
 
 /// <summary>
-/// The listening recap as a story (its name lives in one string, Recap.Name): the story drawn by
-/// <see cref="RecapPainter"/> beside the mockup's panel, in the app's pill pop-up. Keys: Right /
-/// Left step, Space pauses, M mutes, R replays, Esc closes; the X, Esc and a click on the
-/// backdrop close.
+/// The listening story, "2026 Wrapped" (owner 12-20): a borderless full-screen window on the
+/// screen the Noctis window is on, the story painted over all of it by <see cref="RecapPainter"/>
+/// and the controls in the corners only (progress along the top, the name, Mute and Close, the
+/// song playing, Previous / Play-Pause / Next / Share). It fades in on open and out on close;
+/// after <see cref="IdleDelay"/> without the pointer moving the corners fade away and the pointer
+/// hides (not while paused or a menu is open). Keys: Right / Left step, Space pauses, M mutes,
+/// R plays again, Esc closes; a click on the right half steps on, the left half back.
 /// </summary>
 public partial class RecapDialog : Window
 {
-    private const double PanelWidth = 262, Gap = 24, CardPadding = 20, WindowMargin = 32;
-    private const double StoryMaxHeight = 860, StoryMinHeight = 420;
+    /// <summary>The corners fade out after this long without the pointer moving.</summary>
+    internal static TimeSpan DefaultIdleDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long the close fades (the open's is the Root transition, 250 ms).</summary>
+    internal static readonly TimeSpan CloseFade = TimeSpan.FromMilliseconds(200);
 
     private bool _busy;
+    private bool _fadedOut;
+    private bool _closing;
+    private bool _idle;
+    private Point? _lastPointer;
+    private readonly DispatcherTimer _idleTimer;
+    /// <summary>Real time since the last wake: a timer tick that comes early does not count.</summary>
+    private readonly System.Diagnostics.Stopwatch _sinceWake = System.Diagnostics.Stopwatch.StartNew();
 
     public RecapDialog()
     {
         InitializeComponent();
-        FitToWindow(ClientSize);
-        AddHandler(PointerPressedEvent, OnBackdropPointerPressed, RoutingStrategies.Tunnel);
+        _idleTimer = new DispatcherTimer { Interval = DefaultIdleDelay };
+        _idleTimer.Tick += (_, _) => GoIdle();
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
+        AddHandler(PointerMovedEvent, OnPointerMovedTunnel, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, (_, _) => Wake(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        StoryView.Framed += OnStoryFramed;
+        YearMenu.Opening += OnYearMenuOpening;
+        foreach (var flyout in new[] { YearMenu, ShareMenu })
+        {
+            flyout.Opened += (_, _) => SyncIdle();
+            flyout.Closed += (_, _) => SyncIdle();
+        }
     }
 
     public RecapDialog(RecapViewModel vm) : this()
@@ -42,89 +64,235 @@ public partial class RecapDialog : Window
 
     private RecapViewModel? Vm => DataContext as RecapViewModel;
 
+    internal MenuFlyout YearMenu => (MenuFlyout)YearButton.Flyout!;
+    internal MenuFlyout ShareMenu => (MenuFlyout)ShareButton.Flyout!;
+
+    /// <summary>How long the pointer may rest before the corners fade (tests shorten it).</summary>
+    internal TimeSpan IdleDelay
+    {
+        get => _idleTimer.Interval;
+        set => _idleTimer.Interval = value;
+    }
+
+    /// <summary>The corners are faded away and the pointer hidden.</summary>
+    internal bool IsIdle => _idle;
+
+    // ── Test seams: the pickers and the clipboard ──
+    internal Func<TopLevel, Task<byte[]?>, string, Task<string?>> SavePng { get; set; } = PngExportHelper.SavePngAsync;
+    internal Func<TopLevel, byte[], string, Task<string?>> CopyPng { get; set; } = PngExportHelper.CopyPngAsync;
+    internal Func<TopLevel, string, Task<string?>> PickMp4 { get; set; } = MediaExportHelper.PickMp4PathAsync;
+    internal Func<TopLevel, Task<string?>> PickFolder { get; set; } = async top =>
+    {
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = Loc.T("Recap.SaveAllImages"),
+            AllowMultiple = false,
+        });
+        return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
+    };
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
         StoryView.Player = Vm;
+        ProgressStrip.Player = Vm;
         if (Vm != null)
         {
             // The app has no motion setting of its own beside TransportGlyph.ReduceMotion (not set
             // anywhere today); the system's "animation effects" switch counts too.
             Vm.ReducedMotion = Controls.TransportGlyph.GetReduceMotion(this) || SystemReducesMotion();
             Vm.PropertyChanged += OnVmPropertyChanged;
+            Vm.Changed += OnVmChanged;
+            UpdateButtons();
         }
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        // The fade starts once the window has drawn its first frame: started at once, a slow first
+        // frame (the story's first paint) used up most of it unseen.
+        // (And a little later in any case: a window the compositor does not draw has no frame.)
+        void FadeIn()
+        {
+            if (!_closing) Root.Opacity = 1;
+        }
+        RequestAnimationFrame(_ => Dispatcher.UIThread.Post(FadeIn));
+        DispatcherTimer.RunOnce(FadeIn, TimeSpan.FromMilliseconds(400));
+        Wake();
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || _fadedOut) return;
+        // The app or its main window closing: at once, no fade.
+        if (e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown or WindowCloseReason.OwnerWindowClosing)
+            return;
+        e.Cancel = true;
+        if (_closing) return;
+        _closing = true;
+        _idleTimer.Stop();
+        Root.Transitions = new Avalonia.Animation.Transitions
+        {
+            new Avalonia.Animation.DoubleTransition
+            {
+                Property = OpacityProperty, Duration = CloseFade, Easing = new Avalonia.Animation.Easings.CubicEaseIn(),
+            },
+        };
+        Root.Opacity = 0;
+        // Closed when the fade has run (the transition reaching 0), or a little after its time
+        // if no frame comes (a window the compositor does not draw).
+        Root.PropertyChanged += OnRootFading;
+        DispatcherTimer.RunOnce(FinishClose, CloseFade + TimeSpan.FromMilliseconds(150));
+    }
+
+    private void OnRootFading(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == OpacityProperty && Root.Opacity <= 0.001) FinishClose();
+    }
+
+    private void FinishClose()
+    {
+        if (_fadedOut) return;
+        _fadedOut = true;
+        Root.PropertyChanged -= OnRootFading;
+        Close();
     }
 
     protected override void OnClosed(EventArgs e)
     {
-        if (Vm != null) Vm.PropertyChanged -= OnVmPropertyChanged;
+        _idleTimer.Stop();
+        StoryView.Framed -= OnStoryFramed;
+        if (Vm != null)
+        {
+            Vm.PropertyChanged -= OnVmPropertyChanged;
+            Vm.Changed -= OnVmChanged;
+        }
         StoryView.Player = null;
+        ProgressStrip.Player = null;
         base.OnClosed(e);
     }
 
+    private void OnVmChanged(object? sender, EventArgs e) => ProgressStrip.InvalidateVisual();
+
+    private void OnStoryFramed(object? sender, EventArgs e) => ProgressStrip.InvalidateVisual();
+
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(RecapViewModel.IsPaused) or nameof(RecapViewModel.IsMuted))
-            UpdateHitTips();
+        switch (e.PropertyName)
+        {
+            case nameof(RecapViewModel.IsPaused):
+            case nameof(RecapViewModel.IsMuted):
+            case nameof(RecapViewModel.IsFinished):
+            case nameof(RecapViewModel.NowPlaying):
+                UpdateButtons();
+                if (e.PropertyName == nameof(RecapViewModel.IsPaused)) SyncIdle();
+                break;
+            case nameof(RecapViewModel.Assets):
+                ProgressStrip.InvalidateVisual();
+                break;
+        }
     }
 
-    private void UpdateHitTips()
+    /// <summary>Play / Pause's glyph and words, Mute's words, the song's bars.</summary>
+    private void UpdateButtons()
     {
-        if (Vm == null) return;
-        var pause = Loc.T(Vm.IsPaused ? "Recap.PlayTip" : "Recap.PauseTip");
-        ToolTip.SetTip(PlayPauseHit, pause);
-        AutomationProperties.SetName(PlayPauseHit, pause);
-        var mute = Loc.T(Vm.IsMuted ? "Recap.UnmuteTip" : "Recap.MuteTip");
-        ToolTip.SetTip(MuteHit, mute);
-        AutomationProperties.SetName(MuteHit, mute);
+        if (Vm is not { } vm) return;
+        PlayGlyph.IsVisible = vm.IsPaused && !vm.IsFinished;
+        PauseGlyph.IsVisible = !vm.IsPaused && !vm.IsFinished;
+        ReplayGlyph.IsVisible = vm.IsFinished;
+        var play = Loc.T(vm.IsFinished ? "Recap.ReplayTip" : vm.IsPaused ? "Recap.PlayTip" : "Recap.PauseTip");
+        ToolTip.SetTip(PlayPauseButton, play);
+        AutomationProperties.SetName(PlayPauseButton, play);
+        var mute = Loc.T(vm.IsMuted ? "Recap.UnmuteTip" : "Recap.MuteTip");
+        ToolTip.SetTip(MuteButton, mute);
+        AutomationProperties.SetName(MuteButton, mute);
+        NowPlayingBars.Classes.Set("live", !vm.IsPaused && !vm.ReducedMotion);
     }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    // ── The name's menu: the years with enough listening, newest first ──
+
+    private void OnYearMenuOpening(object? sender, EventArgs e)
     {
-        base.OnPropertyChanged(change);
-        if (change.Property == ClientSizeProperty || change.Property == UiScale.AppliedProperty)
-            FitToWindow(UiScale.ContentSize(this));
+        if (Vm is not { } vm) return;
+        YearMenu.Items.Clear();
+        foreach (var option in vm.YearOptions)
+        {
+            var item = new MenuItem { Header = option.Name, Tag = option.Year };
+            if (option.IsCurrent) item.Classes.Add("current");
+            item.Click += (_, _) => vm.ShowYearCommand.Execute(option.Year);
+            YearMenu.Items.Add(item);
+        }
     }
 
-    /// <summary>The story at 9:16 as tall as the window allows (up to 860), the panel beside it;
-    /// the hit areas over the painted buttons follow the story's scale.</summary>
-    internal void FitToWindow(Size client)
+    // ── Idle: the corners fade and the pointer hides ──
+
+    private bool AnyMenuOpen => YearMenu.IsOpen || ShareMenu.IsOpen;
+
+    private void OnPointerMovedTunnel(object? sender, PointerEventArgs e)
     {
-        if (StoryBox is null || HitLayer is null || client.Width <= 0 || client.Height <= 0) return;
-        var byHeight = client.Height - 2 * WindowMargin - 2 * CardPadding;
-        var byWidth = (client.Width - 2 * WindowMargin - 2 * CardPadding - Gap - PanelWidth) * 16 / 9;
-        var height = Math.Clamp(Math.Min(byHeight, byWidth), Math.Min(StoryMinHeight, byHeight), StoryMaxHeight);
-        var width = height * 9 / 16;
-        StoryBox.Width = width;
-        StoryBox.Height = height;
-        var k = width / RecapPainter.LogicalWidth;
-        Place(CloseHit, RecapPainter.ControlButtonRect(0), k);
-        Place(ReplayHit, RecapPainter.ControlButtonRect(1), k);
-        Place(MuteHit, RecapPainter.ControlButtonRect(2), k);
-        Place(PlayPauseHit, RecapPainter.ControlButtonRect(3), k);
-        Place(EndSaveHit, RecapPainter.EndButtonRect(0), k);
-        Place(EndVideoHit, RecapPainter.EndButtonRect(1), k);
-        Place(EndCopyHit, RecapPainter.EndButtonRect(2), k);
-        Place(EndReplayHit, RecapPainter.EndButtonRect(3), k);
+        var at = e.GetPosition(this);
+        // Windows repeats a move at the same place (a window appearing under a still pointer).
+        if (_lastPointer == at) return;
+        _lastPointer = at;
+        Wake();
     }
 
-    private static void Place(Control c, SkiaSharp.SKRect r, double k)
+    /// <summary>The corners back and the pointer shown; the wait starts again.</summary>
+    internal void Wake()
     {
-        Canvas.SetLeft(c, r.Left * k);
-        Canvas.SetTop(c, r.Top * k);
-        c.Width = r.Width * k;
-        c.Height = r.Height * k;
+        if (_idle)
+        {
+            _idle = false;
+            Corners.Opacity = 1;
+            Corners.IsHitTestVisible = true;
+            ClearValue(CursorProperty);
+            StoryView.Cursor = new Cursor(StandardCursorType.Hand);
+        }
+        SyncIdle();
+    }
+
+    /// <summary>The wait runs only while the story plays and no menu is open.</summary>
+    private void SyncIdle()
+    {
+        _idleTimer.Stop();
+        if (_closing || Vm is not { } vm) return;
+        if (vm.IsPaused || AnyMenuOpen)
+        {
+            if (_idle) Wake();
+            return;
+        }
+        if (!_idle)
+        {
+            _sinceWake.Restart();
+            _idleTimer.Start();
+        }
+    }
+
+    private void GoIdle()
+    {
+        _idleTimer.Stop();
+        if (_idle || _closing || Vm is not { } vm || vm.IsPaused || AnyMenuOpen) return;
+        if (_sinceWake.Elapsed < IdleDelay)
+        {
+            _idleTimer.Start();
+            return;
+        }
+        _idle = true;
+        Corners.Opacity = 0;
+        Corners.IsHitTestVisible = false;
+        Cursor = FullScreenPointerIdle.HiddenCursor;
+        StoryView.Cursor = FullScreenPointerIdle.HiddenCursor;
     }
 
     // ── Keys ──
 
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
+        Wake();
         if (Vm == null || e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return;
-        // A period list open, or focus in it, keeps its own keys.
-        if (KindBox.IsDropDownOpen || PeriodBox.IsDropDownOpen) return;
         var rtl = Vm.Assets?.Texts.RightToLeft == true;
-        var inPicker = e.Source is Visual v && (KindBox.IsVisualAncestorOf(v) || PeriodBox.IsVisualAncestorOf(v) || ReferenceEquals(v, KindBox) || ReferenceEquals(v, PeriodBox));
         switch (e.Key)
         {
             case Key.Escape:
@@ -132,19 +300,19 @@ public partial class RecapDialog : Window
                 Close();
                 return;
             // Forward is the reading direction: left in a right-to-left language, as the clicks.
-            case Key.Right when !inPicker:
+            case Key.Right:
                 (rtl ? Vm.PreviousCommand : Vm.NextCommand).Execute(null);
                 break;
-            case Key.Left when !inPicker:
+            case Key.Left:
                 (rtl ? Vm.NextCommand : Vm.PreviousCommand).Execute(null);
                 break;
-            case Key.Space when !inPicker:
+            case Key.Space:
                 Vm.TogglePauseCommand.Execute(null);
                 break;
-            case Key.M when !inPicker:
+            case Key.M:
                 Vm.ToggleMuteCommand.Execute(null);
                 break;
-            case Key.R when !inPicker:
+            case Key.R:
                 Vm.ReplayCommand.Execute(null);
                 break;
             default:
@@ -153,23 +321,9 @@ public partial class RecapDialog : Window
         e.Handled = true;
     }
 
-    private void OnBackdropPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (KindBox.IsDropDownOpen || PeriodBox.IsDropDownOpen) return;
-        if (new Rect(RecapCard.Bounds.Size).Contains(e.GetPosition(RecapCard))) return;
-        e.Handled = true;
-        Close();
-    }
-
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
-    private void OnSlideRowClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control { DataContext: RecapSlideRow row }) Vm?.JumpToCommand.Execute(row);
-    }
-
-    // ── Saving: the slide on screen, every slide, or the clipboard ──
+    // ── Share: the slide on screen, every slide, or the clipboard ──
 
     private async void OnSaveImageClick(object? sender, RoutedEventArgs e)
     {
@@ -179,7 +333,7 @@ public partial class RecapDialog : Window
         {
             var index = vm.CurrentIndex;
             var png = Task.Run(() => vm.RenderPng(index));
-            var status = await PngExportHelper.SavePngAsync(this, png, vm.FileNameFor(index));
+            var status = await SavePng(this, png, vm.FileNameFor(index));
             if (status != null) vm.ReportStatus(status);
         }
         catch (Exception ex)
@@ -196,12 +350,7 @@ public partial class RecapDialog : Window
         _busy = true;
         try
         {
-            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-            {
-                Title = Loc.T("Recap.SaveAllImages"),
-                AllowMultiple = false,
-            });
-            if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { Length: > 0 } folder) return;
+            if (await PickFolder(this) is not { Length: > 0 } folder) return;
             var written = await vm.SaveAllAsync(folder);
             vm.ReportStatus(Loc.Plural("Recap.SavedImages", written.Count));
         }
@@ -222,7 +371,7 @@ public partial class RecapDialog : Window
             var index = vm.CurrentIndex;
             var png = await Task.Run(() => vm.RenderPng(index));
             if (png == null) return;
-            var status = await PngExportHelper.CopyPngAsync(this, png, vm.FileNameFor(index));
+            var status = await CopyPng(this, png, vm.FileNameFor(index));
             if (status != null) vm.ReportStatus(status);
         }
         catch (Exception ex)
@@ -247,14 +396,31 @@ public partial class RecapDialog : Window
         catch { return false; }
     }
 
+    /// <summary>
+    /// The story full screen on the screen <paramref name="host"/> is on (the main window when
+    /// null): placed on that screen, then full screen, borderless, black behind.
+    /// </summary>
+    internal static RecapDialog Create(RecapViewModel vm, Window? host)
+    {
+        var dialog = new RecapDialog(vm);
+        if ((host?.Screens.ScreenFromWindow(host) ?? host?.Screens.Primary) is { } screen)
+        {
+            dialog.Position = screen.Bounds.Position;
+            dialog.Width = screen.Bounds.Width / screen.Scaling;
+            dialog.Height = screen.Bounds.Height / screen.Scaling;
+        }
+        dialog.WindowState = WindowState.FullScreen;
+        return dialog;
+    }
+
     /// <summary>Opens the story over <paramref name="owner"/> (default: the main window); the view-model
     /// is disposed when it closes.</summary>
     public static async Task ShowAsync(RecapViewModel vm, Window? owner = null)
     {
-        var dialog = new RecapDialog(vm);
-        dialog.Closed += (_, _) => vm.Dispose();
         var mainWindow = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: Window main } ? main : null;
         owner ??= mainWindow;
+        var dialog = Create(vm, owner);
+        dialog.Closed += (_, _) => vm.Dispose();
         if (mainWindow != null)
         {
             // The main window minimised or gone to the tray: the story (and its music) closes.
@@ -267,14 +433,7 @@ public partial class RecapDialog : Window
             mainWindow.PropertyChanged += OnMainChanged;
             dialog.Closed += (_, _) => mainWindow.PropertyChanged -= OnMainChanged;
         }
-        if (owner != null)
-        {
-            DialogHelper.SizeToOwner(dialog, owner);
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            dialog.Show();
-        }
+        if (owner != null) await dialog.ShowDialog(owner);
+        else dialog.Show();
     }
 }

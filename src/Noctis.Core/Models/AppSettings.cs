@@ -1755,9 +1755,6 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>The listening story's mute button / M: the next story and the next run open with it.</summary>
     public bool RecapMusicMuted { get; set; }
 
-    /// <summary>Recap story › Save video: the songs' parts under the video (true) or a silent video.</summary>
-    public bool RecapVideoWithMusic { get; set; } = true;
-
     /// <summary>No longer read (the Share Lyrics watermark option was removed 12-13; cards carry
     /// no wordmark). Kept so older settings files load and save unchanged.</summary>
     public bool ShareLyricsShowWordmark { get; set; } = true;

@@ -15,8 +15,9 @@ namespace Noctis.Controls;
 /// <summary>
 /// The recap story on screen: <see cref="RecapPainter"/> through Avalonia's Skia lease, one frame
 /// per display frame while the story moves and none while it is paused, finished or closed.
-/// A click on the right half steps on, on the left half back; a pointer held down pauses until
-/// it lets go (no step then).
+/// The painter gets the control's whole size and no chrome (12-20: the controls over the story
+/// are Avalonia controls in the window's corners). A click on the right half steps on, on the
+/// left half back; a pointer held down pauses until it lets go (no step then).
 /// </summary>
 public sealed class RecapView : Control
 {
@@ -62,6 +63,9 @@ public sealed class RecapView : Control
             OnChanged(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>After each frame's tick (the window's progress segments and song corner follow it).</summary>
+    internal event EventHandler? Framed;
 
     /// <summary>Frames drawn (tests, diagnostics).</summary>
     internal int FramesRequested { get; private set; }
@@ -109,6 +113,7 @@ public sealed class RecapView : Control
         _vm.Tick(dt);
         FramesRequested++;
         InvalidateVisual();
+        Framed?.Invoke(this, EventArgs.Empty);
         if (!_vm.IsAnimating)
         {
             _running = false;
@@ -122,8 +127,7 @@ public sealed class RecapView : Control
     {
         if (_vm?.Assets is not { } assets || _vm.Playback is not { } playback || Bounds.Width <= 0 || Bounds.Height <= 0) return;
         Renders++;
-        context.Custom(new RecapDrawOp(new Rect(Bounds.Size), assets, playback.Frame, _vm.Chrome(_clock.Elapsed.TotalMilliseconds),
-            _vm.ReducedMotion, (float)CornerRadius));
+        context.Custom(new RecapDrawOp(new Rect(Bounds.Size), assets, playback.Frame, null, _vm.ReducedMotion, (float)CornerRadius));
     }
 
     // ── Pointer: click left / right half to step, hold to pause ──
@@ -194,11 +198,11 @@ internal sealed class RecapDrawOp : ICustomDrawOperation
 {
     private readonly RecapAssets? _assets;
     private readonly RecapFrame _frame;
-    private readonly RecapChrome _chrome;
+    private readonly RecapChrome? _chrome;
     private readonly bool _reduced;
     private readonly float _radius;
 
-    public RecapDrawOp(Rect bounds, RecapAssets assets, RecapFrame frame, RecapChrome chrome, bool reduced, float radius)
+    public RecapDrawOp(Rect bounds, RecapAssets assets, RecapFrame frame, RecapChrome? chrome, bool reduced, float radius)
     {
         Bounds = bounds;
         _frame = frame;

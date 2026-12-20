@@ -155,7 +155,7 @@ public partial class WrapDialog : Window
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Plays the period on screen as a story, over this dialog.</summary>
+    /// <summary>Plays "2026 Wrapped" (the year rule, as every way in), over this dialog.</summary>
     private async void OnRecapClick(object? sender, RoutedEventArgs e)
     {
         // async void: an escaped exception would crash the app.
@@ -163,7 +163,7 @@ public partial class WrapDialog : Window
         try
         {
             await RecapMusicApp.LoadMutedAsync();
-            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, vm.SelectedPeriod, audio: RecapMusicApp.Create());
+            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, audio: RecapMusicApp.Create());
             await RecapDialog.ShowAsync(recap, this);
         }
         catch (Exception ex)

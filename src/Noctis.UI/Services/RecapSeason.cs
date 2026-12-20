@@ -28,6 +28,20 @@ public sealed class RecapSeason
         _ => null,
     };
 
+    /// <summary>
+    /// The year "{year} Wrapped" offers on <paramref name="local"/> (owner 12-20), for every way in
+    /// (Settings, Statistics, the Wrap, Home): in December the year so far; from January to
+    /// November the year before, complete, unless it had too little listening for a story
+    /// (<paramref name="hasEnough"/>, asked only then), and then this year. So the name turns to
+    /// the new year by itself on December 1.
+    /// </summary>
+    public static int StoryYear(DateTime local, Func<int, bool> hasEnough) =>
+        local.Month == 12 || !hasEnough(local.Year - 1) ? local.Year : local.Year - 1;
+
+    /// <summary>Enough listening for a story: the story builder's own rule.</summary>
+    public static bool IsEnough(WrapStats stats) =>
+        stats.TotalPlays >= RecapStoryBuilder.MinimumPlays && stats.UniqueTracks >= RecapStoryBuilder.MinimumSongs;
+
     /// <summary>The year in season now, or null.</summary>
     public int? Year => YearOf(_now());
 

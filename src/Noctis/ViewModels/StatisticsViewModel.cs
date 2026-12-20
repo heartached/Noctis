@@ -76,7 +76,7 @@ public partial class StatisticsViewModel : ViewModelBase
         await Views.WrapDialog.ShowAsync(vm);
     }
 
-    /// <summary>Opens the listening recap story (this year) over the current play log.</summary>
+    /// <summary>Opens the listening story, "2026 Wrapped" (its year by <see cref="RecapSeason.StoryYear"/>), over the current play log.</summary>
     [RelayCommand]
     private async Task OpenRecap()
     {
@@ -231,6 +231,8 @@ public partial class StatisticsViewModel : ViewModelBase
         var albums = _library.Albums.ToArray();
         var artists = _library.Artists.ToArray();
         var events = _playHistory.Events; // already an immutable published snapshot
+        // The story button's name, "2026 Wrapped": its year may need last year's listening (once a day).
+        _ = RecapOffer.Instance.Refresh(_playHistory, tracks, App.Services?.GetService<IWrapArchiveService>());
         // The device pill (StatisticsViewModel.Devices.cs): every figure below counts its plays.
         var devices = new DeviceScan(events, _device, OwnIds(), _playHistory.DeviceNames);
         var period = Period;

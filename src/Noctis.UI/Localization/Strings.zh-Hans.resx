@@ -10551,8 +10551,8 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="LyricsBg.Manage" xml:space="preserve"><value>管理</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>模糊的封面（静止或流动）、纯色、渐变或视频。</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>推荐</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>播放你的聆听故事</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0}至{1}</value></data>
   <data name="Recap.FirstSongLog" xml:space="preserve"><value>第一首歌</value></data>
@@ -10621,15 +10621,13 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>独占模式开启时不播放音乐</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>重新播放 (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>关闭 (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>时间段</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>速度</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>幻灯片</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>保存和分享</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>点击右半边或按 → 前进，点击左半边或按 ← 后退。按 Space 或按住暂停，M 静音，R 重新播放，Esc 关闭。</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>上一张 (←)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>下一张 (→)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>分享</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>选择年份</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>保存不含音乐的视频</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>复制图片</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>已保存 {0} 张图片</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>含音乐</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>不含音乐</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>包含完整歌曲的帖子在某些网站上可能会被静音。</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>视频失败：{0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>打开文件夹</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>未找到 ffmpeg — 请在“设置 → 高级 → 辅助程序”中设置路径。</value></data>

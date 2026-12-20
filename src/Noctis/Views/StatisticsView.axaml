@@ -306,7 +306,7 @@
                         <TextBlock Text="{loc:T Statistics.NoctisWrap}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <!-- The recap as a story (12-19): its name comes from one string, Recap.Name. -->
+                <!-- The recap as a story (12-19): "2026 Wrapped", its year by RecapSeason.StoryYear (12-20). -->
                 <Button x:Name="RecapButton"
                         Classes="stats-wrap"
                         Command="{Binding OpenRecapCommand}"
@@ -314,7 +314,7 @@
                         AutomationProperties.Name="{loc:T Recap.OpenTip}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
-                        <TextBlock Text="{loc:T Recap.Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name, Source={x:Static vm:RecapOffer.Instance}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Border Classes="seg-well">

@@ -5349,8 +5349,8 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Beheren</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>De vervaagde hoes, stil of bewegend, een kleur, een verloop of een video.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Suggesties</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>Je luisterverhaal afspelen</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0} tot {1}</value></data>
   <data name="Recap.FirstSongLog" xml:space="preserve"><value>Eerste nummer</value></data>
@@ -5419,15 +5419,13 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Geen muziek zolang de exclusieve modus aan staat</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>Opnieuw afspelen (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>Sluiten (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>Periode</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>Snelheid</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>Dia's</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>Opslaan en delen</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>Klik op de rechterhelft of → voor verder, de linkerhelft of ← voor terug. Spatie of ingedrukt houden pauzeert, M dempt, R begint opnieuw, Esc sluit.</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>Vorige (←)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>Volgende (→)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>Delen</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>Kies een jaar</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Video zonder muziek opslaan</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>Afbeelding kopiëren</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} afbeelding opgeslagen|{0} afbeeldingen opgeslagen</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>Met muziek</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Zonder muziek</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>Berichten met volledige nummers kunnen op sommige sites gedempt worden.</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>Video mislukt: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>Map openen</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg niet gevonden — stel het pad in bij Instellingen → Geavanceerd → Hulpprogramma's.</value></data>

@@ -5,90 +5,82 @@
         xmlns:controls="using:Noctis.Controls"
         x:Class="Noctis.Views.RecapDialog"
         x:DataType="vm:RecapViewModel"
-        Title="{loc:T Recap.Name}"
+        Title="{Binding StoryName}"
         CanResize="False"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent"
         Background="Transparent"
         ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        RequestedThemeVariant="Dark"
+        Foreground="White"
+        WindowStartupLocation="Manual">
+
+    <!-- Always dark, whatever the app theme: the menus and tooltips opened from here take these. -->
+    <Window.Resources>
+        <SolidColorBrush x:Key="AppSidebarBackground" Color="#1C1C1E" />
+        <SolidColorBrush x:Key="MenuV2BorderBrush" Color="#17FFFFFF" />
+        <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#1FFFFFFF" />
+        <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="White" />
+    </Window.Resources>
 
     <Window.Styles>
-        <Style Selector="TextBlock.rc-head">
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Opacity" Value="0.6" />
-            <Setter Property="Margin" Value="2,14,0,6" />
-        </Style>
-        <!-- Segmented pill, as the Wrap's 1:1 / 9:16 picker. -->
-        <Style Selector="RadioButton.rc-seg">
-            <Setter Property="MinHeight" Value="30" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+        <!-- A round 36 px button over the story: white glyph, quiet white disc. -->
+        <Style Selector="Button.rc-round">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="#2EFFFFFF" />
+            <Setter Property="Foreground" Value="White" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.6" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="PART_ContentPresenter"
-                                          Content="{TemplateBinding Content}"
+                    <Border x:Name="Disc" Background="{TemplateBinding Background}" CornerRadius="18">
+                        <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
             </Setter>
         </Style>
-        <Style Selector="RadioButton.rc-seg:pointerover">
-            <Setter Property="Opacity" Value="0.85" />
+        <Style Selector="Button.rc-round:pointerover">
+            <Setter Property="Background" Value="#4DFFFFFF" />
         </Style>
-        <Style Selector="RadioButton.rc-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.rc-seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+        <Style Selector="Button.rc-round:pressed">
+            <Setter Property="Background" Value="#66FFFFFF" />
         </Style>
-        <Style Selector="RadioButton.rc-seg:checked">
-            <Setter Property="Opacity" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
+        <Style Selector="Button.rc-round:disabled">
+            <Setter Property="Opacity" Value="0.4" />
         </Style>
-        <!-- A slide of the list: its name and length; the one on screen filled. -->
-        <Style Selector="Button.rc-chap">
+        <!-- The pop-ups' glyph box (PillDialog.axaml): 16 px, the glyph's middle at (8,8), so it
+             sits dead centre in the disc (RoundGlyphCentring1212Tests reads every one). -->
+        <Style Selector="Path.pill-glyph">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Stroke" Value="White" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- The name at the top left as a quiet button (more than one year to choose). -->
+        <Style Selector="Button.rc-quiet">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.rc-chap:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackground}" />
-        </Style>
-        <Style Selector="Button.rc-chap.on /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
-        </Style>
-        <Style Selector="Button.rc-chap:disabled">
-            <Setter Property="Opacity" Value="0.35" />
-        </Style>
-        <!-- Hit areas over the buttons the painter draws on the story. -->
-        <Style Selector="Button.rc-hit">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border x:Name="HitFill" Background="{TemplateBinding Background}" CornerRadius="999" />
+                    <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+                    </Border>
                 </ControlTemplate>
             </Setter>
         </Style>
-        <Style Selector="Button.rc-hit:pointerover">
+        <Style Selector="Button.rc-quiet:pointerover">
             <Setter Property="Background" Value="#1FFFFFFF" />
-        </Style>
-        <Style Selector="Button.rc-hit:pressed">
-            <Setter Property="Background" Value="#33FFFFFF" />
         </Style>
         <!-- A text link (Cancel while a video is made, Open folder once it is saved). -->
         <Style Selector="Button.rc-link">
@@ -98,7 +90,7 @@
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Foreground" Value="White" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <ControlTemplate>
@@ -108,12 +100,44 @@
             </Setter>
         </Style>
         <Style Selector="Button.rc-link:pointerover">
-            <Setter Property="Opacity" Value="0.8" />
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <!-- The song's tiny bars: they move while it plays, stand still while paused. -->
+        <Style Selector="Border.rc-bar">
+            <Setter Property="Width" Value="2.5" />
+            <Setter Property="Height" Value="7" />
+            <Setter Property="CornerRadius" Value="1" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style Selector="StackPanel.rc-bars.live > Border.rc-bar">
+            <Style.Animations>
+                <Animation Duration="0:0:0.9" IterationCount="INFINITE" PlaybackDirection="Alternate">
+                    <KeyFrame Cue="0%"><Setter Property="Height" Value="3" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Height" Value="12" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="StackPanel.rc-bars.live > Border.rc-bar:nth-child(2)">
+            <Style.Animations>
+                <Animation Duration="0:0:0.7" IterationCount="INFINITE" PlaybackDirection="Alternate" Delay="0:0:0.2">
+                    <KeyFrame Cue="0%"><Setter Property="Height" Value="4" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Height" Value="11" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="StackPanel.rc-bars.live > Border.rc-bar:nth-child(3)">
+            <Style.Animations>
+                <Animation Duration="0:0:1.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Delay="0:0:0.1">
+                    <KeyFrame Cue="0%"><Setter Property="Height" Value="2" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Height" Value="10" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
         </Style>
         <Style Selector="Ellipse.loading-spinner">
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />
-            <Setter Property="Stroke" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Stroke" Value="White" />
             <Setter Property="StrokeThickness" Value="2.5" />
             <Setter Property="StrokeDashArray" Value="11,5" />
             <Setter Property="StrokeLineCap" Value="Round" />
@@ -129,132 +153,136 @@
         </Style>
     </Window.Styles>
 
-    <!-- The story (drawn by RecapPainter) beside the panel of the mockup (12-19, look B): period,
-         speed, the slide list and the end card's actions. An instant-apply pop-up: the X only
-         (on the story; Esc and a click on the backdrop close too). Sizes are fitted in code. -->
-    <controls:PillDialogHost>
-        <Grid x:Name="RecapCard" ColumnDefinitions="Auto,24,262" Margin="20">
+    <!-- The whole screen (12-20): the story painted edge to edge, black behind, and the controls
+         only in the corners. It fades in on open and out on close (Root); the corners fade away
+         after a while without the pointer moving (Corners). -->
+    <Panel x:Name="Root" Background="Black" Opacity="0">
+        <Panel.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseOut" />
+            </Transitions>
+        </Panel.Transitions>
 
-            <Panel x:Name="StoryBox" Grid.Column="0" Width="405" Height="720">
-                <Border CornerRadius="20" ClipToBounds="True" Background="#111111">
-                    <controls:RecapView x:Name="StoryView" />
-                </Border>
-                <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            IsVisible="{Binding ShowSpinner}">
-                    <Ellipse Classes="loading-spinner" HorizontalAlignment="Center" IsVisible="{Binding ShowSpinner}" />
-                    <TextBlock Text="{loc:T Wrap.Building}" FontSize="13" Opacity="0.7" Foreground="White" />
-                </StackPanel>
-                <Canvas x:Name="HitLayer" IsVisible="{Binding HasStory}">
-                    <Button x:Name="PlayPauseHit" Classes="rc-hit" Command="{Binding TogglePauseCommand}"
-                            AutomationProperties.Name="{loc:T Recap.PauseTip}" ToolTip.Tip="{loc:T Recap.PauseTip}" />
-                    <Button x:Name="MuteHit" Classes="rc-hit" Command="{Binding ToggleMuteCommand}"
-                            AutomationProperties.Name="{loc:T Recap.MuteTip}" ToolTip.Tip="{loc:T Recap.MuteTip}" />
-                    <Button x:Name="ReplayHit" Classes="rc-hit" Command="{Binding ReplayCommand}"
-                            AutomationProperties.Name="{loc:T Recap.ReplayTip}" ToolTip.Tip="{loc:T Recap.ReplayTip}" />
-                    <Button x:Name="CloseHit" Classes="rc-hit" Click="OnCloseClick"
-                            AutomationProperties.Name="{loc:T Recap.CloseTip}" ToolTip.Tip="{loc:T Recap.CloseTip}" />
-                    <Button x:Name="EndSaveHit" Classes="rc-hit" Click="OnSaveImageClick" IsVisible="{Binding IsOnEndCard}"
-                            AutomationProperties.Name="{loc:T Recap.SaveImage}" />
-                    <Button x:Name="EndVideoHit" Classes="rc-hit" Click="OnSaveVideoClick" IsEnabled="{Binding IsVideoIdle}"
-                            IsVisible="{Binding IsOnEndCard}"
-                            AutomationProperties.Name="{loc:T Recap.SaveVideo}" />
-                    <Button x:Name="EndCopyHit" Classes="rc-hit" Click="OnCopyClick" IsVisible="{Binding IsOnEndCard}"
-                            AutomationProperties.Name="{loc:T Recap.Copy}" />
-                    <Button x:Name="EndReplayHit" Classes="rc-hit" Command="{Binding ReplayCommand}" IsVisible="{Binding IsOnEndCard}"
-                            AutomationProperties.Name="{loc:T Recap.Replay}" />
-                </Canvas>
+        <controls:RecapView x:Name="StoryView" CornerRadius="0" />
+
+        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    IsVisible="{Binding ShowSpinner}">
+            <Ellipse Classes="loading-spinner" HorizontalAlignment="Center" IsVisible="{Binding ShowSpinner}" />
+            <TextBlock Text="{loc:T Wrap.Building}" FontSize="13" Opacity="0.7" />
+        </StackPanel>
+
+        <Panel x:Name="Corners">
+            <Panel.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.4" Easing="CubicEaseInOut" />
+                </Transitions>
+            </Panel.Transitions>
+
+            <!-- Top edge: one segment per slide. -->
+            <controls:RecapProgressStrip x:Name="ProgressStrip" VerticalAlignment="Top" Height="20" Margin="24,8,24,0"
+                                         IsVisible="{Binding HasStory}" />
+
+            <!-- Top left: the name; a menu of the years when there is more than one. -->
+            <Panel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="18,34,0,0">
+                <TextBlock x:Name="NameText" Text="{Binding StoryName}" IsVisible="{Binding !HasYearChoice}"
+                           FontSize="14" FontWeight="SemiBold" Margin="10,6" />
+                <Button x:Name="YearButton" Classes="rc-quiet" IsVisible="{Binding HasYearChoice}"
+                        AutomationProperties.Name="{loc:T Recap.YearsTip}" ToolTip.Tip="{loc:T Recap.YearsTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <TextBlock Text="{Binding StoryName}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Path Data="M1,1 L5,5 L9,1" Width="10" Height="6" Stroke="White" StrokeThickness="1.6"
+                              StrokeLineCap="Round" StrokeJoin="Round" Opacity="0.75" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft" />
+                    </Button.Flyout>
+                </Button>
             </Panel>
 
-            <ScrollViewer x:Name="SidePanel" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="0,4,4,4">
-                    <TextBlock Classes="rc-head" Margin="2,0,0,6" Text="{loc:T Recap.Period}" />
-                    <ComboBox x:Name="KindBox" Classes="pill-field" HorizontalAlignment="Stretch"
-                              ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}"
-                              AutomationProperties.Name="{loc:T Wrap.PeriodKindTip}" />
-                    <ComboBox x:Name="PeriodBox" Classes="pill-field" HorizontalAlignment="Stretch" Margin="0,6,0,0"
-                              MaxDropDownHeight="360"
-                              ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriodOption}"
-                              IsVisible="{Binding HasPeriodChoice}"
-                              AutomationProperties.Name="{loc:T Wrap.PeriodTip}" />
+            <!-- Top right: Mute, Close. Every glyph is drawn with straight lines only (an arc's bounds
+                 are not measured right in the headless glyph check), its middle at (8,8). -->
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,34,24,0">
+                <Button x:Name="MuteButton" Classes="rc-round" Command="{Binding ToggleMuteCommand}">
+                    <Panel>
+                        <Path Classes="pill-glyph" IsVisible="{Binding !IsMuted}"
+                              Data="M2.67,6 L5,6 L8.5,3 L8.5,13 L5,10 L2.67,10 Z M12.04,4.46 L13.33,6.71 L13.33,9.29 L12.04,11.54 M10.27,6.23 L10.91,7.35 L10.91,8.65 L10.27,9.77" />
+                        <Path Classes="pill-glyph" IsVisible="{Binding IsMuted}"
+                              Data="M1.5,6 L4,6 L7.5,3 L7.5,13 L4,10 L1.5,10 Z M10.5,6 L14.5,10 M14.5,6 L10.5,10" />
+                    </Panel>
+                </Button>
+                <Button x:Name="CloseButton" Classes="rc-round" Click="OnCloseClick"
+                        AutomationProperties.Name="{loc:T Recap.CloseTip}" ToolTip.Tip="{loc:T Recap.CloseTip}">
+                    <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5" />
+                </Button>
+            </StackPanel>
 
-                    <TextBlock Classes="rc-head" Text="{loc:T Recap.Speed}" />
-                    <Border Classes="pill-well" CornerRadius="999" Padding="4">
-                        <UniformGrid Columns="2">
-                            <RadioButton Classes="rc-seg" GroupName="RecapSpeed" Content="1x" IsChecked="{Binding IsNormalSpeed}" />
-                            <RadioButton Classes="rc-seg" GroupName="RecapSpeed" Content="1.5x" IsChecked="{Binding IsFastSpeed}" />
-                        </UniformGrid>
-                    </Border>
-
-                    <TextBlock Classes="rc-head" Text="{loc:T Recap.Slides}" IsVisible="{Binding CanExport}" />
-                    <ItemsControl x:Name="SlideList" ItemsSource="{Binding SlideRows}" IsVisible="{Binding CanExport}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:RecapSlideRow">
-                                <Button Classes="rc-chap" Classes.on="{Binding IsCurrent}" IsEnabled="{Binding !IsSkipped}"
-                                        Click="OnSlideRowClick">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="1" Text="{Binding LengthText}" Opacity="0.55" Margin="8,0,0,0" />
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <TextBlock Classes="rc-head" Text="{loc:T Recap.Actions}" IsVisible="{Binding CanExport}" />
-                    <!-- Pairs side by side only while both labels fit in a half (13 languages: "Save all
-                         images" was cut in a half); "Save all images" has a row of its own. -->
-                    <controls:RecapPairPanel x:Name="SavePair" IsVisible="{Binding CanExport}">
-                        <Button x:Name="SaveImageButton" Classes="pill-primary" HorizontalAlignment="Stretch"
-                                Content="{loc:T Recap.SaveImage}" Click="OnSaveImageClick" />
-                        <Panel x:Name="SaveVideoCell">
-                            <Button x:Name="SaveVideoButton" Classes="pill-secondary" HorizontalAlignment="Stretch"
-                                    Content="{loc:T Recap.SaveVideo}" Click="OnSaveVideoClick" IsVisible="{Binding IsVideoIdle}" />
-                            <!-- While the video is made: its progress and Cancel in the button's place. -->
-                            <Border x:Name="VideoProgressBox" Classes="pill-well" CornerRadius="999" Padding="12,0"
-                                    IsVisible="{Binding IsSavingVideo}">
-                                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                                    <TextBlock x:Name="VideoProgressLine" Text="{Binding VideoProgressText}" FontSize="12"
-                                               VerticalAlignment="Center" />
-                                    <Button x:Name="CancelVideoButton" Grid.Column="1" Classes="rc-link" Margin="6,0,0,0"
-                                            Content="{loc:T Recap.Cancel}" Command="{Binding CancelVideoCommand}" />
-                                </Grid>
-                            </Border>
-                        </Panel>
-                    </controls:RecapPairPanel>
-                    <!-- Save video's choice: the songs' parts under it or none (remembered). -->
-                    <Border Classes="pill-well" CornerRadius="999" Padding="3" Margin="0,6,0,0" IsVisible="{Binding CanExport}"
-                            IsEnabled="{Binding IsVideoIdle}">
-                        <UniformGrid Columns="2">
-                            <RadioButton x:Name="WithMusicChoice" Classes="rc-seg" GroupName="RecapVideoMusic" MinHeight="26" FontSize="12"
-                                         Padding="8,0" Content="{loc:T Recap.WithMusic}" IsChecked="{Binding WithMusic}" />
-                            <RadioButton x:Name="WithoutMusicChoice" Classes="rc-seg" GroupName="RecapVideoMusic" MinHeight="26" FontSize="12"
-                                         Padding="8,0" Content="{loc:T Recap.WithoutMusic}" IsChecked="{Binding WithoutMusic}" />
-                        </UniformGrid>
-                    </Border>
-                    <TextBlock Text="{loc:T Recap.MusicNote}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap" Margin="2,6,0,0"
-                               IsVisible="{Binding CanExport}" />
-                    <DockPanel x:Name="VideoStatusRow" Margin="2,6,0,0" IsVisible="{Binding HasVideoStatus}">
-                        <Button x:Name="OpenVideoFolderButton" DockPanel.Dock="Right" Classes="rc-link" Margin="8,0,0,0"
-                                Content="{loc:T Recap.OpenFolder}" Command="{Binding OpenVideoFolderCommand}"
-                                IsVisible="{Binding CanOpenVideoFolder}" VerticalAlignment="Center" />
-                        <TextBlock x:Name="VideoStatusLine" Text="{Binding VideoStatus}" FontSize="12" Opacity="0.75"
-                                   TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <Button x:Name="SaveAllButton" Classes="pill-secondary" HorizontalAlignment="Stretch" Margin="0,10,0,0"
-                            Content="{loc:T Recap.SaveAllImages}" Click="OnSaveAllClick" IsVisible="{Binding CanExport}" />
-                    <controls:RecapPairPanel x:Name="CopyReplayPair" Margin="0,6,0,0" IsVisible="{Binding CanExport}">
-                        <Button x:Name="CopyButton" Classes="pill-secondary" HorizontalAlignment="Stretch"
-                                Content="{loc:T Recap.Copy}" Click="OnCopyClick" />
-                        <Button x:Name="ReplayButton" Classes="pill-secondary" HorizontalAlignment="Stretch"
-                                Content="{loc:T Recap.Replay}" Command="{Binding ReplayCommand}" />
-                    </controls:RecapPairPanel>
-
-                    <TextBlock Text="{loc:T Recap.Keys}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap" Margin="2,12,0,0"
-                               IsVisible="{Binding CanExport}" />
-                    <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="2,10,0,0"
-                               IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <!-- Bottom left: the song playing (nothing when nothing plays). -->
+            <StackPanel x:Name="NowPlayingRow" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Margin="28,0,0,32" MaxWidth="560" IsVisible="{Binding HasNowPlaying}">
+                <StackPanel x:Name="NowPlayingBars" Classes="rc-bars" Orientation="Horizontal" Spacing="2" Height="12" VerticalAlignment="Center">
+                    <Border Classes="rc-bar" />
+                    <Border Classes="rc-bar" />
+                    <Border Classes="rc-bar" />
                 </StackPanel>
-            </ScrollViewer>
-        </Grid>
-    </controls:PillDialogHost>
+                <TextBlock x:Name="NowPlayingText" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="520">
+                    <Run Text="{Binding NowPlaying.Title, FallbackValue=''}" FontWeight="SemiBold" />
+                    <Run Text=" — " Foreground="#ADFFFFFF" />
+                    <Run Text="{Binding NowPlaying.Artist, FallbackValue=''}" Foreground="#ADFFFFFF" />
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Bottom right: the status line, then Previous, Play / Pause, Next and Share. -->
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" Spacing="10">
+                <StackPanel x:Name="StatusRow" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" MaxWidth="520"
+                            IsVisible="{Binding HasStatusLine}">
+                    <TextBlock x:Name="StatusLine" Text="{Binding StatusLine}" FontSize="12" Opacity="0.75"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button x:Name="OpenVideoFolderButton" Classes="rc-link" Content="{loc:T Recap.OpenFolder}"
+                            Command="{Binding OpenVideoFolderCommand}" IsVisible="{Binding CanOpenVideoFolder}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" IsVisible="{Binding HasStory}">
+                    <Button x:Name="PreviousButton" Classes="rc-round" Command="{Binding PreviousCommand}"
+                            AutomationProperties.Name="{loc:T Recap.PreviousTip}" ToolTip.Tip="{loc:T Recap.PreviousTip}">
+                        <Path Classes="pill-glyph" Data="M10.5,3 L5.5,8 L10.5,13" />
+                    </Button>
+                    <Button x:Name="PlayPauseButton" Classes="rc-round" Command="{Binding PlayPauseCommand}">
+                        <Panel>
+                            <Path x:Name="PauseGlyph" Classes="pill-glyph" Data="M5.5,3.5 L5.5,12.5 M10.5,3.5 L10.5,12.5" />
+                            <Path x:Name="PlayGlyph" Classes="pill-glyph" Fill="White" Data="M4,3.2 L12,8 L4,12.8 Z" />
+                            <Path x:Name="ReplayGlyph" Classes="pill-glyph"
+                                  Data="M4.02,6.6 L3.56,7.71 L3.4,8.9 L3.56,10.09 L4.02,11.2 L4.75,12.15 L5.7,12.88 L6.81,13.34 L8,13.5 L9.19,13.34 L10.3,12.88 L11.25,12.15 L11.98,11.2 L12.44,10.09 L12.6,8.9 L12.44,7.71 L11.98,6.6 L11.25,5.65 L10.3,4.92 L9.19,4.46 L8,4.3 M9.8,2.5 L8,4.3 L9.8,6.1" />
+                        </Panel>
+                    </Button>
+                    <Button x:Name="NextButton" Classes="rc-round" Command="{Binding NextCommand}"
+                            AutomationProperties.Name="{loc:T Recap.NextTip}" ToolTip.Tip="{loc:T Recap.NextTip}">
+                        <Path Classes="pill-glyph" Data="M5.5,3 L10.5,8 L5.5,13" />
+                    </Button>
+                    <Panel x:Name="ShareCell">
+                        <Button x:Name="ShareButton" Classes="rc-round" IsVisible="{Binding IsVideoIdle}" IsEnabled="{Binding CanExport}"
+                                AutomationProperties.Name="{loc:T Recap.ShareTip}" ToolTip.Tip="{loc:T Recap.ShareTip}">
+                            <Path Classes="pill-glyph" Data="M8,2.5 L8,10 M5,5.5 L8,2.5 L11,5.5 M3.5,8.5 L3.5,13.5 L12.5,13.5 L12.5,8.5" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="TopEdgeAlignedRight">
+                                    <MenuItem x:Name="SaveImageItem" Header="{loc:T Recap.SaveImage}" Click="OnSaveImageClick" />
+                                    <MenuItem x:Name="SaveAllItem" Header="{loc:T Recap.SaveAllImages}" Click="OnSaveAllClick" />
+                                    <MenuItem x:Name="SaveVideoItem" Header="{loc:T Recap.SaveVideo}" Click="OnSaveVideoClick" />
+                                    <MenuItem x:Name="SaveVideoNoMusicItem" Header="{loc:T Recap.SaveVideoNoMusic}" Click="OnSaveVideoNoMusicClick" />
+                                    <MenuItem x:Name="CopyItem" Header="{loc:T Recap.CopyImage}" Click="OnCopyClick" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <!-- While the video is made: its progress and Cancel in Share's place. -->
+                        <Border x:Name="VideoProgressBox" Height="36" CornerRadius="18" Background="#2EFFFFFF" Padding="14,0"
+                                IsVisible="{Binding IsSavingVideo}">
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBlock x:Name="VideoProgressLine" Text="{Binding VideoProgressText}" FontSize="12" VerticalAlignment="Center" />
+                                <Button x:Name="CancelVideoButton" Classes="rc-link" Content="{loc:T Recap.Cancel}"
+                                        Command="{Binding CancelVideoCommand}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+                </StackPanel>
+            </StackPanel>
+        </Panel>
+    </Panel>
 </Window>
