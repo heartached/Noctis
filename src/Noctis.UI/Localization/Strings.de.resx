@@ -268,6 +268,12 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve"><value>Passt die Akzentfarbe an das Cover des laufenden Songs an.</value><comment>Appearance toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve"><value>Akzentfarbe für Künstler- und Albumnamen</value><comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Zeigt Künstler-, Album- und Genrenamen in der Akzentfarbe.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve"><value>Angeklickten Song hervorheben</value><comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve"><value>Hält den angeklickten Song in Songlisten markiert.</value><comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve"><value>Markierung des laufenden Songs</value><comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve"><value>Füllt die Zeile des laufenden Songs oder färbt nur seinen Titel.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve"><value>Ganze Zeile</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve"><value>Nur Titel</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Fenster mit Akzentfarbe tönen</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Gibt dem Fensterhintergrund einen leichten Hauch der Akzentfarbe.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.Borders" xml:space="preserve"><value>Rahmen</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>

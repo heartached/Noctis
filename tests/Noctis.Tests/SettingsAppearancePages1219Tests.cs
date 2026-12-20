@@ -86,7 +86,7 @@ public class SettingsAppearancePages1219Tests : IDisposable
     private static readonly (string Sub, string[] Keys)[] AppearanceLayout =
     {
         (SettingsViewModel.SubAppearanceTheme, new[] { "Settings.Themes", "Settings.AppIcon" }),
-        (SettingsViewModel.SubAppearanceColours, new[] { "Settings.AccentColor", "Settings.AccentFollowsArtwork", "Settings.AccentTrackLinks", "Settings.TintWindowWithAccent", "Settings.Borders" }),
+        (SettingsViewModel.SubAppearanceColours, new[] { "Settings.AccentColor", "Settings.AccentFollowsArtwork", "Settings.AccentTrackLinks", "Settings.HighlightClickedSong", "Settings.PlayingSongHighlight", "Settings.TintWindowWithAccent", "Settings.Borders" }),
         (SettingsViewModel.SubAppearanceWindow, new[] { "Settings.UiScale", "Settings.TitleBar", "Settings.LiquidGlass", "Settings.PlayerBarOpacity", "Settings.BackgroundBlur", "Settings.TrackBoxOpacity" }),
         (SettingsViewModel.SubAppearanceText, new[]
         {

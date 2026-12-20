@@ -185,6 +185,14 @@ public class AppSettings : IJsonOnDeserializing
     /// Off shows them in the plain text colour.</summary>
     public bool AccentTrackLinks { get; set; } = true;
 
+    /// <summary>Discord 12-19 (Andre): a song row clicked (or double-clicked to play) stays marked.
+    /// Off: a row picked by a plain click shows no mark; Ctrl / Shift / key selections still do.</summary>
+    public bool HighlightClickedSong { get; set; } = true;
+
+    /// <summary>Discord 12-19 (Luwi): how song lists mark the playing song: "FullRow" (the accent
+    /// fill) or "TitleOnly" (no fill, the title in the accent colour).</summary>
+    public string PlayingSongHighlight { get; set; } = "FullRow";
+
     /// <summary>GitHub #240: the window and page background take a subtle shade of the accent
     /// colour (App.SetAccent via AccentWindowTint). Off keeps the theme's own colours.</summary>
     public bool TintWindowWithAccent { get; set; }

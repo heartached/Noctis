@@ -654,6 +654,30 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>يعرض أسماء الفنانين والألبومات والأنواع بلون التمييز.</value>
     <comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment>
   </data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve">
+    <value>تمييز الأغنية التي نقرت عليها</value>
+    <comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve">
+    <value>يُبقي الأغنية التي نقرت عليها مميزة في قوائم الأغاني.</value>
+    <comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve">
+    <value>تمييز الأغنية قيد التشغيل</value>
+    <comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve">
+    <value>يملأ صف الأغنية قيد التشغيل أو يلوّن عنوانها فقط.</value>
+    <comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve">
+    <value>الصف كاملًا</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve">
+    <value>العنوان فقط</value>
+    <comment>Playing Song Highlight option (Discord 12-19)</comment>
+  </data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve">
     <value>تلوين النافذة بلون التمييز</value>
     <comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment>

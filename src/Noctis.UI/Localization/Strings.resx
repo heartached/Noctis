@@ -273,6 +273,12 @@ Deezer and TIDAL: paste the link.</value></data>
   <data name="Settings.AccentFollowsArtworkHint" xml:space="preserve"><value>Matches the accent colour to the cover of the song playing.</value><comment>Appearance toggle hint in SettingsView.axaml</comment></data>
   <data name="Settings.AccentTrackLinks" xml:space="preserve"><value>Accent colour on artist and album names</value><comment>Appearance toggle in SettingsView.axaml (GitHub #125)</comment></data>
   <data name="Settings.AccentTrackLinksHint" xml:space="preserve"><value>Shows artist, album and genre names in the accent colour.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #125)</comment></data>
+  <data name="Settings.HighlightClickedSong" xml:space="preserve"><value>Highlight clicked song</value><comment>Appearance toggle in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.HighlightClickedSongHint" xml:space="preserve"><value>Keeps the song you clicked marked in song lists.</value><comment>Appearance toggle hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlight" xml:space="preserve"><value>Playing song highlight</value><comment>Appearance picker in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightHint" xml:space="preserve"><value>Fills the playing song's row, or colours only its title.</value><comment>Appearance picker hint in SettingsView.axaml (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightFullRow" xml:space="preserve"><value>Full row</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
+  <data name="Settings.PlayingSongHighlightTitleOnly" xml:space="preserve"><value>Title only</value><comment>Playing Song Highlight option (Discord 12-19)</comment></data>
   <data name="Settings.TintWindowWithAccent" xml:space="preserve"><value>Tint window with accent colour</value><comment>Appearance toggle in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.TintWindowWithAccentHint" xml:space="preserve"><value>Gives the window background a light shade of the accent colour.</value><comment>Appearance toggle hint in SettingsView.axaml (GitHub #240)</comment></data>
   <data name="Settings.Borders" xml:space="preserve"><value>Borders</value><comment>Appearance picker in SettingsView.axaml (Discord 12-15)</comment></data>
