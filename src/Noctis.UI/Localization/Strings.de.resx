@@ -5314,7 +5314,6 @@ Speichern ersetzt sie durch die geprüften Songtexte. Eine Songtext-Datei, die N
   <data name="Recap.SaveImage" xml:space="preserve"><value>Bild speichern</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Alle Bilder speichern</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Video speichern</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Bald verfügbar</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Kopieren</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Nochmal abspielen</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Noch nicht genug gehört</value></data>
@@ -5346,4 +5345,12 @@ Speichern ersetzt sie durch die geprüften Songtexte. Eine Songtext-Datei, die N
   <data name="Recap.Actions" xml:space="preserve"><value>Speichern und teilen</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>Klick auf die rechte Hälfte oder → für weiter, die linke Hälfte oder ← für zurück. Leertaste oder gedrückt halten pausiert, M stumm, R nochmal, Esc schließt.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} Bild gespeichert|{0} Bilder gespeichert</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>Mit Musik</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Ohne Musik</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>Beiträge mit ganzen Songs können auf manchen Seiten stummgeschaltet werden.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Video fehlgeschlagen: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Ordner öffnen</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg nicht gefunden — Pfad unter Einstellungen → Erweitert → Hilfsprogramme setzen.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>Dieses ffmpeg kann das Video nicht erstellen — ein neueres unter Einstellungen → Erweitert → Hilfsprogramme setzen.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>Abbrechen</value></data>
 </root>

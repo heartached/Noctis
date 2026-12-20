@@ -5323,7 +5323,6 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="Recap.SaveImage" xml:space="preserve"><value>Save image</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Save all images</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Save video</value><comment>Recap story (Statistics)</comment></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Coming soon</value><comment>Tooltip on the disabled Save video button</comment></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Copy</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Play again</value><comment>Plays the story again from the start (do not use the word Replay: it is another service's name)</comment></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Not enough listening yet</value><comment>Recap story (Statistics)</comment></data>
@@ -5355,4 +5354,12 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="Recap.Actions" xml:space="preserve"><value>Save and share</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.Keys" xml:space="preserve"><value>Click the right half or press → for the next slide, the left half or ← to go back. Space or hold to pause, M mute, R play again, Esc close.</value><comment>Keyboard and pointer help in the story's panel</comment></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>Saved {0} image|Saved {0} images</value><comment>Status after Save all images: {0} = files written. Plural forms, see Mobile.Count.Songs.</comment></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>With music</value><comment>Save video choice (two-segment switch): the songs under the video</comment></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Without music</value><comment>Save video choice: a silent video</comment></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>Posts with full songs can be muted on some sites.</value><comment>One short line under the music choice</comment></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Video failed: {0}</value><comment>Status after Save video failed: {0} is ffmpeg's last error line</comment></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Open folder</value><comment>Link after the video is saved: shows the file in its folder</comment></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg not found — set the path in Settings → Advanced → Helper programs.</value><comment>Save video without ffmpeg (same words as ReplayGainScanner.NoFfmpeg)</comment></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>This ffmpeg can't make the video — set a newer one in Settings → Advanced → Helper programs.</value><comment>Save video when the ffmpeg set has no libx264 or is too old for the audio mix</comment></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>Cancel</value><comment>Stops the video being made</comment></data>
 </root>

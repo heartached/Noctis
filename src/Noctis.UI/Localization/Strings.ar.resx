@@ -10417,7 +10417,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.SaveImage" xml:space="preserve"><value>حفظ الصورة</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>حفظ كل الصور</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>حفظ الفيديو</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>قريبًا</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>نسخ</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>تشغيل من جديد</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>لم تستمع بما يكفي بعد</value></data>
@@ -10449,4 +10448,12 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.Actions" xml:space="preserve"><value>الحفظ والمشاركة</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>انقر النصف الأيسر أو اضغط ← للتالي، والنصف الأيمن أو → للرجوع. Space أو الضغط المطوّل للإيقاف المؤقت، M لكتم الصوت، R للتشغيل من جديد، Esc للإغلاق.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>لم تُحفظ أي صورة|حُفظت صورة واحدة|حُفظت صورتان|حُفظت {0} صور|حُفظت {0} صورة|حُفظت {0} صورة</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>مع الموسيقى</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>بدون موسيقى</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>قد يُكتم صوت المنشورات التي تحوي أغاني كاملة على بعض المواقع.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>فشل الفيديو: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>فتح المجلد</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>لم يُعثر على ffmpeg — حدّد المسار في «الإعدادات → متقدم → البرامج المساعدة».</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>لا يستطيع ffmpeg هذا إنشاء الفيديو — حدّد إصدارًا أحدث في «الإعدادات → متقدم → البرامج المساعدة».</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>إلغاء</value></data>
 </root>

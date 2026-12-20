@@ -1724,6 +1724,9 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Share Lyrics › Lyrics Page: readability tint strength, 0–100.</summary>
     public int ShareLyricsPageBackgroundStrength { get; set; } = 70;
 
+    /// <summary>Recap story › Save video: the songs' parts under the video (true) or a silent video.</summary>
+    public bool RecapVideoWithMusic { get; set; } = true;
+
     /// <summary>No longer read (the Share Lyrics watermark option was removed 12-13; cards carry
     /// no wordmark). Kept so older settings files load and save unchanged.</summary>
     public bool ShareLyricsShowWordmark { get; set; } = true;

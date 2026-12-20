@@ -5323,7 +5323,6 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.SaveImage" xml:space="preserve"><value>Сохранить изображение</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Сохранить все изображения</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Сохранить видео</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Скоро</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Копировать</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Смотреть снова</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Пока мало прослушиваний</value></data>
@@ -5355,4 +5354,12 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.Actions" xml:space="preserve"><value>Сохранить и поделиться</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>Щёлкните правую половину или → для следующего слайда, левую половину или ← для предыдущего. Пробел или удержание — пауза, M — звук, R — заново, Esc — закрыть.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>Сохранено {0} изображение|Сохранено {0} изображения|Сохранено {0} изображений</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>С музыкой</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Без музыки</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>На некоторых сайтах в постах с целыми песнями могут отключить звук.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Ошибка видео: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg не найден — укажите путь в «Настройки → Дополнительно → Вспомогательные программы».</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>Этот ffmpeg не может создать видео — укажите более новый в «Настройки → Дополнительно → Вспомогательные программы».</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>Отмена</value></data>
 </root>

@@ -118,6 +118,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         _selectedPeriodOption = _periods[0];
         _initialized = Task.Run(Initialize);
         Loading = LoadAsync();
+        LoadVideoChoice();
     }
 
     /// <summary>The app's accent (a slide with black and white artwork takes it).</summary>
@@ -287,7 +288,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     public bool IsAnimating => Playback is { } p && !p.IsStopped && !p.Finished;
 
     public RecapChrome Chrome(double clockMs) =>
-        new(Playback?.Fills() ?? Array.Empty<double>(), IsPaused || Playback?.Held == true, IsMuted, clockMs);
+        new(Playback?.Fills() ?? Array.Empty<double>(), IsPaused || Playback?.Held == true, IsMuted, clockMs, CanSaveVideo);
 
     partial void OnSpeedChanged(double value)
     {
@@ -399,6 +400,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         if (_disposed) return;
         _disposed = true;
         _generation++;
+        CancelVideo();
         if (Playback != null) Playback.SlideChanged -= OnSlideChanged;
         _audio.Stop();
         _audio.Dispose();

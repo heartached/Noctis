@@ -10417,7 +10417,6 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.SaveImage" xml:space="preserve"><value>画像を保存</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>すべての画像を保存</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>動画を保存</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>近日公開</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>コピー</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>もう一度再生</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>まだ再生が足りません</value></data>
@@ -10449,4 +10448,12 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.Actions" xml:space="preserve"><value>保存と共有</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>右半分のクリックか → で次へ、左半分か ← で前へ。Space か長押しで一時停止、M でミュート、R でもう一度、Esc で閉じます。</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0}枚の画像を保存しました</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>音楽あり</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>音楽なし</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>曲がまるごと入った投稿は、一部のサイトでミュートされることがあります。</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>動画の作成に失敗しました: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>フォルダーを開く</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg が見つかりません — 設定 → 詳細 → ヘルパープログラム でパスを指定してください。</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>この ffmpeg では動画を作成できません — 設定 → 詳細 → ヘルパープログラム で新しいものを指定してください。</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>キャンセル</value></data>
 </root>

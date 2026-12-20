@@ -5323,7 +5323,6 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.SaveImage" xml:space="preserve"><value>Enregistrer l'image</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Enregistrer toutes les images</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Enregistrer la vidéo</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Bientôt disponible</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Copier</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Revoir</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Pas encore assez d'écoute</value></data>
@@ -5355,4 +5354,12 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.Actions" xml:space="preserve"><value>Enregistrer et partager</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>Cliquez sur la moitié droite ou → pour avancer, la moitié gauche ou ← pour revenir. Espace ou maintenir pour mettre en pause, M coupe le son, R revoit, Échap ferme.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} image enregistrée|{0} images enregistrées</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>Avec musique</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Sans musique</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>Les publications avec des chansons entières peuvent être coupées sur certains sites.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Échec de la vidéo : {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Ouvrir le dossier</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg introuvable — indiquez le chemin dans Paramètres → Avancé → Programmes d'aide.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>Cet ffmpeg ne peut pas créer la vidéo — indiquez-en un plus récent dans Paramètres → Avancé → Programmes d'aide.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>Annuler</value></data>
 </root>

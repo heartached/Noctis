@@ -5323,7 +5323,6 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.SaveImage" xml:space="preserve"><value>ذخیره تصویر</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>ذخیره همه تصویرها</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>ذخیره ویدیو</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>به‌زودی</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>کپی</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>پخش دوباره</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>هنوز به اندازه کافی گوش نداده‌اید</value></data>
@@ -5355,4 +5354,12 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.Actions" xml:space="preserve"><value>ذخیره و اشتراک</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>برای بعدی روی نیمه چپ کلیک کنید یا ← را بزنید، برای قبلی نیمه راست یا →. Space یا نگه داشتن برای مکث، M بی‌صدا، R پخش دوباره، Esc بستن.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} تصویر ذخیره شد|{0} تصویر ذخیره شد</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>با موسیقی</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>بدون موسیقی</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>صدای پست‌هایی که آهنگ کامل دارند ممکن است در برخی سایت‌ها قطع شود.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>ساخت ویدیو ناموفق بود: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>باز کردن پوشه</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg پیدا نشد. مسیر آن را در تنظیمات › پیشرفته › برنامه‌های کمکی مشخص کنید.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>این ffmpeg نمی‌تواند ویدیو را بسازد. نسخهٔ جدیدتری را در تنظیمات › پیشرفته › برنامه‌های کمکی مشخص کنید.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>لغو</value></data>
 </root>
