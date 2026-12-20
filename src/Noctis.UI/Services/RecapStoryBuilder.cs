@@ -52,6 +52,9 @@ public static class RecapStoryBuilder
     /// period of a finished year); null builds them from the log as the Wrap does.</param>
     /// <param name="artistImage">The portrait for an artist name (the app's cache; file checks, so
     /// call off the UI thread); null: none.</param>
+    /// <param name="fileExists">Whether a song's file is there to play (the app: File.Exists, off the
+    /// UI thread); null: every library file counts as there. A slide whose song cannot play takes
+    /// the next song of its subject that can.</param>
     public static RecapStory Build(
         IReadOnlyList<PlayHistoryEvent> events,
         IReadOnlyDictionary<Guid, Track> tracksById,
@@ -59,7 +62,8 @@ public static class RecapStoryBuilder
         DateTime nowLocal,
         WrapStats? stats = null,
         IReadOnlyList<WrapDay>? savedDays = null,
-        Func<string, string?>? artistImage = null)
+        Func<string, string?>? artistImage = null,
+        Func<string, bool>? fileExists = null)
     {
         stats ??= WrapStatsBuilder.Build(events, tracksById, period, nowLocal, savedDays);
         var log = WrapStatsBuilder.Chronological(events);
@@ -169,6 +173,7 @@ public static class RecapStoryBuilder
 
         // Album: the Wrap's top album, found among the played albums by the Wrap's grouping.
         RecapAlbum? album = null;
+        List<Play>? albumPlays = null;
         if (stats.TopAlbums.Count > 0)
         {
             var entry = stats.TopAlbums[0];
@@ -177,6 +182,7 @@ public static class RecapStoryBuilder
                 .Where(g => string.Equals(g.First().Track!.Album, entry.Name, StringComparison.Ordinal))
                 .OrderByDescending(g => g.Count() == entry.Plays).ThenByDescending(g => g.Count())
                 .FirstOrDefault()?.ToList();
+            albumPlays = group;
             var albumId = group?[0].Track!.AlbumId;
             album = new RecapAlbum
             {
@@ -224,6 +230,7 @@ public static class RecapStoryBuilder
         var placed = plays.Where(p => p.Track != null).Select(p => p.Track!).ToList();
         var formats = new List<RecapFormat>();
         RecapHiRes? hiRes = null;
+        Guid? hiResAlbum = null;
         if (placed.Count > 0)
         {
             var byFormat = placed.GroupBy(t => t.CodecShortName, StringComparer.OrdinalIgnoreCase)
@@ -236,6 +243,7 @@ public static class RecapStoryBuilder
             var hi = placed.Where(t => t.IsHiResLossless).GroupBy(t => t.AlbumId).OrderByDescending(g => g.Count()).FirstOrDefault();
             if (hi != null)
             {
+                hiResAlbum = hi.Key;
                 var t = hi.GroupBy(x => x.Id).OrderByDescending(x => x.Count()).First().First();
                 hiRes = new RecapHiRes(Track.IsRealAlbumName(t.Album) ? t.Album : t.Title, t.AlbumArtworkPath, t.QualityDetailLine);
             }
@@ -268,27 +276,82 @@ public static class RecapStoryBuilder
 
         // ── Slides: the ones with something to show ──
         var top = songs.Count > 0 ? songs[0] : null;
-        var openClip = Clip(firstSong ?? top);
-        var topClip = Clip(top);
-        var albumClip = Clip(album?.TopSong ?? top);
         var albumCover = album?.ArtworkPath ?? top?.ArtworkPath;
         var slides = new List<RecapSlide>();
         void Add(RecapSlideKind kind, string? art, RecapClip? clip) =>
             slides.Add(new RecapSlide { Kind = kind, Duration = DurationOf(kind), ArtworkPath = art ?? albumCover, Clip = clip });
 
-        Add(RecapSlideKind.Opening, albumCover, openClip);
-        Add(RecapSlideKind.Minutes, firstSong?.ArtworkPath, openClip);
-        if (peak >= 0) Add(RecapSlideKind.When, peakSong?.ArtworkPath ?? top?.ArtworkPath, openClip);
-        if (genres.Count > 0) Add(RecapSlideKind.Genres, genres[0].ArtworkPath, topClip);
-        if (artists.Count >= 2) Add(RecapSlideKind.Artists, artists[1].ImagePath ?? artists[1].ArtworkPath, topClip);
-        if (artists.Count >= 1) Add(RecapSlideKind.TopArtist, artists[0].ImagePath ?? artists[0].ArtworkPath, topClip);
-        if (songs.Count > 0) Add(RecapSlideKind.Songs, top!.ArtworkPath, topClip);
-        if (album != null) Add(RecapSlideKind.Album, album.ArtworkPath, albumClip);
+        // The songs: each starts on the slide it belongs to, never before. A slide's song is the
+        // first of its subject that can play (a library file that is there: plays of songs removed
+        // from the library have none); when none can, the slide keeps the song before it.
+        RecapClip? carry = null;
+        RecapClip? Pick(IEnumerable<RecapSong?> candidates)
+        {
+            foreach (var c in candidates)
+            {
+                if (c is not { FilePath: { Length: > 0 } path }) continue;
+                bool there;
+                try { there = fileExists?.Invoke(path) ?? true; }
+                catch { there = false; }
+                if (!there) continue;
+                var clip = Clip(c)!;
+                // The song already playing carries on (no restart at its start offset).
+                return carry != null && carry.SameSong(clip) ? carry : clip;
+            }
+            return carry;
+        }
+        void AddSong(RecapSlideKind kind, string? art, IEnumerable<RecapSong?> candidates)
+        {
+            carry = Pick(candidates);
+            Add(kind, art, carry);
+        }
+        IEnumerable<RecapSong> RankedOf(IEnumerable<Play> subset) => subset
+            .GroupBy(p => p.SongKey, StringComparer.Ordinal)
+            .Select(g => (Plays: g.Count(), Latest: g.MaxBy(p => p.Local)))
+            .OrderByDescending(g => g.Plays).ThenByDescending(g => g.Latest.Local)
+            .Select(g => Song(g.Latest, g.Plays));
+        IEnumerable<RecapSong> ArtistSongs(RecapArtist a) =>
+            byArtist.TryGetValue(a.Name, out var its) ? RankedOf(its) : Enumerable.Empty<RecapSong>();
+        IEnumerable<RecapSong?> Lead(RecapSong? first, IEnumerable<RecapSong?> rest) => rest.Prepend(first);
+        IEnumerable<RecapSong> InPlayOrder() => plays
+            .GroupBy(p => p.SongKey, StringComparer.Ordinal)
+            .Select(g => Song(g.First(), g.Count()));
+
+        // Opening and time listened: the period's first song (time listened names it), else the next played.
+        var opening = Lead(firstSong, InPlayOrder()).ToList();
+        AddSong(RecapSlideKind.Opening, albumCover, opening);
+        AddSong(RecapSlideKind.Minutes, firstSong?.ArtworkPath, opening);
+        // When: the song the slide shows (the peak hour's most played).
+        if (peak >= 0) AddSong(RecapSlideKind.When, peakSong?.ArtworkPath ?? top?.ArtworkPath,
+            Lead(peakSong, RankedOf(plays.Where(p => p.Local.Hour == peak))));
+        // Top genres: the top genre's most played song.
+        if (genres.Count > 0) AddSong(RecapSlideKind.Genres, genres[0].ArtworkPath,
+            RankedOf(plays.Where(p => p.Track != null
+                && Track.SplitGenres(p.Track.Genre).Contains(genres[0].Name, StringComparer.OrdinalIgnoreCase))));
+        // Artists #5 to #2: the #2 artist's most played song.
+        if (artists.Count >= 2) AddSong(RecapSlideKind.Artists, artists[1].ImagePath ?? artists[1].ArtworkPath,
+            Lead(artists[1].TopSong, ArtistSongs(artists[1])));
+        // The #1 artist: their most played song (the slide names it).
+        if (artists.Count >= 1) AddSong(RecapSlideKind.TopArtist, artists[0].ImagePath ?? artists[0].ArtworkPath,
+            Lead(artists[0].TopSong, ArtistSongs(artists[0])));
+        // Top songs: the #1 song, else the next of the list.
+        if (songs.Count > 0) AddSong(RecapSlideKind.Songs, top!.ArtworkPath, songs);
+        // Top album: its most played song.
+        if (album != null) AddSong(RecapSlideKind.Album, album.ArtworkPath,
+            Lead(album.TopSong, albumPlays != null ? RankedOf(albumPlays) : Enumerable.Empty<RecapSong>()));
+        // Discoveries: the first new artist's song (the slide shows them), then the next new artists'.
         if (!period.IsAllTime && stats.NewArtists is > 0 && newList.Count > 0)
-            Add(RecapSlideKind.Discoveries, newList[0].ImagePath ?? newList[0].ArtworkPath, albumClip);
-        if (formats.Count > 0) Add(RecapSlideKind.Quality, hiRes?.ArtworkPath, albumClip);
+            AddSong(RecapSlideKind.Discoveries, newList[0].ImagePath ?? newList[0].ArtworkPath,
+                newList.SelectMany(a => Lead(a.TopSong, ArtistSongs(a))));
+        // Sound quality: the hi-res album's most played song, then any hi-res song.
+        if (formats.Count > 0) AddSong(RecapSlideKind.Quality, hiRes?.ArtworkPath,
+            hiResAlbum is { } hiId
+                ? RankedOf(plays.Where(p => p.Track?.AlbumId == hiId && p.Track.IsHiResLossless))
+                    .Concat(RankedOf(plays.Where(p => p.Track?.IsHiResLossless == true)))
+                : Enumerable.Empty<RecapSong>());
+        // Compared with before: the song carries on and fades out over the slide's end.
         if (!period.IsAllTime && stats.Previous is { Minutes: > 0 })
-            Add(RecapSlideKind.Compare, bestSong?.ArtworkPath, albumClip == null ? null : albumClip with { FadeOut = true });
+            Add(RecapSlideKind.Compare, bestSong?.ArtworkPath, carry == null ? null : carry with { FadeOut = true });
         Add(RecapSlideKind.End, albumCover, null);
 
         return new RecapStory
