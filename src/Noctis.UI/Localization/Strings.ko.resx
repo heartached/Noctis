@@ -10562,31 +10562,28 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.MinADay" xml:space="preserve"><value>하루 {0}분</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>시간대별 재생</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0}에 가장 많이 들은 곡</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>가장 많이 들은 날</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0}분</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0}회 재생</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>최장 연속 기록</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0}일</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>1위 아티스트</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>약 {0}시간</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>가장 많이 들은 곡: {0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>1위 앨범</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>{0}곡 전부</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0}곡 중 {1}곡</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>새 아티스트</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>새 곡 {0}곡</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>처음 재생: {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>기타</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>하이레졸루션으로 가장 많이 들은 곡</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>비교: {0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0}분</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>시간에 따른 감상 시간</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>최고: {0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}, 주로 {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>인기 아티스트</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>인기 곡</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>대표 장르 {0}, 무손실 {1}</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>대표 장르 {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>마일스톤</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>월별 1위 아티스트</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>1위 곡</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>회 재생</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>분 감상</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>곡 재생</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>명의 아티스트</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>들은 시간(분)</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>인기 장르</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>무손실</value></data>
@@ -10600,15 +10597,12 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.Paused" xml:space="preserve"><value>일시 정지됨</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>오프닝</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>감상 시간</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>감상 시간대</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>나의 사운드</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>아티스트 #5~#2</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>나의 1위 아티스트</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>인기 곡</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>인기 앨범</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>새로운 발견</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>음질</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>이전과 비교</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>엔드 카드</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0}초</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>건너뜀</value></data>

@@ -103,71 +103,32 @@ public static partial class RecapPainter
         var size = ctx.FitSize(x.Number(s.Stats.TotalMinutes), 700, 78, 40, 360);
         using (ctx.Push(In(ctx, t, 950, 900, 0, 0, 14)))
             ctx.Text(number, 26, 342, 360, size, 700, SKColors.White);
-        ctx.Chips(x.MinuteChips, Pad, 446, ContentW, 34, 14, 13.5f, t, 2000, 150);
-    }
+        var chipsH = ctx.Chips(x.MinuteChips, Pad, 446, ContentW, 34, 14, 13.5f, t, 2000, 150);
 
-    private static void When(Ctx ctx, double t, RecapLook look)
-    {
-        var s = ctx.A.Story;
-        var x = ctx.X;
-        var st = s.Stats;
-        Heading(ctx, t, x.PeakTitle, null);
-
-        var card = SKRect.Create(Pad, 168, ContentW, 196);
-        using (ctx.Push(In(ctx, t, 500, 900, 0, 0, 16)))
+        // Plays by hour (12-20: the former "When you listen" folded in), under the chips.
+        var hours = s.Stats.PlaysByHour is { Length: 24 } h ? h : new int[24];
+        if (hours.Max() <= 0) return;
+        var card = SKRect.Create(Pad, Math.Min(446 + chipsH + 18, 676 - 140), ContentW, 140);
+        using (ctx.Push(In(ctx, t, 1900, 800, 0, 0, 16)))
         {
             ctx.Frost(card, 18);
-            ctx.Text(x.PlaysByHour, card.Left + 16, card.Top + 14, 300, 12.5f, 600, Sub);
-            var hours = st.PlaysByHour is { Length: 24 } h ? h : new int[24];
-            var max = Math.Max(1, hours.Max());
+            var peakW = ctx.Measure(x.PeakTitle, 12.5f, 500);
+            ctx.Text(x.PlaysByHour, card.Left + 16, card.Top + 14, card.Width - 48 - peakW, 12.5f, 600, Sub);
+            ctx.Text(x.PeakTitle, card.Left + 16, card.Top + 14, card.Width - 32, 12.5f, 500, Sub, Align.End);
+            var max = hours.Max();
             for (var i = 0; i < 24; i++)
             {
-                var full = 8 + hours[i] / (float)max * 112;
-                var grown = full * Grow(ctx, t, 800 + i * 25, 800);
+                var full = 4 + hours[i] / (float)max * 70;
+                var grown = full * Grow(ctx, t, 2000 + i * 15, 800);
                 if (grown <= 0.1f) continue;
-                var bar = SKRect.Create(card.Left + 16 + i * 13.2f, card.Top + 160 - grown, 9, grown);
-                ctx.FillRound(bar, 4.5f, i == s.PeakHour ? look.Accent : new SKColor(255, 255, 255, 115));
+                var k = x.RightToLeft ? 23 - i : i;
+                var bar = SKRect.Create(card.Left + 16 + k * 13.2f, card.Top + 110 - grown, 9, grown);
+                ctx.FillRound(bar, 4.5f, i == s.PeakHour ? SKColors.White : new SKColor(255, 255, 255, 115));
             }
-            for (var k = 0; k < 4; k++)
-                ctx.Text(x.HourTicks[k], card.Left + 16 + k * 6 * 13.2f, card.Top + 168, 78, 10.5f, 500, Sub, Align.Left);
-        }
-
-        if (s.PeakHourSong is { } song)
-        {
-            var row = SKRect.Create(Pad, 378, ContentW, 64);
-            using (ctx.Push(In(ctx, t, 1500, 800, 0, 0, 12)))
+            for (var q = 0; q < 4; q++)
             {
-                ctx.Frost(row, 18);
-                ctx.Picture(song.ArtworkPath, SKRect.Create(row.Left + 10, row.Top + 10, 44, 44), 10, false, song.Title);
-                ctx.Text(song.Title, row.Left + 66, row.Top + 12, 270, 15, 700, SKColors.White);
-                ctx.Text(song.Artist, row.Left + 66, row.Top + 33, 270, 12.5f, 500, Sub);
-            }
-        }
-
-        var b1 = SKRect.Create(Pad, 456, 168, 148);
-        using (ctx.Push(In(ctx, t, 1800, 800, 0, 0, 12)))
-        {
-            ctx.Frost(b1, 18);
-            ctx.Text(x.BusiestDayLabel, b1.Left + 16, b1.Top + 14, 140, 12.5f, 600, Sub);
-            var used = ctx.Block(x.BusiestDay, b1.Left + 16, b1.Top + 37, 140, 21, 700, SKColors.White, 2, 1.15f);
-            var y = b1.Top + 37 + used + 6;
-            ctx.Text(x.BusiestMinutes, b1.Left + 16, y, 140, 13, 500, Sub, Align.Start, 1.4f);
-            ctx.Text(x.BusiestPlays, b1.Left + 16, y + 13 * 1.4f, 140, 13, 500, Sub, Align.Start, 1.4f);
-        }
-        var b2 = SKRect.Create(209, 456, 168, 148);
-        using (ctx.Push(In(ctx, t, 1950, 800, 0, 0, 12)))
-        {
-            ctx.Frost(b2, 18);
-            ctx.Text(x.StreakLabel, b2.Left + 16, b2.Top + 14, 140, 12.5f, 600, Sub);
-            ctx.Text(x.StreakDays, b2.Left + 16, b2.Top + 37, 140, 21, 700, SKColors.White);
-            ctx.Text(x.StreakRange, b2.Left + 16, b2.Top + 66, 140, 12.5f, 500, Sub);
-            var dots = Math.Min(st.LongestStreakDays, 36);
-            for (var i = 0; i < dots; i++)
-            {
-                var lit = ctx.Reduced ? 1f : (float)Clamp01((t - (2300 + i * 30)) / 260);
-                var cx = b2.Left + 16 + (i % 12) * 11 + 3;
-                var cy = b2.Top + 100 + i / 12 * 10 + 3;
-                ctx.FillRound(SKRect.Create(cx - 3, cy - 3, 6, 6), 3, look.Accent, 0.2f + 0.8f * lit);
+                var k = x.RightToLeft ? 23 - q * 6 : q * 6;
+                ctx.Text(x.HourTicks[q], card.Left + 16 + k * 13.2f, card.Top + 116, 60, 10.5f, 500, Sub, Align.Left);
             }
         }
     }
@@ -331,32 +292,28 @@ public static partial class RecapPainter
             ctx.Text(x.AlbumBest, Pad, 542, ContentW, 13.5f, 500, Sub, Align.Center);
     }
 
-    private static void Discoveries(Ctx ctx, double t, RecapLook look)
+    /// <summary>Milestones (12-20): up to three rings, one under another, each closing round its
+    /// figure, in the portrait look.</summary>
+    private static void Milestones(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        var n = s.NewArtists ?? 0;
-        using (ctx.Push(In(ctx, t, 200, 900, 0, 0, 12)))
-            ctx.Text(x.Number(Count(ctx, t, n, 300, 1200)), 26, 72, 360, 64, 700, SKColors.White);
-        using (ctx.Push(In(ctx, t, 500, 800)))
-            ctx.Text(x.NewArtistsWord, Pad, 146, ContentW, 22, 600, SKColors.White);
-        using (ctx.Push(In(ctx, t, 700, 800)))
-            ctx.Text(x.NewSongsLine, Pad, 178, ContentW, 14, 500, Sub);
-        for (var i = 0; i < Math.Min(3, s.NewArtistList.Count); i++)
+        Heading(ctx, t, x.MilestonesTitle, null);
+        var n = Math.Min(3, s.Milestones.Count);
+        const float d = 150, gap = 28;
+        var top = 150 + (3 - n) * (d + gap) / 2;
+        for (var i = 0; i < n; i++)
         {
-            var a = s.NewArtistList[i];
-            var card = SKRect.Create(Pad, 222 + i * 116, ContentW, 104);
-            using (ctx.Push(In(ctx, t, 900 + i * 170, 900, 0, 50)))
+            var r = SKRect.Create((LogicalWidth - d) / 2, top + i * (d + gap), d, d);
+            using (ctx.Push(In(ctx, t, 400 + i * 150, 900, 0, 0, 16)))
             {
-                ctx.Frost(card, 22);
-                var rtl = x.RightToLeft;
-                var pic = SKRect.Create(rtl ? card.Right - 92 : card.Left + 12, card.Top + 12, 80, 80);
-                var portrait = a.ImagePath != null && ctx.A.Image(a.ImagePath) != null;
-                ctx.Shadow(pic, portrait ? 40 : 14, 8, 20, 77);
-                ctx.Picture(portrait ? a.ImagePath : a.ArtworkPath, pic, 14, portrait, a.Name);
-                var tx = rtl ? card.Left + 16 : card.Left + 108;
-                ctx.Text(a.Name, tx, card.Top + 26, 225, 19, 700, SKColors.White);
-                ctx.Text(i < x.NewArtistDates.Count ? x.NewArtistDates[i] : string.Empty, tx, card.Top + 54, 225, 13, 500, Sub);
+                ctx.Ring(new SKPoint(r.MidX, r.MidY), d / 2 - 5, 8, new SKColor(255, 255, 255, 36), 360);
+                var sweep = 360 * Grow(ctx, t, 700 + i * 150, 1500);
+                if (sweep > 0.1f) ctx.Ring(new SKPoint(r.MidX, r.MidY), d / 2 - 5, 8, SKColors.White, sweep);
+                var figure = x.Number(s.Milestones[i].Threshold);
+                var size = ctx.FitSize(figure, 700, 34, 18, d - 36);
+                ctx.Text(figure, r.Left + 18, r.MidY - (size + 4 + 12 * 1.21f) / 2, d - 36, size, 700, SKColors.White, Align.Center, 1f);
+                ctx.Text(x.MilestoneLabels[i], r.Left + 14, r.MidY - (size + 4 + 12 * 1.21f) / 2 + size + 4, d - 28, 12, 500, Sub, Align.Center);
             }
         }
     }
@@ -403,81 +360,6 @@ public static partial class RecapPainter
         if (w <= 0.5f) return;
         var bar = ctx.X.RightToLeft ? SKRect.Create(r.Right - w, r.Top, w, r.Height) : SKRect.Create(r.Left, r.Top, w, r.Height);
         ctx.FillRound(bar, r.Height / 2, fill);
-    }
-
-    private static void Compare(Ctx ctx, double t, RecapLook look)
-    {
-        var s = ctx.A.Story;
-        var x = ctx.X;
-        var st = s.Stats;
-        if (st.Previous is not { } prev) return;
-        // The short title, the compared range on the line under it; everything below moves down by that line.
-        Heading(ctx, t, x.CompareTitle, null);
-        var titleLines = ctx.Lines(x.CompareTitle, 32, 700, ContentW, 2).Count;
-        var shift = titleLines > 1 ? 66f : 34f;
-        var delta = x.Delta;
-        var shown = Count(ctx, t, Math.Abs(Math.Round(delta)), 700, 1100);
-        var sign = Math.Round(delta) > 0 ? "+" : Math.Round(delta) < 0 ? "−" : string.Empty;
-        using (ctx.Push(In(ctx, t, 600, 900, 0, 0, 10)))
-            ctx.Text(sign + x.Percent(shown), 26, 120 + shift, 360, 56, 700, look.Accent);
-
-        var max = Math.Max(1, Math.Max(st.TotalMinutes, prev.Minutes));
-        var rows = new[]
-        {
-            (x.CompareNow, x.CompareNowMinutes, st.TotalMinutes / (double)max, new SKColor(255, 255, 255, 235)),
-            (x.ComparePrev, x.ComparePrevMinutes, prev.Minutes / (double)max, new SKColor(255, 255, 255, 115)),
-        };
-        for (var i = 0; i < 2; i++)
-        {
-            var y = 200 + shift + i * 58;
-            using (ctx.Push(In(ctx, t, 900 + i * 150, 800)))
-            {
-                var right = ctx.Measure(rows[i].Item2, 14, 600);
-                ctx.Text(rows[i].Item1, Pad, y, ContentW - right - 12, 14, 600, SKColors.White);
-                ctx.Text(rows[i].Item2, Pad, y, ContentW, 14, 600, SKColors.White, Align.End);
-            }
-            Track(ctx, SKRect.Create(Pad, y + 24, ContentW, 14), rows[i].Item3, rows[i].Item4, Grow(ctx, t, 1000 + i * 150, 1200));
-        }
-
-        var buckets = st.Timeline;
-        var card = SKRect.Create(Pad, 330 + shift, ContentW, 150);
-        using (ctx.Push(In(ctx, t, 1300, 800, 0, 0, 12)))
-        {
-            ctx.Frost(card, 18);
-            ctx.Text(x.MinutesOverTime, card.Left + 16, card.Top + 14, 300, 12.5f, 600, Sub);
-            if (buckets.Count > 0)
-            {
-                var mx = Math.Max(1, buckets.Max(b => b.Minutes));
-                var slot = 317f / buckets.Count;
-                var bw = Math.Min(16, slot * 0.62f);
-                var step = Math.Min(35, 1200.0 / buckets.Count);
-                for (var m = 0; m < buckets.Count; m++)
-                {
-                    var i = x.RightToLeft ? buckets.Count - 1 - m : m;
-                    var full = 6 + buckets[m].Minutes / (float)mx * 80;
-                    var h = full * Grow(ctx, t, 1500 + m * step, 800);
-                    var bx = card.Left + 16 + i * slot + (slot - bw) / 2;
-                    if (h > 0.1f)
-                        ctx.FillRound(SKRect.Create(bx, card.Top + 124 - h, bw, h), Math.Min(5, bw / 2), m == s.BestBucket ? look.Accent : new SKColor(255, 255, 255, 102));
-                    var label = m < x.TimelineLabels.Count ? x.TimelineLabels[m] : string.Empty;
-                    if (label.Length > 0)
-                        ctx.Text(label, bx + bw / 2 - 16, card.Top + 128, 32, 10, 500, Sub, Align.Center);
-                }
-            }
-        }
-        if (x.BestLabel.Length > 0)
-        {
-            var row = SKRect.Create(Pad, 494 + shift, ContentW, 80);
-            using (ctx.Push(In(ctx, t, 2200, 800, 0, 0, 12)))
-            {
-                ctx.Frost(row, 20);
-                var rtl = x.RightToLeft;
-                ctx.Picture(s.BestBucketSong?.ArtworkPath, SKRect.Create(rtl ? row.Right - 68 : row.Left + 12, row.Top + 12, 56, 56), 12, false, s.BestBucketSong?.Title);
-                var tx = rtl ? row.Left + 16 : row.Left + 82;
-                ctx.Text(x.BestLabel, tx, row.Top + 16, 250, 12.5f, 500, Sub);
-                ctx.Text(x.BestLine, tx, row.Top + 37, 250, 16, 700, SKColors.White);
-            }
-        }
     }
 
     /// <summary>Where the end card's four buttons sit (Save image, Save video, Copy, Replay), in story units.</summary>

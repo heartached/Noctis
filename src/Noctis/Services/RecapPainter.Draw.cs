@@ -54,6 +54,8 @@ public static partial class RecapPainter
         public RecapLook Look;
         /// <summary>Wide layout: the pictures go in the text log too ("[picture]" or "[placeholder]"), for tests.</summary>
         public bool LogPictures;
+        /// <summary>Wide layout: the whole screen in stage units (wider or taller than the stage).</summary>
+        public SKRect Screen = new(0, 0, StageWidth, StageHeight);
         private readonly List<RecapTextBox>? _log;
         private readonly SKPaint _fill = new() { IsAntialias = true };
         private readonly SKPaint _text = new() { IsAntialias = true };
@@ -138,10 +140,58 @@ public static partial class RecapPainter
             _fill.Shader = null;
         }
 
+        /// <summary>A horizontal gradient over <paramref name="r"/>, running from x0 to x1 (clamped beyond).</summary>
+        public void HGradient(SKRect r, float x0, float x1, SKColor[] colors, float[] stops)
+        {
+            if (Alpha <= 0.002f) return;
+            var faded = new SKColor[colors.Length];
+            for (var i = 0; i < colors.Length; i++) faded[i] = Faded(colors[i]);
+            using var shader = SKShader.CreateLinearGradient(new SKPoint(x0, 0), new SKPoint(x1, 0), faded, stops, SKShaderTileMode.Clamp);
+            _fill.MaskFilter = null;
+            _fill.Style = SKPaintStyle.Fill;
+            _fill.Color = SKColors.White;
+            _fill.Shader = shader;
+            C.DrawRect(r, _fill);
+            _fill.Shader = null;
+        }
+
+        /// <summary>A stroked arc of <paramref name="sweep"/> degrees clockwise from the top, round ends
+        /// (360: the whole circle).</summary>
+        public void Ring(SKPoint centre, float radius, float stroke, SKColor color, float sweep)
+        {
+            if (Alpha <= 0.002f || sweep <= 0) return;
+            _fill.Shader = null;
+            _fill.MaskFilter = null;
+            _fill.Style = SKPaintStyle.Stroke;
+            _fill.StrokeWidth = stroke;
+            _fill.StrokeCap = sweep >= 360 ? SKStrokeCap.Butt : SKStrokeCap.Round;
+            _fill.Color = Faded(color);
+            var oval = new SKRect(centre.X - radius, centre.Y - radius, centre.X + radius, centre.Y + radius);
+            if (sweep >= 360) C.DrawOval(oval, _fill);
+            else
+            {
+                using var path = new SKPath();
+                path.AddArc(oval, -90, Math.Min(sweep, 359.9f));
+                C.DrawPath(path, _fill);
+            }
+            _fill.Style = SKPaintStyle.Fill;
+            _fill.StrokeCap = SKStrokeCap.Butt;
+        }
+
+        /// <summary>Adds a drawn box to the test log (stage units mapped to the canvas).</summary>
+        public void Log(string text, SKRect drawn, SKRect allowed)
+        {
+            if (_log == null) return;
+            var m = C.TotalMatrix;
+            _log.Add(new RecapTextBox(text, m.MapRect(drawn), m.MapRect(allowed), Alpha));
+        }
+
         /// <summary>A soft drop shadow under a rounded box (CSS box-shadow 0 dy blur): a blurred
         /// sprite made once per shape (<see cref="RecapAssets.ShadowSprite"/>), drawn stretched.
         /// Blurring a mask every frame cost more than the rest of a slide.</summary>
-        public void Shadow(SKRect r, float radius, float dy, float blur, byte alpha)
+        /// <param name="exact">Under a see-through box: none of the shadow under it at all (a rounded
+        /// clip; only for the one such box a slide has).</param>
+        public void Shadow(SKRect r, float radius, float dy, float blur, byte alpha, bool exact = false)
         {
             if (Alpha <= 0.002f) return;
             var (sprite, pad) = A.ShadowSprite(r.Width, r.Height, radius, blur);
@@ -154,11 +204,12 @@ public static partial class RecapPainter
             var inner = r;
             var inset = Math.Max(radius, Math.Min(r.Width, r.Height) * 0.15f);
             inner.Inflate(-inset, -inset);
-            var clip = inner.Width > 8 && inner.Height > 8;
+            var clip = exact || (inner.Width > 8 && inner.Height > 8);
             if (clip)
             {
                 C.Save();
-                C.ClipRect(inner, SKClipOperation.Difference, antialias: false);
+                if (exact) C.ClipRoundRect(new SKRoundRect(r, radius), SKClipOperation.Difference, antialias: true);
+                else C.ClipRect(inner, SKClipOperation.Difference, antialias: false);
             }
             C.DrawImage(sprite, dest, Stretch, _image);
             if (clip) C.Restore();

@@ -5360,31 +5360,28 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.MinADay" xml:space="preserve"><value>{0} min par jour</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>Écoutes par heure</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>Le plus écouté à {0}</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>Jour le plus actif</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0} minute|{0} minutes</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} écoute|{0} écoutes</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>Plus longue série</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0} jour|{0} jours</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Artiste n° 1</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>environ {0} heure|environ {0} heures</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>Le plus écouté : {0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Album n° 1</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>Son {0} titre|Ses {0} titres</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} titre sur {0}|{1} titres sur {0}</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>nouvel artiste|nouveaux artistes</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} nouveau titre|{0} nouveaux titres</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>Première écoute le {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Autres</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Le plus écouté en haute résolution</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>Comparé à {0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minutes au fil du temps</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>Pic : {0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}, surtout {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>Artistes principaux</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>Titres principaux</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>Genre principal {0}, {1} sans perte</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>Genre principal {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>Étapes franchies</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>Artiste n° 1 par mois</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>Titre n° 1</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>écoute|écoutes</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>minute écoutée|minutes écoutées</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>titre écouté|titres écoutés</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>artiste écouté|artistes écoutés</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>Minutes d'écoute</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>Genres principaux</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>Sans perte</value></data>
@@ -5398,15 +5395,12 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.Paused" xml:space="preserve"><value>En pause</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>Ouverture</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Temps d'écoute</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>Quand vous écoutez</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>Vos sons</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>Artistes n° 5 à n° 2</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>Votre artiste n° 1</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>Titres principaux</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>Album principal</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>Découvertes</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>Qualité sonore</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>Comparé à avant</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>Carte de fin</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>ignorée</value></data>

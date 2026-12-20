@@ -10562,31 +10562,28 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.MinADay" xml:space="preserve"><value>{0} دقيقة يوميًا</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>مرات التشغيل حسب الساعة</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>الأكثر تشغيلًا في {0}</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>أكثر الأيام نشاطًا</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0} دقيقة|{0} دقيقة|{0} دقيقتان|{0} دقائق|{0} دقيقة|{0} دقيقة</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} مرة تشغيل|{0} مرة تشغيل|{0} مرتا تشغيل|{0} مرات تشغيل|{0} مرة تشغيل|{0} مرة تشغيل</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>أطول سلسلة</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0} يوم|{0} يوم|{0} يومان|{0} أيام|{0} يومًا|{0} يوم</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>الفنان الأول</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>نحو {0} ساعة|نحو {0} ساعة|نحو ساعتين|نحو {0} ساعات|نحو {0} ساعة|نحو {0} ساعة</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>الأكثر تشغيلًا: {0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>الألبوم الأول</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>كل أغانيه الـ{0}|أغنيته الوحيدة|أغنيتاه كلتاهما|كل أغانيه الـ{0}|كل أغانيه الـ{0}|كل أغانيه الـ{0}</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} من {0} أغنية|{1} من {0} أغنية|{1} من أغنيتين|{1} من {0} أغانٍ|{1} من {0} أغنية|{1} من {0} أغنية</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>فنان جديد|فنان جديد|فنانان جديدان|فنانين جدد|فنانًا جديدًا|فنان جديد</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} أغنية جديدة|أغنية جديدة واحدة|أغنيتان جديدتان|{0} أغانٍ جديدة|{0} أغنية جديدة|{0} أغنية جديدة</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>أول تشغيل في {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>أخرى</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>الأكثر تشغيلًا بدقة عالية</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>مقارنةً بـ {0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} دقيقة</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>الدقائق عبر الوقت</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>الذروة: {0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}، غالبًا {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>أبرز الفنانين</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>أبرز الأغاني</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>النوع الأبرز {0}، {1} بلا فقدان</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>النوع الأبرز {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>إنجازات</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>الفنان الأول في كل شهر</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>الأغنية الأولى</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>مرة تشغيل|مرة تشغيل|مرتا تشغيل|مرات تشغيل|مرة تشغيل|مرة تشغيل</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>دقيقة استماع|دقيقة استماع|دقيقتا استماع|دقائق استماع|دقيقة استماع|دقيقة استماع</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>أغنية مشغلة|أغنية مشغلة|أغنيتان مشغلتان|أغانٍ مشغلة|أغنية مشغلة|أغنية مشغلة</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>فنان|فنان|فنانان|فنانين|فنانًا|فنان</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>دقائق الاستماع</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>أبرز الأنواع</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>بدون فقدان</value></data>
@@ -10600,15 +10597,12 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.Paused" xml:space="preserve"><value>متوقف مؤقتًا</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>البداية</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>وقت الاستماع</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>متى تستمع</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>أصواتك</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>الفنانون من 5 إلى 2</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>فنانك رقم 1</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>أبرز الأغاني</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>أبرز ألبوم</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>الاكتشافات</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>جودة الصوت</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>مقارنة بما قبل</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>البطاقة الختامية</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0} ث</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>تم تخطيها</value></data>

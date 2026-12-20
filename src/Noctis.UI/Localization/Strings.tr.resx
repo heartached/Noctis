@@ -5414,31 +5414,28 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.MinADay" xml:space="preserve"><value>Günde {0} dk</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>Saate göre çalmalar</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0} saatinde en çok çalınan</value></data>
-  <data name="Recap.BusiestDay" xml:space="preserve"><value>En yoğun gün</value></data>
   <data name="Recap.Minutes" xml:space="preserve"><value>{0} dakika|{0} dakika</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} çalma|{0} çalma</value></data>
-  <data name="Recap.LongestStreak" xml:space="preserve"><value>En uzun seri</value></data>
-  <data name="Recap.Days" xml:space="preserve"><value>{0} gün|{0} gün</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>1 numaralı sanatçı</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>yaklaşık {0} saat|yaklaşık {0} saat</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>En çok çalınan: {0}</value></data>
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>En çok dinlenen albüm</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>{0} şarkının tümü|{0} şarkının tümü</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0} şarkının {1} tanesi|{0} şarkının {1} tanesi</value></data>
-  <data name="Recap.NewArtistsWord" xml:space="preserve"><value>yeni sanatçı|yeni sanatçı</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} yeni şarkı|{0} yeni şarkı</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>İlk kez {0} tarihinde çalındı</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Diğer</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Hi-res olarak en çok çalınan</value></data>
-  <data name="Recap.ComparedWith" xml:space="preserve"><value>Karşılaştırılan: {0}</value></data>
-  <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} dk</value></data>
-  <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Zaman içinde dakikalar</value></data>
-  <data name="Recap.Busiest" xml:space="preserve"><value>En yoğun: {0}</value></data>
-  <data name="Recap.MinutesMostly" xml:space="preserve"><value>{0}, çoğunlukla {1}</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>En çok dinlenen sanatçılar</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>En çok dinlenen şarkılar</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>En sevilen tür {0}, {1} kayıpsız</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>En sevilen tür {0}</value></data>
+  <data name="Recap.Slide.Milestones" xml:space="preserve"><value>Kilometre taşları</value></data>
+  <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>Aylara göre 1 numaralı sanatçı</value></data>
+  <data name="Recap.TopSongLabel" xml:space="preserve"><value>1 numaralı şarkı</value></data>
+  <data name="Recap.PlaysWord" xml:space="preserve"><value>çalma|çalma</value></data>
+  <data name="Recap.MinutesListenedUnit" xml:space="preserve"><value>dakika dinlendi|dakika dinlendi</value></data>
+  <data name="Recap.SongsPlayedUnit" xml:space="preserve"><value>şarkı çalındı|şarkı çalındı</value></data>
+  <data name="Recap.ArtistsPlayedUnit" xml:space="preserve"><value>sanatçı dinlendi|sanatçı dinlendi</value></data>
   <data name="Recap.MinutesListened" xml:space="preserve"><value>Dinlenen dakika</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>En çok dinlenen türler</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>Kayıpsız</value></data>
@@ -5452,15 +5449,12 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.Paused" xml:space="preserve"><value>Duraklatıldı</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>Açılış</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Dinleme süresi</value></data>
-  <data name="Recap.Slide.When" xml:space="preserve"><value>Ne zaman dinliyorsun</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>Senin seslerin</value></data>
   <data name="Recap.Slide.Artists" xml:space="preserve"><value>5. ile 2. sanatçılar</value></data>
   <data name="Recap.Slide.TopArtist" xml:space="preserve"><value>1 numaralı sanatçın</value></data>
   <data name="Recap.Slide.Songs" xml:space="preserve"><value>En çok dinlenen şarkılar</value></data>
   <data name="Recap.Slide.Album" xml:space="preserve"><value>En çok dinlenen albüm</value></data>
-  <data name="Recap.Slide.Discoveries" xml:space="preserve"><value>Keşifler</value></data>
   <data name="Recap.Slide.Quality" xml:space="preserve"><value>Ses kalitesi</value></data>
-  <data name="Recap.Slide.Compare" xml:space="preserve"><value>Öncekiyle karşılaştırma</value></data>
   <data name="Recap.Slide.End" xml:space="preserve"><value>Bitiş kartı</value></data>
   <data name="Recap.Seconds" xml:space="preserve"><value>{0} sn</value></data>
   <data name="Recap.Skipped" xml:space="preserve"><value>atlandı</value></data>

@@ -28,22 +28,27 @@ public static class RecapStoryBuilder
     private const int ListCount = 3;
     private const int WallCount = 15;
 
-    /// <summary>How long each slide plays at 1x (the approved mockup's timings, 75 s in all).</summary>
+    /// <summary>How long each slide plays at 1x (the approved "bands" mockup's timings, 12-20:
+    /// 73 s in all).</summary>
     public static TimeSpan DurationOf(RecapSlideKind kind) => TimeSpan.FromSeconds(kind switch
     {
-        RecapSlideKind.Opening => 4,
+        RecapSlideKind.Opening => 6,
         RecapSlideKind.Minutes => 7,
-        RecapSlideKind.When => 7,
-        RecapSlideKind.Genres => 6,
-        RecapSlideKind.Artists => 6,
-        RecapSlideKind.TopArtist => 7,
+        RecapSlideKind.Artists => 8,
+        RecapSlideKind.TopArtist => 7.5,
         RecapSlideKind.Songs => 8,
         RecapSlideKind.Album => 7,
-        RecapSlideKind.Discoveries => 6,
-        RecapSlideKind.Quality => 5,
-        RecapSlideKind.Compare => 6,
+        RecapSlideKind.Genres => 7,
+        RecapSlideKind.Milestones => 7,
+        RecapSlideKind.Quality => 6.5,
+        RecapSlideKind.End => 9,
         _ => 6,
     });
+
+    /// <summary>The milestones a period can reach, lowest first, per kind (lead 12-20).</summary>
+    public static readonly long[] MinuteMilestones = { 1_000, 5_000, 10_000, 25_000, 50_000, 100_000 };
+    public static readonly long[] SongMilestones = { 100, 500, 1_000, 2_500, 5_000 };
+    public static readonly long[] ArtistMilestones = { 50, 100, 250, 500 };
 
     /// <summary>One counted play inside the period.</summary>
     private readonly record struct Play(PlayHistoryEvent Event, DateTime Local, Track? Track, double Minutes, string? ArtistKey, string SongKey);
@@ -102,12 +107,7 @@ public static class RecapStoryBuilder
         var ends = new WrapStatsBuilder.PlayEnds(log);
         var resolver = new WrapStatsBuilder.TrackResolver(tracksById);
         var artistKeys = new WrapStatsBuilder.ArtistKeys();
-        var logStart = log.Count > 0 ? log[0].PlayedAtUtc.ToLocalTime() : DateTime.MaxValue;
-        var reachesBack = logStart < periodStart;
-
         var plays = new List<Play>();
-        var artistsBefore = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var songsBefore = new HashSet<string>(StringComparer.Ordinal);
         var artistFirst = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < log.Count; i++)
         {
@@ -121,12 +121,7 @@ public static class RecapStoryBuilder
             var key = artistKeys.Of(e, track);
             var artistKey = key.Length > 0 ? key : null;
             if (artistKey != null) artistFirst.TryAdd(artistKey, local);
-            if (local < periodStart)
-            {
-                if (artistKey != null) artistsBefore.Add(artistKey);
-                if (reachesBack) songsBefore.Add(SongKey(track, e));
-                continue;
-            }
+            if (local < periodStart) continue;
             var minutes = e.Skipped ? 0 : WrapStatsBuilder.Heard(track, ran).TotalMinutes;
             plays.Add(new Play(e, local, track, minutes, artistKey, SongKey(track, e)));
         }
@@ -235,24 +230,38 @@ public static class RecapStoryBuilder
                 && Track.SplitGenres(p.Track.Genre).Contains(g.Name, StringComparer.OrdinalIgnoreCase)))?.ArtworkPath,
         }).ToList();
 
-        // When: the peak hour and the song behind it.
+        // The peak hour (Minutes' "Plays by hour").
         var hours = stats.PlaysByHour is { Length: 24 } h ? h : new int[24];
         var peak = hours.Max() > 0 ? Array.IndexOf(hours, hours.Max()) : -1;
-        var peakSong = peak >= 0 ? TopSongOf(plays.Where(p => p.Local.Hour == peak)) : null;
 
-        // Discoveries: the Wrap's count of new artists; the songs and the most played new artists
-        // when the log reaches back before the period (the Wrap's condition for "new").
-        int? newSongs = null;
-        var newList = new List<RecapArtist>();
-        if (reachesBack && stats.NewArtists is > 0)
+        // Top artist by month: each calendar month's most played artist, by the Wrap's artist
+        // credit (ties: more listening time, then the earlier first play in the month). Not for a
+        // week or a month: one line would repeat the top artist.
+        var byMonth = new List<RecapMonthTop>();
+        if (period.Kind is not (WrapPeriodKind.Week or WrapPeriodKind.Month))
         {
-            newSongs = plays.Select(p => p.SongKey).Distinct(StringComparer.Ordinal).Count(k => !songsBefore.Contains(k));
-            newList = byArtist.Where(a => !artistsBefore.Contains(a.Key))
-                .OrderByDescending(a => a.Value.Count).ThenBy(a => a.Value[0].Local)
-                .Take(ListCount)
-                .Select(a => ArtistOfEntry(a.Key, a.Value.Count))
-                .ToList();
+            foreach (var month in plays.Where(p => p.ArtistKey != null)
+                         .GroupBy(p => new DateTime(p.Local.Year, p.Local.Month, 1))
+                         .OrderBy(g => g.Key))
+            {
+                var best = month.GroupBy(p => p.ArtistKey!, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => (Name: g.Key, Plays: g.Count(), Minutes: g.Sum(p => p.Minutes), First: g.Min(p => p.Local)))
+                    .OrderByDescending(a => a.Plays).ThenByDescending(a => a.Minutes).ThenBy(a => a.First)
+                    .First();
+                byMonth.Add(new RecapMonthTop(month.Key, best.Name, best.Plays));
+            }
         }
+
+        // Milestones: per kind the highest threshold the Wrap's own figures reached.
+        var milestones = new List<RecapMilestone>();
+        void Reached(RecapMilestoneKind kind, long value, long[] steps)
+        {
+            var top = steps.Where(x => value >= x).DefaultIfEmpty(0).Max();
+            if (top > 0) milestones.Add(new RecapMilestone(kind, top));
+        }
+        Reached(RecapMilestoneKind.Minutes, stats.TotalMinutes, MinuteMilestones);
+        Reached(RecapMilestoneKind.Songs, stats.UniqueTracks, SongMilestones);
+        Reached(RecapMilestoneKind.Artists, stats.UniqueArtists, ArtistMilestones);
 
         // Sound quality: formats of the plays the library could place, and the most played hi-res album.
         var placed = plays.Where(p => p.Track != null).Select(p => p.Track!).ToList();
@@ -262,10 +271,10 @@ public static class RecapStoryBuilder
         if (placed.Count > 0)
         {
             var byFormat = placed.GroupBy(t => t.CodecShortName, StringComparer.OrdinalIgnoreCase)
-                .Select(g => (Name: g.Key, Count: g.Count()))
+                .Select(g => (Name: g.Key, Count: g.Count(), Lossless: g.All(t => t.IsLossless)))
                 .OrderByDescending(g => g.Count).ToList();
             var named = byFormat.Where(f => f.Name.Length > 0).Take(ListCount).ToList();
-            foreach (var f in named) formats.Add(new RecapFormat(f.Name, f.Count * 100.0 / placed.Count));
+            foreach (var f in named) formats.Add(new RecapFormat(f.Name, f.Count * 100.0 / placed.Count, f.Lossless));
             var rest = placed.Count - named.Sum(f => f.Count);
             if (rest > 0) formats.Add(new RecapFormat(string.Empty, rest * 100.0 / placed.Count));
             var hi = placed.Where(t => t.IsHiResLossless).GroupBy(t => t.AlbumId).OrderByDescending(g => g.Count()).FirstOrDefault();
@@ -275,18 +284,6 @@ public static class RecapStoryBuilder
                 var t = hi.GroupBy(x => x.Id).OrderByDescending(x => x.Count()).First().First();
                 hiRes = new RecapHiRes(Track.IsRealAlbumName(t.Album) ? t.Album : t.Title, t.AlbumArtworkPath, t.QualityDetailLine);
             }
-        }
-
-        // Compared with before: the timeline bar with the most minutes and its song.
-        var best = -1;
-        for (var i = 0; i < stats.Timeline.Count; i++)
-            if (stats.Timeline[i].Minutes > 0 && (best < 0 || stats.Timeline[i].Minutes > stats.Timeline[best].Minutes)) best = i;
-        RecapSong? bestSong = null;
-        if (best >= 0)
-        {
-            var from = stats.Timeline[best].Start;
-            var to = best + 1 < stats.Timeline.Count ? stats.Timeline[best + 1].Start : DateTime.MaxValue;
-            bestSong = TopSongOf(plays.Where(p => p.Local.Date >= from && p.Local.Date < to));
         }
 
         var first = plays.Count > 0 ? plays[0] : (Play?)null;
@@ -314,8 +311,10 @@ public static class RecapStoryBuilder
         // first of its subject that can play (a library file that is there: plays of songs removed
         // from the library have none); when none can, the slide keeps the song before it.
         RecapClip? carry = null;
+        var found = false;
         RecapClip? Pick(IEnumerable<RecapSong?> candidates)
         {
+            found = false;
             foreach (var c in candidates)
             {
                 if (c is not { FilePath: { Length: > 0 } path }) continue;
@@ -324,6 +323,7 @@ public static class RecapStoryBuilder
                 catch { there = false; }
                 if (!there) continue;
                 var clip = Clip(c)!;
+                found = true;
                 // The song already playing carries on (no restart at its start offset).
                 return carry != null && carry.SameSong(clip) ? carry : clip;
             }
@@ -349,21 +349,16 @@ public static class RecapStoryBuilder
             .GroupBy(p => p.SongKey, StringComparer.Ordinal)
             .Select(g => Candidate(g.First(), g.Count()));
 
-        // Opening and time listened: the period's first song (time listened names it), else the next played.
+        // The order of the "bands" story (lead 12-20), every period kind; a slide with nothing to
+        // show is left out. Opening and Minutes: the period's first song (Minutes names it), else
+        // the next played.
         var opening = Lead(firstSong, InPlayOrder()).ToList();
         AddSong(RecapSlideKind.Opening, albumCover, opening);
         AddSong(RecapSlideKind.Minutes, firstSong?.ArtworkPath, opening);
-        // When: the song the slide shows (the peak hour's most played).
-        if (peak >= 0) AddSong(RecapSlideKind.When, peakSong?.ArtworkPath ?? top?.ArtworkPath,
-            Lead(peakSong, RankedOf(plays.Where(p => p.Local.Hour == peak))));
-        // Top genres: the top genre's most played song.
-        if (genres.Count > 0) AddSong(RecapSlideKind.Genres, genres[0].ArtworkPath,
-            RankedOf(plays.Where(p => p.Track != null
-                && Track.SplitGenres(p.Track.Genre).Contains(genres[0].Name, StringComparer.OrdinalIgnoreCase))));
-        // Artists #5 to #2: the #2 artist's most played song.
+        // Top artists (the five bands): the #2 artist's most played song.
         if (artists.Count >= 2) AddSong(RecapSlideKind.Artists, artists[1].ImagePath ?? artists[1].ArtworkPath,
             Lead(artists[1].TopSong, ArtistSongs(artists[1])));
-        // The #1 artist: their most played song (the slide names it).
+        // The #1 artist: their most played song.
         if (artists.Count >= 1) AddSong(RecapSlideKind.TopArtist, artists[0].ImagePath ?? artists[0].ArtworkPath,
             Lead(artists[0].TopSong, ArtistSongs(artists[0])));
         // Top songs: the #1 song, else the next of the list.
@@ -371,19 +366,22 @@ public static class RecapStoryBuilder
         // Top album: its most played song.
         if (album != null) AddSong(RecapSlideKind.Album, album.ArtworkPath,
             Lead(album.TopSong, albumPlays != null ? RankedOf(albumPlays) : Enumerable.Empty<RecapSong>()));
-        // Discoveries: the first new artist's song (the slide shows them), then the next new artists'.
-        if (!period.IsAllTime && stats.NewArtists is > 0 && newList.Count > 0)
-            AddSong(RecapSlideKind.Discoveries, newList[0].ImagePath ?? newList[0].ArtworkPath,
-                newList.SelectMany(a => Lead(a.TopSong, ArtistSongs(a))));
-        // Sound quality: the hi-res album's most played song, then any hi-res song.
-        if (formats.Count > 0) AddSong(RecapSlideKind.Quality, hiRes?.ArtworkPath,
-            hiResAlbum is { } hiId
+        // Top genres: the top genre's most played song.
+        if (genres.Count > 0) AddSong(RecapSlideKind.Genres, genres[0].ArtworkPath,
+            RankedOf(plays.Where(p => p.Track != null
+                && Track.SplitGenres(p.Track.Genre).Contains(genres[0].Name, StringComparer.OrdinalIgnoreCase))));
+        // Milestones: no song of its own, the one playing carries on.
+        if (milestones.Count > 0) Add(RecapSlideKind.Milestones, albumCover, carry);
+        // Sound quality: the hi-res album's most played song, then any hi-res song; without one the
+        // song playing carries on and fades out over the slide's end (the summary is silent).
+        if (formats.Count > 0)
+        {
+            carry = Pick(hiResAlbum is { } hiId
                 ? RankedOf(plays.Where(p => p.Track?.AlbumId == hiId && p.Track.IsHiResLossless))
                     .Concat(RankedOf(plays.Where(p => p.Track?.IsHiResLossless == true)))
                 : Enumerable.Empty<RecapSong>());
-        // Compared with before: the song carries on and fades out over the slide's end.
-        if (!period.IsAllTime && stats.Previous is { Minutes: > 0 })
-            Add(RecapSlideKind.Compare, bestSong?.ArtworkPath, carry == null ? null : carry with { FadeOut = true });
+            Add(RecapSlideKind.Quality, hiRes?.ArtworkPath, found || carry == null ? carry : carry with { FadeOut = true });
+        }
         Add(RecapSlideKind.End, albumCover, null);
 
         return new RecapStory
@@ -397,18 +395,14 @@ public static class RecapStoryBuilder
             FirstSong = firstSong,
             FirstSongAt = first?.Local,
             PeakHour = peak,
-            PeakHourSong = peakSong,
             Artists = artists,
             Songs = songs,
             Album = album,
             Genres = genres,
-            NewArtists = period.IsAllTime ? null : stats.NewArtists,
-            NewSongs = period.IsAllTime ? null : newSongs,
-            NewArtistList = newList,
             Formats = formats,
             HiRes = hiRes,
-            BestBucket = best,
-            BestBucketSong = bestSong,
+            TopArtistByMonth = byMonth,
+            Milestones = milestones,
             Wall = wall,
             Slides = slides,
         };

@@ -209,9 +209,9 @@ public class RecapAudio1220Tests
         {
             new() { Kind = RecapSlideKind.Opening, Duration = TimeSpan.FromSeconds(4), Clip = a },
             new() { Kind = RecapSlideKind.Minutes, Duration = TimeSpan.FromSeconds(7), Clip = a },
-            new() { Kind = RecapSlideKind.When, Duration = TimeSpan.FromSeconds(7), Clip = Clip("B", 40) },
+            new() { Kind = RecapSlideKind.Artists, Duration = TimeSpan.FromSeconds(7), Clip = Clip("B", 40) },
             new() { Kind = RecapSlideKind.Genres, Duration = TimeSpan.FromSeconds(6), Clip = Clip("C", 20) },
-            new() { Kind = RecapSlideKind.Compare, Duration = TimeSpan.FromSeconds(6), Clip = Clip("C", 20, fadeOut: true) },
+            new() { Kind = RecapSlideKind.Quality, Duration = TimeSpan.FromSeconds(6), Clip = Clip("C", 20, fadeOut: true) },
             new() { Kind = RecapSlideKind.End, Duration = TimeSpan.FromSeconds(6), Clip = null },
         };
         AssertVideoEqualsLive(new RecapStory { IsEnough = true, Slides = slides });
@@ -327,38 +327,59 @@ public class RecapAudio1220Tests
         var f = new Fixture();
         var story = RecapStoryBuilder.Build(f.TwoYears(), f.ById, Year2026, Now);
         Print(_o, story);
+        // The "bands" order (12-20); no milestone reached, so no Milestones slide.
         Assert.Equal(new[]
         {
-            RecapSlideKind.Opening, RecapSlideKind.Minutes, RecapSlideKind.When, RecapSlideKind.Genres, RecapSlideKind.Artists,
-            RecapSlideKind.TopArtist, RecapSlideKind.Songs, RecapSlideKind.Album, RecapSlideKind.Discoveries,
-            RecapSlideKind.Quality, RecapSlideKind.Compare, RecapSlideKind.End,
+            RecapSlideKind.Opening, RecapSlideKind.Minutes, RecapSlideKind.Artists, RecapSlideKind.TopArtist,
+            RecapSlideKind.Songs, RecapSlideKind.Album, RecapSlideKind.Genres, RecapSlideKind.Quality, RecapSlideKind.End,
         }, story.Slides.Select(s => s.Kind));
         Assert.Equal("Come & Go", story.FirstSong!.Title);
         Assert.Equal(new string?[]
         {
             "Come & Go",            // Opening: the year's first song
-            "Come & Go",            // Time listened names it
-            "Lucid Dreams",         // When: the song shown, most played at 11 PM
-            "Lucid Dreams",         // Top genres: Hip-Hop's most played
-            "One Dance",            // Artists #5-#2: Drake's most played
-            "Lucid Dreams",         // #1 artist: Juice WRLD's most played (named on the slide)
+            "Come & Go",            // Minutes names it
+            "One Dance",            // Top artists: the #2 artist's (Drake's) most played
+            "Lucid Dreams",         // Top artist: Juice WRLD's most played
             "Lucid Dreams",         // Top songs: #1
             "Lucid Dreams",         // Top album: Legends Never Die's most played
-            "Leave the Door Open",  // Discoveries: the first new artist's song
-            "Lucid Dreams",         // Sound quality: the hi-res album's most played
-            "Lucid Dreams",         // Compared with: carries on, fades out
-            null,                   // End card: silence
+            "Lucid Dreams",         // Top genres: Hip-Hop's most played
+            "Lucid Dreams",         // Sound quality: the hi-res album's most played (its own: no fade)
+            null,                   // Summary: silence
         }, SongsOf(story));
         Assert.Equal("Hip-Hop", story.Genres[0].Name);
-        Assert.Equal(story.PeakHourSong!.Title, story.Slides[2].Clip!.Title);
-        Assert.Equal(story.Artists[1].TopSong!.Title, story.Slides[4].Clip!.Title);
-        Assert.Equal(story.Artists[0].TopSong!.Title, story.Slides[5].Clip!.Title);
-        Assert.Equal(story.Songs[0].Title, story.Slides[6].Clip!.Title);
-        Assert.Equal(story.Album!.TopSong!.Title, story.Slides[7].Clip!.Title);
-        Assert.True(story.Slides[10].Clip!.FadeOut);
+        Assert.Equal(story.Artists[1].TopSong!.Title, story.Slides[2].Clip!.Title);
+        Assert.Equal(story.Artists[0].TopSong!.Title, story.Slides[3].Clip!.Title);
+        Assert.Equal(story.Songs[0].Title, story.Slides[4].Clip!.Title);
+        Assert.Equal(story.Album!.TopSong!.Title, story.Slides[5].Clip!.Title);
+        Assert.False(story.Slides[7].Clip!.FadeOut);
 
-        // The #1 song no longer plays three slides early: before its own slides it is nowhere.
-        Assert.DoesNotContain(story.Slides.Take(2), s => s.Clip?.Title == "Lucid Dreams");
+        // The #1 song no longer plays slides early: before its own slides it is nowhere.
+        Assert.DoesNotContain(story.Slides.Take(3), s => s.Clip?.Title == "Lucid Dreams");
+    }
+
+    /// <summary>Milestones has no song: the one playing carries on. Sound quality without a hi-res
+    /// song of its own carries on too and fades out over its end (the summary is silent).</summary>
+    [Fact]
+    public void Milestones_CarriesOn_QualityWithoutHiRes_CarriesOnAndFadesOut()
+    {
+        var f = new Fixture();
+        // No hi-res: every track 16-bit / 44.1 kHz.
+        foreach (var t in f.Tracks) { t.SampleRate = 44100; t.BitsPerSample = 16; }
+        var log = f.TwoYears();
+        // Enough minutes for a milestone (1,000): Style played 340 times in 2026.
+        var at = new DateTime(2026, 3, 1, 10, 0, 0);
+        for (var i = 0; i < 340; i++) log.Add(Fixture.Play(f.S("Style"), at.AddMinutes(4 * i)));
+        log.Sort((a, b) => a.PlayedAtUtc.CompareTo(b.PlayedAtUtc));
+        var story = RecapStoryBuilder.Build(log, f.ById, Year2026, Now);
+        Print(_o, story);
+        var m = story.IndexOf(RecapSlideKind.Milestones);
+        var q = story.IndexOf(RecapSlideKind.Quality);
+        Assert.True(m > 0 && q == m + 1);
+        Assert.Same(story.Slides[m - 1].Clip, story.Slides[m].Clip);
+        Assert.NotNull(story.Slides[q].Clip);
+        Assert.True(story.Slides[q].Clip!.SameSong(story.Slides[m].Clip));
+        Assert.True(story.Slides[q].Clip!.FadeOut);
+        Assert.Null(story.Slides[q + 1].Clip);
     }
 
     [Fact]
@@ -366,16 +387,16 @@ public class RecapAudio1220Tests
     {
         var f = new Fixture();
         var story = RecapStoryBuilder.Build(f.TwoYears(), f.ById, Year2026, Now);
-        // When -> Genres, and Top artist -> Top songs -> Top album: the same song carries on.
-        Assert.True(story.Slides[3].Clip!.SameSong(story.Slides[2].Clip));
-        Assert.Equal(story.Slides[2].Clip!.StartOffset, story.Slides[3].Clip!.StartOffset);
+        // Opening -> Minutes, and Top artist -> Top songs -> Top album -> Top genres: the same song carries on.
+        Assert.Same(story.Slides[0].Clip, story.Slides[1].Clip);
+        Assert.Same(story.Slides[3].Clip, story.Slides[4].Clip);
+        Assert.Same(story.Slides[4].Clip, story.Slides[5].Clip);
         Assert.Same(story.Slides[5].Clip, story.Slides[6].Clip);
-        Assert.Same(story.Slides[6].Clip, story.Slides[7].Clip);
         // ... and the live music keeps one player over them.
         var clock = new Clock();
         var voices = new Voices();
         var music = new RecapMusic(voices, null, clock.Read);
-        for (var i = 5; i <= 7; i++)
+        for (var i = 3; i <= 6; i++)
         {
             music.Cue(story.Slides[i].Clip, story.Slides[i].Duration, story.Slides[i + 1].Clip);
             Run(music, clock, story.Slides[i].Duration.TotalMilliseconds);
@@ -396,16 +417,13 @@ public class RecapAudio1220Tests
         var songs = SongsOf(story);
         Assert.Equal("Hotline Bling", songs[0]);   // the next song played after the first (Jan 1, 09:04)
         Assert.Equal("Hotline Bling", songs[1]);
-        Assert.Equal("Blank Space", songs[2]);     // 11 PM: 40 plays like One Dance, played later
-        Assert.Equal("One Dance", songs[3]);       // Hip-Hop's next
-        Assert.Equal("One Dance", songs[4]);
-        Assert.Equal("Wishing Well", songs[5]);    // Juice WRLD's next that can play
-        Assert.Equal(story.Songs.First(s => !gone.Contains(s.FilePath ?? "")).Title, songs[6]);
-        Assert.Equal("Wishing Well", songs[7]);    // the album's next
-        Assert.Equal("Leave the Door Open", songs[8]);
-        Assert.Equal("Wishing Well", songs[9]);    // the hi-res album's next
-        Assert.Equal(songs[9], songs[10]);
-        Assert.Null(songs[11]);
+        Assert.Equal("One Dance", songs[2]);       // Drake's most played
+        Assert.Equal("Wishing Well", songs[3]);    // Juice WRLD's next that can play
+        Assert.Equal(story.Songs.First(s => !gone.Contains(s.FilePath ?? "")).Title, songs[4]);
+        Assert.Equal("Wishing Well", songs[5]);    // the album's next
+        Assert.Equal("One Dance", songs[6]);       // Hip-Hop's next
+        Assert.Equal("Wishing Well", songs[7]);    // the hi-res album's next
+        Assert.Null(songs[8]);
         Assert.All(story.Slides.Where(s => s.Clip != null), s => Assert.DoesNotContain(s.Clip!.FilePath!, gone));
 
         // Nothing can play at all: every slide silent, nothing thrown.

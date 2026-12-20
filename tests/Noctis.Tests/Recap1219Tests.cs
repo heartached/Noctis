@@ -151,11 +151,13 @@ public class Recap1219Tests : IDisposable
         Assert.True(story.IsEnough);
         Assert.Equal(new[]
         {
-            RecapSlideKind.Opening, RecapSlideKind.Minutes, RecapSlideKind.When, RecapSlideKind.Genres, RecapSlideKind.Artists,
-            RecapSlideKind.TopArtist, RecapSlideKind.Songs, RecapSlideKind.Album, RecapSlideKind.Discoveries,
-            RecapSlideKind.Quality, RecapSlideKind.Compare, RecapSlideKind.End,
+            // 12-20 "bands": When folded into Minutes, Discoveries and Compare gone; no milestone
+            // reached (756 minutes, 12 songs, 7 artists), so no Milestones slide.
+            RecapSlideKind.Opening, RecapSlideKind.Minutes, RecapSlideKind.Artists, RecapSlideKind.TopArtist,
+            RecapSlideKind.Songs, RecapSlideKind.Album, RecapSlideKind.Genres, RecapSlideKind.Quality, RecapSlideKind.End,
         }, story.Slides.Select(s => s.Kind));
-        Assert.Equal(75, story.TotalDuration.TotalSeconds);
+        Assert.Equal(66, story.TotalDuration.TotalSeconds);
+        Assert.Empty(story.Milestones);
 
         // The Wrap's own figures and lists, unchanged.
         Assert.Equal(wrap.TotalPlays, story.Stats.TotalPlays);
@@ -163,16 +165,11 @@ public class Recap1219Tests : IDisposable
         Assert.Equal(wrap.TopTracks.Select(t => (t.Name, t.Plays)), story.Songs.Select(s => (s.Title, s.Plays)));
         Assert.Equal(wrap.TopArtists.Select(a => (a.Name, a.Plays)), story.Artists.Select(a => (a.Name, a.Plays)));
         Assert.Equal(wrap.TopAlbums[0].Name, story.Album!.Name);
-        Assert.Equal(wrap.NewArtists, story.NewArtists);
 
         // What only the story adds.
         Assert.Equal("Come & Go", story.FirstSong!.Title); // Jan 1, 09:00
         Assert.Equal(new DateTime(2026, 1, 1, 9, 0, 0), story.FirstSongAt);
         Assert.Equal(23, story.PeakHour);
-        Assert.Equal("Lucid Dreams", story.PeakHourSong!.Title);
-        Assert.Equal(2, story.NewArtists); // Silk Sonic, Nav
-        Assert.Equal(new[] { "Silk Sonic", "Nav" }.OrderBy(x => x), story.NewArtistList.Select(a => a.Name).OrderBy(x => x));
-        Assert.Equal(6, story.NewSongs); // One Dance, Blank Space, Wishing Well, Leave the Door Open, Interstellar, Controlla
         var juice = story.Artists.First(a => a.Name == "Juice WRLD");
         Assert.Equal(juice.Plays * 3.0, juice.Minutes, 3); // every play heard whole (3 min)
         Assert.Equal(new DateTime(2025, 1, 1, 0, 30, 0), juice.FirstPlayed);
@@ -182,27 +179,16 @@ public class Recap1219Tests : IDisposable
         Assert.NotNull(story.HiRes);
         Assert.Contains("FLAC", story.Formats.Select(f => f.Name));
         Assert.Equal(100, story.Formats.Sum(f => f.Percent), 6);
-        Assert.True(story.BestBucket >= 0);
     }
 
     [Fact]
-    public void NewSongs_CountsSongsFirstHeardInThePeriod()
+    public void AllTime_HasTheSameSlides_FromTheLogsFirstDay()
     {
         var lib = Library();
         var log = TwoYears(lib);
-        var story = RecapStoryBuilder.Build(log, lib.ById, Year2026, Now);
-        var before = log.Where(e => e.PlayedAtUtc.ToLocalTime() < Year2026.Start).Select(e => e.TrackId).ToHashSet();
-        var expected = log.Where(e => e.PlayedAtUtc.ToLocalTime() >= Year2026.Start).Select(e => e.TrackId).Distinct().Count(id => !before.Contains(id));
-        Assert.Equal(expected, story.NewSongs);
-    }
-
-    [Fact]
-    public void AllTime_HasNoComparisonNorDiscoveries()
-    {
-        var lib = Library();
-        var story = RecapStoryBuilder.Build(TwoYears(lib), lib.ById, WrapPeriod.AllTime, Now);
+        var story = RecapStoryBuilder.Build(log, lib.ById, WrapPeriod.AllTime, Now);
         Assert.True(story.IsEnough);
-        Assert.DoesNotContain(story.Slides, s => s.Kind is RecapSlideKind.Compare or RecapSlideKind.Discoveries);
+        Assert.Equal(RecapStoryBuilder.Build(log, lib.ById, Year2026, Now).Slides.Select(s => s.Kind), story.Slides.Select(s => s.Kind));
         Assert.Equal(new DateTime(2025, 1, 1), story.FirstDay);
         Assert.True(story.IsRunning);
     }
@@ -219,8 +205,6 @@ public class Recap1219Tests : IDisposable
         Assert.Equal(Now.Date, running.LastDay);
         Assert.False(done.IsRunning);
         Assert.Equal(new DateTime(2025, 12, 31), done.LastDay);
-        // 2025 has nothing before it in the log: no comparison, no discoveries.
-        Assert.DoesNotContain(done.Slides, s => s.Kind is RecapSlideKind.Compare or RecapSlideKind.Discoveries);
     }
 
     [Fact]
@@ -292,7 +276,8 @@ public class Recap1219Tests : IDisposable
             Assert.NotNull(slide.Clip.FilePath);
         }
         Assert.Equal(story.FirstSong!.Title, story.Slides[0].Clip!.Title);
-        Assert.True(story.Slides[story.IndexOf(RecapSlideKind.Compare)].Clip!.FadeOut);
+        // Sound quality has a hi-res song of its own (Legends Never Die, 24-bit FLAC): no fade.
+        Assert.False(story.Slides[story.IndexOf(RecapSlideKind.Quality)].Clip!.FadeOut);
     }
 
     // ── Painter ──
@@ -426,7 +411,7 @@ public class Recap1219Tests : IDisposable
     {
         var story = YearStory();
         using var h = new AssetsHolder(story);
-        foreach (var kind in new[] { RecapSlideKind.Songs, RecapSlideKind.Opening, RecapSlideKind.When })
+        foreach (var kind in new[] { RecapSlideKind.Songs, RecapSlideKind.Opening, RecapSlideKind.Minutes })
         foreach (var (w, ht) in new[] { (1080, 1920), (484, 860) })
         {
             var i = story.IndexOf(kind);
@@ -580,13 +565,13 @@ public class Recap1219Tests : IDisposable
     }
 
     [Fact]
-    public async Task ViewModel_AllTime_SkipsTheComparison()
+    public async Task ViewModel_NoMilestoneReached_SkipsTheMilestones()
     {
         var (vm, _) = await OpenAsync(WrapPeriod.AllTime);
         try
         {
-            Assert.True(vm.SlideRows.Single(r => r.Kind == RecapSlideKind.Compare).IsSkipped);
-            Assert.DoesNotContain(vm.Story!.Slides, s => s.Kind == RecapSlideKind.Compare);
+            Assert.True(vm.SlideRows.Single(r => r.Kind == RecapSlideKind.Milestones).IsSkipped);
+            Assert.DoesNotContain(vm.Story!.Slides, s => s.Kind == RecapSlideKind.Milestones);
         }
         finally { vm.Dispose(); }
     }

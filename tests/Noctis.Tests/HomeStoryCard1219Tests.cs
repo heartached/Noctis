@@ -510,7 +510,6 @@ public class HomeStoryCard1219Tests : IDisposable
     {
         "Home.Story.Ready", "Home.Story.Line", "Home.Story.LineSoFar", "Home.Story.Play", "Home.Story.Later", "Home.Story.Hide",
         "Home.Story.LaterNotice", "Home.Story.HideNotice", "Settings.HomeStoryCard", "Settings.HomeStoryCardDesc",
-        "Recap.ComparedWith",
     };
 
     [Fact]

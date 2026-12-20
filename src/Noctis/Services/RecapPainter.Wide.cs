@@ -2,25 +2,43 @@ using SkiaSharp;
 
 namespace Noctis.Services;
 
-// The wide layout (12-20b, the full-screen "Wrapped"): a landscape area gets backdrops edge to
-// edge and every slide composed on a 1280 x 720 stage fitted and centred in it. No chrome and no
-// label here: the window's own controls sit in the corners, so the stage's top 76 and bottom 88
-// units stay empty. Same motion as the story: the backdrop cross-fades, the old content leaves
-// sideways, the new comes in staggered.
+// The wide layout (12-20b, the full-screen "Wrapped"), look "bands" (the owner's mockup 12-20,
+// mockups-1220-statistics/wrapped.*): a landscape area gets backdrops edge to edge and every slide
+// composed on a 1280 x 720 stage fitted and centred in it; the top artists' bands, the opening's
+// cover rows and the change's sweep run over the whole width. No chrome and no label here: the
+// window's own controls sit in the corners, so the stage's top 76 and bottom 88 units stay empty.
+// A change of slide: five bands sweep across from alternating sides in the new slide's colour, the
+// slides cross-fade under them from 400 ms, and the new slide's parts rise in from 780 ms.
 public static partial class RecapPainter
 {
     /// <summary>Width / height from which <see cref="Draw"/> uses the wide layout.</summary>
     public const float WideAspect = 1.2f;
     public const float StageWidth = 1280f, StageHeight = 720f;
-    /// <summary>Stage bands kept free for the window's controls (top: progress, name, close;
-    /// bottom: the song playing, the play buttons).</summary>
+    /// <summary>Stage bands kept free for the window's controls (top: progress, close; bottom: the
+    /// play buttons).</summary>
     public const float StageTopBand = 76f, StageBottomBand = 88f;
 
-    private const float WL = 96, WW = 1088, WR = WL + WW;
-    /// <summary>Middle of the free band between the controls.</summary>
-    private const float WMid = (StageTopBand + StageHeight - StageBottomBand) / 2;
-    /// <summary>How far the old content moves out and the new comes in from (stage units).</summary>
-    private const float WideShift = 64;
+    /// <summary>The content box between the controls' bands (the mockup's .in: 76 64 88).</summary>
+    private const float IL = 64, IW = 1152, IR = IL + IW, IT = StageTopBand, IB = StageHeight - StageBottomBand;
+    private const float IMid = (IT + IB) / 2;
+
+    /// <summary>The change: the bands' sweep (each 820 ms, 50 ms apart), the swap of the slides
+    /// under them at 400 ms (a 500 ms cross-fade), the whole change over at 1020 ms.</summary>
+    public const double WipeBandMs = 820, WipeStaggerMs = 50, WipeSwapMs = 400, WipeFadeMs = 500;
+    public const double WideChangeMs = WipeBandMs + 4 * WipeStaggerMs;
+    /// <summary>When a slide's parts start rising in (the mockup: 380 ms after the swap).</summary>
+    public const double WideEnterMs = WipeSwapMs + 380;
+
+    /// <summary>The opening's cover rows: tile and gap in stage units; a full drift is 1250 units in 46 s.</summary>
+    internal const float OpeningTile = 236, OpeningGap = 14;
+    private const double DriftUnits = 1250, DriftMs = 46000;
+    /// <summary>The longest a slide's own clock runs (its length plus a change out of it).</summary>
+    private const double LongestSlideMs = 9000 + WideChangeMs;
+
+    private static readonly SKColor Ink = new(0x11, 0x11, 0x11);
+
+    /// <summary>How long a change of slide draws both slides in the wide layout.</summary>
+    public static double WideTransitionMs(bool reduced) => reduced ? ReducedFadeMs : WideChangeMs;
 
     /// <summary>Where the stage sits in a <paramref name="width"/> x <paramref name="height"/> area (canvas pixels).</summary>
     public static SKRect StageRect(float width, float height)
@@ -37,54 +55,80 @@ public static partial class RecapPainter
         var story = assets.Story;
         var slide = Math.Clamp(frame.Slide, 0, story.Slides.Count - 1);
         using var ctx = new Ctx(canvas, assets, reduced, textLog) { LogPictures = true };
-        canvas.Save();
         var screen = new SKRect(0, 0, width, height);
-        ctx.FillRect(screen, new SKColor(0x11, 0x11, 0x11));
+        ctx.FillRect(screen, Ink);
+        var stage = StageRect(width, height);
+        var k = stage.Width / StageWidth;
+        ctx.Screen = new SKRect(-stage.Left / k, -stage.Top / k, (width - stage.Left) / k, (height - stage.Top) / k);
 
         var t = Math.Max(0, frame.T);
         var from = frame.From >= 0 && frame.From < story.Slides.Count && frame.From != slide ? frame.From : -1;
-        var inChange = from >= 0 && t < TransitionMs(reduced);
-        var dir = frame.Direction < 0 ? -1 : 1;
-
-        if (inChange) WideBackdrop(ctx, from, frame.FromT + t, 1, screen, slide, from);
-        var bgIn = reduced ? Clamp01(t / ReducedFadeMs) : Soft.Ease(Clamp01(t / BackgroundFadeMs));
-        WideBackdrop(ctx, slide, t, (float)bgIn, screen, slide, inChange ? from : -1);
-
-        var stage = StageRect(width, height);
-        canvas.Translate(stage.Left, stage.Top);
-        canvas.Scale(stage.Width / StageWidth);
-
-        if (inChange && t < (reduced ? ReducedFadeMs : ExitMs))
+        if (from < 0)
         {
-            var p = reduced ? t / ReducedFadeMs : Close.Ease(t / ExitMs);
-            using (ctx.Push((float)(1 - p), reduced ? 0 : (float)(-WideShift * dir * p), 0))
-                DrawWideSlide(ctx, from, frame.FromT + t);
+            // The story's first slide (or a paused step): its backdrop fades in from the dark.
+            var a = reduced ? Clamp01(t / ReducedFadeMs) : Soft.Ease(Clamp01(t / BackgroundFadeMs));
+            WideWhole(ctx, slide, t, (float)a, screen, stage, slide, -1);
+            return;
         }
-        if (from >= 0)
+        if (reduced)
         {
-            double o, x = 0;
-            if (reduced) o = Clamp01(t / ReducedFadeMs);
-            else
-            {
-                var p = Soft.Ease(Clamp01((t - EnterDelayMs) / EnterMs));
-                o = p;
-                x = WideShift * dir * (1 - p);
-            }
-            using (ctx.Push((float)o, (float)x, 0))
-                DrawWideSlide(ctx, slide, t);
+            // A plain cross-fade, both slides built.
+            if (t < ReducedFadeMs) WideWhole(ctx, from, frame.FromT + t, 1, screen, stage, slide, from);
+            WideWhole(ctx, slide, t, (float)Clamp01(t / ReducedFadeMs), screen, stage, slide, from);
+            return;
         }
-        else
-        {
+        if (t < WipeSwapMs + WipeFadeMs) WideWhole(ctx, from, frame.FromT + t, 1, screen, stage, slide, from);
+        var f = Clamp01((t - WipeSwapMs) / WipeFadeMs);
+        if (f > 0) WideWhole(ctx, slide, t, (float)f, screen, stage, slide, from);
+        if (t < WideChangeMs) Wipe(ctx, t, screen, assets.WipeColor(slide));
+    }
+
+    /// <summary>A slide whole: its backdrop over the screen, its content on the stage, at <paramref name="alpha"/>.</summary>
+    private static void WideWhole(Ctx ctx, int slide, double t, float alpha, SKRect screen, SKRect stage, int current, int from)
+    {
+        if (alpha <= 0.001f) return;
+        WideBackdrop(ctx, slide, t, alpha, screen, current, from);
+        ctx.C.Save();
+        ctx.C.Translate(stage.Left, stage.Top);
+        ctx.C.Scale(stage.Width / StageWidth);
+        using (ctx.Push(alpha, 0, 0))
             DrawWideSlide(ctx, slide, t);
-        }
-        canvas.Restore();
+        ctx.C.Restore();
     }
 
     /// <summary>
-    /// A slide's backdrop over the whole screen: its blurred cover plate (the opening: the wall of
-    /// the year's covers), made once at the screen's own pixel size and copied 1 : 1, panning
-    /// slowly sideways in whole pixels over the slide (a blur shows no steps). No blur and no
-    /// stretch per frame: a stretched plate cost about 30 ms of a 2560 x 1440 raster frame.
+    /// The change's sweep (the mockup's #wipe): five bands a fifth of the screen tall, each coming
+    /// in from its side (the first from the left, then alternating), covering from 45 % to 55 % of
+    /// its 820 ms and leaving to the other side; each starts 50 ms after the one above.
+    /// </summary>
+    private static void Wipe(Ctx ctx, double t, SKRect screen, SKColor color)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var x = WipeBandX(t, i);
+            if (x is null) continue;
+            ctx.FillRect(SKRect.Create(screen.Left + x.Value * screen.Width, screen.Top + i * 0.2f * screen.Height, screen.Width, 0.202f * screen.Height), color);
+        }
+    }
+
+    /// <summary>Band <paramref name="i"/>'s offset as a share of the screen width at <paramref name="t"/>
+    /// ms into a change; null before it starts and after it left.</summary>
+    internal static float? WipeBandX(double t, int i)
+    {
+        var p = (t - i * WipeStaggerMs) / WipeBandMs;
+        if (p <= 0 || p >= 1) return null;
+        double x;
+        if (p < 0.45) x = -1.01 * (1 - Soft.Ease(p / 0.45));
+        else if (p <= 0.55) x = 0;
+        else x = 1.01 * Soft.Ease((p - 0.55) / 0.45);
+        return (float)(i % 2 == 1 ? -x : x);
+    }
+
+    /// <summary>
+    /// A slide's backdrop over the whole screen: its blurred cover plate, made once at the screen's
+    /// own pixel size and copied 1 : 1, panning slowly sideways in whole pixels over the slide (a
+    /// blur shows no steps). No blur and no stretch per frame: a stretched plate cost about 30 ms
+    /// of a 2560 x 1440 raster frame.
     /// </summary>
     private static void WideBackdrop(Ctx ctx, int slide, double t, float alpha, SKRect screen, int current, int from)
     {
@@ -127,554 +171,672 @@ public static partial class RecapPainter
         switch (s.Kind)
         {
             case RecapSlideKind.Opening: WOpening(ctx, t); break;
-            case RecapSlideKind.Minutes: WMinutes(ctx, t, look); break;
-            case RecapSlideKind.When: WWhen(ctx, t, look); break;
-            case RecapSlideKind.Genres: WGenres(ctx, t, look); break;
+            case RecapSlideKind.Minutes: WMinutes(ctx, t); break;
             case RecapSlideKind.Artists: WArtists(ctx, t); break;
-            case RecapSlideKind.TopArtist: WTopArtist(ctx, t, look); break;
-            case RecapSlideKind.Songs: WSongs(ctx, t, look); break;
-            case RecapSlideKind.Album: WAlbum(ctx, t, look, s.Duration.TotalMilliseconds); break;
-            case RecapSlideKind.Discoveries: WDiscoveries(ctx, t); break;
+            case RecapSlideKind.TopArtist: WTopArtist(ctx, t); break;
+            case RecapSlideKind.Songs: WSongs(ctx, t); break;
+            case RecapSlideKind.Album: WAlbum(ctx, t); break;
+            case RecapSlideKind.Genres: WGenres(ctx, t); break;
+            case RecapSlideKind.Milestones: WMilestones(ctx, t); break;
             case RecapSlideKind.Quality: WQuality(ctx, t, look); break;
-            case RecapSlideKind.Compare: WCompare(ctx, t, look); break;
-            case RecapSlideKind.End: WEnd(ctx, t, look); break;
+            case RecapSlideKind.End: WEnd(ctx, t); break;
             default: WNotEnough(ctx, look); break;
         }
     }
 
+    // ── Shared pieces ────────────────────────────────────────────────────
+
     /// <summary>A box mirrored on the stage in a right-to-left language.</summary>
     private static float Mx(Ctx ctx, float left, float width) => ctx.X.RightToLeft ? StageWidth - left - width : left;
 
-    /// <summary>The slide's one label, big, words rising in.</summary>
-    private static void WTitle(Ctx ctx, double t, string title, double t0 = 150)
+    /// <summary>The mockup's entrance (.e): a 22 unit rise and a fade over 800 ms on its out-curve,
+    /// <paramref name="d"/> ms after the slide's parts start (<see cref="WideEnterMs"/>).</summary>
+    internal static Fx E(Ctx ctx, double t, double d) => In(ctx, t, WideEnterMs + d, 800, 0, 0, 22, 1, Open);
+
+    /// <summary>0-1 along the out-curve from <paramref name="start"/> (growth of bars, rings, bands); 1 when reduced.</summary>
+    private static float Out(Ctx ctx, double t, double start, double dur) =>
+        ctx.Reduced ? 1 : (float)Open.Ease(Clamp01((t - start) / dur));
+
+    /// <summary>A figure counting up (the mockup's count(): from 500 ms after the swap, 1.5 s, quartic out).</summary>
+    internal static double CountUp(Ctx ctx, double t, double to)
     {
-        var size = ctx.FitSize(title, 700, 56, 34, WW);
-        ctx.Words(title, WL, 92, WW, size, 700, SKColors.White, t, t0, 800, 24);
+        if (ctx.Reduced) return to;
+        var p = Clamp01((t - (WipeSwapMs + 500)) / 1500);
+        return to * (1 - Math.Pow(1 - p, 4));
     }
 
-    /// <summary>Cover art with a soft shadow, sized for the stage.</summary>
-    private static void WArt(Ctx ctx, string? path, SKRect r, float radius, string? initialOf, bool round = false, float zoom = 1, float fy = 0.5f)
+    /// <summary>The slide's title: the app's white pill with dark type (36 tall, 15 bold).</summary>
+    private static float WPill(Ctx ctx, string text, float left, float top, double t, double d, bool centred = false)
     {
-        ctx.Shadow(r, round ? r.Width / 2 : radius, 24, 64, 115);
-        ctx.Picture(path, r, radius, round, initialOf, zoom, 0.5f, fy);
+        if (string.IsNullOrEmpty(text)) return 0;
+        const float h = 36, pad = 17, size = 15;
+        var w = Math.Min(ctx.Measure(ShareCardRenderer.SanitizeForRender(text), size, 700) + pad * 2 + 1, IW);
+        var x = centred ? left - w / 2 : Mx(ctx, left, w);
+        using (ctx.Push(E(ctx, t, d)))
+        {
+            ctx.FillRound(SKRect.Create(x, top, w, h), h / 2, SKColors.White);
+            ctx.Text(text, x + pad, top + (h - size * 1.21f) / 2, w - pad * 2, size, 700, Ink, Align.Center);
+        }
+        return h;
     }
 
-    // ── Opening: the hero ────────────────────────────────────────────────
+    /// <summary>A row of plain chips (40 tall, white at 14 %, 16 semibold), wrapping; returns the height used.</summary>
+    private static float WChips(Ctx ctx, IReadOnlyList<string> chips, float left, float top, float width, double t, double d)
+    {
+        const float h = 40, pad = 18, size = 16, gap = 10;
+        if (chips.Count == 0) return 0;
+        var y = top;
+        float x = 0;
+        using (ctx.Push(E(ctx, t, d)))
+        {
+            foreach (var chip in chips)
+            {
+                var w = Math.Min(width, ctx.Measure(ShareCardRenderer.SanitizeForRender(chip), size, 600) + pad * 2 + 1);
+                if (x > 0 && x + w > width) { x = 0; y += h + gap; }
+                var r = SKRect.Create(ctx.X.RightToLeft ? left + width - x - w : left + x, y, w, h);
+                ctx.FillRound(r, h / 2, new SKColor(255, 255, 255, 36));
+                ctx.Text(chip, r.Left + pad, y + (h - size * 1.21f) / 2, w - pad * 2, size, 600, SKColors.White, Align.Center);
+                x += w + gap;
+            }
+        }
+        return y + h - top;
+    }
+
+    /// <summary>
+    /// A picture cut into five strips that slide in from alternating sides (from 350 ms after the
+    /// swap, 80 ms apart, 1 s each) and close into the picture inside its rounded box.
+    /// </summary>
+    private static void WStrips(Ctx ctx, double t, string? path, SKRect box, string? initialOf, float fy)
+    {
+        float sum = 0;
+        var shifts = new float[5];
+        for (var k = 0; k < 5; k++)
+        {
+            var p = Out(ctx, t, WipeSwapMs + 350 + k * 80, 1000);
+            sum += p;
+            shifts[k] = (1 - p) * 1.04f * box.Width * (k % 2 == 0 ? -1 : 1);
+        }
+        if (ctx.Reduced)
+        {
+            using (ctx.Push(In(ctx, t, WipeSwapMs + 350, 800)))
+            {
+                ctx.Shadow(box, 22, 22, 60, 115);
+                ctx.Picture(path, box, 22, false, initialOf, 1, 0.5f, fy);
+            }
+            return;
+        }
+        using (ctx.Push(sum / 5, 0, 0))
+            ctx.Shadow(box, 22, 22, 60, 115);
+        for (var k = 0; k < 5; k++)
+        {
+            var top = box.Top + k * 0.2f * box.Height;
+            var bottom = Math.Min(box.Bottom, box.Top + (k * 0.2f + 0.203f) * box.Height);
+            var dx = shifts[k];
+            var left = Math.Max(box.Left, box.Left + dx);
+            var right = Math.Min(box.Right, box.Right + dx);
+            if (right - left < 0.5f) continue;
+            ctx.C.Save();
+            ctx.C.ClipRect(new SKRect(left, top, right, bottom));
+            // The box stays (its rounded corners), the picture inside it moves with the strip.
+            var area = box;
+            area.Offset(dx, 0);
+            ctx.Picture(path, box, 22, false, initialOf, 1, 0.5f, fy, area);
+            ctx.C.Restore();
+        }
+    }
+
+    /// <summary>The path of the picture an artist is shown with: their portrait, else a cover.</summary>
+    private static (string? Path, bool Portrait) ArtistPicture(Ctx ctx, RecapArtist a)
+    {
+        var portrait = a.ImagePath != null && ctx.A.Image(a.ImagePath) != null;
+        return (portrait ? a.ImagePath : a.ArtworkPath, portrait);
+    }
+
+    // ── 1 Opening: rows of covers, the year rolling in ───────────────────
 
     private static void WOpening(Ctx ctx, double t)
     {
         var x = ctx.X;
+        WOpeningRows(ctx, t);
+
         var year = x.PeriodShort;
-        var ySize = ctx.FitSize(year, 700, 232, 72, WW);
-        var nSize = ctx.FitSize(x.Name, 700, 84, 36, WW);
-        const float rSize = 20;
-        var total = ySize + 8 + nSize * 1.1f + 30 + rSize * 1.21f;
-        var top = WMid - total / 2;
-        ctx.Words(year, WL, top, WW, ySize, 700, SKColors.White, t, 350, 1200, 48, Align.Center, 1f);
-        var nTop = top + ySize + 8;
-        ctx.Words(x.Name, WL, nTop, WW, nSize, 700, new SKColor(255, 255, 255, 225), t, 650, 1100, 32, Align.Center, 1.1f);
-        using (ctx.Push(In(ctx, t, 1150, 900, 0, 0, 12)))
-            ctx.Text(x.Range, WL, nTop + nSize * 1.1f + 30, WW, rSize, 500, Sub, Align.Center);
+        var rolls = year.Length > 0 && year.All(c => c is >= '0' and <= '9');
+        var ySize = rolls ? ctx.FitSize(year, 700, 250, 96, IW) : ctx.FitSize(year, 700, 160, 56, IW);
+        var lh = 0.944f; // the mockup's 236 line for 250 type
+        var nSize = ctx.FitSize(x.Name, 700, 112, 48, IW);
+        const float rSize = 19;
+        var total = ySize * lh + 18 + nSize + 26 + rSize * 1.21f;
+        var top = (StageHeight - total) / 2;
+        if (rolls) WYearRoll(ctx, t, year, top, ySize, lh);
+        else
+            using (ctx.Push(E(ctx, t, 0)))
+                ctx.Text(year, IL, top, IW, ySize, 700, SKColors.White, Align.Center, lh);
+        var nTop = top + ySize * lh + 18;
+        using (ctx.Push(E(ctx, t, 900)))
+            ctx.Text(x.Name, IL, nTop, IW, nSize, 700, SKColors.White, Align.Center, 1f);
+        using (ctx.Push(E(ctx, t, 1250)))
+            ctx.Text(x.Range, IL, nTop + nSize + 26, IW, rSize, 500, Sub, Align.Center);
     }
 
-    // ── Time listened ────────────────────────────────────────────────────
-
-    private static void WMinutes(Ctx ctx, double t, RecapLook look)
+    /// <summary>The year's digits, each rolling up through nine digits into its place, 110 ms apart.</summary>
+    private static void WYearRoll(Ctx ctx, double t, string year, float top, float size, float lh)
     {
-        var s = ctx.A.Story;
-        var x = ctx.X;
-        var first = s.FirstSong;
-        var colW = first != null ? 660f : WW;
-        var final = x.Number(s.Stats.TotalMinutes);
-        var size = ctx.FitSize(final, 700, 184, 72, colW);
-        var chipsH = 44f;
-        var total = 24 * 1.21f + 14 + size + 34 + chipsH;
-        var top = WMid - total / 2;
-        var lx = Mx(ctx, WL, colW);
-        using (ctx.Push(In(ctx, t, 250, 800, 0, 0, 14)))
-            ctx.Text(x.MinutesLabel, lx, top, colW, 24, 600, look.Accent);
-        var shown = x.Number(Count(ctx, t, s.Stats.TotalMinutes, 450, 1900));
-        using (ctx.Push(In(ctx, t, 350, 900, 0, 0, 24)))
-            ctx.Text(shown, lx, top + 24 * 1.21f + 14, colW, size, 700, SKColors.White, Align.Start, 1f);
-        ctx.Chips(x.MinuteChips, lx, top + 24 * 1.21f + 14 + size + 34, colW, chipsH, 18, 17, t, 1500, 150);
-
-        if (first == null) return;
-        const float cs = 320;
-        var cover = SKRect.Create(Mx(ctx, WR - cs, cs), 112, cs, cs);
-        using (ctx.Push(In(ctx, t, 150, 1100, 0, 0, 0, 0.92f), new SKPoint(cover.MidX, cover.MidY)))
-            WArt(ctx, first.ArtworkPath, cover, 22, first.Title);
-        using (ctx.Push(In(ctx, t, 700, 900, 0, 0, 16)))
+        var line = size * lh;
+        var tight = -0.04f * size; // the mockup's letter-spacing
+        var widths = year.Select(c => ctx.Measure(c.ToString(), size, 700)).ToArray();
+        var total = widths.Sum() + tight * (year.Length - 1);
+        var pen = (StageWidth - total) / 2;
+        for (var i = 0; i < year.Length; i++)
         {
-            var y = cover.Bottom + 22;
-            ctx.Text(x.FirstSongLabel, cover.Left, y, cs, 16, 600, look.Accent);
-            ctx.Text(first.Title, cover.Left, y + 26, cs, 26, 700, SKColors.White);
-            ctx.Text(first.Artist, cover.Left, y + 26 + 36, cs, 18, 500, Sub);
-            ctx.Text(x.FirstSongWhen, cover.Left, y + 26 + 36 + 28, cs, 16, 500, Sub);
+            var d = year[i] - '0';
+            var p = ctx.Reduced ? 1 : Open.Ease(Clamp01((t - (WipeSwapMs + 300 + i * 110)) / 1500));
+            var offset = (float)(9 * line * p);
+            var window = SKRect.Create(pen, top, widths[i], line);
+            ctx.C.Save();
+            ctx.C.ClipRect(window);
+            for (var j = 0; j < 10; j++)
+            {
+                var y = top + j * line - offset;
+                if (y <= top - line || y >= top + line) continue;
+                ctx.Text(((d + 1 + j) % 10).ToString(), pen, y, widths[i] + 1, size, 700, SKColors.White, Align.Left, lh, cut: false, log: false);
+                ctx.Log(((d + 1 + j) % 10).ToString(), SKRect.Create(pen, y, widths[i], line), window);
+            }
+            ctx.C.Restore();
+            pen += widths[i] + tight;
+        }
+        ctx.Log(year, SKRect.Create((StageWidth - total) / 2, top, total, line), SKRect.Create(IL, top, IW, line));
+    }
+
+    /// <summary>Three rows of the period's covers drifting against each other over the whole
+    /// width, dimmed (each row one image made once at the screen's pixel size, copied 1 : 1).</summary>
+    private static void WOpeningRows(Ctx ctx, double t)
+    {
+        if (ctx.A.Wall.Count == 0 || ctx.Alpha <= 0.002f) return;
+        var m = ctx.C.TotalMatrix;
+        if (m.SkewX != 0 || m.SkewY != 0 || m.ScaleX <= 0 || Math.Abs(m.ScaleX - m.ScaleY) > 0.001f) return;
+        const float step = OpeningTile + OpeningGap;
+        var rowsTop = (StageHeight - (3 * OpeningTile + 2 * OpeningGap)) / 2;
+        var u = ctx.Reduced ? 0 : Math.Min(t, LongestSlideMs);
+        var reach = (float)(DriftUnits * LongestSlideMs / DriftMs);
+        for (var r = 0; r < 3; r++)
+        {
+            // Rows 1 and 3 drift left from 0, row 2 right from -1250 (driftL / driftR).
+            float offset, offMin, offMax;
+            if (r == 1) { offset = (float)(-DriftUnits + DriftUnits * u / DriftMs); offMin = (float)-DriftUnits; offMax = offMin + reach; }
+            else { offset = (float)(-DriftUnits * u / DriftMs); offMin = -reach; offMax = 0; }
+            var fromU = (int)(Math.Floor((ctx.Screen.Left - offMax) / 50) * 50);
+            var toU = (int)(Math.Ceiling((ctx.Screen.Right - offMin) / 50) * 50);
+            var image = ctx.A.OpeningRow(r, m.ScaleX, fromU, toU);
+            if (image == null) return;
+            var at = m.MapPoint(fromU + offset, rowsTop + r * step);
+            ctx.C.Save();
+            ctx.C.SetMatrix(SKMatrix.Identity);
+            ctx.Image(image, SKRect.Create((float)Math.Round(at.X), (float)Math.Round(at.Y), image.Width, image.Height));
+            ctx.C.Restore();
         }
     }
 
-    // ── When you listen ──────────────────────────────────────────────────
+    // ── 2 Minutes listened, plays by hour ────────────────────────────────
 
-    private static void WWhen(Ctx ctx, double t, RecapLook look)
+    private static void WMinutes(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        var st = s.Stats;
-        WTitle(ctx, t, x.PeakTitle);
+        const float colW = (IW - 56) / 2;
+        var final = x.Number(s.Stats.TotalMinutes);
+        var size = ctx.FitSize(final, 700, 190, 72, colW);
+        var chipsH = 40f;
+        var leftH = 36 + 18 + size + 26 + chipsH;
+        var top = IMid - leftH / 2;
+        var lx = Mx(ctx, IL, colW);
+        WPill(ctx, x.MinutesLabel, IL, top, t, 0);
+        using (ctx.Push(E(ctx, t, 120)))
+            ctx.Text(x.Number(CountUp(ctx, t, s.Stats.TotalMinutes)), lx, top + 54, colW, size, 700, SKColors.White, Align.Start, 1f);
+        WChips(ctx, x.MinuteChips, lx, top + 54 + size + 26, colW, t, 520);
 
-        var card = SKRect.Create(Mx(ctx, WL, 700), 184, 700, 300);
-        using (ctx.Push(In(ctx, t, 400, 900, 0, 0, 20)))
+        // Plays by hour: 24 bars rising, the busiest white.
+        var hours = s.Stats.PlaysByHour is { Length: 24 } h ? h : new int[24];
+        var max = hours.Max();
+        if (max <= 0) return;
+        var rx = Mx(ctx, IL + colW + 56, colW);
+        const float headH = 18 * 1.21f, chartH = 250, axisH = 13 * 1.21f;
+        var rTop = IMid - (headH + 18 + chartH + 10 + axisH) / 2;
+        using (ctx.Push(E(ctx, t, 300)))
         {
-            ctx.Frost(card, 24);
-            ctx.Text(x.PlaysByHour, card.Left + 24, card.Top + 20, 400, 16, 600, Sub);
-            var hours = st.PlaysByHour is { Length: 24 } h ? h : new int[24];
-            var max = Math.Max(1, hours.Max());
-            var slot = (card.Width - 48) / 24;
+            var peakW = ctx.Measure(x.PeakTitle, 18, 500);
+            ctx.Text(x.PlaysByHour, rx, rTop, colW - peakW - 16, 18, 700, SKColors.White);
+            ctx.Text(x.PeakTitle, rx, rTop, colW, 18, 500, Sub, Align.End);
+            const float gap = 7;
+            var bw = (colW - 23 * gap) / 24;
+            var baseY = rTop + headH + 18 + chartH;
             for (var i = 0; i < 24; i++)
             {
-                var full = 10 + hours[i] / (float)max * 186;
-                var grown = full * Grow(ctx, t, 650 + i * 25, 800);
+                var full = Math.Max(0.02f, hours[i] / (float)max) * chartH;
+                var grown = full * Out(ctx, t, WipeSwapMs + 700 + i * 22, 1000);
                 if (grown <= 0.1f) continue;
                 var k = x.RightToLeft ? 23 - i : i;
-                var bar = SKRect.Create(card.Left + 24 + k * slot + (slot - 16) / 2, card.Top + 252 - grown, 16, grown);
-                ctx.FillRound(bar, 8, i == s.PeakHour ? look.Accent : new SKColor(255, 255, 255, 115));
+                var bar = SKRect.Create(rx + k * (bw + gap), baseY - grown, bw, grown);
+                ctx.FillRound(bar, Math.Min(5, Math.Min(bw, grown) / 2), i == s.PeakHour ? SKColors.White : new SKColor(255, 255, 255, 77));
             }
-            for (var q = 0; q < 4; q++)
+            // The axis under the bars: midnight, 6, noon, 18 under their bars, the last hour at the end.
+            var ticks = x.HourTicks;
+            for (var q = 0; q < ticks.Count; q++)
             {
-                var k = x.RightToLeft ? 23 - q * 6 : q * 6;
-                ctx.Text(x.HourTicks[q], card.Left + 24 + k * slot, card.Top + 262, 120, 14, 500, Sub, Align.Left);
-            }
-        }
-
-        // Two plain facts under the chart.
-        var b1 = Mx(ctx, WL, 330);
-        using (ctx.Push(In(ctx, t, 1500, 800, 0, 0, 14)))
-        {
-            ctx.Text(x.BusiestDayLabel, b1, 510, 330, 16, 600, look.Accent);
-            ctx.Text(x.BusiestDay, b1, 534, 330, 28, 700, SKColors.White);
-            ctx.Text(x.BusiestMinutes + "  ·  " + x.BusiestPlays, b1, 572, 330, 16, 500, Sub);
-        }
-        var b2 = Mx(ctx, WL + 370, 330);
-        using (ctx.Push(In(ctx, t, 1650, 800, 0, 0, 14)))
-        {
-            ctx.Text(x.StreakLabel, b2, 510, 330, 16, 600, look.Accent);
-            ctx.Text(x.StreakDays, b2, 534, 330, 28, 700, SKColors.White);
-            ctx.Text(x.StreakRange, b2, 572, 330, 16, 500, Sub);
-        }
-
-        if (s.PeakHourSong is { } song)
-        {
-            const float cs = 300;
-            var cover = SKRect.Create(Mx(ctx, WR - cs, cs), 184, cs, cs);
-            using (ctx.Push(In(ctx, t, 900, 1000, 0, 0, 0, 0.92f), new SKPoint(cover.MidX, cover.MidY)))
-                WArt(ctx, song.ArtworkPath, cover, 22, song.Title);
-            using (ctx.Push(In(ctx, t, 1200, 800, 0, 0, 12)))
-            {
-                ctx.Text(song.Title, cover.Left, cover.Bottom + 22, cs, 24, 700, SKColors.White);
-                ctx.Text(song.Artist, cover.Left, cover.Bottom + 56, cs, 18, 500, Sub);
+                var hour = q < 4 ? q * 6 : 23;
+                var k = x.RightToLeft ? 23 - hour : hour;
+                var cx = rx + k * (bw + gap) + bw / 2;
+                var tw = ctx.Measure(ticks[q], 13, 500);
+                var left = Math.Clamp(cx - tw / 2, rx, rx + colW - tw);
+                ctx.Text(ticks[q], left, baseY + 10, tw + 1, 13, 500, Sub, Align.Left);
             }
         }
     }
 
-    // ── Top genres ───────────────────────────────────────────────────────
-
-    private static void WGenres(Ctx ctx, double t, RecapLook look)
-    {
-        var s = ctx.A.Story;
-        var x = ctx.X;
-        WTitle(ctx, t, x.GenresTitle);
-        var n = Math.Min(5, s.Genres.Count);
-        var max = n > 0 ? Math.Max(1e-9, s.Genres.Max(g => g.Share)) : 1;
-        const float rowW = 700, rowH = 72, gap = 12;
-        var top = 184 + (5 - n) * (rowH + gap) / 2;
-        for (var i = 0; i < n; i++)
-        {
-            var g = s.Genres[i];
-            var row = SKRect.Create(Mx(ctx, WL, rowW), top + i * (rowH + gap), rowW, rowH);
-            using (ctx.Push(In(ctx, t, 350 + i * 120, 900, 0, 40 * (x.RightToLeft ? -1 : 1))))
-            {
-                ctx.Frost(row, 20);
-                var fill = row.Width * (float)(g.Share / max) * Grow(ctx, t, 700 + i * 120, 1100);
-                var bar = x.RightToLeft ? SKRect.Create(row.Right - fill, row.Top, fill, row.Height) : SKRect.Create(row.Left, row.Top, fill, row.Height);
-                ctx.C.Save();
-                ctx.C.ClipRect(bar);
-                if (i == 0) ctx.FillRound(row, 20, look.Accent, 0.4f);
-                else ctx.FillRound(row, 20, new SKColor(255, 255, 255, 36));
-                ctx.C.Restore();
-                float Rx(float left, float w) => x.RightToLeft ? row.Left + row.Right - left - w : left;
-                ctx.Picture(g.ArtworkPath, SKRect.Create(Rx(row.Left + 10, 52), row.Top + 10, 52, 52), 12, false, g.Name);
-                ctx.Text(g.Name, Rx(row.Left + 80, 470), row.Top + (rowH - 22 * 1.21f) / 2, 470, 22, 600, SKColors.White);
-                ctx.Text(x.GenreShares[i], Rx(row.Right - 20 - 110, 110), row.Top + (rowH - 24 * 1.21f) / 2, 110, 24, 700, SKColors.White, Align.End);
-            }
-        }
-        if (n > 0)
-        {
-            const float cs = 340;
-            var cover = SKRect.Create(Mx(ctx, WR - cs, cs), 184 + (5 * (rowH + gap) - gap - cs) / 2, cs, cs);
-            using (ctx.Push(In(ctx, t, 250, 1100, 0, 0, 0, 0.92f), new SKPoint(cover.MidX, cover.MidY)))
-                WArt(ctx, s.Genres[0].ArtworkPath, cover, 24, s.Genres[0].Name);
-        }
-    }
-
-    // ── Top artists, #2 to #5 ────────────────────────────────────────────
+    // ── 3 Top artists: one band each ─────────────────────────────────────
 
     private static void WArtists(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        WTitle(ctx, t, x.ArtistsTitle);
-        var n = Math.Min(5, s.Artists.Count) - 1;
-        if (n <= 0) return;
-        const float tileW = 248, gap = 32, pic = 220;
-        var total = n * tileW + (n - 1) * gap;
-        var start = (StageWidth - total) / 2;
-        for (var k = 0; k < n; k++)
-        {
-            var a = s.Artists[k + 1];
-            var left = Mx(ctx, start + k * (tileW + gap), tileW);
-            var r = SKRect.Create(left + (tileW - pic) / 2, 200, pic, pic);
-            using (ctx.Push(In(ctx, t, 350 + k * 170, 1000, 0, 0, 30, 0.94f), new SKPoint(r.MidX, r.MidY)))
-            {
-                var portrait = a.ImagePath != null && ctx.A.Image(a.ImagePath) != null;
-                ctx.Shadow(r, portrait ? pic / 2 : 28, 20, 52, 105);
-                ctx.Picture(portrait ? a.ImagePath : a.ArtworkPath, r, 28, portrait, a.Name, 1, 0.5f, portrait ? 0.3f : 0.5f);
-                var badge = SKRect.Create(x.RightToLeft ? r.Right - 46 : r.Left + 2, r.Top + 2, 44, 44);
-                ctx.FillRound(badge, 22, new SKColor(0, 0, 0, 140));
-                ctx.Text("#" + (k + 2).ToString(x.Culture), badge.Left, badge.Top + (44 - 17 * 1.21f) / 2, 44, 17, 700, SKColors.White, Align.Center);
-                ctx.Text(a.Name, left, r.Bottom + 24, tileW, 26, 700, SKColors.White, Align.Center);
-                ctx.Text(x.PlaysText(a.Plays), left, r.Bottom + 62, tileW, 18, 500, Sub, Align.Center);
-            }
-        }
+        WPill(ctx, x.ArtistsTitle, IL, IT, t, 0);
+        var n = Math.Min(5, s.Artists.Count);
+        const float top0 = IT + 36 + 16, gap = 8;
+        var bh = (IB - top0 - 4 * gap) / 5;
+        for (var i = 0; i < n; i++)
+            WBand(ctx, t, i, s.Artists[i], top0 + i * (bh + gap), bh);
     }
 
-    // ── #1 artist ────────────────────────────────────────────────────────
+    private static void WBand(Ctx ctx, double t, int i, RecapArtist a, float y, float bh)
+    {
+        var x = ctx.X;
+        var (path, portrait) = ArtistPicture(ctx, a);
+        var color = ctx.A.BandColor(path);
+        var sl = ctx.Screen.Left;
+        var sr = ctx.Screen.Right;
+        float dx = 0, o = 1;
+        if (ctx.Reduced) o = In(ctx, t, WipeSwapMs + 300 + i * 90, 900).O;
+        else dx = (1 - Out(ctx, t, WipeSwapMs + 300 + i * 90, 900)) * 1.02f * (sr - sl) * (i % 2 == 0 ? -1 : 1);
+        if (Math.Abs(dx) >= sr - sl) return;
+        using var _ = ctx.Push(o, dx, 0);
+        var band = new SKRect(sl, y, sr, y + bh);
+        ctx.FillRect(band, color);
 
-    private static void WTopArtist(Ctx ctx, double t, RecapLook look)
+        // The name running through the band in big faint type, a loop in about 30 s, alternating direction.
+        const float runSize = 74, runGap = 70;
+        var runText = ShareCardRenderer.SanitizeForRender(a.Name);
+        var cw = ctx.Measure(runText, runSize, 700) + runGap;
+        if (cw > runGap)
+        {
+            var phase = ctx.Reduced ? 0 : (float)(t / 30000 * 4 * cw % cw);
+            var start = i % 2 == 0 ? -phase : phase - cw;
+            var first = (float)Math.Floor((sl - start) / cw) - 1;
+            var runTop = y + (bh - runSize * 1.21f) / 2;
+            ctx.C.Save();
+            ctx.C.ClipRect(band);
+            for (var k = first; start + k * cw < sr; k++)
+                ctx.Text(runText, start + k * cw, runTop, cw, runSize, 700, new SKColor(255, 255, 255, 51), Align.Left, log: false, cut: false);
+            ctx.C.Restore();
+        }
+
+        // The play count at the end: a large plain figure, a small "plays" beside it.
+        var figure = x.Number(a.Plays);
+        var word = i < x.PlaysWord.Count ? x.PlaysWord[i] : string.Empty;
+        var figW = ctx.Measure(figure, 46, 700);
+        var wordW = ctx.Measure(word, 17, 500);
+        var blockW = figW + 9 + wordW;
+        var nameRoom = IR - blockW - 40 - 224;
+        var nameW = Math.Min(ctx.Measure(ShareCardRenderer.SanitizeForRender(a.Name), 40, 700), nameRoom);
+
+        // The band's colour over the running name behind the rank, picture and name, and behind the figure.
+        var whoRight = 224 + nameW + 90;
+        BandShade(ctx, band, color, 0, whoRight, 0.8f, true);
+        var nLeft = IR - blockW - 110;
+        BandShade(ctx, band, color, nLeft, StageWidth, 0.72f, false);
+
+        var mid = y + bh / 2;
+        ctx.Text((i + 1).ToString(x.Culture), Mx(ctx, IL, 44), mid - 56 * 1.21f / 2, 44, 56, 700, SKColors.White);
+        var pic = SKRect.Create(Mx(ctx, 128, 76), mid - 38, 76, 76);
+        ctx.Shadow(pic, 38, 8, 22, 89);
+        ctx.Picture(path, pic, 38, true, a.Name, 1, 0.5f, portrait ? 0.3f : 0.5f);
+        ctx.Text(a.Name, Mx(ctx, 224, nameRoom), mid - 40 * 1.21f / 2, nameRoom, 40, 700, SKColors.White);
+        var bx = Mx(ctx, IR - blockW, blockW);
+        var rtl = x.RightToLeft;
+        ctx.Text(figure, rtl ? bx + wordW + 9 : bx, mid - 46 * 1.21f / 2, figW + 1, 46, 700, SKColors.White, Align.Left);
+        ctx.Text(word, rtl ? bx : bx + figW + 9, mid - 17 * 1.21f / 2 + 6, wordW + 1, 17, 500, new SKColor(255, 255, 255, 184), Align.Left);
+    }
+
+    /// <summary>The band's colour over a stretch of it (the mockup's .who / .n gradients): solid to
+    /// <paramref name="solid"/> of the way from the band's own edge, then clear.</summary>
+    private static void BandShade(Ctx ctx, SKRect band, SKColor color, float left, float right, float solid, bool fromStart)
+    {
+        // In stage units; mirrored in a right-to-left language. The solid part reaches the screen's edge.
+        var rtl = ctx.X.RightToLeft;
+        var a = rtl ? StageWidth - right : left;
+        var b = rtl ? StageWidth - left : right;
+        var solidAtStart = fromStart != rtl;
+        var edgeL = solidAtStart ? ctx.Screen.Left : a;
+        var edgeR = solidAtStart ? b : ctx.Screen.Right;
+        var r = new SKRect(edgeL, band.Top, edgeR, band.Bottom);
+        var clear = color.WithAlpha(0);
+        if (solidAtStart)
+            ctx.HGradient(r, a, b, new[] { color, color, clear }, new[] { 0f, solid, 1f });
+        else
+            ctx.HGradient(r, a, b, new[] { clear, color, color }, new[] { 0f, 1 - solid, 1f });
+    }
+
+    // ── 4 Top artist ─────────────────────────────────────────────────────
+
+    private static void WTopArtist(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
         if (s.Artists.Count == 0) return;
         var a = s.Artists[0];
-        var portrait = a.ImagePath != null && ctx.A.Image(a.ImagePath) != null;
+        var (path, portrait) = ArtistPicture(ctx, a);
         const float ps = 480;
-        var photo = SKRect.Create(Mx(ctx, WL, ps), WMid - ps / 2, ps, ps);
-        var fx = In(ctx, t, 0, 1600, 0, 0, 0, 0.94f);
-        using (ctx.Push(fx, new SKPoint(photo.MidX, photo.MidY)))
-            WArt(ctx, portrait ? a.ImagePath : a.ArtworkPath, photo, 32, a.Name, false, 1, portrait ? 0.3f : 0.5f);
+        var box = SKRect.Create(Mx(ctx, IL, ps), IMid - ps / 2, ps, ps);
+        WStrips(ctx, t, path, box, a.Name, portrait ? 0.3f : 0.5f);
 
-        const float colW = 540;
-        var cx = Mx(ctx, WR - colW, colW);
-        var size = ctx.FitSize(a.Name, 700, 92, 56, colW);
-        var lines = ctx.Lines(a.Name, size, 700, colW, 2);
-        var nameH = lines.Count * size * 1.08f;
-        var extra = x.TopArtistLines.Count;
-        var total = 22 * 1.21f + 16 + nameH + 22 + 28 * 1.21f + (extra > 0 ? 18 + extra * 30 : 0);
-        var y = WMid - total / 2;
-        using (ctx.Push(In(ctx, t, 600, 800, 0, 0, 12)))
-            ctx.Text(x.TopArtistLabel, cx, y, colW, 22, 600, look.Accent);
-        y += 22 * 1.21f + 16;
-        // The name is revealed by an edge moving across it; the letters stay still.
-        var wipe = ctx.Reduced ? (float)Clamp01((t - 800) / 320) : (float)Soft.Ease(Clamp01((t - 800) / 1000));
-        if (wipe > 0)
-        {
-            ctx.C.Save();
-            var reveal = x.RightToLeft
-                ? SKRect.Create(cx + colW * (1 - wipe) - 4, y - 8, colW * wipe + 8, nameH + 24)
-                : SKRect.Create(cx - 4, y - 8, colW * wipe + 8, nameH + 24);
-            ctx.C.ClipRect(reveal);
+        const float cx0 = IL + ps + 64, colW = IR - cx0;
+        var cx = Mx(ctx, cx0, colW);
+        var (size, lines) = Headline(ctx, a.Name, colW, 84, 2);
+        var nameH = lines.Count * size * 1.06f;
+        var months = s.TopArtistByMonth;
+        var fixedH = 36 + 16 + nameH + 10 + 24 * 1.21f;
+        const float rowH = 17 * 1.21f + 7;
+        var monthsH = months.Count > 0 ? 22 + 15 * 1.21f + 10 : 0;
+        var rows = months.Count > 0 ? (int)Math.Min(months.Count, Math.Floor((IB - IT - fixedH - monthsH) / rowH)) : 0;
+        var total = fixedH + (rows > 0 ? monthsH + rows * rowH - 7 : 0);
+        var y = IMid - total / 2;
+        WPill(ctx, x.TopArtistLabel, cx0, y, t, 0);
+        y += 36 + 16;
+        using (ctx.Push(E(ctx, t, 120)))
             for (var i = 0; i < lines.Count; i++)
-                ctx.Text(lines[i], cx, y + i * size * 1.08f, colW, size, 700, SKColors.White, Align.Start, 1.08f);
-            ctx.C.Restore();
-        }
-        y += nameH + 22;
-        using (ctx.Push(In(ctx, t, 1300, 800, 0, 0, 12)))
+                ctx.Text(lines[i], cx, y + i * size * 1.06f, colW, size, 700, SKColors.White, Align.Start, 1.06f);
+        y += nameH + 10;
+        using (ctx.Push(E(ctx, t, 260)))
+            ctx.Text(x.TopArtistFact, cx, y, colW, 24, 600, SKColors.White);
+        y += 24 * 1.21f;
+        if (rows <= 0) return;
+        y += 22;
+        using (ctx.Push(E(ctx, t, 420)))
+            ctx.Text(x.TopArtistByMonthLabel, cx, y, colW, 15, 500, Sub);
+        y += 15 * 1.21f + 10;
+        // The most recent months when they do not all fit (all time).
+        var skip = months.Count - rows;
+        var monthW = Enumerable.Range(skip, rows).Max(i => ctx.Measure(x.MonthNames[i], 17, 500));
+        for (var r = 0; r < rows; r++)
         {
-            var line = x.PlaysText(Count(ctx, t, a.Plays, 1300, 1500));
-            if (x.TopArtistHours.Length > 0) line += "  ·  " + x.TopArtistHours;
-            ctx.Text(line, cx, y, colW, 28, 600, SKColors.White);
+            var i = skip + r;
+            using (ctx.Push(E(ctx, t, 500 + r * 60)))
+            {
+                var ry = y + r * rowH;
+                ctx.Text(x.MonthNames[i], Mx(ctx, cx0, monthW + 1), ry, monthW + 1, 17, 500, new SKColor(255, 255, 255, 153));
+                ctx.Text(months[i].Artist, Mx(ctx, cx0 + monthW + 20, colW - monthW - 20), ry, colW - monthW - 20, 17, 700, SKColors.White);
+            }
         }
-        y += 28 * 1.21f + 18;
-        using (ctx.Push(In(ctx, t, 1800, 800, 0, 0, 10)))
-            for (var i = 0; i < extra; i++)
-                ctx.Text(x.TopArtistLines[i], cx, y + i * 30, colW, 19, 500, Sub);
     }
 
-    // ── Top songs ────────────────────────────────────────────────────────
+    /// <summary>A big name: one line from <paramref name="max"/> down to 52, else up to
+    /// <paramref name="maxLines"/> lines of 52, the last cut.</summary>
+    private static (float Size, List<string> Lines) Headline(Ctx ctx, string text, float width, float max, int maxLines)
+    {
+        var size = ctx.FitSize(text, 700, max, 52, width);
+        var lines = ctx.Lines(text, size, 700, width, maxLines);
+        return (size, lines);
+    }
 
-    private static void WSongs(Ctx ctx, double t, RecapLook look)
+    // ── 5 Top songs ──────────────────────────────────────────────────────
+
+    private static void WSongs(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
         if (s.Songs.Count == 0) return;
-        var top = s.Songs[0];
-        const float cs = 440;
-        var cover = SKRect.Create(Mx(ctx, WL, cs), WMid - cs / 2, cs, cs);
-        using (ctx.Push(In(ctx, t, 150, 1100, 0, 0, 0, 0.92f), new SKPoint(cover.MidX, cover.MidY)))
-            WArt(ctx, top.ArtworkPath, cover, 26, top.Title);
-
-        const float colW = 584;
-        var cx = Mx(ctx, WR - colW, colW);
-        var titleLines = ctx.Lines(top.Title, 40, 700, colW, 2);
-        var rows = Math.Min(5, s.Songs.Count) - 1;
-        var total = 22 * 1.21f + 12 + titleLines.Count * 46 + 8 + 20 * 1.21f + (rows > 0 ? 30 + rows * 68 - 12 : 0);
-        var y = WMid - total / 2;
-        using (ctx.Push(In(ctx, t, 450, 800, 0, 0, 12)))
-            ctx.Text(x.SongsTitle, cx, y, colW, 22, 600, look.Accent);
-        y += 22 * 1.21f + 12;
-        using (ctx.Push(In(ctx, t, 550, 900, 0, 0, 16)))
-            for (var i = 0; i < titleLines.Count; i++)
-                ctx.Text(titleLines[i], cx, y + i * 46, colW, 40, 700, SKColors.White, Align.Start, 1.15f);
-        y += titleLines.Count * 46 + 8;
-        using (ctx.Push(In(ctx, t, 700, 800, 0, 0, 12)))
-            ctx.Text(x.TopSongArtist + "  ·  " + x.PlaysText(Count(ctx, t, top.Plays, 700, 1200)), cx, y, colW, 20, 500, Sub);
-        y += 20 * 1.21f + 30;
-        for (var i = 1; i <= rows; i++)
+        WPill(ctx, x.SongsTitle, IL, IT, t, 0);
+        var n = Math.Min(5, s.Songs.Count);
+        const float rowH = 96, gap = 6, areaTop = IT + 36 + 16;
+        var top = areaTop + (IB - areaTop - (n * rowH + (n - 1) * gap)) / 2;
+        for (var i = 0; i < n; i++)
         {
             var so = s.Songs[i];
-            var ry = y + (i - 1) * 68;
-            using (ctx.Push(In(ctx, t, 1050 + (i - 1) * 120, 800, 0, 30 * (x.RightToLeft ? -1 : 1))))
+            var y = top + i * (rowH + gap);
+            using (ctx.Push(E(ctx, t, 120 + i * 110)))
             {
-                float Rx(float left, float w) => x.RightToLeft ? cx + cx + colW - left - w : left;
-                ctx.Text((i + 1).ToString(x.Culture), Rx(cx, 34), ry + 14, 34, 22, 700, look.Accent);
-                ctx.Picture(so.ArtworkPath, SKRect.Create(Rx(cx + 42, 56), ry, 56, 56), 12, false, so.Title);
-                ctx.Text(so.Title, Rx(cx + 114, 360), ry + 3, 360, 20, 700, SKColors.White);
-                ctx.Text(so.Artist, Rx(cx + 114, 360), ry + 31, 360, 16, 500, Sub);
-                ctx.Text(x.Number(Count(ctx, t, so.Plays, 1250 + (i - 1) * 120, 800)), Rx(cx + colW - 100, 100), ry + 15, 100, 20, 700, SKColors.White, Align.End);
+                var mid = y + rowH / 2;
+                ctx.Text((i + 1).ToString(x.Culture), Mx(ctx, IL, 56), mid - 34 * 1.21f / 2, 56, 34, 700, new SKColor(255, 255, 255, 128));
+                ctx.Picture(so.ArtworkPath, SKRect.Create(Mx(ctx, IL + 78, 84), mid - 42, 84, 84), 12, false, so.Title);
+                var plays = x.PlaysText(so.Plays);
+                var playsW = ctx.Measure(plays, 22, 600);
+                ctx.Text(plays, Mx(ctx, IR - playsW - 1, playsW + 1), mid - 22 * 1.21f / 2, playsW + 1, 22, 600, SKColors.White, Align.End);
+                const float tx = IL + 78 + 84 + 22;
+                var tw = IR - playsW - 22 - tx;
+                var blockTop = mid - (56 + 8 + 17 * 1.21f) / 2;
+                ctx.Text(so.Title, Mx(ctx, tx, tw), blockTop, tw, 56, 700, i == 0 ? SKColors.White : new SKColor(255, 255, 255, 158), Align.Start, 1f);
+                ctx.Text(so.Artist, Mx(ctx, tx, tw), blockTop + 56 + 8, tw, 17, 500, new SKColor(255, 255, 255, 153));
             }
         }
     }
 
-    // ── Top album ────────────────────────────────────────────────────────
+    // ── 6 Top album ──────────────────────────────────────────────────────
 
-    private static void WAlbum(Ctx ctx, double t, RecapLook look, double duration)
+    private static void WAlbum(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
         if (s.Album is not { } al) return;
-        const float cs = 470;
-        var art = SKRect.Create(Mx(ctx, WL + 20, cs), WMid - cs / 2, cs, cs);
-        var zoom = ctx.Reduced ? 1.06f : 1f + 0.06f * (float)Clamp01(t / duration);
-        using (ctx.Push(In(ctx, t, 150, 1100, 0, 0, 24, 0.95f), new SKPoint(art.MidX, art.MidY)))
-            WArt(ctx, al.ArtworkPath, art, 26, al.Name, false, zoom);
+        const float ps = 480;
+        var box = SKRect.Create(Mx(ctx, IL, ps), IMid - ps / 2, ps, ps);
+        WStrips(ctx, t, al.ArtworkPath, box, al.Name, 0.5f);
 
-        const float colW = 520;
-        var cx = Mx(ctx, WR - colW, colW);
-        var size = ctx.FitSize(al.Name, 700, 60, 40, colW);
-        var lines = ctx.Lines(al.Name, size, 700, colW, 2);
-        var chipsH = 40f;
-        var total = 22 * 1.21f + 14 + lines.Count * size * 1.1f + 10 + 26 * 1.21f + 30 + chipsH + (x.AlbumBest.Length > 0 ? 24 + 19 * 1.21f : 0);
-        var y = WMid - total / 2;
-        using (ctx.Push(In(ctx, t, 600, 800, 0, 0, 12)))
-            ctx.Text(x.TopAlbumLabel, cx, y, colW, 22, 600, look.Accent);
-        y += 22 * 1.21f + 14;
-        using (ctx.Push(In(ctx, t, 700, 900, 0, 0, 18)))
+        const float cx0 = IL + ps + 64, colW = IR - cx0;
+        var cx = Mx(ctx, cx0, colW);
+        var (size, lines) = Headline(ctx, al.Name, colW, 84, 3);
+        var nameH = lines.Count * size * 1.06f;
+        var best = x.AlbumBest.Length > 0;
+        var total = 36 + 16 + nameH + 10 + 24 * 1.21f + 22 + 40 + (best ? 22 + 19 * 1.21f : 0);
+        var y = IMid - total / 2;
+        WPill(ctx, x.TopAlbumLabel, cx0, y, t, 0);
+        y += 36 + 16;
+        using (ctx.Push(E(ctx, t, 120)))
             for (var i = 0; i < lines.Count; i++)
-                ctx.Text(lines[i], cx, y + i * size * 1.1f, colW, size, 700, SKColors.White, Align.Start, 1.1f);
-        y += lines.Count * size * 1.1f + 10;
-        using (ctx.Push(In(ctx, t, 850, 800, 0, 0, 12)))
-            ctx.Text(al.Artist, cx, y, colW, 26, 500, Sub);
-        y += 26 * 1.21f + 30;
-        var used = ctx.Chips(x.AlbumChips, cx, y, colW, chipsH, 18, 17, t, 1200, 130);
-        y += used + 24;
-        using (ctx.Push(In(ctx, t, 1700, 800, 0, 0, 10)))
-            ctx.Text(x.AlbumBest, cx, y, colW, 19, 500, Sub);
-    }
-
-    // ── New artists ──────────────────────────────────────────────────────
-
-    private static void WDiscoveries(Ctx ctx, double t)
-    {
-        var s = ctx.A.Story;
-        var x = ctx.X;
-        var n = s.NewArtists ?? 0;
-        const float leftW = 500;
-        var lx = Mx(ctx, WL, leftW);
-        var size = ctx.FitSize(x.Number(n), 700, 260, 96, leftW);
-        var total = size + 12 + 36 * 1.21f + (x.NewSongsLine.Length > 0 ? 12 + 22 * 1.21f : 0);
-        var y = WMid - total / 2;
-        using (ctx.Push(In(ctx, t, 200, 900, 0, 0, 24)))
-            ctx.Text(x.Number(Count(ctx, t, n, 300, 1300)), lx, y, leftW, size, 700, SKColors.White, Align.Start, 1f);
-        using (ctx.Push(In(ctx, t, 500, 800, 0, 0, 12)))
-            ctx.Text(x.NewArtistsWord, lx, y + size + 12, leftW, 36, 700, SKColors.White);
-        using (ctx.Push(In(ctx, t, 700, 800, 0, 0, 10)))
-            ctx.Text(x.NewSongsLine, lx, y + size + 12 + 36 * 1.21f + 12, leftW, 22, 500, Sub);
-
-        var count = Math.Min(3, s.NewArtistList.Count);
-        const float cardW = 520, cardH = 136, gap = 16;
-        var cTop = WMid - (count * (cardH + gap) - gap) / 2;
-        var cx = Mx(ctx, WR - cardW, cardW);
-        for (var i = 0; i < count; i++)
+                ctx.Text(lines[i], cx, y + i * size * 1.06f, colW, size, 700, SKColors.White, Align.Start, 1.06f);
+        y += nameH + 10;
+        using (ctx.Push(E(ctx, t, 240)))
+            ctx.Text(al.Artist, cx, y, colW, 24, 500, Sub);
+        y += 24 * 1.21f + 22;
+        y += WChips(ctx, x.AlbumChips, cx, y, colW, t, 380);
+        if (!best) return;
+        y += 22;
+        using (ctx.Push(E(ctx, t, 520)))
         {
-            var a = s.NewArtistList[i];
-            var card = SKRect.Create(cx, cTop + i * (cardH + gap), cardW, cardH);
-            using (ctx.Push(In(ctx, t, 800 + i * 170, 900, 0, 50 * (x.RightToLeft ? -1 : 1))))
+            // "Most played:" quiet, the song's title bold and white.
+            var (lead, title) = x.AlbumBestParts;
+            if (lead.Length == 0 || x.RightToLeft) ctx.Text(x.AlbumBest, cx, y, colW, 19, 600, SKColors.White);
+            else
             {
-                ctx.Frost(card, 24);
-                var rtl = x.RightToLeft;
-                var pic = SKRect.Create(rtl ? card.Right - 120 : card.Left + 16, card.Top + 16, 104, 104);
-                var portrait = a.ImagePath != null && ctx.A.Image(a.ImagePath) != null;
-                ctx.Shadow(pic, portrait ? 52 : 16, 8, 22, 80);
-                ctx.Picture(portrait ? a.ImagePath : a.ArtworkPath, pic, 16, portrait, a.Name, 1, 0.5f, portrait ? 0.3f : 0.5f);
-                var tx = rtl ? card.Left + 20 : card.Left + 140;
-                ctx.Text(a.Name, tx, card.Top + 34, 360, 28, 700, SKColors.White);
-                ctx.Text(i < x.NewArtistDates.Count ? x.NewArtistDates[i] : string.Empty, tx, card.Top + 76, 360, 18, 500, Sub);
+                var lw = ctx.Measure(lead, 19, 500);
+                ctx.Text(lead, cx, y, lw + 1, 19, 500, Sub, Align.Left, cut: false);
+                ctx.Text(title, cx + lw, y, colW - lw, 19, 700, SKColors.White, Align.Left);
             }
         }
     }
 
-    // ── Sound quality ────────────────────────────────────────────────────
+    // ── 7 Top genres: a bar as wide as its share ─────────────────────────
+
+    private static void WGenres(Ctx ctx, double t)
+    {
+        var s = ctx.A.Story;
+        var x = ctx.X;
+        WPill(ctx, x.GenresTitle, IL, IT, t, 0);
+        var n = Math.Min(5, s.Genres.Count);
+        if (n == 0) return;
+        var max = Math.Max(1e-9, s.Genres.Take(n).Max(g => g.Share));
+        const float rowH = 84, gap = 10;
+        var top = IT + 36 + 26;
+        for (var i = 0; i < n; i++)
+        {
+            var g = s.Genres[i];
+            var row = SKRect.Create(IL, top + i * (rowH + gap), IW, rowH);
+            var share = Math.Max(0.14f, (float)(g.Share / max) * 0.92f);
+            ShareBar(ctx, t, row, share, ctx.A.BandColor(g.ArtworkPath), g.Name, x.GenreShares[i], 100 + i * 90, i * 90, 30);
+        }
+    }
+
+    /// <summary>A row: a faint track, the coloured fill growing to <paramref name="share"/> of it,
+    /// the name inside at the start, the percent at the end.</summary>
+    private static void ShareBar(Ctx ctx, double t, SKRect row, float share, SKColor color, string name, string percent, double d, double growD, float nameSize)
+    {
+        using (ctx.Push(E(ctx, t, d)))
+        {
+            ctx.FillRound(row, 16, new SKColor(255, 255, 255, 26));
+            var w = row.Width * share * Out(ctx, t, WipeSwapMs + 600 + growD, 1200);
+            if (w > 0.5f)
+            {
+                var fill = ctx.X.RightToLeft ? SKRect.Create(row.Right - w, row.Top, w, row.Height) : SKRect.Create(row.Left, row.Top, w, row.Height);
+                ctx.FillRound(fill, Math.Min(16, w / 2), color);
+            }
+            var pw = ctx.Measure(percent, 26, 600);
+            ctx.Text(percent, Mx(ctx, row.Right - 26 - pw - 1, pw + 1), row.Top + (row.Height - 26 * 1.21f) / 2, pw + 1, 26, 600, SKColors.White, Align.End);
+            var nw = row.Width - 26 - 26 - pw - 24;
+            ctx.Text(name, Mx(ctx, row.Left + 26, nw), row.Top + (row.Height - nameSize * 1.21f) / 2, nw, nameSize, 700, SKColors.White);
+        }
+    }
+
+    // ── 8 Milestones: rings that close ───────────────────────────────────
+
+    /// <summary>A milestone ring's size and stroke (stage units).</summary>
+    internal const float RingSize = 268, RingStroke = 12;
+
+    /// <summary>Where milestone ring <paramref name="i"/> of <paramref name="n"/> sits on the stage.</summary>
+    internal static SKRect RingRect(int i, int n)
+    {
+        const float gap = 56;
+        var total = n * RingSize + (n - 1) * gap;
+        var cy = IT + 36 + (IB - IT - 36 - 60) / 2;
+        return SKRect.Create(StageWidth / 2 - total / 2 + i * (RingSize + gap), cy - RingSize / 2, RingSize, RingSize);
+    }
+
+    private static void WMilestones(Ctx ctx, double t)
+    {
+        var s = ctx.A.Story;
+        var x = ctx.X;
+        WPill(ctx, x.MilestonesTitle, IL, IT, t, 0);
+        var n = Math.Min(3, s.Milestones.Count);
+        for (var i = 0; i < n; i++)
+        {
+            var k = x.RightToLeft ? n - 1 - i : i;
+            var r = RingRect(k, n);
+            using (ctx.Push(E(ctx, t, 150 + i * 140)))
+            {
+                var radius = (RingSize - RingStroke) / 2 - 1;
+                ctx.Ring(new SKPoint(r.MidX, r.MidY), radius, RingStroke, new SKColor(255, 255, 255, 36), 360);
+                var sweep = 360 * Out(ctx, t, WipeSwapMs + 600 + i * 140, 1500);
+                if (sweep > 0.1f) ctx.Ring(new SKPoint(r.MidX, r.MidY), radius, RingStroke, SKColors.White, sweep);
+                var figure = x.Number(s.Milestones[i].Threshold);
+                var inner = r.Width - 2 * 40;
+                var size = ctx.FitSize(figure, 700, 62, 32, inner);
+                var labelLines = ctx.Lines(x.MilestoneLabels[i], 18, 500, inner, 2);
+                var h = size + 8 + labelLines.Count * 18 * 1.21f;
+                var y = r.MidY - h / 2;
+                ctx.Text(figure, r.Left + 40, y, inner, size, 700, SKColors.White, Align.Center, 1f);
+                for (var l = 0; l < labelLines.Count; l++)
+                    ctx.Text(labelLines[l], r.Left + 40, y + size + 8 + l * 18 * 1.21f, inner, 18, 500, Sub, Align.Center);
+            }
+        }
+    }
+
+    // ── 9 Sound quality ──────────────────────────────────────────────────
 
     private static void WQuality(Ctx ctx, double t, RecapLook look)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
         var st = s.Stats;
-        string Pct(double v, double final, string text) => ctx.Reduced || v >= final - 1e-9 ? text : x.Percent(v);
-        var colW = s.HiRes != null ? 600f : WW;
-        var lx = Mx(ctx, WL, colW);
-        const float top = 124;
-        using (ctx.Push(In(ctx, t, 200, 800, 0, 0, 12)))
-            ctx.Text(x.LosslessLine, lx, top, colW, 22, 600, look.Accent);
-        using (ctx.Push(In(ctx, t, 300, 900, 0, 0, 20)))
-            ctx.Text(Pct(Count(ctx, t, st.LosslessPercent, 350, 1300), st.LosslessPercent, x.LosslessFinal), lx, top + 36, colW, 150, 700, SKColors.White, Align.Start, 1f);
-        Track(ctx, SKRect.Create(lx, top + 204, colW, 14), st.LosslessPercent / 100, look.Accent, Grow(ctx, t, 600, 1300));
-        using (ctx.Push(In(ctx, t, 900, 800, 0, 0, 12)))
-            ctx.Text(x.HiResLine, lx, top + 252, colW, 22, 600, look.Accent);
-        using (ctx.Push(In(ctx, t, 1000, 900, 0, 0, 16)))
-            ctx.Text(Pct(Count(ctx, t, st.HiResPercent, 1050, 1100), st.HiResPercent, x.HiResFinal), lx, top + 286, colW, 72, 700, SKColors.White, Align.Start, 1f);
-        Track(ctx, SKRect.Create(lx, top + 372, colW, 10), st.HiResPercent / 100, new SKColor(255, 255, 255, 191), Grow(ctx, t, 1200, 1300));
-        ctx.Chips(x.Formats.Select(f => f.Name).ToList(), lx, top + 408, colW, 40, 16, 16, t, 1600, 120,
-            dimTails: x.Formats.Select(f => f.Share).ToList());
+        const float colW = (IW - 56) / 2;
+        var lx = Mx(ctx, IL, colW);
+        var final = x.LosslessFinal;
+        var size = ctx.FitSize(final, 700, 190, 72, colW);
+        var leftH = 36 + 18 + size + 26 + 26 * 1.21f;
+        var top = IMid - leftH / 2;
+        WPill(ctx, x.QualityTitle, IL, top, t, 0);
+        var counted = CountUp(ctx, t, st.LosslessPercent);
+        using (ctx.Push(E(ctx, t, 120)))
+            ctx.Text(ctx.Reduced || counted >= st.LosslessPercent - 1e-9 ? final : x.Percent(counted), lx, top + 54, colW, size, 700, SKColors.White, Align.Start, 1f);
+        using (ctx.Push(E(ctx, t, 420)))
+            ctx.Text(x.LosslessLine, lx, top + 54 + size + 26, colW, 26, 600, SKColors.White);
 
-        if (s.HiRes is { } hr)
+        var n = Math.Min(4, s.Formats.Count);
+        if (n == 0) return;
+        const float rowH = 84, gap = 10;
+        var rTop = IMid - (n * rowH + (n - 1) * gap) / 2;
+        var rx = IL + colW + 56;
+        look.Wash.ToHsl(out var hue, out var sat, out _);
+        int lossless = 0, lossy = 0;
+        for (var i = 0; i < n; i++)
         {
-            const float cs = 360;
-            var cover = SKRect.Create(Mx(ctx, WR - cs, cs), top + 10, cs, cs);
-            using (ctx.Push(In(ctx, t, 1100, 1000, 0, 0, 0, 0.92f), new SKPoint(cover.MidX, cover.MidY)))
-                WArt(ctx, hr.ArtworkPath, cover, 24, hr.Album);
-            using (ctx.Push(In(ctx, t, 1500, 800, 0, 0, 12)))
-            {
-                ctx.Text(x.MostPlayedHiRes, cover.Left, cover.Bottom + 22, cs, 16, 600, look.Accent);
-                ctx.Text(hr.Album, cover.Left, cover.Bottom + 48, cs, 24, 700, SKColors.White);
-                ctx.Text(hr.Quality, cover.Left, cover.Bottom + 82, cs, 17, 500, Sub);
-            }
+            var f = s.Formats[i];
+            // Lossless formats in the slide's own colour (the first strongest), the rest in greys.
+            var color = f.Lossless
+                ? SKColor.FromHsl(hue, Math.Clamp(sat, 40, 70), Math.Max(30, 46 - 8 * lossless++))
+                : new SKColor((byte)(0x5B - 0x11 * Math.Min(2, lossy)), (byte)(0x5B - 0x11 * Math.Min(2, lossy)), (byte)(0x60 - 0x12 * Math.Min(2, lossy++)));
+            var row = SKRect.Create(rx, rTop + i * (rowH + gap), colW, rowH);
+            if (x.RightToLeft) row = SKRect.Create(Mx(ctx, rx, colW), row.Top, colW, rowH);
+            ShareBar(ctx, t, row, Math.Max(0.16f, (float)(f.Percent / 100)), color, x.Formats[i].Name, x.Formats[i].Share, 200 + i * 90, i * 90, 30);
         }
     }
 
-    // ── Compared with before ─────────────────────────────────────────────
+    // ── 10 Summary ───────────────────────────────────────────────────────
 
-    private static void WCompare(Ctx ctx, double t, RecapLook look)
+    private static void WEnd(Ctx ctx, double t)
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        var st = s.Stats;
-        if (st.Previous is not { } prev) return;
-        WTitle(ctx, t, x.CompareTitle);
-        const float leftW = 460;
-        var lx = Mx(ctx, WL, leftW);
-        var delta = x.Delta;
-        var shown = Count(ctx, t, Math.Abs(Math.Round(delta)), 500, 1200);
-        var sign = Math.Round(delta) > 0 ? "+" : Math.Round(delta) < 0 ? "−" : string.Empty;
-        var size = ctx.FitSize(sign + x.Percent(Math.Abs(Math.Round(delta))), 700, 150, 72, leftW);
-        using (ctx.Push(In(ctx, t, 400, 900, 0, 0, 20)))
-            ctx.Text(sign + x.Percent(shown), lx, 196, leftW, size, 700, look.Accent, Align.Start, 1f);
-
-        var max = Math.Max(1, Math.Max(st.TotalMinutes, prev.Minutes));
-        var rows = new[]
+        const float cw = 1000, ch = 470;
+        var card = SKRect.Create((StageWidth - cw) / 2, IMid - ch / 2, cw, ch);
+        var rtl = x.RightToLeft;
+        using (ctx.Push(E(ctx, t, 0)))
         {
-            (x.CompareNow, x.CompareNowMinutes, st.TotalMinutes / (double)max, new SKColor(255, 255, 255, 235)),
-            (x.ComparePrev, x.ComparePrevMinutes, prev.Minutes / (double)max, new SKColor(255, 255, 255, 115)),
-        };
-        for (var i = 0; i < 2; i++)
-        {
-            var y = 400 + i * 84;
-            using (ctx.Push(In(ctx, t, 800 + i * 150, 800, 0, 0, 10)))
-            {
-                var right = ctx.Measure(rows[i].Item2, 20, 600);
-                ctx.Text(rows[i].Item1, lx, y, leftW - right - 16, 20, 600, SKColors.White);
-                ctx.Text(rows[i].Item2, lx, y, leftW, 20, 600, SKColors.White, Align.End);
-            }
-            Track(ctx, SKRect.Create(lx, y + 34, leftW, 16), rows[i].Item3, rows[i].Item4, Grow(ctx, t, 900 + i * 150, 1200));
-        }
-
-        const float cardW = 560;
-        var card = SKRect.Create(Mx(ctx, WR - cardW, cardW), 184, cardW, 270);
-        var buckets = st.Timeline;
-        using (ctx.Push(In(ctx, t, 1100, 900, 0, 0, 16)))
-        {
-            ctx.Frost(card, 24);
-            ctx.Text(x.MinutesOverTime, card.Left + 24, card.Top + 20, 400, 16, 600, Sub);
-            if (buckets.Count > 0)
-            {
-                var mx = Math.Max(1, buckets.Max(b => b.Minutes));
-                var slot = (card.Width - 48) / buckets.Count;
-                var bw = Math.Min(24, slot * 0.62f);
-                var step = Math.Min(35, 1200.0 / buckets.Count);
-                for (var m = 0; m < buckets.Count; m++)
-                {
-                    var i = x.RightToLeft ? buckets.Count - 1 - m : m;
-                    var full = 8 + buckets[m].Minutes / (float)mx * 160;
-                    var h = full * Grow(ctx, t, 1300 + m * step, 800);
-                    var bx = card.Left + 24 + i * slot + (slot - bw) / 2;
-                    if (h > 0.1f)
-                        ctx.FillRound(SKRect.Create(bx, card.Top + 222 - h, bw, h), Math.Min(7, bw / 2), m == s.BestBucket ? look.Accent : new SKColor(255, 255, 255, 102));
-                    var label = m < x.TimelineLabels.Count ? x.TimelineLabels[m] : string.Empty;
-                    if (label.Length > 0)
-                        ctx.Text(label, bx + bw / 2 - slot / 2, card.Top + 230, slot, 13, 500, Sub, Align.Center);
-                }
-            }
-        }
-        if (x.BestLabel.Length > 0)
-        {
-            var row = SKRect.Create(card.Left, card.Bottom + 20, cardW, 100);
-            using (ctx.Push(In(ctx, t, 2000, 800, 0, 0, 12)))
-            {
-                ctx.Frost(row, 22);
-                var rtl = x.RightToLeft;
-                ctx.Picture(s.BestBucketSong?.ArtworkPath, SKRect.Create(rtl ? row.Right - 86 : row.Left + 14, row.Top + 14, 72, 72), 14, false, s.BestBucketSong?.Title);
-                var tx = rtl ? row.Left + 20 : row.Left + 104;
-                ctx.Text(x.BestLabel, tx, row.Top + 22, 430, 16, 600, Sub);
-                ctx.Text(x.BestLine, tx, row.Top + 48, 430, 21, 700, SKColors.White);
-            }
-        }
-    }
-
-    // ── End card ─────────────────────────────────────────────────────────
-
-    private static void WEnd(Ctx ctx, double t, RecapLook look)
-    {
-        var s = ctx.A.Story;
-        var x = ctx.X;
-        const float cw = 1008, ch = 500;
-        var card = SKRect.Create((StageWidth - cw) / 2, WMid - ch / 2, cw, ch);
-        using (ctx.Push(In(ctx, t, 100, 1000, 0, 0, 30, 0.96f), new SKPoint(card.MidX, card.MidY)))
-        {
-            ctx.Shadow(card, 30, 28, 70, 120);
-            ctx.FillRound(card, 30, look.Deep);
-            var rtl = x.RightToLeft;
+            ctx.Shadow(card, 30, 30, 80, 128, exact: true);
+            ctx.FillRound(card, 30, new SKColor(10, 10, 11, 153));
             var photo = SKRect.Create(rtl ? card.Right - ch : card.Left, card.Top, ch, ch);
             ctx.C.Save();
             ctx.C.ClipRect(photo);
             ctx.Picture(s.Album?.ArtworkPath ?? s.Slides[^1].ArtworkPath, card, 30, false, x.Name, 1, 0.5f, 0.5f, photo);
             ctx.C.Restore();
-            var tx = rtl ? card.Left + 44 : photo.Right + 44;
-            const float tw = cw - ch - 88;
-            ctx.Text(x.Name, tx, card.Top + 44, tw, 18, 600, look.Accent);
-            var ps = ctx.FitSize(x.PeriodShort, 700, 56, 32, tw);
-            ctx.Text(x.PeriodShort, tx, card.Top + 72, tw, ps, 700, SKColors.White, Align.Start, 1.1f);
-            ctx.Text(x.EndMinutes, tx, card.Top + 72 + ps * 1.1f + 6, tw, 20, 500, Sub);
-            const float colW = (tw - 24) / 2;
-            WColumn(ctx, rtl ? tx + colW + 24 : tx, card.Top + 200, colW, x.TopArtistsHeader, s.Artists.Select(a => a.Name).ToList());
-            WColumn(ctx, rtl ? tx : tx + colW + 24, card.Top + 200, colW, x.TopSongsHeader, s.Songs.Select(a => a.Title).ToList());
-            ctx.Text(x.EndFooter, tx, card.Bottom - 56, tw, 17, 500, Sub);
-        }
-    }
 
-    private static void WColumn(Ctx ctx, float left, float top, float width, string header, IReadOnlyList<string> rows)
-    {
-        ctx.Text(header, left, top, width, 16, 600, Sub);
-        for (var i = 0; i < Math.Min(5, rows.Count); i++)
-            ctx.Text($"{(i + 1).ToString(ctx.X.Culture)}  {rows[i]}", left, top + 30 + i * 34, width, 19, 600, SKColors.White);
+            var tx = rtl ? card.Left + 48 : photo.Right + 48;
+            const float tw = cw - ch - 96;
+            var y = card.Top + 44;
+            var pillW = Math.Min(ctx.Measure(ShareCardRenderer.SanitizeForRender(x.Label), 15, 700) + 35, tw);
+            var pill = SKRect.Create(rtl ? tx + tw - pillW : tx, y, pillW, 36);
+            ctx.FillRound(pill, 18, SKColors.White);
+            ctx.Text(x.Label, pill.Left + 17, y + (36 - 15 * 1.21f) / 2, pillW - 34, 15, 700, Ink, Align.Center);
+            y += 36 + 14;
+            var size = ctx.FitSize(x.Number(s.Stats.TotalMinutes), 700, 64, 36, tw);
+            ctx.Text(x.Number(s.Stats.TotalMinutes), tx, y, tw, size, 700, SKColors.White, Align.Start, 1f);
+            y += size + 4;
+            ctx.Text(x.MinutesUnit, tx, y, tw, 19, 500, Sub);
+            y += 19 * 1.21f;
+            void Line(string label, string? value, string? picture, bool round)
+            {
+                if (string.IsNullOrEmpty(value)) return;
+                y += 16;
+                var pic = SKRect.Create(rtl ? tx + tw - 52 : tx, y, 52, 52);
+                ctx.Picture(picture, pic, 9, round, value);
+                var lx = rtl ? tx : tx + 66;
+                ctx.Text(label, lx, y + 4, tw - 66, 13.5f, 500, Sub);
+                ctx.Text(value, lx, y + 4 + 13.5f * 1.21f + 2, tw - 66, 19, 700, SKColors.White);
+                y += 52;
+            }
+            if (s.Artists.Count > 0)
+            {
+                var (path, portrait) = ArtistPicture(ctx, s.Artists[0]);
+                Line(x.TopArtistLabel, s.Artists[0].Name, path, portrait);
+            }
+            Line(x.TopAlbumLabel, s.Album?.Name, s.Album?.ArtworkPath, false);
+            if (s.Songs.Count > 0) Line(x.TopSongLabel, s.Songs[0].Title, s.Songs[0].ArtworkPath, false);
+        }
     }
 
     // ── Too little listening ─────────────────────────────────────────────
@@ -684,12 +846,12 @@ public static partial class RecapPainter
         var x = ctx.X;
         var lines = ctx.Lines(x.NotEnoughTitle, 56, 700, 900, 2);
         var total = 22 * 1.21f + 18 + lines.Count * 56 * 1.12f + 22 + 22 * 1.21f;
-        var y = WMid - total / 2;
-        ctx.Text(x.Name, WL, y, WW, 22, 600, look.Accent, Align.Center);
+        var y = (IT + IB) / 2 - total / 2;
+        ctx.Text(x.Name, IL, y, IW, 22, 600, look.Accent, Align.Center);
         y += 22 * 1.21f + 18;
         for (var i = 0; i < lines.Count; i++)
-            ctx.Text(lines[i], WL, y + i * 56 * 1.12f, WW, 56, 700, SKColors.White, Align.Center, 1.12f);
+            ctx.Text(lines[i], IL, y + i * 56 * 1.12f, IW, 56, 700, SKColors.White, Align.Center, 1.12f);
         y += lines.Count * 56 * 1.12f + 22;
-        ctx.Text(x.PeriodShort, WL, y, WW, 22, 500, Sub, Align.Center);
+        ctx.Text(x.PeriodShort, IL, y, IW, 22, 500, Sub, Align.Center);
     }
 }
