@@ -119,7 +119,13 @@ public static class DataBackup
     public static string DefaultFolder()
     {
         var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        if (string.IsNullOrEmpty(docs)) docs = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        // Some Linux setups answer the home folder itself for "documents": use ~/Documents when it is there.
+        if (string.IsNullOrEmpty(docs) || (home.Length > 0 && DataLocation.SamePath(docs, home)))
+        {
+            var documents = Path.Combine(home, "Documents");
+            docs = Directory.Exists(documents) ? documents : home;
+        }
         return Path.Combine(docs, DefaultFolderName);
     }
 
