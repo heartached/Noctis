@@ -275,7 +275,7 @@ public partial class HomeViewModel
         IsStoryCardShown = false;
         await RecapMusicApp.LoadMutedAsync();
         var vm = new RecapViewModel(_playHistory, _library, StoryArchive ?? App.Services?.GetService<IWrapArchiveService>(),
-            start: card.Period, audio: RecapMusicApp.Create());
+            start: card.Period, audio: RecapMusicApp.Create(), fileExists: File.Exists);
         await ShowStory(vm);
     }
 

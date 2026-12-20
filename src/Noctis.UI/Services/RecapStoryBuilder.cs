@@ -55,6 +55,9 @@ public static class RecapStoryBuilder
     /// <param name="fileExists">Whether a song's file is there to play (the app: File.Exists, off the
     /// UI thread); null: every library file counts as there. A slide whose song cannot play takes
     /// the next song of its subject that can.</param>
+    /// <param name="songCover">A cover for a song the library no longer holds, by artist and title
+    /// (the app: its saved online lookups, <c>RecapCoverLookup.Cached</c>; disk only, so call off
+    /// the UI thread); null: none. Asked before the stand-in of the artist's other songs.</param>
     public static RecapStory Build(
         IReadOnlyList<PlayHistoryEvent> events,
         IReadOnlyDictionary<Guid, Track> tracksById,
@@ -63,7 +66,8 @@ public static class RecapStoryBuilder
         WrapStats? stats = null,
         IReadOnlyList<WrapDay>? savedDays = null,
         Func<string, string?>? artistImage = null,
-        Func<string, bool>? fileExists = null)
+        Func<string, bool>? fileExists = null,
+        Func<string, string, string?>? songCover = null)
     {
         stats ??= WrapStatsBuilder.Build(events, tracksById, period, nowLocal, savedDays);
         var log = WrapStatsBuilder.Chronological(events);
@@ -139,7 +143,15 @@ public static class RecapStoryBuilder
             artistCovers ??= ArtistCovers(tracksById, plays);
             return artistCovers.TryGetValue(artistKey, out var path) ? path : null;
         }
-        RecapSong Song(Play p, int count) => SongWith(p, count, p.Track?.AlbumArtworkPath ?? ArtistCover(p.ArtistKey));
+        string? LostCover(string? artist, string? title)
+        {
+            if (songCover == null || string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(title)) return null;
+            try { return songCover(artist, title); }
+            catch { return null; }
+        }
+        RecapSong Song(Play p, int count) => SongWith(p, count, p.Track?.AlbumArtworkPath
+            ?? (p.Track == null ? LostCover(p.Event.Artist, p.Event.Title) : null)
+            ?? ArtistCover(p.ArtistKey));
 
         // Songs, as the Wrap groups and names them (the latest play's title and artist).
         var songGroups = plays.GroupBy(p => p.SongKey, StringComparer.Ordinal)
@@ -161,7 +173,7 @@ public static class RecapStoryBuilder
         // The Wrap's top five; the log's play of each gives the track (a saved period's counts stay the Wrap's).
         var songs = stats.TopTracks.Select(t => songByName.TryGetValue((t.Name, t.Subtitle), out var g)
                 ? WithPlays(SongOf(g), t.Plays)
-                : new RecapSong { Title = t.Name, Artist = t.Subtitle, ArtworkPath = t.ArtworkPath ?? ArtistCover(Track.GetPrimaryArtist(t.Subtitle).Trim()), Plays = t.Plays })
+                : new RecapSong { Title = t.Name, Artist = t.Subtitle, ArtworkPath = t.ArtworkPath ?? LostCover(t.Subtitle, t.Name) ?? ArtistCover(Track.GetPrimaryArtist(t.Subtitle).Trim()), Plays = t.Plays })
             .ToList();
 
         // Artists: the Wrap's top five, with their time, first play and most played song.
@@ -322,17 +334,20 @@ public static class RecapStoryBuilder
             carry = Pick(candidates);
             Add(kind, art, carry);
         }
+        // Candidates only have to play: no cover is looked for (a lookup per song of the period
+        // would ask about hundreds the story never shows).
+        RecapSong Candidate(Play p, int count) => SongWith(p, count, p.Track?.AlbumArtworkPath);
         IEnumerable<RecapSong> RankedOf(IEnumerable<Play> subset) => subset
             .GroupBy(p => p.SongKey, StringComparer.Ordinal)
             .Select(g => (Plays: g.Count(), Latest: g.MaxBy(p => p.Local)))
             .OrderByDescending(g => g.Plays).ThenByDescending(g => g.Latest.Local)
-            .Select(g => Song(g.Latest, g.Plays));
+            .Select(g => Candidate(g.Latest, g.Plays));
         IEnumerable<RecapSong> ArtistSongs(RecapArtist a) =>
             byArtist.TryGetValue(a.Name, out var its) ? RankedOf(its) : Enumerable.Empty<RecapSong>();
         IEnumerable<RecapSong?> Lead(RecapSong? first, IEnumerable<RecapSong?> rest) => rest.Prepend(first);
         IEnumerable<RecapSong> InPlayOrder() => plays
             .GroupBy(p => p.SongKey, StringComparer.Ordinal)
-            .Select(g => Song(g.First(), g.Count()));
+            .Select(g => Candidate(g.First(), g.Count()));
 
         // Opening and time listened: the period's first song (time listened names it), else the next played.
         var opening = Lead(firstSong, InPlayOrder()).ToList();

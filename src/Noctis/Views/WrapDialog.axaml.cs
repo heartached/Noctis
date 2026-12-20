@@ -163,7 +163,7 @@ public partial class WrapDialog : Window
         try
         {
             await RecapMusicApp.LoadMutedAsync();
-            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, audio: RecapMusicApp.Create());
+            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, audio: RecapMusicApp.Create(), fileExists: File.Exists);
             await RecapDialog.ShowAsync(recap, this);
         }
         catch (Exception ex)

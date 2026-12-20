@@ -45,6 +45,11 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     private readonly IWrapArchiveService _archive;
     private readonly Func<string, string?> _artistImage;
     private readonly IRecapAudio _audio;
+    private readonly RecapCoverLookup? _covers;
+    /// <summary>Whether a song's file is there to play (the app: File.Exists); null: not checked.</summary>
+    private readonly Func<string, bool>? _fileExists;
+    /// <summary>How long the first story waits for covers of songs the library no longer holds.</summary>
+    internal static readonly TimeSpan CoverWait = TimeSpan.FromSeconds(4);
     private readonly DateTime _today;
     private readonly DayOfWeek _firstDayOfWeek = WrapPeriod.FirstDayOfWeek;
     private readonly SKColor _accent;
@@ -124,8 +129,11 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
 
     public RecapViewModel(IPlayHistoryService playHistory, ILibraryService library,
         IWrapArchiveService? archive = null, WrapPeriod? start = null, Func<string, string?>? artistImage = null,
-        IRecapAudio? audio = null, DateTime? today = null, SKColor? accent = null)
+        IRecapAudio? audio = null, DateTime? today = null, SKColor? accent = null, RecapCoverLookup? covers = null,
+        Func<string, bool>? fileExists = null)
     {
+        _covers = covers ?? RecapCoverLookup.ForApp();
+        _fileExists = fileExists;
         _events = playHistory.Events;
         _tracks = library.Tracks;
         _archive = archive ?? new WrapArchiveService();
@@ -284,15 +292,27 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
                 OnPropertyChanged(nameof(StoryName));
             }
             UpdateYearOptions();
-            RecapStory story;
-            (story, periods) = await Task.Run(() =>
+            RecapStory Build()
             {
                 // A finished period of a finished year: the Wrap's saved figures, as the Wrap shows them.
                 var saved = !period.IsAllTime && period.End <= new DateTime(_today.Year, 1, 1) ? _archive.GetPeriod(period) : null;
-                var built = RecapStoryBuilder.Build(_events, _tracksById, period, NowLocal(), saved, _savedDays, _artistImage);
-                return (built, PeriodsOf(kind));
-            });
+                // A song whose file is gone gives way to one that can play; a song the library no
+                // longer holds takes its looked-up cover (disk only here).
+                return RecapStoryBuilder.Build(_events, _tracksById, period, NowLocal(), saved, _savedDays, _artistImage,
+                    _fileExists, _covers == null ? null : _covers.Cached);
+            }
+            RecapStory story;
+            (story, periods) = await Task.Run(() => (Build(), PeriodsOf(kind)));
             if (_disposed || generation != _generation) return;
+            // Covers the story shows and nothing on disk has (songs removed from the library):
+            // looked up once, within a short wait, then the story is built again with them.
+            if (_covers is { MissingCount: > 0 } covers)
+            {
+                var found = await covers.FetchMissingAsync(CoverWait);
+                if (_disposed || generation != _generation) return;
+                if (found > 0) story = await Task.Run(Build);
+                if (_disposed || generation != _generation) return;
+            }
             // The words follow the UI language: made here, on the UI thread.
             var texts = new RecapTexts(story);
             assets = await Task.Run(() => new RecapAssets(story, texts, _accent));

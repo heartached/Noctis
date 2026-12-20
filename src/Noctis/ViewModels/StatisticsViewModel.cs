@@ -81,7 +81,7 @@ public partial class StatisticsViewModel : ViewModelBase
     private async Task OpenRecap()
     {
         await RecapMusicApp.LoadMutedAsync();
-        var vm = new RecapViewModel(_playHistory, _library, App.Services?.GetService<IWrapArchiveService>(), audio: RecapMusicApp.Create());
+        var vm = new RecapViewModel(_playHistory, _library, App.Services?.GetService<IWrapArchiveService>(), audio: RecapMusicApp.Create(), fileExists: File.Exists);
         await Views.RecapDialog.ShowAsync(vm);
     }
 
