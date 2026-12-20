@@ -461,6 +461,15 @@ public static partial class RecapPainter
         var band = new SKRect(sl, y, sr, y + bh);
         ctx.FillRect(band, color);
 
+        // The play count at the end: a large plain figure, a small "plays" beside it.
+        var figure = x.Number(a.Plays);
+        var word = i < x.PlaysWord.Count ? x.PlaysWord[i] : string.Empty;
+        var figW = ctx.Measure(figure, 46, 700);
+        var wordW = ctx.Measure(word, 17, 500);
+        var blockW = figW + 9 + wordW;
+        var nameRoom = IR - blockW - 40 - 224;
+        var nameW = Math.Min(ctx.Measure(ShareCardRenderer.SanitizeForRender(a.Name), 40, 700), nameRoom);
+
         // The name running through the band in big faint type, a loop in about 30 s, alternating direction.
         const float runSize = 74, runGap = 70;
         var runText = ShareCardRenderer.SanitizeForRender(a.Name);
@@ -471,21 +480,24 @@ public static partial class RecapPainter
             var start = i % 2 == 0 ? -phase : phase - cw;
             var first = (float)Math.Floor((sl - start) / cw) - 1;
             var runTop = y + (bh - runSize * 1.21f) / 2;
+            var m = ctx.C.TotalMatrix;
+            var run = m.SkewX == 0 && m.SkewY == 0 && m.ScaleX > 0 ? ctx.A.RunImage(runText, runSize, m.ScaleX) : null;
+            // Only where the shades leave it to be seen (its pixels under them cost for nothing).
+            var openL = 0.8f * (224 + nameW + 90);
+            var openR = IR - blockW - 110 + 0.28f * (StageWidth - (IR - blockW - 110));
+            var open = x.RightToLeft ? new SKRect(StageWidth - openR, band.Top, StageWidth - openL, band.Bottom) : new SKRect(openL, band.Top, openR, band.Bottom);
             ctx.C.Save();
-            ctx.C.ClipRect(band);
+            ctx.C.ClipRect(open);
             for (var k = first; start + k * cw < sr; k++)
-                ctx.Text(runText, start + k * cw, runTop, cw, runSize, 700, new SKColor(255, 255, 255, 51), Align.Left, log: false, cut: false);
+            {
+                if (start + (k + 1) * cw < open.Left || start + k * cw > open.Right) continue;
+                if (run != null)
+                    ctx.Image(run, SKRect.Create(start + k * cw - 1 / m.ScaleX, runTop, run.Width / m.ScaleX, run.Height / m.ScaleX));
+                else
+                    ctx.Text(runText, start + k * cw, runTop, cw, runSize, 700, new SKColor(255, 255, 255, 51), Align.Left, log: false, cut: false);
+            }
             ctx.C.Restore();
         }
-
-        // The play count at the end: a large plain figure, a small "plays" beside it.
-        var figure = x.Number(a.Plays);
-        var word = i < x.PlaysWord.Count ? x.PlaysWord[i] : string.Empty;
-        var figW = ctx.Measure(figure, 46, 700);
-        var wordW = ctx.Measure(word, 17, 500);
-        var blockW = figW + 9 + wordW;
-        var nameRoom = IR - blockW - 40 - 224;
-        var nameW = Math.Min(ctx.Measure(ShareCardRenderer.SanitizeForRender(a.Name), 40, 700), nameRoom);
 
         // The band's colour over the running name behind the rank, picture and name, and behind the figure.
         var whoRight = 224 + nameW + 90;
@@ -516,12 +528,20 @@ public static partial class RecapPainter
         var solidAtStart = fromStart != rtl;
         var edgeL = solidAtStart ? ctx.Screen.Left : a;
         var edgeR = solidAtStart ? b : ctx.Screen.Right;
-        var r = new SKRect(edgeL, band.Top, edgeR, band.Bottom);
+        // The solid part a plain fill, the gradient only where it fades (a gradient costs per pixel).
         var clear = color.WithAlpha(0);
         if (solidAtStart)
-            ctx.HGradient(r, a, b, new[] { color, color, clear }, new[] { 0f, solid, 1f });
+        {
+            var edge = a + solid * (b - a);
+            ctx.FillRect(new SKRect(edgeL, band.Top, edge, band.Bottom), color);
+            ctx.HGradient(new SKRect(edge, band.Top, b, band.Bottom), edge, b, new[] { color, clear }, new[] { 0f, 1f });
+        }
         else
-            ctx.HGradient(r, a, b, new[] { clear, color, color }, new[] { 0f, 1 - solid, 1f });
+        {
+            var edge = a + (1 - solid) * (b - a);
+            ctx.HGradient(new SKRect(a, band.Top, edge, band.Bottom), a, edge, new[] { clear, color }, new[] { 0f, 1f });
+            ctx.FillRect(new SKRect(edge, band.Top, edgeR, band.Bottom), color);
+        }
     }
 
     // ── 4 Top artist ─────────────────────────────────────────────────────

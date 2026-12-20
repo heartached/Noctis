@@ -189,12 +189,12 @@ public static partial class RecapPainter
         /// <summary>A soft drop shadow under a rounded box (CSS box-shadow 0 dy blur): a blurred
         /// sprite made once per shape (<see cref="RecapAssets.ShadowSprite"/>), drawn stretched.
         /// Blurring a mask every frame cost more than the rest of a slide.</summary>
-        /// <param name="exact">Under a see-through box: none of the shadow under it at all (a rounded
-        /// clip; only for the one such box a slide has).</param>
+        /// <param name="exact">Under a see-through box: none of the shadow under it at all (a sprite
+        /// with the box cut out, made once).</param>
         public void Shadow(SKRect r, float radius, float dy, float blur, byte alpha, bool exact = false)
         {
             if (Alpha <= 0.002f) return;
-            var (sprite, pad) = A.ShadowSprite(r.Width, r.Height, radius, blur);
+            var (sprite, pad) = A.ShadowSprite(r.Width, r.Height, radius, blur, exact ? dy : null);
             var dest = new SKRect(r.Left - pad, r.Top - pad + dy, r.Right + pad, r.Bottom + pad + dy);
             _image.Shader = null;
             _image.Color = SKColors.White.WithAlpha((byte)Math.Clamp(alpha * Alpha, 0, 255));
@@ -204,12 +204,12 @@ public static partial class RecapPainter
             var inner = r;
             var inset = Math.Max(radius, Math.Min(r.Width, r.Height) * 0.15f);
             inner.Inflate(-inset, -inset);
-            var clip = exact || (inner.Width > 8 && inner.Height > 8);
+            // exact: the sprite has the box cut out as well (what the clip leaves under the box is clear).
+            var clip = inner.Width > 8 && inner.Height > 8;
             if (clip)
             {
                 C.Save();
-                if (exact) C.ClipRoundRect(new SKRoundRect(r, radius), SKClipOperation.Difference, antialias: true);
-                else C.ClipRect(inner, SKClipOperation.Difference, antialias: false);
+                C.ClipRect(inner, SKClipOperation.Difference, antialias: false);
             }
             C.DrawImage(sprite, dest, Stretch, _image);
             if (clip) C.Restore();
@@ -250,7 +250,7 @@ public static partial class RecapPainter
             var image = A.Image(path, device);
             if (LogPictures && _log != null)
             {
-                var mapped = C.TotalMatrix.MapRect(r);
+                var mapped = C.TotalMatrix.MapRect(area ?? r);
                 _log.Add(new RecapTextBox(image != null ? "[picture]" : "[placeholder]", mapped, mapped, Alpha));
             }
             if (image != null)

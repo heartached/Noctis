@@ -44,7 +44,7 @@ public sealed class RecapAssets
     internal readonly ConcurrentDictionary<(string, float, int, float), List<string>> Wrapped = new();
     internal readonly ConcurrentDictionary<(string, int, float, float), float> FitSizes = new();
     internal readonly ConcurrentDictionary<(string, float, int), float> Widths = new();
-    private readonly Dictionary<(float, float, float, float), (SKImage, float)> _shadows = new();
+    private readonly Dictionary<(float, float, float, float, float), (SKImage, float)> _shadows = new();
     private readonly object _shadowLock = new();
 
     /// <param name="appAccent">The app's accent: the colour of a slide whose artwork is black and
@@ -154,6 +154,18 @@ public sealed class RecapAssets
 
     private static SKImage[] Levels(SKBitmap bitmap)
     {
+        // In the screen's own pixel format (a decoder may give RGBA): a cover in another format
+        // cost a conversion per pixel at every draw (12-20: a 480 cover's strips at 2560 x 1440).
+        if (bitmap.ColorType != SKColorType.Bgra8888)
+        {
+            var copy = bitmap.Copy(SKColorType.Bgra8888);
+            if (copy != null)
+            {
+                var levelsOfCopy = Levels(copy);
+                copy.Dispose();
+                return levelsOfCopy;
+            }
+        }
         var levels = new List<SKImage> { SKImage.FromBitmap(bitmap) };
         var w = bitmap.Width;
         var h = bitmap.Height;
@@ -162,7 +174,8 @@ public sealed class RecapAssets
         {
             w = Math.Max(1, w / 2);
             h = Math.Max(1, h / 2);
-            var next = source.Resize(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+            // The screen's own pixel format: drawing another one costs a conversion per pixel.
+            var next = source.Resize(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
             if (next == null) break;
             levels.Add(SKImage.FromBitmap(next));
             if (!ReferenceEquals(source, bitmap)) source.Dispose();
@@ -211,7 +224,7 @@ public sealed class RecapAssets
             {
                 var k = side / (float)longest;
                 var info = new SKImageInfo(Math.Max(1, (int)Math.Round(decoded.Width * k)), Math.Max(1, (int)Math.Round(decoded.Height * k)),
-                    SKColorType.Rgba8888, SKAlphaType.Premul);
+                    SKColorType.Bgra8888, SKAlphaType.Premul);
                 return decoded.Resize(info, new SKSamplingOptions(SKCubicResampler.Mitchell));
             }
         }
@@ -427,7 +440,8 @@ public sealed class RecapAssets
         lock (_rowLock)
         {
             if (_rows.TryGetValue(key, out var done)) return done;
-            foreach (var old in _rows.Keys.Where(k => k.Scale != key.Item2 || k.From != fromU || k.To != toU).ToList())
+            // Another screen's copies of this row go (each row reaches its own stretch of the stage).
+            foreach (var old in _rows.Keys.Where(k => k.Scale != key.Item2 || (k.Row == row && (k.From != fromU || k.To != toU))).ToList())
             {
                 _rows[old].Dispose();
                 _rows.Remove(old);
@@ -465,6 +479,39 @@ public sealed class RecapAssets
         }
     }
 
+    private readonly object _runLock = new();
+    private readonly Dictionary<(string Text, int Scale), SKImage> _runs = new();
+
+    /// <summary>
+    /// A top artist's name as the band's faint running type (bold, white at 20 %), drawn once at
+    /// the screen's pixel size: a frame copies it a few times along the band instead of drawing
+    /// five lines of 74-unit type (several ms at 2560 x 1440).
+    /// </summary>
+    internal SKImage? RunImage(string text, float size, float pxPerUnit)
+    {
+        if (string.IsNullOrEmpty(text) || pxPerUnit <= 0 || !IsAlive) return null;
+        var key = (text, (int)Math.Round(pxPerUnit * 1000));
+        lock (_runLock)
+        {
+            if (_runs.TryGetValue(key, out var done)) return done;
+            foreach (var old in _runs.Keys.Where(k => k.Scale != key.Item2).ToList())
+            {
+                _runs[old].Dispose();
+                _runs.Remove(old);
+            }
+            using var paint = new SKPaint { IsAntialias = true, Typeface = Bold, TextSize = size * pxPerUnit, Color = new SKColor(255, 255, 255, 51) };
+            var w = (int)Math.Ceiling(ShareCardRenderer.MeasureTextFallback(paint, text)) + 2;
+            var h = (int)Math.Ceiling(size * 1.21f * pxPerUnit);
+            using var surface = SKSurface.Create(new SKImageInfo(Math.Max(1, w), Math.Max(1, h), SKColorType.Bgra8888, SKAlphaType.Premul));
+            if (surface == null) return null;
+            surface.Canvas.Clear(SKColors.Transparent);
+            ShareCardRenderer.DrawTextFallback(surface.Canvas, text, 1, 0.97f * size * pxPerUnit, paint);
+            var made = surface.Snapshot();
+            _runs[key] = made;
+            return made;
+        }
+    }
+
     /// <summary>A cover decoded at the size a slide's colours and backdrop are taken from (Home's
     /// story card takes its colours from the same pixels); null when it can't be read.</summary>
     internal static SKBitmap? LoadForLook(string path) => Load(path, BackgroundSide);
@@ -495,21 +542,28 @@ public sealed class RecapAssets
     /// The blurred shadow of a rounded w x h box (story units), made once per shape at 1.5 px per
     /// unit, with the margin the blur spreads into. Drawn stretched: a blur has no detail to lose.
     /// </summary>
-    internal (SKImage Image, float Pad) ShadowSprite(float w, float h, float radius, float blur)
+    /// <param name="hollowDy">Not null: the box itself (moved up by it, where it sits over its
+    /// shadow) cut out of the sprite, for a see-through box.</param>
+    internal (SKImage Image, float Pad) ShadowSprite(float w, float h, float radius, float blur, float? hollowDy = null)
     {
-        var key = (w, h, radius, blur);
+        var key = (w, h, radius, blur, hollowDy ?? float.NaN);
         lock (_shadowLock)
         {
             if (_shadows.TryGetValue(key, out var done)) return done;
             const float k = 1.5f;
             var pad = blur * 1.2f;
-            var info = new SKImageInfo((int)Math.Ceiling((w + 2 * pad) * k), (int)Math.Ceiling((h + 2 * pad) * k), SKColorType.Rgba8888, SKAlphaType.Premul);
+            var info = new SKImageInfo((int)Math.Ceiling((w + 2 * pad) * k), (int)Math.Ceiling((h + 2 * pad) * k), SKColorType.Bgra8888, SKAlphaType.Premul);
             using var surface = SKSurface.Create(info);
             surface.Canvas.Clear(SKColors.Transparent);
             surface.Canvas.Scale(info.Width / (w + 2 * pad), info.Height / (h + 2 * pad));
             using var mask = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur / 2f);
             using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black, MaskFilter = mask };
             surface.Canvas.DrawRoundRect(new SKRect(pad, pad, pad + w, pad + h), radius, radius, paint);
+            if (hollowDy is { } dy)
+            {
+                using var cut = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Clear };
+                surface.Canvas.DrawRoundRect(new SKRect(pad, pad - dy, pad + w, pad + h - dy), radius, radius, cut);
+            }
             var made = (surface.Snapshot(), pad);
             _shadows[key] = made;
             return made;
@@ -573,6 +627,11 @@ public sealed class RecapAssets
         {
             foreach (var img in _rows.Values) img.Dispose();
             _rows.Clear();
+        }
+        lock (_runLock)
+        {
+            foreach (var img in _runs.Values) img.Dispose();
+            _runs.Clear();
         }
         lock (_shadowLock)
         {
