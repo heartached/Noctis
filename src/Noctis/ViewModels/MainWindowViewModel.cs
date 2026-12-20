@@ -78,6 +78,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void CloseSettings() => IsSettingsModalOpen = false;
 
+    /// <summary>How long the story waits after Settings closes (the sheet's fade-out).</summary>
+    internal const int SettingsFadeBeforeStoryMs = 320;
+
     // The modal fully covers the section beneath it, so that section counts as
     // hidden while it is open: settings flips that rebuild library views (Merge
     // Featured, Collapse Album Editions) used to rebuild the covered grid on the
@@ -1187,10 +1190,13 @@ public partial class MainWindowViewModel : ViewModelBase
             SkipNextSettingsOpenAnimation = true;
             OpenSettings();
         };
-        Settings.OpenRecapRequested += (_, _) =>
+        Settings.OpenRecapRequested += async (_, _) =>
         {
             // The story is its own pop-up: Settings goes first, then the story opens (this year).
+            // It waits for Settings to fade out: the story's blurred backdrop is a picture of the
+            // window, and opened at once it showed the Settings sheet behind it (seen live 12-19).
             CloseSettings();
+            await Task.Delay(SettingsFadeBeforeStoryMs);
             _statisticsVm.OpenRecapCommand.Execute(null);
         };
         Settings.OpenStatisticsRequested += (_, _) =>
