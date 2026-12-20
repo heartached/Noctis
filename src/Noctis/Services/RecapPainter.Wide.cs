@@ -46,9 +46,9 @@ public static partial class RecapPainter
         var inChange = from >= 0 && t < TransitionMs(reduced);
         var dir = frame.Direction < 0 ? -1 : 1;
 
-        if (inChange) WideBackdrop(ctx, from, frame.FromT + t, 1, screen);
+        if (inChange) WideBackdrop(ctx, from, frame.FromT + t, 1, screen, slide, from);
         var bgIn = reduced ? Clamp01(t / ReducedFadeMs) : Soft.Ease(Clamp01(t / BackgroundFadeMs));
-        WideBackdrop(ctx, slide, t, (float)bgIn, screen);
+        WideBackdrop(ctx, slide, t, (float)bgIn, screen, slide, inChange ? from : -1);
 
         var stage = StageRect(width, height);
         canvas.Translate(stage.Left, stage.Top);
@@ -81,37 +81,42 @@ public static partial class RecapPainter
     }
 
     /// <summary>
-    /// A slide's backdrop over the whole screen: its blurred cover plate (one small image made
-    /// once, stretched: no blur per frame), drifting in slowly; the opening's is the wall of the
-    /// year's covers, settling in and then drifting sideways.
+    /// A slide's backdrop over the whole screen: its blurred cover plate (the opening: the wall of
+    /// the year's covers), made once at the screen's own pixel size and copied 1 : 1, panning
+    /// slowly sideways in whole pixels over the slide (a blur shows no steps). No blur and no
+    /// stretch per frame: a stretched plate cost about 30 ms of a 2560 x 1440 raster frame.
     /// </summary>
-    private static void WideBackdrop(Ctx ctx, int slide, double t, float alpha, SKRect screen)
+    private static void WideBackdrop(Ctx ctx, int slide, double t, float alpha, SKRect screen, int current, int from)
     {
         if (alpha <= 0.001f) return;
         var story = ctx.A.Story;
         var dur = Math.Max(1, story.Slides[slide].Duration.TotalMilliseconds);
-        var wall = story.Slides[slide].Kind == RecapSlideKind.Opening ? ctx.A.WallImage : null;
-        var image = wall ?? ctx.A.WideBackground(slide);
-        if (image == null) return;
-        float zoom, dx = 0;
-        if (wall != null)
+        var m = ctx.C.TotalMatrix;
+        var dw = (int)Math.Round(screen.Width * m.ScaleX);
+        var dh = (int)Math.Round(screen.Height * m.ScaleY);
+        var keep = new[] { current - 1, current, current + 1, from };
+        var image = m.SkewX == 0 && m.SkewY == 0 && m.ScaleX > 0 && m.ScaleY > 0
+            ? ctx.A.ScreenBackdrop(slide, dw, dh, current + 1, keep)
+            : null;
+        if (image == null)
         {
-            // Settles from 1.14 to 1.06 as it fades in, then keeps drifting left (2 % of the width).
-            var settle = ctx.Reduced ? 1 : (float)Soft.Ease(Clamp01(t / 2400));
-            var drift = ctx.Reduced ? 0 : (float)Clamp01(t / dur);
-            zoom = 1.06f + 0.08f * (1 - settle) + 0.02f * drift;
-            dx = -0.02f * screen.Width * drift;
+            // No screen-sized copy (no picture at all, or an odd transform): the plate stretched.
+            var plate = ctx.A.ScreenSource(slide);
+            if (plate == null) return;
+            var (pw, ph) = RecapAssets.ScreenSize((int)Math.Ceiling(screen.Width), (int)Math.Ceiling(screen.Height));
+            ctx.Image(plate, SKRect.Create(-(pw - screen.Width) / 2, -(ph - screen.Height) / 2, pw, ph), alpha);
+            return;
         }
-        else
-        {
-            zoom = ctx.Reduced ? 1.08f : 1f + 0.08f * (float)Clamp01(t / dur);
-        }
-        var aspect = image.Width / (float)image.Height;
-        float w, h;
-        if (screen.Width / screen.Height > aspect) { w = screen.Width * zoom; h = w / aspect; }
-        else { h = screen.Height * zoom; w = h * aspect; }
-        var dest = SKRect.Create(screen.MidX - w / 2 + dx, screen.MidY - h / 2, w, h);
-        ctx.Image(image, dest, alpha);
+        // Pans from a quarter to three quarters of the spare width over the slide; centred when reduced.
+        var spareX = image.Width - dw;
+        var spareY = image.Height - dh;
+        var pan = ctx.Reduced ? 0.5 : 0.25 + 0.5 * Clamp01(t / dur);
+        var x = -(int)Math.Round(spareX * pan);
+        var y = -spareY / 2;
+        ctx.C.Save();
+        ctx.C.SetMatrix(SKMatrix.CreateTranslation((float)Math.Round(m.TransX), (float)Math.Round(m.TransY)));
+        ctx.Image(image, SKRect.Create(x, y, image.Width, image.Height), alpha);
+        ctx.C.Restore();
     }
 
     private static void DrawWideSlide(Ctx ctx, int slide, double t)
@@ -484,7 +489,7 @@ public static partial class RecapPainter
         var n = s.NewArtists ?? 0;
         const float leftW = 500;
         var lx = Mx(ctx, WL, leftW);
-        var size = ctx.FitSize(x.Number(n), 700, 200, 96, leftW);
+        var size = ctx.FitSize(x.Number(n), 700, 260, 96, leftW);
         var total = size + 12 + 36 * 1.21f + (x.NewSongsLine.Length > 0 ? 12 + 22 * 1.21f : 0);
         var y = WMid - total / 2;
         using (ctx.Push(In(ctx, t, 200, 900, 0, 0, 24)))
@@ -582,7 +587,7 @@ public static partial class RecapPainter
         };
         for (var i = 0; i < 2; i++)
         {
-            var y = 420 + i * 84;
+            var y = 400 + i * 84;
             using (ctx.Push(In(ctx, t, 800 + i * 150, 800, 0, 0, 10)))
             {
                 var right = ctx.Measure(rows[i].Item2, 20, 600);

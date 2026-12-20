@@ -453,7 +453,7 @@ public class RecapWide1220Tests : IDisposable
         var (story, _) = Story();
         using var h = new AssetsHolder(story);
         const int w = 2560, ht = 1440;
-        using var bitmap = new SKBitmap(new SKImageInfo(w, ht, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var bitmap = new SKBitmap(new SKImageInfo(w, ht, SKColorType.Bgra8888, SKAlphaType.Premul)); // the screen's own format
         using var canvas = new SKCanvas(bitmap);
         foreach (var (name, frame) in new (string, Func<double, RecapFrame>)[]
         {
@@ -475,6 +475,23 @@ public class RecapWide1220Tests : IDisposable
             }
             times.Sort();
             _out.WriteLine($"WIDE FRAME COST {name} {w}x{ht}: median {times[60]:0.00} ms, p90 {times[108]:0.00} ms");
+        }
+        // The backdrop alone: one stretched image per frame (two during a change).
+        foreach (var (name, image) in new[] { ("plate", h.A.WideBackground(story.IndexOf(RecapSlideKind.Songs))!), ("wall", h.A.WallImage!) })
+        {
+            var times = new List<double>();
+            var sw = new Stopwatch();
+            using var ctx = new RecapPainter.Ctx(canvas, h.A, false, null);
+            var dest = SKRect.Create(-100, -60, w + 200, ht + 120);
+            for (var k = 0; k < 60; k++)
+            {
+                sw.Restart();
+                ctx.Image(image, dest);
+                canvas.Flush();
+                times.Add(sw.Elapsed.TotalMilliseconds);
+            }
+            times.Sort();
+            _out.WriteLine($"WIDE BACKDROP COST {name} {image.Width}x{image.Height} -> {w}x{ht}: median {times[30]:0.00} ms");
         }
     }
 

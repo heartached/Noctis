@@ -298,6 +298,83 @@ public sealed class RecapAssets
         return surface.Snapshot();
     }
 
+    /// <summary>How much larger than the screen a screen-sized backdrop is made (the room it pans in).</summary>
+    internal const float ScreenOverscan = 1.05f;
+
+    private readonly object _screenLock = new();
+    private readonly Dictionary<(int Slide, int W, int H), SKImage> _screens = new();
+    private readonly HashSet<(int Slide, int W, int H)> _building = new();
+
+    /// <summary>
+    /// Slide <paramref name="slide"/>'s wide backdrop (the wall on the opening) already scaled to a
+    /// <paramref name="w"/> x <paramref name="h"/> device-pixel screen plus <see cref="ScreenOverscan"/>,
+    /// so a frame copies it 1 : 1 instead of stretching a small image over millions of pixels (that
+    /// stretch was about 30 ms of a 2560 x 1440 raster frame). Made on first use; the next slide's
+    /// is made ahead on the thread pool (<paramref name="next"/>). Only the slides in
+    /// <paramref name="keep"/> stay cached (a few screens' worth of memory at most).
+    /// </summary>
+    internal SKImage? ScreenBackdrop(int slide, int w, int h, int next, IReadOnlyCollection<int> keep)
+    {
+        if (w <= 0 || h <= 0 || ScreenSource(slide) == null) return null;
+        var key = (slide, w, h);
+        SKImage? made;
+        lock (_screenLock)
+        {
+            if (!_screens.TryGetValue(key, out made))
+            {
+                made = MakeScreen(slide, w, h);
+                if (made != null) _screens[key] = made;
+            }
+            foreach (var old in _screens.Keys.Where(k => k.W != w || k.H != h || !keep.Contains(k.Slide)).ToList())
+            {
+                _screens[old].Dispose();
+                _screens.Remove(old);
+            }
+            var nextKey = (next, w, h);
+            if (next >= 0 && next < Story.Slides.Count && !_screens.ContainsKey(nextKey) && ScreenSource(next) != null && _building.Add(nextKey))
+            {
+                if (!TryRetain()) _building.Remove(nextKey);
+                else Task.Run(() =>
+                {
+                    // Held while it draws: the last holder letting go frees the images it reads.
+                    try
+                    {
+                        var ahead = MakeScreen(next, w, h);
+                        lock (_screenLock)
+                        {
+                            _building.Remove(nextKey);
+                            if (ahead == null) return;
+                            if (_screens.ContainsKey(nextKey)) { ahead.Dispose(); return; }
+                            _screens[nextKey] = ahead;
+                        }
+                    }
+                    finally { Release(); }
+                });
+            }
+        }
+        return made;
+    }
+
+    /// <summary>The image a slide's wide backdrop is made from: the wall on the opening, else its plate.</summary>
+    internal SKImage? ScreenSource(int slide) =>
+        slide >= 0 && slide < Story.Slides.Count && Story.Slides[slide].Kind == RecapSlideKind.Opening && WallImage != null
+            ? WallImage : WideBackground(slide);
+
+    /// <summary>The size a screen-sized backdrop is made at for a w x h screen.</summary>
+    internal static (int W, int H) ScreenSize(int w, int h) => ((int)Math.Ceiling(w * ScreenOverscan), (int)Math.Ceiling(h * ScreenOverscan));
+
+    private SKImage? MakeScreen(int slide, int w, int h)
+    {
+        var source = ScreenSource(slide);
+        if (source == null || !IsAlive) return null;
+        var (sw, sh) = ScreenSize(w, h);
+        using var surface = SKSurface.Create(new SKImageInfo(sw, sh, SKColorType.Bgra8888, SKAlphaType.Premul));
+        if (surface == null) return null;
+        var src = CoverSource(source.Width, source.Height, sw / (float)sh, 0.5f, 0.5f);
+        surface.Canvas.DrawImage(source, src, new SKRect(0, 0, sw, sh), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None), null);
+        return surface.Snapshot();
+    }
+
     /// <summary>Size of the wide opening's wall image (drawn to cover any landscape screen).</summary>
     internal const int WallWidth = 1600, WallHeight = 900;
 
@@ -314,7 +391,7 @@ public sealed class RecapAssets
         var canvas = surface.Canvas;
         canvas.Clear(look.Deep.Alpha == 0 ? new SKColor(0x11, 0x11, 0x11) : look.Deep.WithAlpha(255));
         const float tile = 190, gap = 14, step = tile + gap;
-        using (var layer = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(2.2f, 2.2f) })
+        using (var layer = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(3f, 3f) })
         {
             canvas.SaveLayer(layer);
             canvas.Translate(w / 2f, h / 2f);
@@ -341,12 +418,12 @@ public sealed class RecapAssets
             }
             canvas.Restore();
         }
-        using (var dim = new SKPaint { Color = new SKColor(0, 0, 0, 120) })
+        using (var dim = new SKPaint { Color = new SKColor(0, 0, 0, 140) })
             canvas.DrawRect(0, 0, w, h, dim);
         using (var tint = new SKPaint { Color = look.Deep.Alpha == 0 ? SKColors.Transparent : look.Deep.WithAlpha(70) })
             canvas.DrawRect(0, 0, w, h, tint);
         using (var edge = SKShader.CreateRadialGradient(new SKPoint(w / 2f, h / 2f), w * 0.6f,
-            new[] { new SKColor(0, 0, 0, 90), new SKColor(0, 0, 0, 30), new SKColor(0, 0, 0, 150) }, new[] { 0f, 0.5f, 1f }, SKShaderTileMode.Clamp))
+            new[] { new SKColor(0, 0, 0, 110), new SKColor(0, 0, 0, 40), new SKColor(0, 0, 0, 150) }, new[] { 0f, 0.5f, 1f }, SKShaderTileMode.Clamp))
         using (var edgePaint = new SKPaint { Shader = edge })
             canvas.DrawRect(0, 0, w, h, edgePaint);
         return surface.Snapshot();
@@ -450,6 +527,11 @@ public sealed class RecapAssets
             foreach (var img in levels) img.Dispose();
         _images.Clear();
         foreach (var bg in _backgrounds.Distinct()) bg?.Dispose();
+        lock (_screenLock)
+        {
+            foreach (var img in _screens.Values) img.Dispose();
+            _screens.Clear();
+        }
         foreach (var bg in _widePlates.Distinct()) bg?.Dispose();
         WallImage?.Dispose();
         lock (_shadowLock)

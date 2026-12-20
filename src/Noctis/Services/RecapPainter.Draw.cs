@@ -148,7 +148,20 @@ public static partial class RecapPainter
             var dest = new SKRect(r.Left - pad, r.Top - pad + dy, r.Right + pad, r.Bottom + pad + dy);
             _image.Shader = null;
             _image.Color = SKColors.White.WithAlpha((byte)Math.Clamp(alpha * Alpha, 0, 255));
+            // Not under the box itself (as CSS box-shadow): the box covers it, and on a big cover
+            // those hidden pixels were most of the shadow's cost. A plain rect clip, inside the
+            // rounded corners, so the shadow around them stays.
+            var inner = r;
+            var inset = Math.Max(radius, Math.Min(r.Width, r.Height) * 0.15f);
+            inner.Inflate(-inset, -inset);
+            var clip = inner.Width > 8 && inner.Height > 8;
+            if (clip)
+            {
+                C.Save();
+                C.ClipRect(inner, SKClipOperation.Difference, antialias: false);
+            }
             C.DrawImage(sprite, dest, Stretch, _image);
+            if (clip) C.Restore();
         }
 
         /// <summary>The frosted panel: white at 13 % with a faint inner line.</summary>
