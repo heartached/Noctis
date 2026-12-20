@@ -8990,6 +8990,32 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>設定をインポート</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExported" xml:space="preserve"><value>設定を {0} に保存しました。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} 件の設定をインポートしました。Noctis を再起動すると反映されます。以前の設定は {1} に保存されています。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.AutoBackup" xml:space="preserve"><value>自動バックアップ</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.AutoBackupHint" xml:space="preserve"><value>設定、プレイリスト、ライブラリのコピーを保存します。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEvery" xml:space="preserve"><value>バックアップの間隔</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryDay" xml:space="preserve"><value>毎日</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryWeek" xml:space="preserve"><value>毎週</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryMonth" xml:space="preserve"><value>毎月</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolder" xml:space="preserve"><value>バックアップフォルダー</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderPickTitle" xml:space="preserve"><value>バックアップフォルダーを選択</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderInsideData" xml:space="preserve"><value>Noctis のデータフォルダー以外のフォルダーを選んでください。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.Backups" xml:space="preserve"><value>バックアップ</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupsHint" xml:space="preserve"><value>今すぐデータをバックアップするか、バックアップから復元します。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNow" xml:space="preserve"><value>今すぐバックアップ</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestore" xml:space="preserve"><value>バックアップから復元</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestorePickTitle" xml:space="preserve"><value>Noctis のバックアップを選択</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFileType" xml:space="preserve"><value>Noctis バックアップ</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupBackingUp" xml:space="preserve"><value>バックアップ中…</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupDone" xml:space="preserve"><value>{1} に {0} へバックアップしました。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFailed" xml:space="preserve"><value>バックアップできませんでした: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupAutoFailed" xml:space="preserve"><value>自動バックアップに失敗しました: {0}。後でもう一度試します。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNotBackup" xml:space="preserve"><value>このファイルは Noctis のバックアップではありません。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFromNewer" xml:space="preserve"><value>このバックアップは新しい Noctis ({0}) で作成されました。復元するには Noctis を更新してください。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirm" xml:space="preserve"><value>{0} のバックアップでデータを置き換えますか? 現在のデータは先にバックアップされます。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirmButton" xml:space="preserve"><value>復元</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreReady" xml:space="preserve"><value>復元を完了するには Noctis を再起動してください。以前のデータは {0} にあります。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestored" xml:space="preserve"><value>{0} のバックアップを復元しました。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreFailed" xml:space="preserve"><value>バックアップを復元できませんでした。データは元のままです: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
   <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>このファイルは Noctis の設定ファイルではありません。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>ファイルを使用できませんでした: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} にアクセスできないため、Noctis は一時的にデフォルトのフォルダーを使用しています。ドライブを接続して Noctis を再起動してください。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>

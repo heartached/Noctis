@@ -1770,6 +1770,7 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedReplayGainModeOption));
         NewPlaylistPositionOptions = BuildNewPlaylistPositionOptions();
         OnPropertyChanged(nameof(SelectedNewPlaylistPositionOption));
+        RelabelBackupIntervalOptions();
         UiScaleOptions = BuildUiScaleOptions();
         OnPropertyChanged(nameof(SelectedUiScaleOption));
         TitleBarStyleOptions = BuildTitleBarStyleOptions();
@@ -4731,6 +4732,7 @@ public partial class SettingsViewModel : ViewModelBase
             LastFmTasteEnabled = _settings.LastFmTasteEnabled;
             StatisticsSource = _settings.StatisticsSource ?? "Library";
             LoadPlayCountImportSettings(_settings);
+            LoadBackupSettings(_settings);
             LoadScrobbleRuleSettings(_settings);
 
             if (_lastFm != null && !string.IsNullOrEmpty(_settings.LastFmSessionKey))
@@ -5388,6 +5390,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LastFmTasteEnabled = LastFmTasteEnabled;
         _settings.StatisticsSource = StatisticsSource;
         SavePlayCountImportSettings(_settings);
+        SaveBackupSettings(_settings);
         SaveScrobbleRuleSettings(_settings);
         if (_lastFm is LastFmService lfm)
             _settings.LastFmSessionKey = lfm.GetSessionKey() ?? "";
@@ -10648,6 +10651,7 @@ public partial class SettingsViewModel : ViewModelBase
             LastFmTasteEnabled = defaultSettings.LastFmTasteEnabled;
             StatisticsSource = defaultSettings.StatisticsSource;
             ResetPlayCountImportSettings(defaultSettings);
+            ResetBackupSettings(defaultSettings);
             ResetScrobbleRuleSettings(defaultSettings);
             IsLastFmConnected = false;
             LastFmError = "";

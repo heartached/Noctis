@@ -70,6 +70,8 @@ public class SettingsSwitchFolds1217Tests
         { "SaveAnalysisFold", SettingsViewModel.TabAudio, nameof(SettingsViewModel.BpmKeyAnalysisEnabled) },
         { "AlbumGroupingWriteTagsFold", SettingsViewModel.TabLibrary, nameof(SettingsViewModel.AlbumGroupingEnabled) },
         { "EqualizerOptions", SettingsViewModel.TabAudio, nameof(SettingsViewModel.EqualizerEnabled) },
+        // GitHub #323: Back Up Every shows only while Automatic Backup is on.
+        { "BackupIntervalFold", SettingsViewModel.TabAdvanced, nameof(SettingsViewModel.AutoBackupEnabled) },
     };
 
     private static void Set(SettingsViewModel vm, string property, bool value) =>

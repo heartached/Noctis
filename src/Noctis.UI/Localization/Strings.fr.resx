@@ -3806,6 +3806,32 @@ Les lignes et leur minutage sont supprimés et une zone de paroles vide s'ouvre 
   <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>Importer les paramètres</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExported" xml:space="preserve"><value>Paramètres enregistrés dans {0}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} paramètres importés. Redémarrez Noctis pour les utiliser. Vos paramètres précédents sont enregistrés dans {1}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.AutoBackup" xml:space="preserve"><value>Sauvegarde automatique</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.AutoBackupHint" xml:space="preserve"><value>Enregistre une copie de vos paramètres, playlists et bibliothèque.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEvery" xml:space="preserve"><value>Fréquence des sauvegardes</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryDay" xml:space="preserve"><value>Chaque jour</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryWeek" xml:space="preserve"><value>Chaque semaine</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryMonth" xml:space="preserve"><value>Chaque mois</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolder" xml:space="preserve"><value>Dossier de sauvegarde</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderPickTitle" xml:space="preserve"><value>Choisir un dossier de sauvegarde</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderInsideData" xml:space="preserve"><value>Choisissez un dossier hors du dossier de données de Noctis.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.Backups" xml:space="preserve"><value>Sauvegardes</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupsHint" xml:space="preserve"><value>Sauvegardez vos données maintenant ou récupérez une sauvegarde.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNow" xml:space="preserve"><value>Sauvegarder maintenant</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestore" xml:space="preserve"><value>Restaurer une sauvegarde</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestorePickTitle" xml:space="preserve"><value>Choisir une sauvegarde Noctis</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFileType" xml:space="preserve"><value>Sauvegarde Noctis</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupBackingUp" xml:space="preserve"><value>Sauvegarde en cours…</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupDone" xml:space="preserve"><value>Sauvegardé dans {0} à {1}.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFailed" xml:space="preserve"><value>Échec de la sauvegarde : {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupAutoFailed" xml:space="preserve"><value>Échec de la sauvegarde automatique : {0}. Noctis réessaiera plus tard.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNotBackup" xml:space="preserve"><value>Ce fichier n'est pas une sauvegarde Noctis.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFromNewer" xml:space="preserve"><value>Cette sauvegarde vient d'une version plus récente de Noctis ({0}). Mettez Noctis à jour pour la restaurer.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirm" xml:space="preserve"><value>Remplacer vos données par la sauvegarde du {0} ? Vos données actuelles sont d'abord sauvegardées.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirmButton" xml:space="preserve"><value>Restaurer</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreReady" xml:space="preserve"><value>Redémarrez Noctis pour terminer la restauration. Vos données précédentes sont dans {0}.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestored" xml:space="preserve"><value>La sauvegarde du {0} a été restaurée.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreFailed" xml:space="preserve"><value>La sauvegarde n'a pas pu être restaurée, vos données sont inchangées : {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
   <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>Ce fichier n'est pas un fichier de paramètres Noctis.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>Impossible d'utiliser le fichier : {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} est inaccessible, Noctis utilise donc le dossier par défaut pour l'instant. Branchez le disque et redémarrez Noctis.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>

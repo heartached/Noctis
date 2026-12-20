@@ -3834,6 +3834,32 @@ De regels en hun tijden vervallen en er opent een leeg songtekstvak voor je eige
   <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>Instellingen importeren</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExported" xml:space="preserve"><value>Instellingen opgeslagen in {0}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} instellingen geïmporteerd. Start Noctis opnieuw om ze te gebruiken. Je vorige instellingen staan in {1}.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.AutoBackup" xml:space="preserve"><value>Automatische back-up</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.AutoBackupHint" xml:space="preserve"><value>Bewaart een kopie van je instellingen, playlists en bibliotheek.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEvery" xml:space="preserve"><value>Back-upfrequentie</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryDay" xml:space="preserve"><value>Dagelijks</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryWeek" xml:space="preserve"><value>Wekelijks</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryMonth" xml:space="preserve"><value>Maandelijks</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolder" xml:space="preserve"><value>Back-upmap</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderPickTitle" xml:space="preserve"><value>Kies een back-upmap</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderInsideData" xml:space="preserve"><value>Kies een map buiten de gegevensmap van Noctis.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.Backups" xml:space="preserve"><value>Back-ups</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupsHint" xml:space="preserve"><value>Maak nu een back-up van je gegevens of zet een back-up terug.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNow" xml:space="preserve"><value>Nu back-up maken</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestore" xml:space="preserve"><value>Back-up terugzetten</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestorePickTitle" xml:space="preserve"><value>Kies een Noctis-back-up</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFileType" xml:space="preserve"><value>Noctis-back-up</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupBackingUp" xml:space="preserve"><value>Back-up maken…</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupDone" xml:space="preserve"><value>Back-up opgeslagen in {0} om {1}.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFailed" xml:space="preserve"><value>Back-up mislukt: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupAutoFailed" xml:space="preserve"><value>Automatische back-up mislukt: {0}. Noctis probeert het later opnieuw.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNotBackup" xml:space="preserve"><value>Dit bestand is geen Noctis-back-up.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFromNewer" xml:space="preserve"><value>Deze back-up komt van een nieuwere Noctis ({0}). Werk Noctis bij om hem terug te zetten.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirm" xml:space="preserve"><value>Je gegevens vervangen door de back-up van {0}? Eerst wordt een back-up van je huidige gegevens gemaakt.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirmButton" xml:space="preserve"><value>Terugzetten</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreReady" xml:space="preserve"><value>Start Noctis opnieuw om het terugzetten af te ronden. Je vorige gegevens staan in {0}.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestored" xml:space="preserve"><value>De back-up van {0} is teruggezet.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreFailed" xml:space="preserve"><value>De back-up kon niet worden teruggezet, je gegevens zijn ongewijzigd: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
   <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>Dit bestand is geen instellingenbestand van Noctis.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>Kan het bestand niet gebruiken: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} is niet bereikbaar, dus Noctis gebruikt voorlopig de standaardmap. Sluit de schijf aan en start Noctis opnieuw.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>

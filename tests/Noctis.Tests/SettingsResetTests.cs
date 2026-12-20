@@ -209,6 +209,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.ArtistGroupMode)] = _ => nameof(ArtistGroupMode.AlbumArtist),
         [nameof(AppSettings.DiscordStatusDisplay)] = _ => nameof(DiscordStatusDisplay.Title),
         [nameof(AppSettings.PlayCountImportMode)] = _ => nameof(PlayCountImportMode.Replace),
+        [nameof(AppSettings.BackupInterval)] = _ => "Day", // GitHub #323: unknown names load as "Week"
         [nameof(AppSettings.LyricsSaveTarget)] = _ => nameof(LyricsSaveTarget.Embedded),
         [nameof(AppSettings.LyricsStudioFiles)] = _ => nameof(LyricsStudioFiles.ElrcOnly),
         [nameof(AppSettings.LyricsPreferredType)] = _ => nameof(LyricsPreferredType.LineSynced),

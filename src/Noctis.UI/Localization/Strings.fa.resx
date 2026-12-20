@@ -3816,6 +3816,32 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>درون‌بری تنظیمات</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExported" xml:space="preserve"><value>تنظیمات در {0} ذخیره شد.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} تنظیم درون‌بری شد. برای استفاده از آن‌ها Noctis را دوباره راه‌اندازی کنید. تنظیمات قبلی شما در {1} ذخیره شده است.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.AutoBackup" xml:space="preserve"><value>پشتیبان‌گیری خودکار</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.AutoBackupHint" xml:space="preserve"><value>یک نسخه از تنظیمات، فهرست‌های پخش و کتابخانه‌تان را ذخیره می‌کند.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEvery" xml:space="preserve"><value>پشتیبان‌گیری هر</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryDay" xml:space="preserve"><value>روز</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryWeek" xml:space="preserve"><value>هفته</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryMonth" xml:space="preserve"><value>ماه</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolder" xml:space="preserve"><value>پوشهٔ پشتیبان</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderPickTitle" xml:space="preserve"><value>انتخاب پوشهٔ پشتیبان</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderInsideData" xml:space="preserve"><value>پوشه‌ای بیرون از پوشهٔ داده‌های Noctis انتخاب کنید.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.Backups" xml:space="preserve"><value>پشتیبان‌ها</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupsHint" xml:space="preserve"><value>همین حالا از داده‌هایتان پشتیبان بگیرید یا یک پشتیبان را برگردانید.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNow" xml:space="preserve"><value>پشتیبان‌گیری اکنون</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestore" xml:space="preserve"><value>بازگردانی پشتیبان</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestorePickTitle" xml:space="preserve"><value>انتخاب پشتیبان Noctis</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFileType" xml:space="preserve"><value>پشتیبان Noctis</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupBackingUp" xml:space="preserve"><value>در حال پشتیبان‌گیری…</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupDone" xml:space="preserve"><value>در {1} در {0} پشتیبان گرفته شد.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFailed" xml:space="preserve"><value>پشتیبان‌گیری انجام نشد: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupAutoFailed" xml:space="preserve"><value>پشتیبان‌گیری خودکار ناموفق بود: {0}. Noctis بعداً دوباره تلاش می‌کند.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNotBackup" xml:space="preserve"><value>این فایل پشتیبان Noctis نیست.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFromNewer" xml:space="preserve"><value>این پشتیبان از نسخهٔ جدیدتری از Noctis ‏({0}) است. برای بازگردانی، Noctis را به‌روز کنید.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirm" xml:space="preserve"><value>داده‌هایتان با پشتیبان {0} جایگزین شود؟ اول از داده‌های فعلی‌تان پشتیبان گرفته می‌شود.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirmButton" xml:space="preserve"><value>بازگردانی</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreReady" xml:space="preserve"><value>برای پایان بازگردانی، Noctis را دوباره راه‌اندازی کنید. داده‌های قبلی‌تان در {0} است.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestored" xml:space="preserve"><value>پشتیبان {0} بازگردانده شد.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreFailed" xml:space="preserve"><value>پشتیبان بازگردانده نشد و داده‌هایتان دست‌نخورده است: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
   <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>این فایل یک فایل تنظیمات Noctis نیست.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>استفاده از فایل ممکن نشد: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} در دسترس نیست، پس Noctis فعلاً از پوشهٔ پیش‌فرض استفاده می‌کند. درایو را وصل کنید و Noctis را دوباره راه‌اندازی کنید.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>
