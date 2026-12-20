@@ -766,6 +766,12 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
              && (name.EndsWith("TabSelected", StringComparison.Ordinal) || name.EndsWith("TabVisible", StringComparison.Ordinal)))
         // Disk Usage: its sizes and loading circles live on the sheet alone (12-16).
         && !name.StartsWith("Storage", StringComparison.Ordinal) && !name.StartsWith("IsStorage", StringComparison.Ordinal)
+        // Statistics: its figures live on the sheet alone, and a play logged while the tab is
+        // shown refreshes them (owner 12-20).
+        && !name.StartsWith("Stats", StringComparison.Ordinal)
+        && name is not (nameof(SettingsViewModel.TotalPlays) or nameof(SettingsViewModel.TimeListened)
+            or nameof(SettingsViewModel.HasPlays) or nameof(SettingsViewModel.LibrarySummary)
+            or nameof(SettingsViewModel.AvgTrackLength))
         && name is not (nameof(SettingsViewModel.SelectedSettingsTab) or nameof(SettingsViewModel.SelectedTabTitle)
             or nameof(SettingsViewModel.SelectedTabDescription) or nameof(SettingsViewModel.SearchQuery)
             or nameof(SettingsViewModel.SelectedTabSubTabs) or nameof(SettingsViewModel.SelectedSubTabKey)

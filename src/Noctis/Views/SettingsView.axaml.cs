@@ -90,6 +90,10 @@ public partial class SettingsView : UserControl
         // Integrations (owner 12-17, design C): the tiles' columns, the tiles' clicks, the pop-up.
         InitIntegrations();
         InitLyricsBackground();
+        // Settings › Statistics (layout B): the pill under a card is part of its words for the
+        // search ("clear history", "view all stats" find their card and Enter opens its sub-tab).
+        SettingsSearchIndex.SetSearchBody(StatsTopCard, StatsViewAllButton);
+        SettingsSearchIndex.SetSearchBody(StatsHistoryCard, StatsClearHistoryButton);
 
         // The EQ preset combo lives inside SettingsScrollViewer; its momentum-scroll
         // behavior would otherwise consume wheel events routed through it, including

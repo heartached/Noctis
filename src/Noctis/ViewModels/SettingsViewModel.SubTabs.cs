@@ -53,6 +53,11 @@ public partial class SettingsViewModel
     public const string SubLibraryTools = "tools";
     public const string SubLibraryHidden = "hidden";
 
+    public const string SubStatisticsOverview = "overview";
+    public const string SubStatisticsTop = "top";
+    public const string SubStatisticsLibrary = "library";
+    public const string SubStatisticsHistory = "history";
+
     /// <summary>One declared sub-tab: its key, the strip's short label, its full name, and (rarely)
     /// whether this platform has anything to show in it.</summary>
     internal sealed record SubTabSpec(string Key, string LabelKey, string TitleKey, Func<SettingsViewModel, bool>? Available = null)
@@ -125,6 +130,15 @@ public partial class SettingsViewModel
             new(SubLibraryGenres, "Settings.Sub.Library.Genres"),
             new(SubLibraryTools, "Settings.Section.Tools", "Settings.Sub.Library.TagsTools"),
             new(SubLibraryHidden, "Settings.Sub.Library.Hidden", "Settings.Section.HiddenTracks"),
+        }),
+
+        // Owner 12-20 (design B, Tabs): the Statistics page's own words for its parts.
+        new(TabStatistics, StripOn: true, new SubTabSpec[]
+        {
+            new(SubStatisticsOverview, "Statistics.Overview"),
+            new(SubStatisticsTop, "Settings.Sub.Statistics.TopStrip", "Settings.Section.TopPlayed"),
+            new(SubStatisticsLibrary, "Statistics.Library"),
+            new(SubStatisticsHistory, "Settings.Sub.Statistics.HistoryStrip", "Statistics.PlayHistory"),
         }),
     };
 

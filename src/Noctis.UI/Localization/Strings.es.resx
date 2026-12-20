@@ -2467,6 +2467,7 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.Period30Days" xml:space="preserve"><value>30 días</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodYear" xml:space="preserve"><value>Este año</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodAll" xml:space="preserve"><value>Siempre</value><comment>Statistics period pill</comment></data>
+  <data name="Stats.PeriodPillName" xml:space="preserve"><value>Periodo</value><comment>Settings › Statistics: accessible name of the period pill (7 Days, 30 Days, This Year, All Time)</comment></data>
   <data name="Stats.RangeLast7Days" xml:space="preserve"><value>Últimos 7 días</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeLast30Days" xml:space="preserve"><value>Últimos 30 días</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeThisYear" xml:space="preserve"><value>{0} hasta ahora</value><comment>Caption naming the period a statistic covers; {0} = year</comment></data>
@@ -2484,6 +2485,7 @@ Años: year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar sear
   <data name="Stats.DayCountOne" xml:space="preserve"><value>1 día</value><comment>Streak length, singular</comment></data>
   <data name="Stats.DayCountMany" xml:space="preserve"><value>{0} días</value><comment>Streak length, plural; {0} = number</comment></data>
   <data name="Stats.LongestStreak" xml:space="preserve"><value>Más larga: {0}</value><comment>Under the streak tile; {0} = e.g. 18 days</comment></data>
+  <data name="Stats.DaysWithMusic" xml:space="preserve"><value>Días con música</value><comment>Settings › Statistics: days of the period with at least one play</comment></data>
   <data name="Stats.SongCountOne" xml:space="preserve"><value>1 canción</value><comment>Under the artists tile, singular</comment></data>
   <data name="Stats.SongCountMany" xml:space="preserve"><value>{0} canciones distintas</value><comment>Under the artists tile; {0} = number</comment></data>
   <data name="Stats.ListenedDetail" xml:space="preserve"><value>{0} completas · {1} omitidas</value><comment>Under the listening time tile; {0}/{1} = play counts</comment></data>
@@ -3449,6 +3451,8 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.Sub.Library.Genres" xml:space="preserve"><value>Géneros</value><comment>Settings sub-tab strip label and name (Library)</comment></data>
   <data name="Settings.Sub.Library.TagsTools" xml:space="preserve"><value>Etiquetas y herramientas</value><comment>Settings sub-tab name (Library)</comment></data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve"><value>Excluidas</value><comment>Settings sub-tab strip label (Library): the snoozed and the removed tracks; was "Hidden" until 12-20</comment></data>
+  <data name="Settings.Sub.Statistics.TopStrip" xml:space="preserve"><value>Top</value><comment>Settings sub-tab strip label (Statistics): Top played, short</comment></data>
+  <data name="Settings.Sub.Statistics.HistoryStrip" xml:space="preserve"><value>Historial</value><comment>Settings sub-tab strip label (Statistics): Play History, short</comment></data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve"><value>MÚSICA NUEVA</value><comment>Small heading in Settings › Library › Folders over Inbox, Import dropped files and the other rows about new songs (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.MetadataSources" xml:space="preserve"><value>FUENTES DE METADATOS</value><comment>Small heading in Settings › Library › Tags and tools over the Deezer and MusicBrainz switches (written in capitals where the language has them)</comment></data>
   <data name="Settings.Sub.Library.ToolsHeading" xml:space="preserve"><value>HERRAMIENTAS</value><comment>Small heading in Settings › Library › Tags and tools over Find Metadata, Find Duplicates and the other tools (written in capitals where the language has them)</comment></data>

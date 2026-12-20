@@ -1210,6 +1210,13 @@ public partial class MainWindowViewModel : ViewModelBase
             RefreshBackButton();
             CloseSettings();
         };
+        // GitHub #281 from Settings › Statistics › Library: a Formats chip lists its songs, as the
+        // page's row does; the list comes in under the closing sheet.
+        Settings.OpenFormatSongsRequested += (_, e) =>
+        {
+            OpenFormatSongs(e.Scope, e.Count);
+            CloseSettings();
+        };
         _coverFlowVm = new CoverFlowViewModel(Player);
 
         // Default view

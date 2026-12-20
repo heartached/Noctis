@@ -6379,6 +6379,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Stats.Period30Days" xml:space="preserve"><value>30 يومًا</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodYear" xml:space="preserve"><value>هذا العام</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodAll" xml:space="preserve"><value>كل الأوقات</value><comment>Statistics period pill</comment></data>
+  <data name="Stats.PeriodPillName" xml:space="preserve"><value>الفترة</value><comment>Settings › Statistics: accessible name of the period pill (7 Days, 30 Days, This Year, All Time)</comment></data>
   <data name="Stats.RangeLast7Days" xml:space="preserve"><value>آخر 7 أيام</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeLast30Days" xml:space="preserve"><value>آخر 30 يومًا</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeThisYear" xml:space="preserve"><value>{0} حتى الآن</value><comment>Caption naming the period a statistic covers; {0} = year</comment></data>
@@ -6396,6 +6397,7 @@ Deezer وTIDAL: الصق الرابط.</value></data>
   <data name="Stats.DayCountOne" xml:space="preserve"><value>يوم واحد</value><comment>Streak length, singular</comment></data>
   <data name="Stats.DayCountMany" xml:space="preserve"><value>الأيام: {0}</value><comment>Streak length, plural; {0} = number</comment></data>
   <data name="Stats.LongestStreak" xml:space="preserve"><value>الأطول: {0}</value><comment>Under the streak tile; {0} = e.g. 18 days</comment></data>
+  <data name="Stats.DaysWithMusic" xml:space="preserve"><value>أيام مع الموسيقى</value><comment>Settings › Statistics: days of the period with at least one play</comment></data>
   <data name="Stats.SongCountOne" xml:space="preserve"><value>أغنية واحدة</value><comment>Under the artists tile, singular</comment></data>
   <data name="Stats.SongCountMany" xml:space="preserve"><value>أغانٍ مختلفة: {0}</value><comment>Under the artists tile; {0} = number</comment></data>
   <data name="Stats.ListenedDetail" xml:space="preserve"><value>كاملة: {0} · متخطاة: {1}</value><comment>Under the listening time tile; {0}/{1} = play counts</comment></data>
@@ -8296,6 +8298,14 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   </data>
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
     <value>المؤجلة والمُزالة</value>
+  </data>
+  <data name="Settings.Sub.Statistics.TopStrip" xml:space="preserve">
+    <value>الأكثر تشغيلًا</value>
+    <comment>Settings sub-tab strip label (Statistics): Top played, short</comment>
+  </data>
+  <data name="Settings.Sub.Statistics.HistoryStrip" xml:space="preserve">
+    <value>السجل</value>
+    <comment>Settings sub-tab strip label (Statistics): Play History, short</comment>
   </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>موسيقى جديدة</value>

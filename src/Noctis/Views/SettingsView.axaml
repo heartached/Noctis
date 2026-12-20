@@ -2541,13 +2541,22 @@
 
     <!-- Content column: page title + description + close, then the pages. -->
     <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="28,20,20,6">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="28,20,20,6">
         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
             <TextBlock Text="{Binding SelectedTabTitle}" FontSize="24" FontWeight="Bold"/>
             <TextBlock Text="{Binding SelectedTabDescription}" FontSize="12.5" Opacity="0.55" TextWrapping="Wrap"/>
         </StackPanel>
+        <!-- Statistics (owner 12-20, layout B): the period every listening figure covers, the
+             Statistics page's own four choices; left of the close button, centred on it. -->
+        <ComboBox Grid.Column="1" x:Name="StatsPeriodPicker" Classes="pill-list"
+                  IsVisible="{Binding IsStatisticsTabSelected}"
+                  AutomationProperties.Name="{loc:T Stats.PeriodPillName}"
+                  ItemsSource="{Binding StatsPeriodOptions}"
+                  SelectedItem="{Binding StatsPeriodChoice}"
+                  VerticalAlignment="Top" Margin="12,2,0,0" MinHeight="34" Height="34"
+                  CornerRadius="999" Padding="14,0"/>
         <!-- Close: the modal's only close control now that MainWindow has no footer. -->
-        <Button Grid.Column="1" Classes="settings-close"
+        <Button Grid.Column="2" Classes="settings-close"
                 ToolTip.Tip="{loc:T Settings.CloseTip}"
                 Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CloseSettingsCommand}"
                 VerticalAlignment="Top" Margin="12,2,0,0">
@@ -9854,20 +9863,26 @@
             <StackPanel x:Name="StatisticsTabPanel" Classes="tab-page" IsVisible="{Binding IsStatisticsTabVisible}" Spacing="4"
                         Container.Name="StatsTab" Container.Sizing="Width">
             <StackPanel.Styles>
-                <!-- Owner 11-30 ("cleaner, organized and easier to read"): three sections with their
-                     own headers (Library, Listening, Top played), one tile style and one number
-                     size, labels in the secondary text colour, one accent per section. The Library
-                     block and the top lists are the Statistics page's own (StatsLibraryPanel,
-                     StatsTopList), so both surfaces read the same. -->
-                <Style Selector="TextBlock.stats-value">
-                    <Setter Property="FontSize" Value="26"/>
+                <!-- Layout B (owner 12-20, design "B, Tabs": "make sure all of the placements are
+                     correct and the information is accurate"): Overview, Top played, Library and
+                     History, the period pill in the header (SettingsViewModel.Statistics.cs). Sizes
+                     from the design (mockups-1220-statistics, stats.css): cards 18 round, 20 / 16
+                     inside, 10 apart; figures 44 / 27 / 19; list rows 44 with 32 px pictures; hour
+                     bars 96 high, 5 apart. Every figure is the Statistics page's own. -->
+                <Style Selector="Border.setting-card.stats-card">
+                    <Setter Property="CornerRadius" Value="18"/>
+                    <Setter Property="Padding" Value="20,16"/>
+                </Style>
+                <Style Selector="TextBlock.stats-fig">
+                    <Setter Property="FontSize" Value="19"/>
                     <Setter Property="FontWeight" Value="Bold"/>
                     <Setter Property="MaxLines" Value="1"/>
                 </Style>
-                <Style Selector="TextBlock.stats-value.accent">
-                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                <Style Selector="TextBlock.stats-fig.big">
+                    <Setter Property="FontSize" Value="27"/>
                 </Style>
-                <Style Selector="TextBlock.stats-value.zero">
+                <!-- Nothing counted yet: a zero doesn't weigh as much as a real figure. -->
+                <Style Selector="TextBlock.stats-fig.zero">
                     <Setter Property="Opacity" Value="0.35"/>
                 </Style>
                 <Style Selector="TextBlock.stats-label">
@@ -9875,62 +9890,158 @@
                     <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
                     <Setter Property="MaxLines" Value="1"/>
+                    <Setter Property="Margin" Value="0,3,0,0"/>
                 </Style>
+                <Style Selector="TextBlock.stats-head">
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                    <Setter Property="MaxLines" Value="1"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </Style>
+                <Style Selector="TextBlock.stats-note">
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="TextWrapping" Value="Wrap"/>
+                    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                </Style>
+                <!-- A figure never runs past its cell: it shrinks (a long duration on a narrow sheet). -->
                 <Style Selector="Viewbox.stats-fit">
                     <Setter Property="Stretch" Value="Uniform"/>
                     <Setter Property="StretchDirection" Value="DownOnly"/>
                     <Setter Property="HorizontalAlignment" Value="Left"/>
+                </Style>
+                <!-- The ranked lists and the history: one row height, a hairline between rows. -->
+                <Style Selector="Border.stats-row">
+                    <Setter Property="Height" Value="44"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+                </Style>
+                <Style Selector="ItemsControl.stats-rows ContentPresenter:nth-child(n+2) > Border.stats-row">
+                    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+                </Style>
+                <Style Selector="Border.stats-thumb">
+                    <Setter Property="Width" Value="32"/>
                     <Setter Property="Height" Value="32"/>
+                    <Setter Property="CornerRadius" Value="6"/>
+                    <Setter Property="ClipToBounds" Value="True"/>
+                    <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
                 </Style>
-                <Style Selector="Grid.stats-head">
-                    <Setter Property="Margin" Value="0,14,0,10"/>
+                <Style Selector="Border.stats-thumb.round">
+                    <Setter Property="CornerRadius" Value="16"/>
                 </Style>
-                <Style Selector="Grid.stats-head > TextBlock.section-title">
-                    <Setter Property="Margin" Value="0"/>
+                <Style Selector="TextBlock.stats-row-title">
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                    <Setter Property="MaxLines" Value="1"/>
+                </Style>
+                <Style Selector="TextBlock.stats-row-sub">
+                    <Setter Property="FontSize" Value="11.5"/>
+                    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                    <Setter Property="MaxLines" Value="1"/>
+                    <Setter Property="Margin" Value="0,1,0,0"/>
+                </Style>
+                <Style Selector="TextBlock.stats-rank">
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="TextAlignment" Value="Center"/>
                     <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                    <Setter Property="Opacity" Value="0.8"/>
                 </Style>
-                <Style Selector="Grid.stats-head > TextBlock.stats-label">
+                <Style Selector="TextBlock.stats-plays">
+                    <Setter Property="FontSize" Value="12.5"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="Opacity" Value="0.85"/>
                     <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
                 </Style>
-                <!-- Top lists: side by side with a hairline between; one under the other when the
-                     sheet is narrow (Interface Size 150 %), where side by side left one letter of
-                     each title. -->
-                <Style Selector="Grid.stats-top > sv|StatsTopList.first">
-                    <Setter Property="Margin" Value="0,0,12,0"/>
+                <!-- Plays by hour: the busiest hour in the accent colour. -->
+                <Style Selector="Border.stats-bar">
+                    <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+                    <Setter Property="CornerRadius" Value="4,4,2,2"/>
+                    <Setter Property="VerticalAlignment" Value="Bottom"/>
+                    <!-- 3 + 2: 5 px between bars on whole pixels (2.5 + 2.5 rounded to 4). -->
+                    <Setter Property="Margin" Value="3,0,2,0"/>
                 </Style>
-                <Style Selector="Grid.stats-top > Border.divider">
+                <Style Selector="Border.stats-bar.peak">
+                    <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+                </Style>
+                <Style Selector="TextBlock.stats-axis">
+                    <Setter Property="FontSize" Value="11"/>
+                    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                    <Setter Property="Opacity" Value="0.8"/>
+                    <Setter Property="MaxLines" Value="1"/>
+                </Style>
+                <!-- Formats: one chip per format, a click lists its songs (GitHub #281). -->
+                <Style Selector="Button.stats-chip">
+                    <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="CornerRadius" Value="999"/>
+                    <Setter Property="Padding" Value="12,6"/>
+                    <Setter Property="Margin" Value="0,0,8,8"/>
+                    <Setter Property="Cursor" Value="Hand"/>
+                </Style>
+                <Style Selector="Button.stats-chip:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}"/>
+                </Style>
+                <!-- The Library tab draws its own figures over the shared quality bar. -->
+                <Style Selector="sv|StatsLibraryPanel.quality-only UniformGrid.lib-figures">
+                    <Setter Property="IsVisible" Value="False"/>
+                </Style>
+                <Style Selector="Grid.stats-top-cols > StackPanel.col2">
                     <Setter Property="Grid.Column" Value="1"/>
-                    <Setter Property="Margin" Value="0,4"/>
                 </Style>
-                <Style Selector="Grid.stats-top > sv|StatsTopList.second">
+                <Style Selector="Grid.stats-top-cols > StackPanel.col3">
                     <Setter Property="Grid.Column" Value="2"/>
-                    <Setter Property="Margin" Value="12,0,0,0"/>
                 </Style>
-                <ContainerQuery Name="StatsTab" Query="max-width:480">
-                    <Style Selector="Grid.stats-top > sv|StatsTopList.first">
-                        <Setter Property="Grid.ColumnSpan" Value="3"/>
-                        <Setter Property="Margin" Value="0"/>
+                <Style Selector="Grid.stats-hero > Grid.stats-grid2">
+                    <Setter Property="Grid.Column" Value="1"/>
+                </Style>
+                <!-- Narrow (the smallest window, a large Interface Size): the three lists one under
+                     the other, the time over its four figures, two library figures a row; nothing is
+                     cut and no column is pushed wider by a long name. -->
+                <ContainerQuery Name="StatsTab" Query="max-width:620">
+                    <Style Selector="Grid.stats-top-cols">
+                        <Setter Property="RowSpacing" Value="18"/>
                     </Style>
-                    <Style Selector="Grid.stats-top > Border.divider">
+                    <Style Selector="Grid.stats-top-cols > StackPanel">
+                        <Setter Property="Grid.ColumnSpan" Value="3"/>
+                    </Style>
+                    <Style Selector="Grid.stats-top-cols > StackPanel.col2">
                         <Setter Property="Grid.Column" Value="0"/>
                         <Setter Property="Grid.Row" Value="1"/>
-                        <Setter Property="Grid.ColumnSpan" Value="3"/>
-                        <Setter Property="Height" Value="1"/>
-                        <Setter Property="Margin" Value="6,12"/>
                     </Style>
-                    <Style Selector="Grid.stats-top > sv|StatsTopList.second">
+                    <Style Selector="Grid.stats-top-cols > StackPanel.col3">
                         <Setter Property="Grid.Column" Value="0"/>
                         <Setter Property="Grid.Row" Value="2"/>
-                        <Setter Property="Grid.ColumnSpan" Value="3"/>
-                        <Setter Property="Margin" Value="0"/>
+                    </Style>
+                </ContainerQuery>
+                <ContainerQuery Name="StatsTab" Query="max-width:520">
+                    <Style Selector="Grid.stats-hero">
+                        <Setter Property="RowSpacing" Value="16"/>
+                    </Style>
+                    <Style Selector="Grid.stats-hero > StackPanel">
+                        <Setter Property="Grid.ColumnSpan" Value="2"/>
+                    </Style>
+                    <Style Selector="Grid.stats-hero > Grid.stats-grid2">
+                        <Setter Property="Grid.ColumnSpan" Value="2"/>
+                        <Setter Property="Grid.Column" Value="0"/>
+                        <Setter Property="Grid.Row" Value="1"/>
+                    </Style>
+                    <Style Selector="UniformGrid.stats-figs">
+                        <Setter Property="Columns" Value="2"/>
                     </Style>
                 </ContainerQuery>
             </StackPanel.Styles>
 
+            <!-- ═══ Overview ═══ -->
+            <sv:SettingsSubTabPage SubTab="overview" Spacing="0">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Statistics.Overview}" Margin="0,2,0,8"/>
             <!-- The listening story (owner 12-19), first on the page: Settings closes and the story
                  opens. A row of its own: the name ("2026 Wrapped", its year by RecapSeason.StoryYear)
                  and Play only (owner 12-20: no line under the name). -->
-            <Border Classes="setting-card" x:Name="StatsStoryCard">
+            <Border Classes="setting-card stats-card" x:Name="StatsStoryCard" Padding="20,13,16,13">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Grid.Column="0" x:Name="StatsStoryName" Margin="0,0,12,0" VerticalAlignment="Center"
                                Text="{Binding Name, Source={x:Static vm:RecapOffer.Instance}}"
@@ -9945,68 +10056,322 @@
                 </Grid>
             </Border>
 
-            <!-- Library: what is on disk. -->
-            <TextBlock Classes="section-title" Text="{loc:T Statistics.Library}"/>
-            <Border Classes="setting-card" Padding="24,20">
-                <sv:StatsLibraryPanel x:Name="StatsLibraryBlock" DataContext="{Binding LibrarySummary}"/>
-            </Border>
-
-            <!-- Listening: the play log, all time. -->
-            <Grid Classes="stats-head" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Classes="section-title" Text="{loc:T Settings.YourListening}"/>
-                <TextBlock Grid.Column="1" Classes="stats-label" Text="{loc:T Stats.RangeAllTime}" IsVisible="{Binding HasPlays}"/>
-            </Grid>
-            <Border Classes="setting-card" Padding="24,20">
+            <!-- Time listened large, four figures beside it. Without plays in the period: one line
+                 (and the liked songs, the one figure that is not the period's). -->
+            <Border Classes="setting-card stats-card" x:Name="StatsListeningCard">
                 <Panel>
-                    <UniformGrid x:Name="StatsListeningTiles" Columns="3" ColumnSpacing="16" IsVisible="{Binding HasPlays}">
-                        <StackPanel Spacing="2">
-                            <Viewbox Classes="stats-fit"><TextBlock Classes="stats-value accent" Text="{Binding TotalPlays}"/></Viewbox>
-                            <TextBlock Classes="stats-label" Text="{loc:T Settings.TotalPlays}"/>
-                        </StackPanel>
-                        <StackPanel Spacing="2">
-                            <Viewbox Classes="stats-fit"><TextBlock Classes="stats-value" Text="{Binding TimeListened}"/></Viewbox>
+                    <Grid x:Name="StatsHero" Classes="stats-hero" ColumnDefinitions="1.15*,*" RowDefinitions="Auto,Auto" ColumnSpacing="22"
+                          IsVisible="{Binding HasPlays}" VerticalAlignment="Center">
+                        <StackPanel VerticalAlignment="Center">
+                            <Viewbox Classes="stats-fit" MaxHeight="52">
+                                <sv:StatsDurationText x:Name="StatsTimeListened" Value="{Binding TimeListened}"/>
+                            </Viewbox>
                             <TextBlock Classes="stats-label" Text="{loc:T Settings.TimeListened}"/>
                         </StackPanel>
-                        <StackPanel Spacing="2">
-                            <Viewbox Classes="stats-fit"><TextBlock Classes="stats-value" Classes.zero="{Binding LibrarySummary.IsLikedZero}" Text="{Binding LibrarySummary.LikedText}"/></Viewbox>
-                            <TextBlock Classes="stats-label" Text="{loc:T Settings.LikedSongs}"/>
-                        </StackPanel>
-                    </UniformGrid>
-                    <!-- Nothing played yet: one line instead of a row of zeros (with the liked
-                         songs, the one figure that can exist before a first play). -->
+                        <Grid Classes="stats-grid2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
+                              ColumnSpacing="22" RowSpacing="14" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock x:Name="StatsPlaysFigure" Classes="stats-fig" Text="{Binding TotalPlays}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Stats.PlaysLabel}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock x:Name="StatsDaysFigure" Classes="stats-fig" Text="{Binding StatsDaysWithMusic}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Stats.DaysWithMusic}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1">
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock x:Name="StatsStreakFigure" Classes="stats-fig" Text="{Binding StatsLongestStreak}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Wrap.LongestStreak}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1">
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock x:Name="StatsLikedFigure" Classes="stats-fig" Classes.zero="{Binding LibrarySummary.IsLikedZero}" Text="{Binding LibrarySummary.LikedText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Settings.LikedSongs}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" IsVisible="{Binding !HasPlays}">
-                        <TextBlock Text="{loc:T Statistics.NoPlaysRecordedYet}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
-                        <StackPanel Grid.Column="1" Spacing="2" IsVisible="{Binding !LibrarySummary.IsLikedZero}">
-                            <TextBlock Classes="stats-value" Text="{Binding LibrarySummary.LikedText}"/>
+                        <TextBlock Classes="stats-note" Text="{Binding StatsEmptyText}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" IsVisible="{Binding !LibrarySummary.IsLikedZero}">
+                            <TextBlock Classes="stats-fig" Text="{Binding LibrarySummary.LikedText}"/>
                             <TextBlock Classes="stats-label" Text="{loc:T Settings.LikedSongs}"/>
                         </StackPanel>
                     </Grid>
                 </Panel>
             </Border>
 
-            <!-- Top played: the page's first five, side by side at one row height. -->
-            <Grid Classes="stats-head" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Classes="section-title" Text="{loc:T Settings.Section.TopPlayed}"/>
-                <Button Grid.Column="1" Classes="pill-action" Command="{Binding OpenStatisticsPageCommand}" AutomationProperties.Name="{loc:T Settings.ViewAllStats}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{loc:T Settings.ViewAllStats}" VerticalAlignment="Center"/>
-                        <PathIcon Data="{StaticResource ChevronRightIcon}" Width="9" Height="9" VerticalAlignment="Center" Opacity="0.7"/>
+            <!-- Plays by hour: the page's Listening by Hour bars for the period. -->
+            <Border Classes="setting-card stats-card" x:Name="StatsHoursCard">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Classes="stats-head" Text="{loc:T Recap.PlaysByHour}"/>
+                        <TextBlock Grid.Column="1" x:Name="StatsPeakHour" Classes="stats-label" Margin="0" VerticalAlignment="Center"
+                                   Text="{Binding StatsPeakHourText}" IsVisible="{Binding HasPlays}"/>
+                    </Grid>
+                    <TextBlock Classes="stats-note" Margin="0,8,0,0" Text="{Binding StatsEmptyText}" IsVisible="{Binding !HasPlays}"/>
+                    <StackPanel IsVisible="{Binding HasPlays}">
+                        <!-- A 24-column Grid (the page's): each hour one cell, 5 px between bars. -->
+                        <ItemsControl x:Name="StatsHourBarsList" ItemsSource="{Binding StatsHourBars}" Height="96" Margin="-3,14,-2,0">
+                            <ItemsControl.ItemContainerTheme>
+                                <ControlTheme TargetType="ContentPresenter" x:DataType="vm:StatsHourBar">
+                                    <Setter Property="Grid.Column" Value="{Binding Hour}"/>
+                                </ControlTheme>
+                            </ItemsControl.ItemContainerTheme>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StatsHourBar">
+                                    <Panel Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+                                        <Border Classes="stats-bar" Classes.peak="{Binding IsPeak}" Height="{Binding BarHeight}"/>
+                                    </Panel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- The axis under its own hours: 0 and 23 at the ends, 6 / 12 / 18 centred under their bars
+                             (the bars' columns: the same margins as the bars' list). -->
+                        <Grid x:Name="StatsHourAxis" Margin="-3,7,-2,0" ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
+                            <TextBlock Grid.Column="0" Grid.ColumnSpan="4" Classes="stats-axis" HorizontalAlignment="Left" Margin="3,0,0,0" Text="{Binding StatsAxis0}"/>
+                            <TextBlock Grid.Column="4" Grid.ColumnSpan="5" Classes="stats-axis" HorizontalAlignment="Center" Text="{Binding StatsAxis6}"/>
+                            <TextBlock Grid.Column="10" Grid.ColumnSpan="5" Classes="stats-axis" HorizontalAlignment="Center" Text="{Binding StatsAxis12}"/>
+                            <TextBlock Grid.Column="16" Grid.ColumnSpan="5" Classes="stats-axis" HorizontalAlignment="Center" Text="{Binding StatsAxis18}"/>
+                            <TextBlock Grid.Column="20" Grid.ColumnSpan="4" Classes="stats-axis" HorizontalAlignment="Right" Margin="0,0,2,0" Text="{Binding StatsAxis23}"/>
+                        </Grid>
                     </StackPanel>
-                </Button>
-            </Grid>
-            <Border Classes="setting-card" Padding="18,16" IsVisible="{Binding HasPlays}">
-                <Grid Classes="stats-top" ColumnDefinitions="*,1,*" RowDefinitions="Auto,Auto,Auto">
-                    <sv:StatsTopList Classes="first"
-                                     Title="{loc:T Settings.TopArtists}" ValueHeader="{loc:T Stats.PlaysLabel}"
-                                     EmptyText="{loc:T Settings.PlaySomeTracksSee}" Items="{Binding TopArtists}"/>
-                    <Border Classes="divider" Background="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
-                    <sv:StatsTopList Classes="second"
-                                     Title="{loc:T Settings.TopAlbums}" ValueHeader="{loc:T Stats.PlaysLabel}"
-                                     EmptyText="{loc:T Settings.PlaySomeTracksSee2}" Items="{Binding TopAlbums}"
-                                     Placeholder="{StaticResource AlbumsIcon}"/>
-                </Grid>
+                </StackPanel>
             </Border>
+            </sv:SettingsSubTabPage>
+
+            <!-- ═══ Top played ═══ -->
+            <sv:SettingsSubTabPage SubTab="top" Spacing="0">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Settings.Section.TopPlayed}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card stats-card" x:Name="StatsTopCard">
+                <Panel>
+                    <TextBlock Classes="stats-note" Text="{Binding StatsEmptyText}" IsVisible="{Binding !HasPlays}"/>
+                    <!-- Three equal-share columns (1 : 1.2 : 1.1, the design's): a long name ellipsizes
+                         inside its column, never widens it. -->
+                    <Grid x:Name="StatsTopColumns" Classes="stats-top-cols" ColumnDefinitions="1*,1.2*,1.1*" RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="22" IsVisible="{Binding HasPlays}">
+                        <StackPanel Classes="col1">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                                <TextBlock Classes="stats-head" Text="{loc:T Settings.Artists}"/>
+                                <TextBlock Grid.Column="1" Classes="stats-label" Margin="0" FontSize="11.5" VerticalAlignment="Center" Text="{loc:T Stats.PlaysLabel}"/>
+                            </Grid>
+                            <ItemsControl x:Name="StatsTopArtistsList" Classes="stats-rows" ItemsSource="{Binding TopArtists}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StatsArtistTile">
+                                        <Border Classes="stats-row">
+                                            <Grid ColumnDefinitions="14,32,*,Auto" ColumnSpacing="11">
+                                                <TextBlock Classes="stats-rank" Text="{Binding Rank}"/>
+                                                <Border Grid.Column="1" Classes="stats-thumb round">
+                                                    <Panel>
+                                                        <Viewbox Width="14" Height="14">
+                                                            <Path Data="{StaticResource ArtistsIcon}" Stretch="Uniform" Opacity="0.28"
+                                                                  Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                                        </Viewbox>
+                                                        <controls:CachedImage SourcePath="{Binding ImagePath}" IsVisible="{Binding HasImage}" Stretch="UniformToFill"/>
+                                                    </Panel>
+                                                </Border>
+                                                <TextBlock Grid.Column="2" Classes="stats-row-title" VerticalAlignment="Center" Text="{Binding Name}"/>
+                                                <TextBlock Grid.Column="3" Classes="stats-plays" Text="{Binding PlaysCountText}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="col2">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                                <TextBlock Classes="stats-head" Text="{loc:T Settings.Albums}"/>
+                                <TextBlock Grid.Column="1" Classes="stats-label" Margin="0" FontSize="11.5" VerticalAlignment="Center" Text="{loc:T Stats.PlaysLabel}"/>
+                            </Grid>
+                            <ItemsControl x:Name="StatsTopAlbumsList" Classes="stats-rows" ItemsSource="{Binding TopAlbums}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StatsRankRow">
+                                        <Border Classes="stats-row">
+                                            <Grid ColumnDefinitions="14,32,*,Auto" ColumnSpacing="11">
+                                                <TextBlock Classes="stats-rank" Text="{Binding RankText}"/>
+                                                <Border Grid.Column="1" Classes="stats-thumb">
+                                                    <Panel>
+                                                        <Viewbox Width="14" Height="14">
+                                                            <Path Data="{StaticResource AlbumsIcon}" Stretch="Uniform" Opacity="0.28"
+                                                                  Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                                        </Viewbox>
+                                                        <controls:CachedImage SourcePath="{Binding ArtworkPath}" IsVisible="{Binding HasArtwork}" Stretch="UniformToFill"/>
+                                                    </Panel>
+                                                </Border>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <TextBlock Classes="stats-row-title" Text="{Binding Title}"/>
+                                                    <TextBlock Classes="stats-row-sub" Text="{Binding Subtitle}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="3" Classes="stats-plays" Text="{Binding PlaysCountText}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="col3">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                                <TextBlock Classes="stats-head" Text="{loc:T Settings.Songs}"/>
+                                <TextBlock Grid.Column="1" Classes="stats-label" Margin="0" FontSize="11.5" VerticalAlignment="Center" Text="{loc:T Stats.PlaysLabel}"/>
+                            </Grid>
+                            <ItemsControl x:Name="StatsTopSongsList" Classes="stats-rows" ItemsSource="{Binding StatsTopSongs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StatsRankRow">
+                                        <Border Classes="stats-row">
+                                            <Grid ColumnDefinitions="14,32,*,Auto" ColumnSpacing="11">
+                                                <TextBlock Classes="stats-rank" Text="{Binding RankText}"/>
+                                                <Border Grid.Column="1" Classes="stats-thumb">
+                                                    <Panel>
+                                                        <Viewbox Width="14" Height="14">
+                                                            <Path Data="{StaticResource SongsIcon}" Stretch="Uniform" Opacity="0.28"
+                                                                  Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                                        </Viewbox>
+                                                        <controls:CachedImage SourcePath="{Binding ArtworkPath}" IsVisible="{Binding HasArtwork}" Stretch="UniformToFill"/>
+                                                    </Panel>
+                                                </Border>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <TextBlock Classes="stats-row-title" Text="{Binding Title}"/>
+                                                    <TextBlock Classes="stats-row-sub" Text="{Binding Subtitle}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="3" Classes="stats-plays" Text="{Binding PlaysCountText}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </Panel>
+            </Border>
+            <!-- The page has more than this tab (most skipped, forgotten favorites, Last.fm, devices). -->
+            <Button x:Name="StatsViewAllButton" Classes="pill-action" HorizontalAlignment="Right" Margin="0,4,0,0"
+                    Command="{Binding OpenStatisticsPageCommand}" AutomationProperties.Name="{loc:T Settings.ViewAllStats}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{loc:T Settings.ViewAllStats}" VerticalAlignment="Center"/>
+                    <PathIcon Data="{StaticResource ChevronRightIcon}" Width="9" Height="9" VerticalAlignment="Center" Opacity="0.7"/>
+                </StackPanel>
+            </Button>
+            </sv:SettingsSubTabPage>
+
+            <!-- ═══ Library: what is on disk (not the period's). ═══ -->
+            <sv:SettingsSubTabPage SubTab="library" Spacing="0">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Statistics.Library}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card stats-card" x:Name="StatsLibraryCard">
+                <StackPanel>
+                    <StackPanel IsVisible="{Binding LibrarySummary.HasSongs}">
+                        <UniformGrid x:Name="StatsLibraryFigures" Classes="stats-figs" Columns="4" ColumnSpacing="14" RowSpacing="12">
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="32"><TextBlock Classes="stats-fig big" Text="{Binding LibrarySummary.SongsText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Settings.Songs}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="32"><TextBlock Classes="stats-fig big" Text="{Binding LibrarySummary.AlbumsText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Settings.Albums}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="32"><TextBlock Classes="stats-fig big" Text="{Binding LibrarySummary.ArtistsText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Settings.Artists}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="32"><TextBlock Classes="stats-fig big" Classes.zero="{Binding LibrarySummary.IsPlaylistsZero}" Text="{Binding LibrarySummary.PlaylistsText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Nav.Playlists}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <UniformGrid x:Name="StatsLibraryFacts" Classes="stats-figs" Columns="4" ColumnSpacing="14" RowSpacing="12" Margin="0,16,0,0">
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock Classes="stats-fig" Text="{Binding LibrarySummary.DurationText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Settings.TotalDuration}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock Classes="stats-fig" Text="{Binding LibrarySummary.AvgLengthText}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Settings.AvgTrackLength}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock Classes="stats-fig" Text="{Binding StatsAvgBitDepth}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Statistics.AvgBitDepth}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Viewbox Classes="stats-fit" MaxHeight="24"><TextBlock Classes="stats-fig" Text="{Binding StatsAvgSampleRate}"/></Viewbox>
+                                <TextBlock Classes="stats-label" Text="{loc:T Statistics.AvgSampleRate}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <Border Height="1" Margin="0,14,0,14" Background="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+                    </StackPanel>
+                    <!-- The audio quality bar, its three tiers as on the page (and the empty library's line). -->
+                    <sv:StatsLibraryPanel x:Name="StatsLibraryBlock" Classes="quality-only" DataContext="{Binding LibrarySummary}"/>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-card stats-card" x:Name="StatsFormatsCard" IsVisible="{Binding LibrarySummary.HasSongs}">
+                <StackPanel>
+                    <TextBlock Classes="stats-head" Text="{loc:T Stats.Formats}"/>
+                    <ItemsControl x:Name="StatsFormatChips" ItemsSource="{Binding StatsFormats}" Margin="0,12,0,-8">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StatsFormatRow">
+                                <Button Classes="stats-chip"
+                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).OpenStatsFormatCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="{Binding OpenTip}" AutomationProperties.Name="{Binding OpenTip}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Label}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding CountText}" FontSize="12.5" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            </sv:SettingsSubTabPage>
+
+            <!-- ═══ History: the period's newest plays, as the page lists them. ═══ -->
+            <sv:SettingsSubTabPage SubTab="history" Spacing="0">
+            <TextBlock Classes="section-title subtab-title" Text="{loc:T Statistics.PlayHistory}" Margin="0,16,0,8"/>
+            <Border Classes="setting-card stats-card" x:Name="StatsHistoryCard">
+                <Panel>
+                    <TextBlock Classes="stats-note" Text="{Binding StatsEmptyText}" IsVisible="{Binding !HasPlays}"/>
+                    <ItemsControl x:Name="StatsRecentList" Classes="stats-rows" ItemsSource="{Binding StatsRecentPlays}" IsVisible="{Binding HasPlays}">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="{x:Type vm:StatsDayHeader}">
+                                <TextBlock Classes="stats-label" FontWeight="SemiBold" Margin="0,10,0,4" Text="{Binding Text}"/>
+                            </DataTemplate>
+                            <DataTemplate DataType="{x:Type vm:StatsPlayRow}">
+                                <Border Classes="stats-row" Height="46">
+                                    <Grid ColumnDefinitions="34,*,Auto" ColumnSpacing="12">
+                                        <Border Classes="stats-thumb" Width="34" Height="34">
+                                            <Panel>
+                                                <Viewbox Width="14" Height="14">
+                                                    <Path Data="{StaticResource SongsIcon}" Stretch="Uniform" Opacity="0.28"
+                                                          Fill="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                                                </Viewbox>
+                                                <controls:CachedImage SourcePath="{Binding ArtworkPath}" IsVisible="{Binding HasArtwork}" Stretch="UniformToFill"/>
+                                            </Panel>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Classes="stats-row-title" Text="{Binding Title}"/>
+                                            <TextBlock Classes="stats-row-sub" Text="{Binding Artist}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Classes="stats-label" Margin="0" VerticalAlignment="Center" Text="{Binding TimeText}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </Panel>
+            </Border>
+            <Button x:Name="StatsClearHistoryButton" Classes="pill-action" HorizontalAlignment="Right" Margin="0,4,0,0"
+                    Command="{Binding ClearStatsHistoryCommand}" IsVisible="{Binding HasPlays}"
+                    ToolTip.Tip="{loc:T Stats.ClearHistoryTip}" AutomationProperties.Name="{loc:T Stats.ClearHistory}">
+                <TextBlock Text="{loc:T Stats.ClearHistory}" VerticalAlignment="Center"/>
+            </Button>
+            </sv:SettingsSubTabPage>
             </StackPanel>
 
             <StackPanel x:Name="AboutTabPanel" Classes="tab-page" IsVisible="{Binding IsAboutTabVisible}" Spacing="4">

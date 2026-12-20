@@ -102,6 +102,8 @@ public class StatisticsBigHistoryPerf1219Tests
         lines.Add($"  primary artist per play alone: {Median(() => { foreach (var e in events) Track.GetPrimaryArtist(e.Artist); })}");
         lines.Add($"  song key string per play alone: {Median(() => { foreach (var e in events) e.TrackId.ToString("N"); })}");
         lines.Add($"  ToLocalTime alone: {Median(() => { long s = 0; foreach (var e in events) s += e.PlayedAtUtc.ToLocalTime().Ticks; })}");
+        foreach (var period in new[] { ListeningPeriod.Last7Days, ListeningPeriod.AllTime })
+            lines.Add($"Settings tab B (12-20) ComputeForSettingsTab {period}: {Median(() => StatisticsViewModel.ComputeForSettingsTab(tracks, albums, artists, events, period, now, null))}");
         lines.Add($"Settings tab report (AllTime build, no play list): {Median(() => ListeningReportBuilder.Build(events, new PlayEventResolver(tracks), ListeningPeriod.AllTime, now, withRecent: false))}");
         lines.Add($"Settings tab report as it was (AllTime build with the play list): {Median(() => ListeningReportBuilder.Build(events, new PlayEventResolver(tracks), ListeningPeriod.AllTime, now))}");
         lines.Add($"  genres split 200,000 times alone: {Median(() => { foreach (var t in tracks) for (var k = 0; k < 20; k++) Track.SplitGenres(t.Genre); })}");

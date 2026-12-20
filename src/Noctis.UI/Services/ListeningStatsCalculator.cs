@@ -258,6 +258,10 @@ public sealed class ListeningReport
     public int UniqueTracks { get; init; }
     public int UniqueArtists { get; init; }
 
+    /// <summary>Local days inside the period with at least one counted play (Settings ›
+    /// Statistics' "Days with music").</summary>
+    public int PlayDays { get; init; }
+
     /// <summary>Streaks span the whole log, whatever the period.</summary>
     public int CurrentStreakDays { get; init; }
     public int LongestStreakDays { get; init; }
@@ -370,19 +374,23 @@ public static class ListeningReportBuilder
     }
 
     /// <param name="withRecent">False leaves <see cref="ListeningReport.Recent"/> empty: a caller
-    /// that shows no play list (Settings › Statistics) skips a row per play of the period and its sort.</param>
+    /// that shows no play list skips a row per play of the period and its sort.</param>
+    /// <param name="recentLimit">Keeps only the newest this many plays in <see cref="ListeningReport.Recent"/>
+    /// (Settings › Statistics lists the latest few): no row per play of a long period.</param>
     public static ListeningReport Build(
         IReadOnlyList<PlayHistoryEvent> events,
         PlayEventResolver resolver,
         ListeningPeriod period,
         DateTime? nowLocal = null,
-        bool withRecent = true)
+        bool withRecent = true,
+        int recentLimit = int.MaxValue)
     {
         var today = (nowLocal ?? DateTime.Now).Date;
         var (start, prevStart, prevEnd) = Range(period, today);
 
         var hours = new int[24];
         var playDays = new HashSet<DateTime>();
+        var periodDays = new HashSet<DateTime>();
         var lastPlayed = new Dictionary<Guid, DateTime>();
         var songs = new Dictionary<string, Tally>(StringComparer.Ordinal);
         var artists = new Dictionary<string, Tally>(StringComparer.OrdinalIgnoreCase);
@@ -430,6 +438,7 @@ public static class ListeningReportBuilder
                 continue;
 
             plays++;
+            periodDays.Add(date);
             hours[local.Hour]++;
             var heard = e.Skipped ? 0 : WrapStatsBuilder.Heard(track, ran).Ticks;
             if (e.Skipped)
@@ -441,7 +450,12 @@ public static class ListeningReportBuilder
                 completed++;
                 listened += heard;
             }
-            if (withRecent) recent.Add(new ListeningPlay(e, track, local, heard));
+            if (withRecent)
+            {
+                recent.Add(new ListeningPlay(e, track, local, heard));
+                // The log runs oldest first: the newest plays are the last ones added.
+                if (recent.Count >= 2 * (long)recentLimit + 64) recent.RemoveRange(0, recent.Count - recentLimit);
+            }
 
             // A library track by its id; a play the library cannot place by its name, so one
             // song logged under several old ids counts once. The Wrap's song key.
@@ -476,6 +490,7 @@ public static class ListeningReportBuilder
 
         // Newest first. The log is appended in order, but a clock change can leave it unsorted.
         recent.Sort((a, b) => b.Event.PlayedAtUtc.CompareTo(a.Event.PlayedAtUtc));
+        if (recent.Count > recentLimit) recent.RemoveRange(recentLimit, recent.Count - recentLimit);
 
         var (current, longest) = ListeningStatsCalculator.ComputeStreaks(playDays, today);
 
@@ -494,6 +509,7 @@ public static class ListeningReportBuilder
             PreviousPlays = prevStart != null && first is { } logStart && logStart.Date <= prevStart ? previous : null,
             UniqueTracks = songs.Count,
             UniqueArtists = artists.Count,
+            PlayDays = periodDays.Count,
             CurrentStreakDays = current,
             LongestStreakDays = longest,
             LoggedPlays = events.Count,
