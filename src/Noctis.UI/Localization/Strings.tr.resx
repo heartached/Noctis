@@ -5436,7 +5436,6 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.SaveImage" xml:space="preserve"><value>Görseli kaydet</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Tüm görselleri kaydet</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Videoyu kaydet</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Yakında</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Kopyala</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Yeniden oynat</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Henüz yeterince dinlemedin</value></data>
@@ -5471,4 +5470,12 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.Actions" xml:space="preserve"><value>Kaydet ve paylaş</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>İleri için sağ yarıya tıkla ya da → tuşuna bas, geri için sol yarıya ya da ←. Duraklatmak için Boşluk ya da basılı tut, M sesi kapatır, R yeniden oynatır, Esc kapatır.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} görsel kaydedildi|{0} görsel kaydedildi</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>Müzikli</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Müziksiz</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>Tam şarkı içeren gönderilerin sesi bazı sitelerde kapatılabilir.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Video başarısız: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Klasörü aç</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg bulunamadı — yolu Ayarlar → Gelişmiş → Yardımcı programlar'da belirle.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>Bu ffmpeg videoyu oluşturamıyor — daha yenisini Ayarlar → Gelişmiş → Yardımcı programlar'da belirle.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>İptal</value></data>
 </root>

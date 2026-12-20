@@ -5382,7 +5382,6 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.SaveImage" xml:space="preserve"><value>Afbeelding opslaan</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Alle afbeeldingen opslaan</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Video opslaan</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Binnenkort</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Kopiëren</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Opnieuw afspelen</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Nog niet genoeg geluisterd</value></data>
@@ -5417,4 +5416,12 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.Actions" xml:space="preserve"><value>Opslaan en delen</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>Klik op de rechterhelft of → voor verder, de linkerhelft of ← voor terug. Spatie of ingedrukt houden pauzeert, M dempt, R begint opnieuw, Esc sluit.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} afbeelding opgeslagen|{0} afbeeldingen opgeslagen</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>Met muziek</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Zonder muziek</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>Berichten met volledige nummers kunnen op sommige sites gedempt worden.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Video mislukt: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Map openen</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg niet gevonden — stel het pad in bij Instellingen → Geavanceerd → Hulpprogramma's.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>Deze ffmpeg kan de video niet maken — stel een nieuwere in bij Instellingen → Geavanceerd → Hulpprogramma's.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>Annuleren</value></data>
 </root>

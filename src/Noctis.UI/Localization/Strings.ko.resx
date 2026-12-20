@@ -10572,7 +10572,6 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.SaveImage" xml:space="preserve"><value>이미지 저장</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>모든 이미지 저장</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>동영상 저장</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>곧 제공</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>복사</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>다시 보기</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>아직 감상 기록이 부족해요</value></data>
@@ -10607,4 +10606,12 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.Actions" xml:space="preserve"><value>저장 및 공유</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>오른쪽 절반을 클릭하거나 →를 누르면 다음, 왼쪽 절반이나 ←는 이전. Space 또는 길게 누르면 일시 정지, M 음소거, R 다시 보기, Esc 닫기.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>이미지 {0}개를 저장했어요</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>음악 포함</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>음악 없이</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>노래 전체가 들어간 게시물은 일부 사이트에서 음소거될 수 있습니다.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>동영상 생성 실패: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>폴더 열기</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg를 찾을 수 없습니다 — 설정 → 고급 → 보조 프로그램에서 경로를 지정하세요.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>이 ffmpeg로는 동영상을 만들 수 없습니다 — 설정 → 고급 → 보조 프로그램에서 최신 버전을 지정하세요.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>취소</value></data>
 </root>

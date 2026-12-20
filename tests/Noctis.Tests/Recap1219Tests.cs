@@ -646,7 +646,8 @@ public class Recap1219Tests : IDisposable
         win.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
         win.KeyPressQwerty(PhysicalKey.R, RawInputModifiers.None);
         Assert.False(vm.IsPaused);
-        Assert.False(win.FindControl<Button>("SaveVideoButton")!.IsEnabled);
+        Assert.True(win.FindControl<Button>("SaveVideoButton")!.IsEnabled);
+        Assert.True(win.FindControl<RadioButton>("WithMusicChoice")!.IsChecked);
 
         win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Assert.True(PumpUntil(() => closed > 0, 3000));

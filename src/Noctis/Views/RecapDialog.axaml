@@ -90,6 +90,26 @@
         <Style Selector="Button.rc-hit:pressed">
             <Setter Property="Background" Value="#33FFFFFF" />
         </Style>
+        <!-- A text link (Cancel while a video is made, Open folder once it is saved). -->
+        <Style Selector="Button.rc-link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter x:Name="PART_ContentPresenter" Background="Transparent"
+                                      Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.rc-link:pointerover">
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
         <Style Selector="Ellipse.loading-spinner">
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />
@@ -135,8 +155,8 @@
                             AutomationProperties.Name="{loc:T Recap.CloseTip}" ToolTip.Tip="{loc:T Recap.CloseTip}" />
                     <Button x:Name="EndSaveHit" Classes="rc-hit" Click="OnSaveImageClick" IsVisible="{Binding IsOnEndCard}"
                             AutomationProperties.Name="{loc:T Recap.SaveImage}" />
-                    <Button x:Name="EndVideoHit" Classes="rc-hit" IsEnabled="False" IsVisible="{Binding IsOnEndCard}"
-                            ToolTip.Tip="{loc:T Recap.ComingSoon}" ToolTip.ShowOnDisabled="True"
+                    <Button x:Name="EndVideoHit" Classes="rc-hit" Click="OnSaveVideoClick" IsEnabled="{Binding IsVideoIdle}"
+                            IsVisible="{Binding IsOnEndCard}"
                             AutomationProperties.Name="{loc:T Recap.SaveVideo}" />
                     <Button x:Name="EndCopyHit" Classes="rc-hit" Click="OnCopyClick" IsVisible="{Binding IsOnEndCard}"
                             AutomationProperties.Name="{loc:T Recap.Copy}" />
@@ -145,7 +165,7 @@
                 </Canvas>
             </Panel>
 
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="SidePanel" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,4,4,4">
                     <TextBlock Classes="rc-head" Margin="2,0,0,6" Text="{loc:T Recap.Period}" />
                     <ComboBox x:Name="KindBox" Classes="pill-field" HorizontalAlignment="Stretch"
@@ -181,19 +201,53 @@
                     </ItemsControl>
 
                     <TextBlock Classes="rc-head" Text="{loc:T Recap.Actions}" IsVisible="{Binding CanExport}" />
-                    <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,6,Auto" IsVisible="{Binding CanExport}">
+                    <!-- Pairs side by side only while both labels fit in a half (13 languages: "Save all
+                         images" was cut in a half); "Save all images" has a row of its own. -->
+                    <controls:RecapPairPanel x:Name="SavePair" IsVisible="{Binding CanExport}">
                         <Button x:Name="SaveImageButton" Classes="pill-primary" HorizontalAlignment="Stretch"
                                 Content="{loc:T Recap.SaveImage}" Click="OnSaveImageClick" />
-                        <Button x:Name="SaveVideoButton" Grid.Column="2" Classes="pill-secondary" HorizontalAlignment="Stretch"
-                                Content="{loc:T Recap.SaveVideo}" IsEnabled="False"
-                                ToolTip.Tip="{loc:T Recap.ComingSoon}" ToolTip.ShowOnDisabled="True" />
-                        <Button x:Name="CopyButton" Grid.Row="2" Classes="pill-secondary" HorizontalAlignment="Stretch"
+                        <Panel x:Name="SaveVideoCell">
+                            <Button x:Name="SaveVideoButton" Classes="pill-secondary" HorizontalAlignment="Stretch"
+                                    Content="{loc:T Recap.SaveVideo}" Click="OnSaveVideoClick" IsVisible="{Binding IsVideoIdle}" />
+                            <!-- While the video is made: its progress and Cancel in the button's place. -->
+                            <Border x:Name="VideoProgressBox" Classes="pill-well" CornerRadius="999" Padding="12,0"
+                                    IsVisible="{Binding IsSavingVideo}">
+                                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                    <TextBlock x:Name="VideoProgressLine" Text="{Binding VideoProgressText}" FontSize="12"
+                                               VerticalAlignment="Center" />
+                                    <Button x:Name="CancelVideoButton" Grid.Column="1" Classes="rc-link" Margin="6,0,0,0"
+                                            Content="{loc:T Recap.Cancel}" Command="{Binding CancelVideoCommand}" />
+                                </Grid>
+                            </Border>
+                        </Panel>
+                    </controls:RecapPairPanel>
+                    <!-- Save video's choice: the songs' parts under it or none (remembered). -->
+                    <Border Classes="pill-well" CornerRadius="999" Padding="3" Margin="0,6,0,0" IsVisible="{Binding CanExport}"
+                            IsEnabled="{Binding IsVideoIdle}">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="WithMusicChoice" Classes="rc-seg" GroupName="RecapVideoMusic" MinHeight="26" FontSize="12"
+                                         Padding="8,0" Content="{loc:T Recap.WithMusic}" IsChecked="{Binding WithMusic}" />
+                            <RadioButton x:Name="WithoutMusicChoice" Classes="rc-seg" GroupName="RecapVideoMusic" MinHeight="26" FontSize="12"
+                                         Padding="8,0" Content="{loc:T Recap.WithoutMusic}" IsChecked="{Binding WithoutMusic}" />
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Text="{loc:T Recap.MusicNote}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap" Margin="2,6,0,0"
+                               IsVisible="{Binding CanExport}" />
+                    <DockPanel x:Name="VideoStatusRow" Margin="2,6,0,0" IsVisible="{Binding HasVideoStatus}">
+                        <Button x:Name="OpenVideoFolderButton" DockPanel.Dock="Right" Classes="rc-link" Margin="8,0,0,0"
+                                Content="{loc:T Recap.OpenFolder}" Command="{Binding OpenVideoFolderCommand}"
+                                IsVisible="{Binding CanOpenVideoFolder}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="VideoStatusLine" Text="{Binding VideoStatus}" FontSize="12" Opacity="0.75"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Button x:Name="SaveAllButton" Classes="pill-secondary" HorizontalAlignment="Stretch" Margin="0,10,0,0"
+                            Content="{loc:T Recap.SaveAllImages}" Click="OnSaveAllClick" IsVisible="{Binding CanExport}" />
+                    <controls:RecapPairPanel x:Name="CopyReplayPair" Margin="0,6,0,0" IsVisible="{Binding CanExport}">
+                        <Button x:Name="CopyButton" Classes="pill-secondary" HorizontalAlignment="Stretch"
                                 Content="{loc:T Recap.Copy}" Click="OnCopyClick" />
-                        <Button x:Name="SaveAllButton" Grid.Row="2" Grid.Column="2" Classes="pill-secondary" HorizontalAlignment="Stretch"
-                                Content="{loc:T Recap.SaveAllImages}" Click="OnSaveAllClick" />
-                    </Grid>
-                    <Button x:Name="ReplayButton" Classes="pill-secondary" HorizontalAlignment="Stretch" Margin="0,6,0,0"
-                            Content="{loc:T Recap.Replay}" Command="{Binding ReplayCommand}" IsVisible="{Binding CanExport}" />
+                        <Button x:Name="ReplayButton" Classes="pill-secondary" HorizontalAlignment="Stretch"
+                                Content="{loc:T Recap.Replay}" Command="{Binding ReplayCommand}" />
+                    </controls:RecapPairPanel>
 
                     <TextBlock Text="{loc:T Recap.Keys}" FontSize="11.5" Opacity="0.55" TextWrapping="Wrap" Margin="2,12,0,0"
                                IsVisible="{Binding CanExport}" />

@@ -5382,7 +5382,6 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.SaveImage" xml:space="preserve"><value>Guardar imagen</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Guardar todas las imágenes</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Guardar vídeo</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>Próximamente</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Copiar</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Ver de nuevo</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Aún no has escuchado lo suficiente</value></data>
@@ -5417,4 +5416,12 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.Actions" xml:space="preserve"><value>Guardar y compartir</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>Haz clic en la mitad derecha o pulsa → para avanzar, en la mitad izquierda o ← para volver. Espacio o mantener pulsado para pausar, M silencia, R vuelve a empezar, Esc cierra.</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} imagen guardada|{0} imágenes guardadas</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>Con música</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Sin música</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>Las publicaciones con canciones completas pueden silenciarse en algunos sitios.</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>Error en el vídeo: {0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>Abrir carpeta</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>No se encontró ffmpeg — indica la ruta en Ajustes → Avanzado → Programas auxiliares.</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>Este ffmpeg no puede crear el vídeo — indica uno más reciente en Ajustes → Avanzado → Programas auxiliares.</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>Cancelar</value></data>
 </root>

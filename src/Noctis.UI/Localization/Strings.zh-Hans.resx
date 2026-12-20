@@ -10572,7 +10572,6 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.SaveImage" xml:space="preserve"><value>保存图片</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>保存所有图片</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>保存视频</value></data>
-  <data name="Recap.ComingSoon" xml:space="preserve"><value>即将推出</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>复制</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>重新播放</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>聆听还不够多</value></data>
@@ -10607,4 +10606,12 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.Actions" xml:space="preserve"><value>保存和分享</value></data>
   <data name="Recap.Keys" xml:space="preserve"><value>点击右半边或按 → 前进，点击左半边或按 ← 后退。按 Space 或按住暂停，M 静音，R 重新播放，Esc 关闭。</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>已保存 {0} 张图片</value></data>
+  <data name="Recap.WithMusic" xml:space="preserve"><value>含音乐</value></data>
+  <data name="Recap.WithoutMusic" xml:space="preserve"><value>不含音乐</value></data>
+  <data name="Recap.MusicNote" xml:space="preserve"><value>包含完整歌曲的帖子在某些网站上可能会被静音。</value></data>
+  <data name="Recap.VideoFailed" xml:space="preserve"><value>视频失败：{0}</value></data>
+  <data name="Recap.OpenFolder" xml:space="preserve"><value>打开文件夹</value></data>
+  <data name="Recap.NoFfmpeg" xml:space="preserve"><value>未找到 ffmpeg — 请在“设置 → 高级 → 辅助程序”中设置路径。</value></data>
+  <data name="Recap.FfmpegTooOld" xml:space="preserve"><value>此 ffmpeg 无法制作视频 — 请在“设置 → 高级 → 辅助程序”中设置较新的版本。</value></data>
+  <data name="Recap.Cancel" xml:space="preserve"><value>取消</value></data>
 </root>
