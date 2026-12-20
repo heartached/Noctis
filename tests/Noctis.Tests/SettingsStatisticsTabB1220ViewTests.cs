@@ -248,6 +248,11 @@ public class SettingsStatisticsTabB1220ViewTests : IDisposable
             var name = columns[0].GetVisualDescendants().OfType<TextBlock>().First(t => t.Text!.StartsWith("Ann "));
             Assert.Equal(TextTrimming.CharacterEllipsis, name.TextTrimming);
             Assert.True(name.DesiredSize.Width <= boxes[0].Width);
+            // An artist row has no second line of its own: a long name takes it (seen live: "Michael
+            // Ja..." was cut at ten letters beside free room), and the row keeps its 44 px.
+            Assert.Equal(TextWrapping.Wrap, name.TextWrapping);
+            Assert.Equal(2, name.MaxLines);
+            Assert.InRange(name.Bounds.Height, 26, 34);
         }
         // Plays right-aligned at the column's end.
         var plays = columns[1].GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("stats-plays")).ToList();

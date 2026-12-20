@@ -10173,7 +10173,10 @@
                                                         <controls:CachedImage SourcePath="{Binding ImagePath}" IsVisible="{Binding HasImage}" Stretch="UniformToFill"/>
                                                     </Panel>
                                                 </Border>
-                                                <TextBlock Grid.Column="2" Classes="stats-row-title" VerticalAlignment="Center" Text="{Binding Name}"/>
+                                                <!-- An artist row has no second line of its own: a long name takes it
+                                                     (two lines, then trimmed) instead of being cut at ten letters. -->
+                                                <TextBlock Grid.Column="2" x:Name="StatsArtistName" Classes="stats-row-title" VerticalAlignment="Center"
+                                                           TextWrapping="Wrap" MaxLines="2" LineHeight="15" Text="{Binding Name}"/>
                                                 <TextBlock Grid.Column="3" Classes="stats-plays" Text="{Binding PlaysCountText}"/>
                                             </Grid>
                                         </Border>
