@@ -50,6 +50,10 @@ public static partial class RecapPainter
         public readonly RecapTexts X;
         public readonly bool Reduced;
         public float Alpha = 1f;
+        /// <summary>The colours of the slide being drawn (a missing picture's placeholder takes them).</summary>
+        public RecapLook Look;
+        /// <summary>Wide layout: the pictures go in the text log too ("[picture]" or "[placeholder]"), for tests.</summary>
+        public bool LogPictures;
         private readonly List<RecapTextBox>? _log;
         private readonly SKPaint _fill = new() { IsAntialias = true };
         private readonly SKPaint _text = new() { IsAntialias = true };
@@ -180,6 +184,11 @@ public static partial class RecapPainter
             if (Alpha <= 0.002f) return;
             var device = Math.Max(r.Width, r.Height) * zoom * Math.Abs(C.TotalMatrix.ScaleX);
             var image = A.Image(path, device);
+            if (LogPictures && _log != null)
+            {
+                var mapped = C.TotalMatrix.MapRect(r);
+                _log.Add(new RecapTextBox(image != null ? "[picture]" : "[placeholder]", mapped, mapped, Alpha));
+            }
             if (image != null)
             {
                 // The cover as the fill of the rounded shape (an image shader), not drawn through a
@@ -206,12 +215,41 @@ public static partial class RecapPainter
             }
             else
             {
-                if (round) FillRound(r, r.Width / 2, new SKColor(255, 255, 255, 31));
-                else FillRound(r, radius, new SKColor(255, 255, 255, 31));
-                var initial = string.IsNullOrWhiteSpace(initialOf) ? "♪" : char.ToUpperInvariant(initialOf.Trim()[0]).ToString();
-                var size = r.Height * 0.42f;
-                Text(initial, r.Left, r.MidY - size * 0.6f, r.Width, size, 700, Sub, Align.Center, log: false);
+                Placeholder(r, round ? r.Width / 2 : radius, initialOf);
             }
+        }
+
+        /// <summary>
+        /// No picture anywhere (not in the library, not online): a tile in the slide's own two
+        /// colours (its wash to its deep tone, corner to corner) with the name's first letter, or
+        /// a note when the name starts with no letter. Meant to look chosen, never an empty box.
+        /// </summary>
+        public void Placeholder(SKRect r, float radius, string? initialOf)
+        {
+            if (Alpha <= 0.002f) return;
+            var look = Look;
+            var wash = look.Wash.Alpha == 0 ? new SKColor(0x3A, 0x1C, 0x71) : look.Wash;
+            var deep = look.Deep.Alpha == 0 ? new SKColor(0x12, 0x0A, 0x22) : look.Deep;
+            var light = new SKColor((byte)Math.Min(255, wash.Red + 40), (byte)Math.Min(255, wash.Green + 40), (byte)Math.Min(255, wash.Blue + 40));
+            using var shader = SKShader.CreateLinearGradient(new SKPoint(r.Left, r.Top), new SKPoint(r.Right, r.Bottom),
+                new[] { Faded(light), Faded(deep) }, null, SKShaderTileMode.Clamp);
+            _fill.MaskFilter = null;
+            _fill.Style = SKPaintStyle.Fill;
+            _fill.Color = SKColors.White;
+            _fill.Shader = shader;
+            C.DrawRoundRect(r, radius, radius, _fill);
+            _fill.Shader = null;
+            _fill.Style = SKPaintStyle.Stroke;
+            _fill.StrokeWidth = Math.Max(1, r.Width / 200);
+            _fill.Color = Faded(new SKColor(255, 255, 255, 30));
+            var inner = r;
+            inner.Inflate(-_fill.StrokeWidth / 2, -_fill.StrokeWidth / 2);
+            C.DrawRoundRect(inner, Math.Max(0, radius - _fill.StrokeWidth / 2), Math.Max(0, radius - _fill.StrokeWidth / 2), _fill);
+            _fill.Style = SKPaintStyle.Fill;
+            var trimmed = initialOf?.Trim() ?? string.Empty;
+            var initial = trimmed.Length > 0 && char.IsLetterOrDigit(trimmed[0]) ? char.ToUpperInvariant(trimmed[0]).ToString() : "♪";
+            var size = r.Height * 0.44f;
+            Text(initial, r.Left, r.MidY - size * 0.6f, r.Width, size, 700, new SKColor(255, 255, 255, 230), Align.Center, log: false);
         }
 
         // ── Text ─────────────────────────────────────────────────────────
@@ -303,7 +341,7 @@ public static partial class RecapPainter
                 var m = C.TotalMatrix;
                 _log.Add(new RecapTextBox(shown,
                     m.MapRect(new SKRect(left, top, left + w, top + size * lineHeight)),
-                    m.MapRect(new SKRect(x, top, x + width, top + size * lineHeight))));
+                    m.MapRect(new SKRect(x, top, x + width, top + size * lineHeight)), Alpha));
             }
             return w;
         }
@@ -350,7 +388,7 @@ public static partial class RecapPainter
             {
                 var m = C.TotalMatrix;
                 _log.Add(new RecapTextBox(shown, m.MapRect(new SKRect(left, top, left + total, top + size * lineHeight)),
-                    m.MapRect(new SKRect(x, top, x + width, top + size * lineHeight))));
+                    m.MapRect(new SKRect(x, top, x + width, top + size * lineHeight)), Alpha));
             }
         }
 

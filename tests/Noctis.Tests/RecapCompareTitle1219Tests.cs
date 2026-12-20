@@ -7,8 +7,8 @@ namespace Noctis.Tests;
 
 /// <summary>
 /// 12-19 story fix: the comparison slide's title was "More than Jan 1 – Dec 19, 2025", two lines
-/// of a date range. The title is a short fixed phrase now; the range moved to the small line
-/// under it.
+/// of a date range. 12-20b (owner: plain words, no cute lines): the title is the one label
+/// "Compared with 2025"; the change itself is the big number under it.
 /// </summary>
 [Collection("Localization")]
 public class RecapCompareTitle1219Tests
@@ -41,10 +41,10 @@ public class RecapCompareTitle1219Tests
     }
 
     [Theory]
-    [InlineData(12, 30, "Recap.MoreThanLastTime")]
-    [InlineData(30, 12, "Recap.LessThanLastTime")]
-    [InlineData(20, 20, "Recap.AboutTheSame")]
-    public void CompareTitle_IsAShortPhrase_AndTheRangeIsTheLineUnderIt(int before, int now, string key)
+    [InlineData(12, 30)]
+    [InlineData(30, 12)]
+    [InlineData(20, 20)]
+    public void CompareTitle_IsThePlainLabel_ComparedWithThePreviousPeriod(int before, int now)
     {
         Loc.Instance.SetCulture("en");
         try
@@ -55,12 +55,9 @@ public class RecapCompareTitle1219Tests
             Assert.Contains(story.Slides, s => s.Kind == RecapSlideKind.Compare);
             var texts = new RecapTexts(story);
 
-            Assert.Equal(Loc.T(key), texts.CompareTitle);
-            Assert.DoesNotMatch(@"\d", texts.CompareTitle);
-            Assert.True(texts.CompareTitle.Length <= 20, texts.CompareTitle);
-            // The compared range ("Jan 1 – Dec 19, 2025") is the small line under the title.
-            Assert.Equal(Loc.T("Recap.ComparedWith", texts.ComparePrev), texts.CompareSub);
-            Assert.Contains("2025", texts.CompareSub);
+            Assert.Equal(Loc.T("Recap.ComparedWith", texts.ComparePrev), texts.CompareTitle);
+            Assert.StartsWith("Compared with ", texts.CompareTitle);
+            Assert.Contains("2025", texts.CompareTitle);
         }
         finally
         {

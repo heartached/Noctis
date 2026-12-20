@@ -5320,24 +5320,12 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>Воспроизвести историю прослушиваний</value></data>
-  <data name="Recap.Everything" xml:space="preserve"><value>Всё</value></data>
-  <data name="Recap.Since" xml:space="preserve"><value>с {0}</value></data>
-  <data name="Recap.Your" xml:space="preserve"><value>Ваш {0}</value></data>
-  <data name="Recap.SoFar" xml:space="preserve"><value>пока что</value></data>
-  <data name="Recap.StartToFinish" xml:space="preserve"><value>от начала до конца</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>С {0} по {1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>Первая песня в истории</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>Первая песня</value></data>
   <data name="Recap.FirstSongOf" xml:space="preserve"><value>Первая песня: {0}</value></data>
-  <data name="Recap.ListenedFor" xml:space="preserve"><value>Вы слушали музыку</value></data>
-  <data name="Recap.MinutesWord" xml:space="preserve"><value>минуту|минуты|минут</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0} час|{0} часа|{0} часов</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{0} из {1} дн.</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>{0} мин в день</value></data>
-  <data name="Recap.MostAt" xml:space="preserve"><value>Чаще всего в {0}</value></data>
-  <data name="Recap.Night" xml:space="preserve"><value>Вы включаете музыку поздно ночью</value></data>
-  <data name="Recap.Morning" xml:space="preserve"><value>Вы включаете музыку по утрам</value></data>
-  <data name="Recap.Afternoon" xml:space="preserve"><value>Вы включаете музыку днём</value></data>
-  <data name="Recap.Evening" xml:space="preserve"><value>Вы включаете музыку по вечерам</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>Прослушивания по часам</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>Чаще всего в {0}</value></data>
   <data name="Recap.BusiestDay" xml:space="preserve"><value>Самый активный день</value></data>
@@ -5345,29 +5333,17 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.Plays" xml:space="preserve"><value>{0} прослушивание|{0} прослушивания|{0} прослушиваний</value></data>
   <data name="Recap.LongestStreak" xml:space="preserve"><value>Самая длинная серия</value></data>
   <data name="Recap.Days" xml:space="preserve"><value>{0} день|{0} дня|{0} дней</value></data>
-  <data name="Recap.SoundsTitle" xml:space="preserve"><value>Ваше звучание</value></data>
-  <data name="Recap.SoundsSub" xml:space="preserve"><value>Ваш главный жанр по прослушиваниям|Ваши {0} главных жанра по прослушиваниям|Ваши {0} главных жанров по прослушиваниям</value></data>
-  <data name="Recap.CloseBehind" xml:space="preserve"><value>Следом</value></data>
-  <data name="Recap.ArtistsSub" xml:space="preserve"><value>Ваш следующий исполнитель|Ваши следующие {0} исполнителя|Ваши следующие {0} исполнителей</value></data>
-  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Ваш исполнитель № 1</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Исполнитель № 1</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>около {0} часа|около {0} часов|около {0} часов</value></data>
-  <data name="Recap.WithYouSince" xml:space="preserve"><value>С вами с {0}</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>Чаще всего: {0}</value></data>
-  <data name="Recap.TopSongLine" xml:space="preserve"><value>Ваша песня № 1, {0}, {1}</value></data>
-  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Ваш альбом № 1</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Альбом № 1</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>Все {0} песня|Все {0} песни|Все {0} песен</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} из {0} песни|{1} из {0} песен|{1} из {0} песен</value></data>
-  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>Чаще всего из него: {0}</value></data>
   <data name="Recap.NewArtistsWord" xml:space="preserve"><value>новый исполнитель|новых исполнителя|новых исполнителей</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>и {0} песня, услышанная впервые|и {0} песни, услышанные впервые|и {0} песен, услышанных впервые</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} новая песня|{0} новые песни|{0} новых песен</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>Впервые: {0}</value></data>
-  <data name="Recap.LosslessLine" xml:space="preserve"><value>прослушиваний были без потерь</value></data>
-  <data name="Recap.HiResLine" xml:space="preserve"><value>в Hi-Res, выше качества CD</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Другое</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Чаще всего в Hi-Res</value></data>
-  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>Больше, чем в прошлый раз</value></data>
-  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Меньше, чем в прошлый раз</value></data>
-  <data name="Recap.AboutTheSame" xml:space="preserve"><value>Примерно столько же</value></data>
   <data name="Recap.ComparedWith" xml:space="preserve"><value>Для сравнения: {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} мин</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Минуты по времени</value></data>
@@ -5377,13 +5353,16 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.TopSongs" xml:space="preserve"><value>Лучшие песни</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>Главный жанр {0}, {1} без потерь</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>Главный жанр {0}</value></data>
+  <data name="Recap.MinutesListened" xml:space="preserve"><value>Минут прослушано</value></data>
+  <data name="Recap.TopGenres" xml:space="preserve"><value>Главные жанры</value></data>
+  <data name="Recap.Lossless" xml:space="preserve"><value>Без потерь</value></data>
+  <data name="Recap.HiRes" xml:space="preserve"><value>Hi-Res</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>Сохранить изображение</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Сохранить все изображения</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Сохранить видео</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Копировать</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Смотреть снова</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Пока мало прослушиваний</value></data>
-  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>Послушайте ещё немного музыки в этот период и возвращайтесь за своей историей.</value></data>
   <data name="Recap.Paused" xml:space="preserve"><value>Пауза</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>Начало</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Время прослушивания</value></data>

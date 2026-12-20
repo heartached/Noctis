@@ -5320,24 +5320,12 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>Lire votre histoire d'écoute</value></data>
-  <data name="Recap.Everything" xml:space="preserve"><value>Tout</value></data>
-  <data name="Recap.Since" xml:space="preserve"><value>depuis {0}</value></data>
-  <data name="Recap.Your" xml:space="preserve"><value>Votre {0}</value></data>
-  <data name="Recap.SoFar" xml:space="preserve"><value>jusqu'ici</value></data>
-  <data name="Recap.StartToFinish" xml:space="preserve"><value>du début à la fin</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>Du {0} au {1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>Premier titre de votre historique</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>Premier titre</value></data>
   <data name="Recap.FirstSongOf" xml:space="preserve"><value>Premier titre de {0}</value></data>
-  <data name="Recap.ListenedFor" xml:space="preserve"><value>Vous avez écouté</value></data>
-  <data name="Recap.MinutesWord" xml:space="preserve"><value>minute|minutes</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0} heure|{0} heures</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{0} jours sur {1}</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>{0} min par jour</value></data>
-  <data name="Recap.MostAt" xml:space="preserve"><value>Surtout à {0}</value></data>
-  <data name="Recap.Night" xml:space="preserve"><value>Tard dans la nuit, vous lancez la musique</value></data>
-  <data name="Recap.Morning" xml:space="preserve"><value>Le matin, vous lancez la musique</value></data>
-  <data name="Recap.Afternoon" xml:space="preserve"><value>L'après-midi, vous lancez la musique</value></data>
-  <data name="Recap.Evening" xml:space="preserve"><value>Le soir, vous lancez la musique</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>Écoutes par heure</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>Le plus écouté à {0}</value></data>
   <data name="Recap.BusiestDay" xml:space="preserve"><value>Jour le plus actif</value></data>
@@ -5345,29 +5333,17 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.Plays" xml:space="preserve"><value>{0} écoute|{0} écoutes</value></data>
   <data name="Recap.LongestStreak" xml:space="preserve"><value>Plus longue série</value></data>
   <data name="Recap.Days" xml:space="preserve"><value>{0} jour|{0} jours</value></data>
-  <data name="Recap.SoundsTitle" xml:space="preserve"><value>Vos sons</value></data>
-  <data name="Recap.SoundsSub" xml:space="preserve"><value>Votre genre principal par écoutes|Vos {0} genres principaux par écoutes</value></data>
-  <data name="Recap.CloseBehind" xml:space="preserve"><value>Juste derrière</value></data>
-  <data name="Recap.ArtistsSub" xml:space="preserve"><value>Votre artiste suivant|Vos {0} artistes suivants</value></data>
-  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Votre artiste n° 1</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>Artiste n° 1</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>environ {0} heure|environ {0} heures</value></data>
-  <data name="Recap.WithYouSince" xml:space="preserve"><value>Avec vous depuis le {0}</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>Le plus écouté : {0}</value></data>
-  <data name="Recap.TopSongLine" xml:space="preserve"><value>Votre titre n° 1, {0}, {1}</value></data>
-  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Votre album n° 1</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>Album n° 1</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>Son {0} titre|Ses {0} titres</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} titre sur {0}|{1} titres sur {0}</value></data>
-  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>Titre le plus écouté : {0}</value></data>
   <data name="Recap.NewArtistsWord" xml:space="preserve"><value>nouvel artiste|nouveaux artistes</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>et {0} titre écouté pour la première fois|et {0} titres écoutés pour la première fois</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} nouveau titre|{0} nouveaux titres</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>Première écoute le {0}</value></data>
-  <data name="Recap.LosslessLine" xml:space="preserve"><value>de vos écoutes étaient sans perte</value></data>
-  <data name="Recap.HiResLine" xml:space="preserve"><value>étaient en haute résolution, au-delà de la qualité CD</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>Autres</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>Le plus écouté en haute résolution</value></data>
-  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>Plus que la dernière fois</value></data>
-  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>Moins que la dernière fois</value></data>
-  <data name="Recap.AboutTheSame" xml:space="preserve"><value>À peu près pareil</value></data>
   <data name="Recap.ComparedWith" xml:space="preserve"><value>Comparé à {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} min</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>Minutes au fil du temps</value></data>
@@ -5377,13 +5353,16 @@ L'enregistrement les remplace par les paroles vérifiées. Un fichier de paroles
   <data name="Recap.TopSongs" xml:space="preserve"><value>Titres principaux</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>Genre principal {0}, {1} sans perte</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>Genre principal {0}</value></data>
+  <data name="Recap.MinutesListened" xml:space="preserve"><value>Minutes d'écoute</value></data>
+  <data name="Recap.TopGenres" xml:space="preserve"><value>Genres principaux</value></data>
+  <data name="Recap.Lossless" xml:space="preserve"><value>Sans perte</value></data>
+  <data name="Recap.HiRes" xml:space="preserve"><value>Haute résolution</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>Enregistrer l'image</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>Enregistrer toutes les images</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>Enregistrer la vidéo</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>Copier</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>Revoir</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>Pas encore assez d'écoute</value></data>
-  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>Écoutez un peu plus de musique sur cette période, puis revenez pour votre histoire.</value></data>
   <data name="Recap.Paused" xml:space="preserve"><value>En pause</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>Ouverture</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>Temps d'écoute</value></data>

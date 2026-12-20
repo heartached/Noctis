@@ -123,6 +123,20 @@ public static class RecapStoryBuilder
             plays.Add(new Play(e, local, track, minutes, artistKey, SongKey(track, e)));
         }
 
+        // A cover for a play the library can no longer place (its file was removed or moved and
+        // re-added under another id, and title + artist find nothing): the cover of the artist's
+        // other library songs, the one their plays in the period use most (then the one most of
+        // their songs carry). Without it the slides drew an empty box where the song was the
+        // year's first or top song. Covers the library holds only: no file is read here.
+        Dictionary<string, string>? artistCovers = null;
+        string? ArtistCover(string? artistKey)
+        {
+            if (string.IsNullOrEmpty(artistKey)) return null;
+            artistCovers ??= ArtistCovers(tracksById, plays);
+            return artistCovers.TryGetValue(artistKey, out var path) ? path : null;
+        }
+        RecapSong Song(Play p, int count) => SongWith(p, count, p.Track?.AlbumArtworkPath ?? ArtistCover(p.ArtistKey));
+
         // Songs, as the Wrap groups and names them (the latest play's title and artist).
         var songGroups = plays.GroupBy(p => p.SongKey, StringComparer.Ordinal)
             .Select(g => (Key: g.Key, Plays: g.Count(), Latest: g.MaxBy(p => p.Local)))
@@ -143,7 +157,7 @@ public static class RecapStoryBuilder
         // The Wrap's top five; the log's play of each gives the track (a saved period's counts stay the Wrap's).
         var songs = stats.TopTracks.Select(t => songByName.TryGetValue((t.Name, t.Subtitle), out var g)
                 ? WithPlays(SongOf(g), t.Plays)
-                : new RecapSong { Title = t.Name, Artist = t.Subtitle, ArtworkPath = t.ArtworkPath, Plays = t.Plays })
+                : new RecapSong { Title = t.Name, Artist = t.Subtitle, ArtworkPath = t.ArtworkPath ?? ArtistCover(Track.GetPrimaryArtist(t.Subtitle).Trim()), Plays = t.Plays })
             .ToList();
 
         // Artists: the Wrap's top five, with their time, first play and most played song.
@@ -161,7 +175,7 @@ public static class RecapStoryBuilder
                 Minutes = its?.Sum(p => p.Minutes) ?? 0,
                 FirstPlayed = artistFirst.TryGetValue(name, out var first) ? first : null,
                 TopSong = top,
-                ArtworkPath = top?.ArtworkPath,
+                ArtworkPath = top?.ArtworkPath ?? ArtistCover(name),
                 ImagePath = ImageOf(artistImage, name),
             };
         }
@@ -182,7 +196,9 @@ public static class RecapStoryBuilder
             {
                 Name = entry.Name,
                 Artist = entry.Subtitle,
-                ArtworkPath = entry.ArtworkPath,
+                // The library's cover of the played album first: a saved year's figures keep the
+                // path they were saved with, which a regrouped or re-added album no longer has.
+                ArtworkPath = AlbumCoverOf(group) ?? entry.ArtworkPath ?? ArtistCover(Track.GetPrimaryArtist(entry.Subtitle).Trim()),
                 Plays = entry.Plays,
                 Minutes = group?.Sum(p => p.Minutes) ?? 0,
                 SongsHeard = group?.Select(p => p.Track!.Id).Distinct().Count() ?? 0,
@@ -261,6 +277,7 @@ public static class RecapStoryBuilder
         {
             if (!string.IsNullOrEmpty(path) && wall.Count < WallCount && !wall.Contains(path, StringComparer.OrdinalIgnoreCase)) wall.Add(path);
         }
+        Wall(album?.ArtworkPath);
         foreach (var a in stats.TopAlbums) Wall(a.ArtworkPath);
         foreach (var s in songs) Wall(s.ArtworkPath);
         foreach (var g in genres) Wall(g.ArtworkPath);
@@ -328,16 +345,48 @@ public static class RecapStoryBuilder
     private static string Title(Play p) => p.Track?.Title ?? p.Event.Title;
     private static string ArtistOf(Play p) => p.Track?.Artist ?? p.Event.Artist;
 
-    private static RecapSong Song(Play p, int plays) => new()
+    private static RecapSong SongWith(Play p, int plays, string? artwork) => new()
     {
         TrackId = p.Track?.Id ?? p.Event.TrackId,
         Title = Title(p),
         Artist = ArtistOf(p),
-        ArtworkPath = p.Track?.AlbumArtworkPath,
+        ArtworkPath = artwork,
         FilePath = p.Track?.FilePath,
         Length = p.Track?.Duration ?? TimeSpan.Zero,
         Plays = plays,
     };
+
+    /// <summary>The cover most of a played album's plays show (null: none of them has one).</summary>
+    private static string? AlbumCoverOf(List<Play>? group) => group?
+        .Select(p => p.Track?.AlbumArtworkPath)
+        .Where(path => !string.IsNullOrEmpty(path))
+        .GroupBy(path => path!, StringComparer.OrdinalIgnoreCase)
+        .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+        .Select(g => g.Key)
+        .FirstOrDefault();
+
+    /// <summary>Per artist (the Wrap's primary-artist name), the cover to stand in for a song the
+    /// library can't place: the one the artist's placed plays in the period show most, else the
+    /// one most of the artist's library songs carry.</summary>
+    private static Dictionary<string, string> ArtistCovers(IReadOnlyDictionary<Guid, Track> tracksById, List<Play> plays)
+    {
+        var score = new Dictionary<string, Dictionary<string, (int Plays, int Songs)>>(StringComparer.OrdinalIgnoreCase);
+        void Add(string artist, string? path, int playCount, int songCount)
+        {
+            artist = artist.Trim();
+            if (artist.Length == 0 || string.IsNullOrEmpty(path)) return;
+            if (!score.TryGetValue(artist, out var covers))
+                score[artist] = covers = new Dictionary<string, (int, int)>(StringComparer.OrdinalIgnoreCase);
+            covers.TryGetValue(path, out var s);
+            covers[path] = (s.Plays + playCount, s.Songs + songCount);
+        }
+        foreach (var t in tracksById.Values) Add(t.PrimaryArtist, t.AlbumArtworkPath, 0, 1);
+        foreach (var p in plays)
+            if (p.Track != null && p.ArtistKey != null) Add(p.ArtistKey, p.Track.AlbumArtworkPath, 1, 0);
+        return score.ToDictionary(a => a.Key, a => a.Value
+            .OrderByDescending(c => c.Value.Plays).ThenByDescending(c => c.Value.Songs).ThenBy(c => c.Key, StringComparer.Ordinal)
+            .First().Key, StringComparer.OrdinalIgnoreCase);
+    }
 
     private static RecapSong WithPlays(RecapSong s, int plays) => new()
     {

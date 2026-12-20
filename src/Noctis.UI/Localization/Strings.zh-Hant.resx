@@ -10504,24 +10504,12 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>播放你的聆聽故事</value></data>
-  <data name="Recap.Everything" xml:space="preserve"><value>全部</value></data>
-  <data name="Recap.Since" xml:space="preserve"><value>自 {0} 起</value></data>
-  <data name="Recap.Your" xml:space="preserve"><value>你的 {0}</value></data>
-  <data name="Recap.SoFar" xml:space="preserve"><value>至今</value></data>
-  <data name="Recap.StartToFinish" xml:space="preserve"><value>從頭到尾</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0}至{1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>紀錄中的第一首歌</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>第一首歌</value></data>
   <data name="Recap.FirstSongOf" xml:space="preserve"><value>{0} 的第一首歌</value></data>
-  <data name="Recap.ListenedFor" xml:space="preserve"><value>你聆聽了</value></data>
-  <data name="Recap.MinutesWord" xml:space="preserve"><value>分鐘</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0} 小時</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{1} 天中的 {0} 天</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>每天 {0} 分鐘</value></data>
-  <data name="Recap.MostAt" xml:space="preserve"><value>最常在 {0}</value></data>
-  <data name="Recap.Night" xml:space="preserve"><value>深夜是你按下播放的時候</value></data>
-  <data name="Recap.Morning" xml:space="preserve"><value>早上是你按下播放的時候</value></data>
-  <data name="Recap.Afternoon" xml:space="preserve"><value>下午是你按下播放的時候</value></data>
-  <data name="Recap.Evening" xml:space="preserve"><value>晚上是你按下播放的時候</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>依小時統計的播放</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0} 最常播放</value></data>
   <data name="Recap.BusiestDay" xml:space="preserve"><value>最活躍的一天</value></data>
@@ -10529,29 +10517,17 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Recap.Plays" xml:space="preserve"><value>{0} 次播放</value></data>
   <data name="Recap.LongestStreak" xml:space="preserve"><value>最長連續天數</value></data>
   <data name="Recap.Days" xml:space="preserve"><value>{0} 天</value></data>
-  <data name="Recap.SoundsTitle" xml:space="preserve"><value>你的聲音</value></data>
-  <data name="Recap.SoundsSub" xml:space="preserve"><value>依播放次數排名前 {0} 的曲風</value></data>
-  <data name="Recap.CloseBehind" xml:space="preserve"><value>緊追在後</value></data>
-  <data name="Recap.ArtistsSub" xml:space="preserve"><value>接下來的 {0} 位藝人</value></data>
-  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>你的第一名藝人</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>第一名藝人</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>約 {0} 小時</value></data>
-  <data name="Recap.WithYouSince" xml:space="preserve"><value>自 {0} 起陪伴你</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>最常播放：{0}</value></data>
-  <data name="Recap.TopSongLine" xml:space="preserve"><value>你的第一名歌曲，{0}，{1}</value></data>
-  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>你的第一名專輯</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>第一名專輯</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>全部 {0} 首</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0} 首中的 {1} 首</value></data>
-  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>其中最常播放：{0}</value></data>
   <data name="Recap.NewArtistsWord" xml:space="preserve"><value>位新藝人</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>以及 {0} 首第一次聽到的歌曲</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>{0} 首新歌</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>首次播放於 {0}</value></data>
-  <data name="Recap.LosslessLine" xml:space="preserve"><value>的播放為無損</value></data>
-  <data name="Recap.HiResLine" xml:space="preserve"><value>為高解析度，高於 CD 音質</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>其他</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>最常播放的高解析度音樂</value></data>
-  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>比上次多</value></data>
-  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>比上次少</value></data>
-  <data name="Recap.AboutTheSame" xml:space="preserve"><value>差不多</value></data>
   <data name="Recap.ComparedWith" xml:space="preserve"><value>對比：{0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0} 分鐘</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>分鐘走勢</value></data>
@@ -10561,13 +10537,16 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Recap.TopSongs" xml:space="preserve"><value>熱門歌曲</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>熱門曲風 {0}，{1} 無損</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>熱門曲風 {0}</value></data>
+  <data name="Recap.MinutesListened" xml:space="preserve"><value>收聽分鐘數</value></data>
+  <data name="Recap.TopGenres" xml:space="preserve"><value>熱門曲風</value></data>
+  <data name="Recap.Lossless" xml:space="preserve"><value>無損</value></data>
+  <data name="Recap.HiRes" xml:space="preserve"><value>高解析度</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>儲存圖片</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>儲存所有圖片</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>儲存影片</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>複製</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>重新播放</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>聆聽還不夠多</value></data>
-  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>在這段期間再多聽一些音樂，然後回來看你的故事。</value></data>
   <data name="Recap.Paused" xml:space="preserve"><value>已暫停</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>開場</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>聆聽時長</value></data>

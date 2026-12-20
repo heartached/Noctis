@@ -217,10 +217,8 @@ public class Recap1219Tests : IDisposable
 
         Assert.True(running.IsRunning);
         Assert.Equal(Now.Date, running.LastDay);
-        Assert.Equal(Loc.T("Recap.SoFar"), new RecapTexts(running).HeadBottom);
         Assert.False(done.IsRunning);
         Assert.Equal(new DateTime(2025, 12, 31), done.LastDay);
-        Assert.Equal(Loc.T("Recap.StartToFinish"), new RecapTexts(done).HeadBottom);
         // 2025 has nothing before it in the log: no comparison, no discoveries.
         Assert.DoesNotContain(done.Slides, s => s.Kind is RecapSlideKind.Compare or RecapSlideKind.Discoveries);
     }

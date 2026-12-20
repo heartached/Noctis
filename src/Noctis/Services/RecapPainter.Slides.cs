@@ -32,7 +32,7 @@ public static partial class RecapPainter
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        var wall = s.Wall;
+        var wall = ctx.A.Wall;
         // Three columns of covers drifting against each other over the 4 s. One shadow per column
         // (as strong as its covers are in): fifteen blurred shadows were most of a frame's cost.
         for (var c = 0; c < 3; c++)
@@ -65,12 +65,11 @@ public static partial class RecapPainter
             ctx.FillRect(SKRect.Create(0, WallVisible, LogicalWidth, LogicalHeight - WallVisible), look.Deep);
         }
 
-        using (ctx.Push(In(ctx, t, 700, 800, 0, 0, 10)))
-            ctx.Text(x.Name, Pad, 470, ContentW, 15, 600, look.Accent);
-        var top = ctx.FitSize(x.HeadTop, 700, 50, 28, ContentW);
-        ctx.Words(x.HeadTop, Pad, 494, ContentW, top, 700, SKColors.White, t, 850, 800, 16);
-        var bottom = ctx.FitSize(x.HeadBottom, 400, 42, 22, ContentW);
-        ctx.Words(x.HeadBottom, Pad, 552, ContentW, bottom, 400, Sub, t, 1000, 800, 16);
+        // The period big, the name under it, the dates small: nothing addressed to the listener.
+        var top = ctx.FitSize(x.PeriodShort, 700, 64, 28, ContentW);
+        ctx.Words(x.PeriodShort, Pad, 480, ContentW, top, 700, SKColors.White, t, 850, 800, 16);
+        var bottom = ctx.FitSize(x.Name, 600, 42, 22, ContentW);
+        ctx.Words(x.Name, Pad, 552, ContentW, bottom, 600, Sub, t, 1000, 800, 16);
         using (ctx.Push(In(ctx, t, 1400, 800)))
             ctx.Text(x.Range, Pad, 612, ContentW, 13.5f, 500, Sub);
     }
@@ -98,15 +97,13 @@ public static partial class RecapPainter
             }
         }
         using (ctx.Push(In(ctx, t, 900, 700)))
-            ctx.Text(x.ListenedFor, Pad, 318, ContentW, 17, 500, Sub);
+            ctx.Text(x.MinutesLabel, Pad, 318, ContentW, 17, 500, Sub);
         var minutes = Count(ctx, t, s.Stats.TotalMinutes, 1000, 1700);
         var number = x.Number(minutes);
         var size = ctx.FitSize(x.Number(s.Stats.TotalMinutes), 700, 78, 40, 360);
         using (ctx.Push(In(ctx, t, 950, 900, 0, 0, 14)))
             ctx.Text(number, 26, 342, 360, size, 700, SKColors.White);
-        using (ctx.Push(In(ctx, t, 1300, 700)))
-            ctx.Text(x.MinutesWord, Pad, 438, ContentW, 22, 600, look.Accent);
-        ctx.Chips(x.MinuteChips, Pad, 492, ContentW, 34, 14, 13.5f, t, 2000, 150);
+        ctx.Chips(x.MinuteChips, Pad, 446, ContentW, 34, 14, 13.5f, t, 2000, 150);
     }
 
     private static void When(Ctx ctx, double t, RecapLook look)
@@ -114,7 +111,7 @@ public static partial class RecapPainter
         var s = ctx.A.Story;
         var x = ctx.X;
         var st = s.Stats;
-        Heading(ctx, t, x.PeakTitle, x.PeakSub);
+        Heading(ctx, t, x.PeakTitle, null);
 
         var card = SKRect.Create(Pad, 168, ContentW, 196);
         using (ctx.Push(In(ctx, t, 500, 900, 0, 0, 16)))
@@ -142,8 +139,8 @@ public static partial class RecapPainter
             {
                 ctx.Frost(row, 18);
                 ctx.Picture(song.ArtworkPath, SKRect.Create(row.Left + 10, row.Top + 10, 44, 44), 10, false, song.Title);
-                ctx.Text(x.MostPlayedAt, row.Left + 66, row.Top + 12, 270, 12, 500, Sub);
-                ctx.Text(song.Title, row.Left + 66, row.Top + 28, 270, 15, 700, SKColors.White);
+                ctx.Text(song.Title, row.Left + 66, row.Top + 12, 270, 15, 700, SKColors.White);
+                ctx.Text(song.Artist, row.Left + 66, row.Top + 33, 270, 12.5f, 500, Sub);
             }
         }
 
@@ -179,7 +176,7 @@ public static partial class RecapPainter
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        Heading(ctx, t, x.SoundsTitle, x.SoundsSub);
+        Heading(ctx, t, x.GenresTitle, null);
         var max = s.Genres.Count > 0 ? Math.Max(1e-9, s.Genres.Max(g => g.Share)) : 1;
         for (var i = 0; i < Math.Min(5, s.Genres.Count); i++)
         {
@@ -214,7 +211,7 @@ public static partial class RecapPainter
     {
         var s = ctx.A.Story;
         var x = ctx.X;
-        Heading(ctx, t, x.CloseBehind, x.ArtistsSub);
+        Heading(ctx, t, x.ArtistsTitle, null);
         var count = Math.Min(5, s.Artists.Count);
         var k = 0;
         for (var ai = count - 1; ai >= 1; ai--, k++)
@@ -294,7 +291,7 @@ public static partial class RecapPainter
             ctx.Text(top.Title, Pad, 296, ContentW, 24, 700, SKColors.White, Align.Center);
         using (ctx.Push(In(ctx, t, 750, 800)))
         {
-            var line = Localization.Loc.T("Recap.TopSongLine", x.TopSongArtist, x.PlaysText(Count(ctx, t, top.Plays, 800, 1200)));
+            var line = x.TopSongArtist + "  ·  " + x.PlaysText(Count(ctx, t, top.Plays, 800, 1200));
             ctx.Text(line, Pad, 330, ContentW, 14, 500, Sub, Align.Center);
         }
         for (var i = 1; i < Math.Min(5, s.Songs.Count); i++)
@@ -415,7 +412,7 @@ public static partial class RecapPainter
         var st = s.Stats;
         if (st.Previous is not { } prev) return;
         // The short title, the compared range on the line under it; everything below moves down by that line.
-        Heading(ctx, t, x.CompareTitle, x.CompareSub);
+        Heading(ctx, t, x.CompareTitle, null);
         var titleLines = ctx.Lines(x.CompareTitle, 32, 700, ContentW, 2).Count;
         var shift = titleLines > 1 ? 66f : 34f;
         var delta = x.Delta;
@@ -522,8 +519,7 @@ public static partial class RecapPainter
     {
         var x = ctx.X;
         ctx.Text(x.Name, Pad, 250, ContentW, 15, 600, look.Accent, Align.Center);
-        var used = ctx.Block(x.NotEnoughTitle, Pad, 276, ContentW, 30, 700, SKColors.White, 3, 1.15f, Align.Center);
-        ctx.Block(x.NotEnoughBody, Pad + 12, 276 + used + 16, ContentW - 24, 15, 500, Sub, 5, 1.45f, Align.Center);
+        ctx.Block(x.NotEnoughTitle, Pad, 276, ContentW, 30, 700, SKColors.White, 3, 1.15f, Align.Center);
         ctx.Text(x.PeriodShort, Pad, 560, ContentW, 13.5f, 500, Sub, Align.Center);
     }
 }

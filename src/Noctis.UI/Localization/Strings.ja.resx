@@ -10504,24 +10504,12 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>リスニングストーリーを再生</value></data>
-  <data name="Recap.Everything" xml:space="preserve"><value>すべて</value></data>
-  <data name="Recap.Since" xml:space="preserve"><value>{0}から</value></data>
-  <data name="Recap.Your" xml:space="preserve"><value>あなたの{0}</value></data>
-  <data name="Recap.SoFar" xml:space="preserve"><value>これまで</value></data>
-  <data name="Recap.StartToFinish" xml:space="preserve"><value>はじめから終わりまで</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0}～{1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>履歴の最初の曲</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>最初の曲</value></data>
   <data name="Recap.FirstSongOf" xml:space="preserve"><value>{0}の最初の曲</value></data>
-  <data name="Recap.ListenedFor" xml:space="preserve"><value>聴いた時間</value></data>
-  <data name="Recap.MinutesWord" xml:space="preserve"><value>分</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0}時間</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{1}日中{0}日</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>1日{0}分</value></data>
-  <data name="Recap.MostAt" xml:space="preserve"><value>いちばん多いのは{0}</value></data>
-  <data name="Recap.Night" xml:space="preserve"><value>深夜に再生ボタンを押しています</value></data>
-  <data name="Recap.Morning" xml:space="preserve"><value>朝に再生ボタンを押しています</value></data>
-  <data name="Recap.Afternoon" xml:space="preserve"><value>午後に再生ボタンを押しています</value></data>
-  <data name="Recap.Evening" xml:space="preserve"><value>夜に再生ボタンを押しています</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>時間帯別の再生</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0}にいちばん再生した曲</value></data>
   <data name="Recap.BusiestDay" xml:space="preserve"><value>いちばん聴いた日</value></data>
@@ -10529,29 +10517,17 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.Plays" xml:space="preserve"><value>{0}回再生</value></data>
   <data name="Recap.LongestStreak" xml:space="preserve"><value>最長連続記録</value></data>
   <data name="Recap.Days" xml:space="preserve"><value>{0}日</value></data>
-  <data name="Recap.SoundsTitle" xml:space="preserve"><value>あなたのサウンド</value></data>
-  <data name="Recap.SoundsSub" xml:space="preserve"><value>再生回数の多いジャンル{0}つ</value></data>
-  <data name="Recap.CloseBehind" xml:space="preserve"><value>すぐ後ろに</value></data>
-  <data name="Recap.ArtistsSub" xml:space="preserve"><value>次の{0}組のアーティスト</value></data>
-  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>あなたのNo.1アーティスト</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>No.1アーティスト</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>約{0}時間</value></data>
-  <data name="Recap.WithYouSince" xml:space="preserve"><value>{0}から一緒</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>最多再生: {0}</value></data>
-  <data name="Recap.TopSongLine" xml:space="preserve"><value>あなたのNo.1ソング、{0}、{1}</value></data>
-  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>あなたのNo.1アルバム</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>No.1アルバム</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>全{0}曲</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0}曲中{1}曲</value></data>
-  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>この中の最多再生: {0}</value></data>
   <data name="Recap.NewArtistsWord" xml:space="preserve"><value>新しいアーティスト</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>初めて聴いた曲は{0}曲</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>新しい曲 {0}曲</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>初めて再生: {0}</value></data>
-  <data name="Recap.LosslessLine" xml:space="preserve"><value>の再生がロスレス</value></data>
-  <data name="Recap.HiResLine" xml:space="preserve"><value>がハイレゾ（CD品質以上）</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>その他</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>ハイレゾで最多再生</value></data>
-  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>前回より多く</value></data>
-  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>前回より少なく</value></data>
-  <data name="Recap.AboutTheSame" xml:space="preserve"><value>ほぼ同じ</value></data>
   <data name="Recap.ComparedWith" xml:space="preserve"><value>比較：{0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0}分</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>時間の推移</value></data>
@@ -10561,13 +10537,16 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.TopSongs" xml:space="preserve"><value>トップソング</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>トップジャンル {0}、ロスレス {1}</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>トップジャンル {0}</value></data>
+  <data name="Recap.MinutesListened" xml:space="preserve"><value>再生時間（分）</value></data>
+  <data name="Recap.TopGenres" xml:space="preserve"><value>トップジャンル</value></data>
+  <data name="Recap.Lossless" xml:space="preserve"><value>ロスレス</value></data>
+  <data name="Recap.HiRes" xml:space="preserve"><value>ハイレゾ</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>画像を保存</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>すべての画像を保存</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>動画を保存</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>コピー</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>もう一度再生</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>まだ再生が足りません</value></data>
-  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>この期間にもう少し音楽を聴いてから、ストーリーを見に戻ってきてください。</value></data>
   <data name="Recap.Paused" xml:space="preserve"><value>一時停止中</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>オープニング</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>聴いた時間</value></data>

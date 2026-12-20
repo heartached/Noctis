@@ -10504,24 +10504,12 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>내 감상 이야기 재생</value></data>
-  <data name="Recap.Everything" xml:space="preserve"><value>전체</value></data>
-  <data name="Recap.Since" xml:space="preserve"><value>{0}부터</value></data>
-  <data name="Recap.Your" xml:space="preserve"><value>나의 {0}</value></data>
-  <data name="Recap.SoFar" xml:space="preserve"><value>지금까지</value></data>
-  <data name="Recap.StartToFinish" xml:space="preserve"><value>처음부터 끝까지</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0} ~ {1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>기록 속 첫 곡</value></data>
+  <data name="Recap.FirstSongLog" xml:space="preserve"><value>첫 곡</value></data>
   <data name="Recap.FirstSongOf" xml:space="preserve"><value>{0} 첫 곡</value></data>
-  <data name="Recap.ListenedFor" xml:space="preserve"><value>감상 시간</value></data>
-  <data name="Recap.MinutesWord" xml:space="preserve"><value>분</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0}시간</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{1}일 중 {0}일</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>하루 {0}분</value></data>
-  <data name="Recap.MostAt" xml:space="preserve"><value>가장 많이 듣는 시간 {0}</value></data>
-  <data name="Recap.Night" xml:space="preserve"><value>늦은 밤에 재생 버튼을 눌러요</value></data>
-  <data name="Recap.Morning" xml:space="preserve"><value>아침에 재생 버튼을 눌러요</value></data>
-  <data name="Recap.Afternoon" xml:space="preserve"><value>오후에 재생 버튼을 눌러요</value></data>
-  <data name="Recap.Evening" xml:space="preserve"><value>저녁에 재생 버튼을 눌러요</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>시간대별 재생</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0}에 가장 많이 들은 곡</value></data>
   <data name="Recap.BusiestDay" xml:space="preserve"><value>가장 많이 들은 날</value></data>
@@ -10529,29 +10517,17 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.Plays" xml:space="preserve"><value>{0}회 재생</value></data>
   <data name="Recap.LongestStreak" xml:space="preserve"><value>최장 연속 기록</value></data>
   <data name="Recap.Days" xml:space="preserve"><value>{0}일</value></data>
-  <data name="Recap.SoundsTitle" xml:space="preserve"><value>나의 사운드</value></data>
-  <data name="Recap.SoundsSub" xml:space="preserve"><value>재생 수 기준 상위 장르 {0}개</value></data>
-  <data name="Recap.CloseBehind" xml:space="preserve"><value>바로 뒤에</value></data>
-  <data name="Recap.ArtistsSub" xml:space="preserve"><value>다음 아티스트 {0}명</value></data>
-  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>나의 1위 아티스트</value></data>
+  <data name="Recap.TopArtistLabel" xml:space="preserve"><value>1위 아티스트</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>약 {0}시간</value></data>
-  <data name="Recap.WithYouSince" xml:space="preserve"><value>{0}부터 함께</value></data>
   <data name="Recap.MostPlayed" xml:space="preserve"><value>가장 많이 들은 곡: {0}</value></data>
-  <data name="Recap.TopSongLine" xml:space="preserve"><value>나의 1위 곡, {0}, {1}</value></data>
-  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>나의 1위 앨범</value></data>
+  <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>1위 앨범</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>{0}곡 전부</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0}곡 중 {1}곡</value></data>
-  <data name="Recap.MostPlayedFromIt" xml:space="preserve"><value>이 앨범에서 가장 많이 들은 곡: {0}</value></data>
   <data name="Recap.NewArtistsWord" xml:space="preserve"><value>새 아티스트</value></data>
-  <data name="Recap.NewSongs" xml:space="preserve"><value>처음 들은 곡 {0}곡</value></data>
+  <data name="Recap.NewSongs" xml:space="preserve"><value>새 곡 {0}곡</value></data>
   <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>처음 재생: {0}</value></data>
-  <data name="Recap.LosslessLine" xml:space="preserve"><value>의 재생이 무손실</value></data>
-  <data name="Recap.HiResLine" xml:space="preserve"><value>는 하이레졸루션, CD 음질 이상</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>기타</value></data>
   <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>하이레졸루션으로 가장 많이 들은 곡</value></data>
-  <data name="Recap.MoreThanLastTime" xml:space="preserve"><value>지난번보다 많이</value></data>
-  <data name="Recap.LessThanLastTime" xml:space="preserve"><value>지난번보다 적게</value></data>
-  <data name="Recap.AboutTheSame" xml:space="preserve"><value>거의 같음</value></data>
   <data name="Recap.ComparedWith" xml:space="preserve"><value>비교: {0}</value></data>
   <data name="Recap.MinutesShort" xml:space="preserve"><value>{0}분</value></data>
   <data name="Recap.MinutesOverTime" xml:space="preserve"><value>시간에 따른 감상 시간</value></data>
@@ -10561,13 +10537,16 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Recap.TopSongs" xml:space="preserve"><value>인기 곡</value></data>
   <data name="Recap.TopGenreLossless" xml:space="preserve"><value>대표 장르 {0}, 무손실 {1}</value></data>
   <data name="Recap.TopGenre" xml:space="preserve"><value>대표 장르 {0}</value></data>
+  <data name="Recap.MinutesListened" xml:space="preserve"><value>들은 시간(분)</value></data>
+  <data name="Recap.TopGenres" xml:space="preserve"><value>인기 장르</value></data>
+  <data name="Recap.Lossless" xml:space="preserve"><value>무손실</value></data>
+  <data name="Recap.HiRes" xml:space="preserve"><value>하이레졸루션</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>이미지 저장</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>모든 이미지 저장</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>동영상 저장</value></data>
   <data name="Recap.Copy" xml:space="preserve"><value>복사</value></data>
   <data name="Recap.Replay" xml:space="preserve"><value>다시 보기</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>아직 감상 기록이 부족해요</value></data>
-  <data name="Recap.NotEnoughBody" xml:space="preserve"><value>이 기간에 음악을 조금 더 들은 뒤 이야기를 보러 다시 오세요.</value></data>
   <data name="Recap.Paused" xml:space="preserve"><value>일시 정지됨</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>오프닝</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>감상 시간</value></data>
