@@ -108,12 +108,12 @@ public class AlbumDisplayTextLocalizationTests : IDisposable
             c.SnapTo(2);
             for (var i = 0; i < 10; i++) Dispatcher.UIThread.RunJobs();
             var details = (TextBlock)typeof(AlbumCarousel).GetField("_details", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(c)!;
-            Assert.Contains("12 tracks", details.Text);
-            Assert.Contains("May 14, 2024", details.Text);
+            // Owner 12-20: the line is the year alone (it was "May 14, 2024 · 12 tracks · 40m"),
+            // so nothing on it is a word any more; it reads the same in every language.
+            Assert.Equal("2024", details.Text);
             Loc.Instance.SetCulture("de");
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("12 Titel", details.Text);
-            Assert.Contains("14. Mai 2024", details.Text);
+            Assert.Equal("2024", details.Text);
         }
         finally { w.Close(); }
     }

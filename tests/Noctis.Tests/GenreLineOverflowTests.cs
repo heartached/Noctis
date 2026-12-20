@@ -122,8 +122,8 @@ public class GenreLineOverflowTests : IDisposable
         {
             Assert.Equal(1, c.TargetIndex);
             AssertFullyVisible(c.CaptionQuality, c, "Lossless badge");
-            AssertFullyVisible(c.CaptionFacts, c, "date · tracks · length");
-            Assert.Contains("2012", c.CaptionFacts.Text);
+            AssertFullyVisible(c.CaptionFacts, c, "year");
+            Assert.Equal("2012", c.CaptionFacts.Text);
             // One line: the badge sits on the facts' line, after them.
             Assert.Equal(Drawn(c.CaptionFacts, c).Center.Y, Drawn(c.CaptionQuality, c).Center.Y, 0);
             Assert.True(Drawn(c.CaptionQuality, c).Left >= Drawn(c.CaptionFacts, c).Right - 0.5);
@@ -154,7 +154,9 @@ public class GenreLineOverflowTests : IDisposable
             // Text that fits does not scroll and keeps its natural width: one centred line.
             Assert.False(c.CaptionGenres.IsScrolling);
             var line = Drawn(c.CaptionGenres, c).Union(Drawn(c.CaptionQuality, c));
-            Assert.Equal(c.Bounds.Width / 2, line.Center.X, 0);
+            // Within a pixel: the caption and the line each snap to whole pixels (12-20: with
+            // the year alone on the line the two snaps add up to one).
+            Assert.InRange(line.Center.X - c.Bounds.Width / 2, -1, 1);
         }
         finally { w.Close(); }
     }
@@ -168,6 +170,66 @@ public class GenreLineOverflowTests : IDisposable
         {
             Assert.False(c.CaptionGenres.IsVisible);
             Assert.StartsWith("2012", c.CaptionFacts.Text);
+        }
+        finally { w.Close(); }
+    }
+
+    /// <summary>Owner 12-20, the Albums carousel's caption: the E badge is the Albums grid's small
+    /// one (compact, an 8 px glyph, 4 px after the title, centred on the title line; it was the
+    /// album header's 16 px badge, nudged up); the facts are the year alone (the full date, "1
+    /// track" and the length are gone); the Lossless pop-up's lines carry the album page's
+    /// brushes (they took the pop-up's white).</summary>
+    [AvaloniaFact]
+    public void Carousel_Caption_SmallCentredExplicitBadge_YearOnly_AlbumPagePopupBrushes()
+    {
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var album = MakeAlbum(TwoGenres);
+        album.Tracks[0].IsExplicit = true;
+        var (c, w) = ShowCarousel(album, 1366 - 240, 600, 1.0);
+        try
+        {
+            Assert.Equal(1, c.TargetIndex);
+            Assert.Equal("2012", c.CaptionFacts.Text);
+
+            var badge = c.CaptionExplicit;
+            Assert.True(badge.IsEffectivelyVisible);
+            Assert.Contains("explicit-badge", badge.Classes);
+            Assert.Contains("compact", badge.Classes);
+            Assert.Equal(12, badge.Bounds.Height);
+            // No upward nudge (the big header badge has one).
+            Assert.True(badge.RenderTransform is null or Avalonia.Media.Transformation.TransformOperations { IsIdentity: true });
+            var glyph = Assert.IsType<TextBlock>(badge.Child);
+            Assert.Equal(8, glyph.FontSize);
+            Assert.Contains("compact", glyph.Classes);
+            var title = Drawn(c.CaptionTitleBlock, c);
+            var drawn = Drawn(badge, c);
+            Assert.InRange(drawn.Left - title.Right, 3.5, 4.5);
+            Assert.InRange(drawn.Center.Y - title.Center.Y, -1, 1);
+
+            // The same badge as an Albums tile's title builds.
+            var tile = new Noctis.Controls.HighlightTextBlock { DisplayText = "Trilogy", IsExplicit = true };
+            var tileBadge = (Border)tile.Inlines!.OfType<Avalonia.Controls.Documents.InlineUIContainer>().Single().Child;
+            Assert.Equal(tileBadge.Margin, badge.Margin);
+            Assert.Equal(tileBadge.Classes.OrderBy(x => x), badge.Classes.OrderBy(x => x));
+            Assert.Equal(((TextBlock)tileBadge.Child!).FontSize, glyph.FontSize);
+            Assert.Equal(((TextBlock)tileBadge.Child!).Opacity, glyph.Opacity);
+
+            var tip = Assert.IsType<StackPanel>(ToolTip.GetTip(c.CaptionQuality));
+            var lines = tip.Children.OfType<TextBlock>().ToList();
+            Assert.Equal(3, lines.Count);
+            Assert.True(Application.Current!.TryGetResource("SystemControlForegroundBaseHighBrush", w.ActualThemeVariant, out var high));
+            Assert.True(Application.Current!.TryGetResource("SystemControlForegroundBaseMediumBrush", w.ActualThemeVariant, out var medium));
+            static Color ColorOf(object? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+            Assert.NotEqual(ColorOf(high), ColorOf(medium));
+            // Resolved where the pop-up resolves them: under the carousel.
+            ((Avalonia.Controls.ISetLogicalParent)tip).SetParent(c);
+            try
+            {
+                Assert.Equal(ColorOf(high), ColorOf(lines[0].Foreground));
+                Assert.Equal(ColorOf(medium), ColorOf(lines[1].Foreground));
+                Assert.Equal(ColorOf(medium), ColorOf(lines[2].Foreground));
+            }
+            finally { ((Avalonia.Controls.ISetLogicalParent)tip).SetParent(null); }
         }
         finally { w.Close(); }
     }
