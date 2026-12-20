@@ -8,7 +8,11 @@ namespace Noctis.Services;
 /// Album descriptions from Apple Music: the editorial text an album's (or single's) page shows
 /// under its cover. The record is found with the iTunes search API by artist and album name,
 /// then its music.apple.com page is read; the text sits in the page's embedded JSON as the
-/// "modalPresentationDescriptor" of the header (its "paragraphText"). Apple writes the text in
+/// "modalPresentationDescriptor" of the header (its "paragraphText"). The search leaves editions
+/// out (12-20: of Juice WRLD's eight "Goodbye &amp; Good Riddance" records it listed the two clean
+/// ones only), so every edition got the text of the one record it did list; the artist's own
+/// album list (the lookup API) names them all and is read when the search has no record of
+/// exactly this name. Apple writes the text in
 /// the storefront's language, so the storefront of the app's language is asked first and the
 /// US one after it. Nothing is cached here: <see cref="LastFmAlbumDescriptions"/> owns the cache
 /// and asks this source before Last.fm.
@@ -16,6 +20,14 @@ namespace Noctis.Services;
 public sealed class AppleMusicDescriptions
 {
     private const string SearchUrl = "https://itunes.apple.com/search";
+    private const string LookupUrl = "https://itunes.apple.com/lookup";
+    /// <summary>How many records' pages are read for one album in one storefront: the best
+    /// named one first, the next when it carries no text.</summary>
+    private const int MaxPagesPerStorefront = 3;
+    /// <summary>How long an artist's album list is kept in memory: an artist's albums are
+    /// often opened one after the other, and the search API allows about 20 calls a minute.</summary>
+    private static readonly TimeSpan ArtistAlbumsLifetime = TimeSpan.FromMinutes(10);
+    private const int ArtistAlbumsKept = 16;
     private const string PageHost = "music.apple.com";
     // The pages answer a browser's request; a bare client gets a redirect stub.
     private const string PageUserAgent =
@@ -32,6 +44,7 @@ public sealed class AppleMusicDescriptions
 
     private readonly HttpClient _http;
     private readonly Func<string?>? _language;
+    private readonly Dictionary<string, (DateTime ReadUtc, IReadOnlyList<Record> Records)> _artistAlbums = new(StringComparer.Ordinal);
 
     /// <param name="http">Client for the search and page GETs; the caller owns its timeout policy.</param>
     /// <param name="language">The app's language ("de", "zh-Hans"…), read at each lookup; null
@@ -57,22 +70,32 @@ public sealed class AppleMusicDescriptions
         {
             try
             {
-                var (pageUrl, searched) = await FindAlbumPageAsync(artistName, albumName, storefront, ct);
+                var (records, searched) = await SearchAsync(artistName, albumName, storefront, ct);
                 answered &= searched;
-                if (pageUrl == null) continue;
+                var pages = RankAlbumPages(records, artistName, albumName);
+                var tried = new HashSet<string>(StringComparer.Ordinal);
 
-                using var req = new HttpRequestMessage(HttpMethod.Get, pageUrl);
-                req.Headers.UserAgent.ParseAdd(PageUserAgent);
-                using var resp = await _http.SendAsync(req, ct);
-                if (!resp.IsSuccessStatusCode)
+                // The search has a record of exactly this name: its page is read first, and the
+                // artist's whole list only when that page (and the next ones) carry no text.
+                var listRead = false;
+                if (!HasOwnRecord(records, artistName, albumName))
                 {
-                    answered &= IsAnswer(resp);
-                    continue;
+                    (pages, var listed) = await WithArtistAlbumsAsync(records, artistName, albumName, storefront, ct);
+                    answered &= listed;
+                    listRead = true;
                 }
 
-                var html = await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct);
-                var text = ExtractDescription(html);
-                if (!string.IsNullOrWhiteSpace(text))
+                var (text, pagesAnswered) = await ReadFirstTextAsync(pages, tried, ct);
+                answered &= pagesAnswered;
+                if (text == null && !listRead)
+                {
+                    (pages, var listed) = await WithArtistAlbumsAsync(records, artistName, albumName, storefront, ct);
+                    answered &= listed;
+                    (text, pagesAnswered) = await ReadFirstTextAsync(pages, tried, ct);
+                    answered &= pagesAnswered;
+                }
+
+                if (text != null)
                     return (text, true);
             }
             catch (OperationCanceledException)
@@ -89,18 +112,95 @@ public sealed class AppleMusicDescriptions
         return (null, answered);
     }
 
-    private async Task<(string? PageUrl, bool Answered)> FindAlbumPageAsync(
+    /// <summary>The text of the first of <paramref name="pages"/> that carries one, reading at
+    /// most <see cref="MaxPagesPerStorefront"/> pages not in <paramref name="tried"/>: the first
+    /// record of a name can be an empty one (Juice WRLD's 17-track "Goodbye &amp; Good Riddance"
+    /// has no text, the 16-track one of the same name has).</summary>
+    private async Task<(string? Text, bool Answered)> ReadFirstTextAsync(
+        IReadOnlyList<string> pages, HashSet<string> tried, CancellationToken ct)
+    {
+        var answered = true;
+        var read = 0;
+        foreach (var pageUrl in pages)
+        {
+            if (read >= MaxPagesPerStorefront) break;
+            if (!tried.Add(pageUrl)) continue;
+            read++;
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, pageUrl);
+            req.Headers.UserAgent.ParseAdd(PageUserAgent);
+            using var resp = await _http.SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                answered &= IsAnswer(resp);
+                continue;
+            }
+
+            var html = await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct);
+            var text = ExtractDescription(html);
+            if (!string.IsNullOrWhiteSpace(text))
+                return (text, true);
+        }
+
+        return (null, answered);
+    }
+
+    private async Task<(IReadOnlyList<Record> Records, bool Answered)> SearchAsync(
         string artistName, string albumName, string storefront, CancellationToken ct)
     {
-        // The base name finds every edition; the best-named one is picked below.
+        // The base name finds the editions the search lists; the best-named one is picked later.
         var term = $"{PrimaryCredit(artistName)} {BaseName(albumName)}".Trim();
         var url = $"{SearchUrl}?term={Uri.EscapeDataString(term)}&entity=album&limit=25&country={storefront}";
         using var resp = await _http.GetAsync(url, ct);
         if (!resp.IsSuccessStatusCode)
-            return (null, IsAnswer(resp));
+            return (Array.Empty<Record>(), IsAnswer(resp));
 
         var json = await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct);
-        return (PickAlbumPage(json, artistName, albumName), true);
+        return (ParseRecords(json), true);
+    }
+
+    /// <summary>The ranked pages of the search's records together with the artist's own album
+    /// list, which names the editions the search left out. The artist is the one a search
+    /// record of this album (or, failing that, of this exact credit) belongs to; without such a
+    /// record the search's pages stand as they are.</summary>
+    private async Task<(IReadOnlyList<string> Pages, bool Answered)> WithArtistAlbumsAsync(
+        IReadOnlyList<Record> searched, string artistName, string albumName, string storefront, CancellationToken ct)
+    {
+        var artistId = ArtistIdFor(searched, artistName, albumName);
+        if (artistId == 0)
+            return (RankAlbumPages(searched, artistName, albumName), true);
+
+        var cacheKey = $"{storefront}:{artistId}";
+        IReadOnlyList<Record>? listed = null;
+        lock (_artistAlbums)
+        {
+            if (_artistAlbums.TryGetValue(cacheKey, out var kept) && DateTime.UtcNow - kept.ReadUtc < ArtistAlbumsLifetime)
+                listed = kept.Records;
+        }
+
+        var answered = true;
+        if (listed == null)
+        {
+            var url = $"{LookupUrl}?id={artistId}&entity=album&limit=200&country={storefront}";
+            using var resp = await _http.GetAsync(url, ct);
+            if (resp.IsSuccessStatusCode)
+            {
+                listed = ParseRecords(await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct));
+                lock (_artistAlbums)
+                {
+                    if (_artistAlbums.Count >= ArtistAlbumsKept)
+                        _artistAlbums.Remove(_artistAlbums.MinBy(kv => kv.Value.ReadUtc).Key);
+                    _artistAlbums[cacheKey] = (DateTime.UtcNow, listed);
+                }
+            }
+            else
+            {
+                answered = IsAnswer(resp);
+                listed = Array.Empty<Record>();
+            }
+        }
+
+        return (RankAlbumPages(searched.Concat(listed).ToList(), artistName, albumName), answered);
     }
 
     /// <summary>A server error, a rate limit or a refusal is no answer; "not found" is one.</summary>
@@ -110,46 +210,117 @@ public sealed class AppleMusicDescriptions
         return code == 404 || code == 410;
     }
 
-    /// <summary>
-    /// The page of the search result that is this album by this artist, or null. The same full
-    /// name beats a name that only agrees once an edition tag ("(Deluxe)", "- Single") is taken
-    /// off either side; a different title or another artist never matches.
-    /// </summary>
-    internal static string? PickAlbumPage(string searchJson, string artistName, string albumName)
+    /// <summary>One album record of a search or lookup answer. <c>Cleaned</c> is Apple's
+    /// edited (censored) copy of an explicit album.</summary>
+    internal sealed record Record(string Name, string? Artist, string Page, bool Cleaned, long ArtistId);
+
+    internal static IReadOnlyList<Record> ParseRecords(string json)
     {
-        using var doc = JsonDocument.Parse(searchJson);
+        using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
-            return null;
+            return Array.Empty<Record>();
 
-        var wantFull = Key(StripReleaseKind(albumName));
-        var wantBase = Key(BaseName(albumName));
-        if (wantBase.Length == 0) return null;
-
-        string? best = null;
-        var bestScore = 0;
+        var records = new List<Record>();
         foreach (var r in results.EnumerateArray())
         {
-            var name = r.TryGetProperty("collectionName", out var n) ? n.GetString() : null;
-            var artist = r.TryGetProperty("artistName", out var a) ? a.GetString() : null;
-            var page = r.TryGetProperty("collectionViewUrl", out var u) ? u.GetString() : null;
+            if (r.ValueKind != JsonValueKind.Object) continue;
+            // A lookup answer starts with the artist's own row: it has no album name.
+            var name = r.TryGetProperty("collectionName", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+            var artist = r.TryGetProperty("artistName", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+            var page = r.TryGetProperty("collectionViewUrl", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(page)) continue;
-            if (!SameArtist(artist, artistName)) continue;
+            var cleaned = r.TryGetProperty("collectionExplicitness", out var e) && e.ValueKind == JsonValueKind.String &&
+                          string.Equals(e.GetString(), "cleaned", StringComparison.OrdinalIgnoreCase);
+            var artistId = r.TryGetProperty("artistId", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out var v) ? v : 0;
+            records.Add(new Record(name!, artist, page!, cleaned, artistId));
+        }
+        return records;
+    }
 
-            var full = Key(StripReleaseKind(name));
-            var score = full == wantFull ? 3
-                : full == wantBase || Key(BaseName(name)) == wantFull ? 2
-                : Key(BaseName(name)) == wantBase ? 1
-                : 0;
-            if (score <= bestScore) continue;
+    /// <summary>
+    /// The page of the search result that is this album by this artist, or null: the first of
+    /// <see cref="RankAlbumPages"/>.
+    /// </summary>
+    internal static string? PickAlbumPage(string searchJson, string artistName, string albumName) =>
+        RankAlbumPages(ParseRecords(searchJson), artistName, albumName).FirstOrDefault();
 
-            var clean = CleanPageUrl(page);
+    /// <summary>How well a record's name agrees with the wanted album's: 3 the same full name,
+    /// 2 one name is the other with more edition tags after it ("Red" and "Red (Deluxe
+    /// Edition)"), 1 the same only once the edition tags are off both, 0 another title.</summary>
+    private static (int Score, int Distance) NameScore(string recordName, string wantFull, string wantBase)
+    {
+        var full = Key(StripReleaseKind(recordName));
+        if (full == wantFull) return (3, 0);
+        if (Key(BaseName(recordName)) != wantBase) return (0, 0);
+        var extends = full.StartsWith(wantFull + " ", StringComparison.Ordinal) ||
+                      wantFull.StartsWith(full + " ", StringComparison.Ordinal);
+        return (extends ? 2 : 1, Math.Abs(full.Length - wantFull.Length));
+    }
+
+    /// <summary>
+    /// The pages of the records that are this album by this artist, best first, each once. The
+    /// same full name beats a name that only agrees once an edition tag ("(Deluxe)", "- Single")
+    /// is taken off either side, and of those the nearest name comes first; a different title or
+    /// another artist never matches. An edited ("cleaned") copy comes after every other record:
+    /// the editorial text belongs to the album as released, and Apple's clean copies can hold a
+    /// stranger's (12-20: the clean "Goodbye &amp; Good Riddance (5 Year Anniversary Edition)" page
+    /// reads "God making the impossible possible suffuses this communal praise set.").
+    /// </summary>
+    internal static IReadOnlyList<string> RankAlbumPages(IReadOnlyList<Record> records, string artistName, string albumName)
+    {
+        var wantFull = Key(StripReleaseKind(albumName));
+        var wantBase = Key(BaseName(albumName));
+        if (wantBase.Length == 0) return Array.Empty<string>();
+
+        var ranked = new List<(string Page, bool Cleaned, int Score, int Distance, int Order)>();
+        for (var i = 0; i < records.Count; i++)
+        {
+            var r = records[i];
+            if (!SameArtist(r.Artist, artistName)) continue;
+            var (score, distance) = NameScore(r.Name, wantFull, wantBase);
+            if (score == 0) continue;
+            var clean = CleanPageUrl(r.Page);
             if (clean == null) continue;
-            best = clean;
-            bestScore = score;
-            if (score == 3) break;
+            ranked.Add((clean, r.Cleaned, score, distance, i));
         }
 
-        return best;
+        return ranked
+            .OrderBy(c => c.Cleaned)
+            .ThenByDescending(c => c.Score)
+            .ThenBy(c => c.Distance)
+            .ThenBy(c => c.Order)
+            .Select(c => c.Page)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>Whether the records hold one of exactly this album's name that is not an edited
+    /// copy: then its page is the album's own and the artist's list is not needed to find it.</summary>
+    internal static bool HasOwnRecord(IReadOnlyList<Record> records, string artistName, string albumName)
+    {
+        var wantFull = Key(StripReleaseKind(albumName));
+        var wantBase = Key(BaseName(albumName));
+        if (wantBase.Length == 0) return false;
+        return records.Any(r => !r.Cleaned && SameArtist(r.Artist, artistName) &&
+                                NameScore(r.Name, wantFull, wantBase).Score == 3 && CleanPageUrl(r.Page) != null);
+    }
+
+    /// <summary>The Apple artist the album's records belong to: of a record of this album
+    /// first, else of a record whose credit is exactly the wanted one. 0 when the search named
+    /// no such record.</summary>
+    internal static long ArtistIdFor(IReadOnlyList<Record> records, string artistName, string albumName)
+    {
+        var wantFull = Key(StripReleaseKind(albumName));
+        var wantBase = Key(BaseName(albumName));
+        var wantArtist = Key(artistName);
+        long sameCredit = 0;
+        foreach (var r in records)
+        {
+            if (r.ArtistId == 0 || !SameArtist(r.Artist, artistName)) continue;
+            if (wantBase.Length > 0 && NameScore(r.Name, wantFull, wantBase).Score > 0) return r.ArtistId;
+            if (sameCredit == 0 && Key(r.Artist) == wantArtist) sameCredit = r.ArtistId;
+        }
+        return sameCredit;
     }
 
     /// <summary>The page address without its tracking query, or null when it is not an Apple

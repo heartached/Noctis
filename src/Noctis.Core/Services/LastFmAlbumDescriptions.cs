@@ -43,6 +43,15 @@ public sealed class LastFmAlbumDescriptions
     private const string SourceApple = "apple";
     private const string SourceLastFm = "lastfm";
     private const string SourceNone = "none";
+    /// <summary>
+    /// The way Apple's record is found, counted up when it changes so every stored answer is
+    /// asked about once more. 2 (12-20): the artist's own album list is read, an edition's own
+    /// page comes first and an edited copy last. Before it, several editions of one album held
+    /// the text of the one record the search listed (the owner's four "Goodbye &amp; Good
+    /// Riddance" entries all read a clean copy's wrong text), and an album whose own record the
+    /// search left out was stored as having none.
+    /// </summary>
+    internal const int LookupRev = 2;
     private static readonly Regex HtmlTagRegex = new("<[^>]+>", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Singleline);
     private static readonly Regex HtmlLineBreakRegex = new("<\\s*(br|/p|/div|/li|/h[1-6])\\s*/?>", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private static readonly Regex MultiWhitespaceRegex = new("\\s+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -179,12 +188,13 @@ public sealed class LastFmAlbumDescriptions
         }
     }
 
-    /// <summary>An entry from before Apple Music was a source (asked once more), or a "none"
-    /// that has grown old. Text the user wrote is never looked up over.</summary>
+    /// <summary>An entry from before Apple Music was a source or found the way it is now
+    /// (<see cref="LookupRev"/>; asked once more), or a "none" that has grown old. Text the user
+    /// wrote is never looked up over.</summary>
     private bool IsDueForAnotherLookup(CacheEntry entry)
     {
         if (entry.UserOverride != null) return false;
-        if (_apple != null && entry.Source == null) return true;
+        if (_apple != null && (entry.Source == null || entry.Rev < LookupRev)) return true;
         var empty = string.IsNullOrWhiteSpace(entry.Summary) && string.IsNullOrWhiteSpace(entry.FullContent);
         return empty && DateTime.UtcNow - entry.UpdatedUtc > NoneLifetime;
     }
@@ -205,9 +215,10 @@ public sealed class LastFmAlbumDescriptions
             {
                 // Nothing better was found: the text already held stays. Once every source has
                 // answered it is marked, so it is not asked about at every visit.
-                if (answered && existing!.Source == null)
+                if (answered && (existing!.Source == null || existing.Rev < LookupRev))
                 {
-                    existing.Source = SourceLastFm;
+                    existing.Source ??= SourceLastFm;
+                    existing.Rev = LookupRev;
                     await SaveCacheUnsafeAsync(ct);
                 }
                 return (new Payload { Summary = existing!.Summary, FullContent = existing.FullContent }, answered);
@@ -222,6 +233,9 @@ public sealed class LastFmAlbumDescriptions
                 FullContent = fetched?.FullContent ?? string.Empty,
                 UserOverride = existing?.UserOverride,
                 Source = fetched?.Source ?? SourceNone,
+                // An unanswered lookup stored as "none" (the desktop does) keeps an older
+                // entry's count, so that album is asked about again at its next visit.
+                Rev = answered ? LookupRev : existing?.Rev ?? LookupRev,
                 UpdatedUtc = DateTime.UtcNow
             };
             await SaveCacheUnsafeAsync(ct);
@@ -623,6 +637,8 @@ public sealed class LastFmAlbumDescriptions
         /// <summary>"apple", "lastfm" or "none"; null in an entry written before Apple Music
         /// was a source.</summary>
         public string? Source { get; set; }
+        /// <summary>The <see cref="LookupRev"/> the entry was looked up with; 0 in an older one.</summary>
+        public int Rev { get; set; }
         public DateTime UpdatedUtc { get; set; }
     }
 
