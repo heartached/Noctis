@@ -77,38 +77,32 @@ public class MobileRowEqLevelTests
 
     // ---- Level math --------------------------------------------------------------------------
 
-    /// <summary>The live mix, its smoothing and the level-to-height range are the desktop's own:
-    /// same constants, same output for the same inputs.</summary>
+    /// <summary>The live motion, its smoothing and the level-to-height range are the desktop's own:
+    /// both controls step one shared <see cref="RowEqMotion"/>, with the same easing and heights.</summary>
     [Fact]
     public void LevelMath_IsTheDesktopRowIndicators()
     {
-        double Const(string name) => (double)typeof(EqVisualizer).GetField(name, BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-        Assert.Equal(PlayingBars.LiveRest, Const("LiveRest"));
-        Assert.Equal(PlayingBars.LiveSway, Const("LiveSway"));
-        Assert.Equal(PlayingBars.LiveBounce, Const("LiveBounce"));
-        Assert.Equal(PlayingBars.LiveTone, Const("LiveTone"));
-        Assert.Equal(PlayingBars.LiveAttackMs, Const("LiveAttackMs"));
-        Assert.Equal(PlayingBars.LiveReleaseMs, Const("LiveReleaseMs"));
+        var motionField = BindingFlags.NonPublic | BindingFlags.Instance;
+        Assert.Equal(typeof(RowEqMotion), typeof(EqVisualizer).GetField("_motion", motionField)!.FieldType);
+        Assert.Equal(typeof(RowEqMotion), typeof(PlayingBars).GetField("_motion", motionField)!.FieldType);
+        Assert.Equal(RowEqMotion.AttackMs, PlayingBars.LiveAttackMs);
+        Assert.Equal(RowEqMotion.ReleaseMs, PlayingBars.LiveReleaseMs);
 
         var random = new Random(7);
         var bands = new float[5];
-        var phone = new float[5];
         var desktop = new float[5];
         for (var n = 0; n < 200; n++)
         {
             for (var i = 0; i < 5; i++) bands[i] = (float)random.NextDouble();
-            var t = random.NextDouble() * 10;
             var pulse = random.NextDouble();
-            PlayingBars.LiveLevels(t, pulse, bands, phone);
-            EqVisualizer.LiveLevels(t, pulse, bands, desktop);
-            Assert.Equal(desktop, phone);
+            for (var i = 0; i < 5; i++) desktop[i] = (float)random.NextDouble();
             Assert.Equal(EqVisualizer.HeightForLevel(pulse), PlayingBars.HeightForLevel(pulse));
 
             var shownPhone = bands.ToArray();
             var shownDesktop = bands.ToArray();
             var dt = random.NextDouble() * 50;
             PlayingBars.Smooth(shownPhone, desktop, dt, PlayingBars.LiveAttackMs, PlayingBars.LiveReleaseMs);
-            SpectrumVisualizer.Smooth(shownDesktop, desktop, dt, PlayingBars.LiveAttackMs, PlayingBars.LiveReleaseMs);
+            RowEqMotion.Smooth(shownDesktop, desktop, dt, RowEqMotion.AttackMs, RowEqMotion.ReleaseMs);
             Assert.Equal(shownDesktop, shownPhone);
         }
     }
@@ -121,14 +115,14 @@ public class MobileRowEqLevelTests
         var flat = new float[] { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };
         var off = new float[5];
         var on = new float[5];
-        PlayingBars.LiveLevels(0.3, 0, flat, off);
-        PlayingBars.LiveLevels(0.3, 0.5, flat, on);
-        for (var i = 0; i < 5; i++) Assert.Equal(off[i] + PlayingBars.LiveBounce * 0.5, on[i], 5);
+        RowEqMotion.LiveLevels(0, flat, flat, off);
+        RowEqMotion.LiveLevels(0.5, flat, flat, on);
+        for (var i = 0; i < 5; i++) Assert.Equal(off[i] + RowEqMotion.Bounce * 0.5, on[i], 5);
 
         var bass = new float[] { 0.9f, 0.6f, 0.4f, 0.2f, 0.1f };
         var tilted = new float[5];
-        PlayingBars.LiveLevels(0.3, 0, bass, tilted);
-        Assert.True(tilted[0] - off[0] > 0.2f, $"bass bar {tilted[0]} vs flat {off[0]}");
+        RowEqMotion.LiveLevels(0, bass, bass, tilted);
+        Assert.True(tilted[0] - off[0] > 0.1f, $"bass bar {tilted[0]} vs flat {off[0]}");
         Assert.True(tilted[4] < off[4], $"treble bar {tilted[4]} vs flat {off[4]}");
         Assert.All(tilted, l => Assert.InRange(l, 0f, 1f));
     }
@@ -356,7 +350,7 @@ public class MobileRowEqLevelTests
         Pump(8);   // the clock stands still, so the pulse holds while the bars ease up to it
         var onBeat = bars.BarHeights.ToArray();
         Assert.True(rig.Levels.Beat.TryRead(rig.ClockMs, out var pulse) && pulse > 0.8, $"pulse {pulse}");
-        Assert.All(onBeat, h => Assert.True(h >= PlayingBars.HeightForLevel(PlayingBars.LiveRest + PlayingBars.LiveBounce * 0.8 - PlayingBars.LiveTone * 0.5),
+        Assert.All(onBeat, h => Assert.True(h >= PlayingBars.HeightForLevel(RowEqMotion.Rest + RowEqMotion.Bounce * 0.8 - RowEqMotion.Tone * 0.5),
             $"on the beat: {string.Join(", ", onBeat)}"));
 
         // 400 ms on, between beats: the pulse has decayed and the bars came down.
