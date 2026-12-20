@@ -574,6 +574,38 @@ public class RecapBands1220Tests : IDisposable
         Assert.Contains(mins, b => b.Text == x.PeakTitle);
     }
 
+    /// <summary>Every slide built at three screens, three moments of its entrance and four of the
+    /// change into it, written when NOCTIS_RECAP_PNG names a folder (for the eye).</summary>
+    [Fact]
+    public void Pictures_ForTheEye()
+    {
+        var dir = Environment.GetEnvironmentVariable("NOCTIS_RECAP_PNG");
+        if (string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var (story, _) = RealStory();
+        using var h = new Holder(story);
+        void Save(SKBitmap bmp, string name)
+        {
+            using (bmp)
+            using (var img = SKImage.FromBitmap(bmp))
+            using (var data = img.Encode(SKEncodedImageFormat.Png, 90))
+                File.WriteAllBytes(Path.Combine(dir, name), data.ToArray());
+        }
+        for (var i = 0; i < story.Slides.Count; i++)
+        {
+            var kind = story.Slides[i].Kind;
+            foreach (var (w, ht) in Screens)
+                Save(RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), w, ht), $"b_{i:00}_{kind}_{w}x{ht}.png");
+            foreach (var t in new[] { 1000.0, 1400, 1900 })
+                Save(RecapPainter.RenderBitmap(h.A, new RecapFrame(i, t), 960, 540), $"b_{i:00}_{kind}_t{t}.png");
+            if (i > 0)
+                foreach (var t in new[] { 200.0, 420, 600, 850 })
+                    Save(RecapPainter.RenderBitmap(h.A, new RecapFrame(i, t, i - 1, 4000), 960, 540), $"b_{i:00}_{kind}_wipe{t}.png");
+        }
+        Save(RecapPainter.RenderBitmap(h.A, new RecapFrame(story.IndexOf(RecapSlideKind.Milestones), 7000), 540, 960), "b_portrait_Milestones.png");
+        Save(RecapPainter.RenderBitmap(h.A, new RecapFrame(story.IndexOf(RecapSlideKind.Minutes), 7000), 540, 960), "b_portrait_Minutes.png");
+    }
+
     private static int Differing(SKBitmap a, SKBitmap b)
     {
         var pa = a.Pixels; var pb = b.Pixels;

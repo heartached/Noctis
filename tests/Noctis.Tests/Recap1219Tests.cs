@@ -513,11 +513,12 @@ public class Recap1219Tests : IDisposable
         try
         {
             var story = vm.Story!;
-            Assert.Equal(12, story.Slides.Count);
-            Assert.Equal(12, vm.SlideRows.Count);
+            // 12-20 bands: nine slides (no milestone reached), a row for each of the ten kinds.
+            Assert.Equal(9, story.Slides.Count);
+            Assert.Equal(10, vm.SlideRows.Count);
             Assert.Equal(story.Slides[0].Clip, audio.Current);
 
-            vm.Tick(4000);
+            vm.Tick(6000);
             Assert.Equal(1, vm.CurrentIndex);
             Assert.True(vm.SlideRows.Single(r => r.IsCurrent).Kind == RecapSlideKind.Minutes);
             Assert.Equal(story.Slides[1].Clip, audio.Current);

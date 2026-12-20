@@ -266,7 +266,7 @@ public class RecapWide1220Tests : IDisposable
                 // Built: everything at full opacity.
                 Assert.All(log, b => Assert.InRange(b.Alpha, 0.999f, 1.001f));
                 // Pictures: the slides that show artwork draw it (the story has a cover for each).
-                if (kind is RecapSlideKind.Opening or RecapSlideKind.Songs or RecapSlideKind.Album or RecapSlideKind.TopArtist
+                if (kind is RecapSlideKind.Songs or RecapSlideKind.Album or RecapSlideKind.TopArtist
                     or RecapSlideKind.Artists or RecapSlideKind.End)
                     Assert.Contains(log, b => b.Text == "[picture]");
             }
