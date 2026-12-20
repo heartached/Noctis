@@ -107,57 +107,60 @@ public sealed class RecapVideo
     // ── The music: the story's clips as parts of songs on the timeline ──
 
     /// <summary>
-    /// The song parts under the story, from its clips: slides in a row with the same song are one
-    /// part (it carries on); two songs back to back cross-fade over <see cref="CrossFadeMs"/> round
-    /// the change (the new one starts that half early, so it is at its start offset as its slide
-    /// comes on); a song next to silence fades in or out inside its own slides; a clip marked
-    /// FadeOut fades out over its slide; no clip (the end card) is silence. A clip
-    /// <paramref name="usable"/> rejects (missing, unreadable) is silence too.
+    /// The song parts under the story, from its clips, on the live story's timeline
+    /// (<see cref="RecapMusic"/>): slides in a row with the same song are one part (it carries on);
+    /// a song starts at its start offset the moment its slide comes, never before, and fades in
+    /// over <see cref="CrossFadeMs"/>; at the change to another song or to silence it fades out over
+    /// the next <see cref="CrossFadeMs"/>; a clip marked FadeOut fades out over the last
+    /// <see cref="RecapMusic.TailFadeMs"/> of its slide and ends with it; no clip (the end card) is
+    /// silence. A clip <paramref name="usable"/> rejects (missing, unreadable) is silence too.
     /// </summary>
     public static IReadOnlyList<RecapAudioPart> AudioParts(RecapStory story, Func<RecapClip, bool> usable)
     {
-        // Runs of slides naming the same song.
-        var runs = new List<(RecapClip? Clip, double Start, double End, double? FadeFrom)>();
+        // Runs of slides naming the same song; FadeAt: where a FadeOut slide's tail starts.
+        var runs = new List<(RecapClip? Clip, double Start, double End, double? FadeAt)>();
         double at = 0;
         foreach (var slide in story.Slides)
         {
             var dur = Math.Max(1, slide.Duration.TotalMilliseconds);
             var clip = slide.Clip;
+            double? fadeAt = clip?.FadeOut == true ? at + dur - Math.Min(RecapMusic.TailFadeMs, dur) : null;
             if (runs.Count > 0 && runs[^1].Clip is { } open && clip != null && open.SameSong(clip))
             {
                 var r = runs[^1];
-                runs[^1] = (r.Clip, r.Start, at + dur, r.FadeFrom ?? (clip.FadeOut ? at : null));
+                runs[^1] = (r.Clip, r.Start, at + dur, fadeAt);
             }
             else
             {
-                runs.Add((clip, at, at + dur, clip?.FadeOut == true ? at : null));
+                runs.Add((clip, at, at + dur, fadeAt));
             }
             at += dur;
         }
 
-        var ok = runs.Select(r => r.Clip is { FilePath: { Length: > 0 } } c && usable(c)).ToArray();
+        var total = at;
         var parts = new List<RecapAudioPart>();
-        const double half = CrossFadeMs / 2;
-        for (var i = 0; i < runs.Count; i++)
+        foreach (var (clip, start, end, fadeAt) in runs)
         {
-            if (!ok[i]) continue;
-            var (clip, start, end, fadeFrom) = runs[i];
-            var prevSong = i > 0 && ok[i - 1] && runs[i - 1].End == start;
-            var nextSong = i + 1 < runs.Count && ok[i + 1] && runs[i + 1].Start == end;
-            var offset = Math.Max(0, clip!.StartOffset.TotalMilliseconds);
-            var lead = prevSong ? Math.Min(half, Math.Floor(offset)) : 0;
-            var partAt = start - lead;
-            var fadeIn = prevSong ? lead + half : CrossFadeMs;
-            var tail = nextSong && fadeFrom == null ? half : 0;
-            var length = end + tail - partAt;
-            double fadeOutAt, fadeOut;
-            if (fadeFrom is { } from) { fadeOutAt = from - partAt; fadeOut = end - from; }
-            else if (nextSong) { fadeOutAt = end - half - partAt; fadeOut = CrossFadeMs; }
-            else { fadeOutAt = end - CrossFadeMs - partAt; fadeOut = CrossFadeMs; }
-            fadeIn = Math.Min(fadeIn, length);
-            fadeOutAt = Math.Clamp(fadeOutAt, 0, length);
-            fadeOut = Math.Min(fadeOut, length - fadeOutAt);
-            parts.Add(new RecapAudioPart(clip.FilePath!, offset - lead, partAt, length, fadeIn, fadeOutAt, fadeOut));
+            if (clip is not { FilePath: { Length: > 0 } } || !usable(clip)) continue;
+            var offset = Math.Max(0, clip.StartOffset.TotalMilliseconds);
+            double length, fadeOutAt, fadeOut;
+            if (fadeAt is { } from)
+            {
+                length = end - start;
+                fadeOutAt = from - start;
+                fadeOut = end - from;
+            }
+            else
+            {
+                length = Math.Min(end + CrossFadeMs, total) - start;
+                fadeOutAt = end - start;
+                fadeOut = CrossFadeMs;
+            }
+            var fadeIn = Math.Min(CrossFadeMs, length);
+            // A fade of 0 would be ffmpeg's default second: keep at least a millisecond.
+            fadeOutAt = Math.Clamp(fadeOutAt, 0, Math.Max(0, length - 1));
+            fadeOut = Math.Max(Math.Min(fadeOut, length - fadeOutAt), Math.Min(1, length));
+            parts.Add(new RecapAudioPart(clip.FilePath!, offset, start, length, fadeIn, fadeOutAt, fadeOut));
         }
         return parts;
     }
