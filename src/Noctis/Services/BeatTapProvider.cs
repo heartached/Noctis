@@ -1,3 +1,4 @@
+using System;
 using NAudio.Wave;
 
 namespace Noctis.Services;
@@ -13,9 +14,19 @@ public sealed class BeatTapProvider : ISampleProvider
     private readonly ISampleProvider _inner;
     private readonly BeatMeter _meter;
     private readonly SpectrumMeter _spectrum;
-    private readonly int _latencyMs;
+    private readonly Func<int> _latencyMs;
 
     public BeatTapProvider(ISampleProvider inner, int latencyMs, BeatMeter? meter = null, SpectrumMeter? spectrum = null)
+        : this(inner, () => latencyMs, meter, spectrum)
+    {
+    }
+
+    /// <summary>
+    /// <paramref name="latencyMs"/> is read on every buffer: an output whose depth is only known
+    /// once it runs (the Linux pulse stream reports its own, sink included) stamps the meters
+    /// with the figure the lyrics clock uses, not the one it asked for.
+    /// </summary>
+    public BeatTapProvider(ISampleProvider inner, Func<int> latencyMs, BeatMeter? meter = null, SpectrumMeter? spectrum = null)
     {
         _inner = inner;
         _latencyMs = latencyMs;
@@ -32,8 +43,9 @@ public sealed class BeatTapProvider : ISampleProvider
         {
             try
             {
-                _meter.Feed(buffer, offset, read, WaveFormat.Channels, WaveFormat.SampleRate, _latencyMs);
-                _spectrum.Feed(buffer, offset, read, WaveFormat.Channels, WaveFormat.SampleRate, _latencyMs);
+                var latencyMs = _latencyMs();
+                _meter.Feed(buffer, offset, read, WaveFormat.Channels, WaveFormat.SampleRate, latencyMs);
+                _spectrum.Feed(buffer, offset, read, WaveFormat.Channels, WaveFormat.SampleRate, latencyMs);
             }
             catch
             {

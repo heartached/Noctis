@@ -13,13 +13,14 @@ namespace Noctis.Controls;
 
 /// <summary>
 /// Compact row EQ indicator for the currently playing track.
-/// Five bars keep the old free-running oscillation (so they always move) and bounce
-/// together on every beat of what is being heard (<see cref="BeatMeter"/>, the same
-/// latency-aligned pulse that breathes the lyrics background), with a little per-bar
-/// tonal colour from the live spectrum (bass left, treble right). Raw spectrum levels
-/// alone read as stuck: five bands three octaves wide are always loud, so the bars sat
-/// pinned near the top. Where no sample tap is flowing (engines without one, or the first
-/// frames of a track) the oscillation alone runs, as before. Eases to flat on pause.
+/// Five bars driven by what is being heard (<see cref="RowEqMotion"/>): every bar bounces on
+/// each beat (<see cref="BeatMeter"/>, the same latency-aligned pulse that breathes the lyrics
+/// background) and each bar jumps when its own spectrum band rises (bass left, treble right);
+/// a held note or silence keeps them at rest. The meters are read <see cref="RowEqMotion.LeadMs"/>
+/// ahead so the jump reaches the screen with the sound. Where no sample tap is flowing the
+/// bars rest at first (a track that has not started, a feed still opening) and the old
+/// free-running oscillation takes over only after <see cref="FallbackDelay"/> without any
+/// (an output with no tap at all). Eases to flat on pause.
 /// A tick only repaints the bars (<see cref="EqBar"/>), never re-runs layout, at ~30 fps,
 /// and the timer stops outright while the host window is minimized.
 /// </summary>
@@ -69,22 +70,19 @@ public class EqVisualizer : TemplatedControl
     internal static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(30);
     internal static readonly TimeSpan HiddenPollInterval = TimeSpan.FromMilliseconds(250);
 
-    // Live state: one spectrum band per bar for tonal colour, the beat pulse for the
-    // bounce; smoothed per bar with a fast attack and a release short enough to fall
-    // between beats.
+    // Live state: the five spectrum bands read this frame and the bars' motion.
     private readonly float[] _bands = new float[5];
-    private readonly float[] _liveTarget = new float[5];
-    private readonly float[] _liveShown = new float[5];
+    private readonly RowEqMotion _motion = new();
     private DateTime _lastTick;
+    private DateTime _lastLive;
 
-    private const double LiveAttackMs = 25;
-    private const double LiveReleaseMs = 120;
-    // Level = Rest + Sway·osc + Bounce·pulse + Tone·(band − mean band). Sway keeps the
-    // idle motion, Bounce lifts every bar on the beat, Tone makes bars differ by content.
-    private const double LiveRest = 0.12;
-    private const double LiveSway = 0.28;
-    private const double LiveBounce = 0.60;
-    private const double LiveTone = 0.60;
+    /// <summary>Playing with no live audio this long (since the start or the last live frame)
+    /// runs the free-running oscillation; before that the bars rest.</summary>
+    internal static readonly TimeSpan FallbackDelay = TimeSpan.FromMilliseconds(1000);
+
+    /// <summary>Where the beat and the bands come from (tests feed their own on a fake clock).</summary>
+    internal BeatMeter BeatSource { get; set; } = BeatMeter.Shared;
+    internal SpectrumMeter SpectrumSource { get; set; } = SpectrumMeter.Shared;
 
     static EqVisualizer()
     {
@@ -224,6 +222,8 @@ public class EqVisualizer : TemplatedControl
         if (!IsAttached || _hostWindow.IsMinimized) return;
         _animStart = DateTime.UtcNow;
         _lastTick = _animStart;
+        _lastLive = DateTime.MinValue;
+        _motion.Reset();
         var timer = EnsureTimer();
         timer.Interval = FrameInterval;
         timer.Start();
@@ -324,22 +324,22 @@ public class EqVisualizer : TemplatedControl
         _lastTick = now;
 
         var t = (now - _animStart).TotalSeconds;
-        var beat = BeatMeter.Shared;
-        if (beat.TryRead(beat.NowMs, out var pulse))
+        if (ReadLive(BeatSource, SpectrumSource, _bands, out var pulse))
         {
-            var spectrum = SpectrumMeter.Shared;
-            if (!spectrum.TryRead(spectrum.NowMs, _bands)) Array.Clear(_bands);
-            LiveLevels(t, pulse, _bands, _liveTarget);
-            SpectrumVisualizer.Smooth(_liveShown, _liveTarget, dtMs, LiveAttackMs, LiveReleaseMs);
-            SetBarLevel(_bar1, _liveShown[0]);
-            SetBarLevel(_bar2, _liveShown[1]);
-            SetBarLevel(_bar3, _liveShown[2]);
-            SetBarLevel(_bar4, _liveShown[3]);
-            SetBarLevel(_bar5, _liveShown[4]);
+            _lastLive = now;
+            _motion.Step(pulse, _bands, dtMs);
+            SetBarLevels();
+            return;
+        }
+        if (now - (_lastLive > _animStart ? _lastLive : _animStart) < FallbackDelay)
+        {
+            // No audio yet (or a short gap in the feed): rest, don't dance to nothing.
+            _motion.Settle(dtMs);
+            SetBarLevels();
             return;
         }
 
-        Array.Clear(_liveShown);
+        _motion.Reset();
         SetBar(_bar1, t, 0);
         SetBar(_bar2, t, 1);
         SetBar(_bar3, t, 2);
@@ -352,21 +352,24 @@ public class EqVisualizer : TemplatedControl
         => BarMin + (BarMax - BarMin) * Math.Clamp(level, 0, 1);
 
     /// <summary>
-    /// Target 0..1 levels for the five bars at time <paramref name="t"/> from the beat
-    /// <paramref name="pulse"/> (0..1) and five spectrum bands (0..1, bass→treble).
-    /// Pure; exposed for tests.
+    /// The beat pulse and five bands (0..1, bass to treble) heard <see cref="RowEqMotion.LeadMs"/>
+    /// from now; false when no live audio is flowing. Exposed for tests.
     /// </summary>
-    public static void LiveLevels(double t, double pulse, ReadOnlySpan<float> bands, Span<float> levels)
+    internal static bool ReadLive(BeatMeter beat, SpectrumMeter spectrum, Span<float> bands, out double pulse)
     {
-        double mean = 0;
-        for (var i = 0; i < 5; i++) mean += bands[i];
-        mean /= 5;
-        for (var i = 0; i < 5; i++)
-        {
-            var osc = Math.Sin(2 * Math.PI * Frequencies[i] * t + Phases[i]) * 0.5 + 0.5;
-            var level = LiveRest + LiveSway * osc + LiveBounce * pulse + LiveTone * (bands[i] - mean);
-            levels[i] = (float)Math.Clamp(level, 0, 1);
-        }
+        if (!beat.TryRead(beat.NowMs + RowEqMotion.LeadMs, out pulse)) return false;
+        if (!spectrum.TryRead(spectrum.NowMs + RowEqMotion.LeadMs, bands)) bands.Clear();
+        return true;
+    }
+
+    private void SetBarLevels()
+    {
+        var levels = _motion.Levels;
+        SetBarLevel(_bar1, levels[0]);
+        SetBarLevel(_bar2, levels[1]);
+        SetBarLevel(_bar3, levels[2]);
+        SetBarLevel(_bar4, levels[3]);
+        SetBarLevel(_bar5, levels[4]);
     }
 
     private static void SetBarLevel(EqBar? bar, float level)
@@ -374,6 +377,15 @@ public class EqVisualizer : TemplatedControl
         if (bar == null) return;
         bar.BarHeight = HeightForLevel(level);
     }
+
+    /// <summary>The bars' current heights, left to right (tests).</summary>
+    internal double[] BarHeights => new[]
+    {
+        _bar1?.BarHeight ?? 0, _bar2?.BarHeight ?? 0, _bar3?.BarHeight ?? 0, _bar4?.BarHeight ?? 0, _bar5?.BarHeight ?? 0,
+    };
+
+    /// <summary>The frame timer is running (tests check it idles).</summary>
+    internal bool IsAnimating => _animTimer?.IsEnabled == true;
 
     private static void SetBarLerp(EqBar? bar, double from, double eased)
     {

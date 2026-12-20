@@ -166,8 +166,11 @@ public sealed class GaplessSink : IDisposable
         renderSource = _muteGate;
         // Beat pulse for the flowing-artwork lyrics background: tapped post-mute so a
         // muted player shows a still backdrop, stamped with this sink's output depth
-        // so the visual beat lands when the audible one does.
-        renderSource = new BeatTapProvider(renderSource, RequestedOutputLatencyMs);
+        // so the visual beat lands when the audible one does. The depth the lyrics clock
+        // uses (CurrentOutputLatencyMs): on Linux the pulse server reports it (about 110 ms
+        // of the 200 asked for, more with a Bluetooth sink); the fixed 200 put the EQ bars
+        // and the beat behind the sound there.
+        renderSource = new BeatTapProvider(renderSource, () => TapLatencyMs);
         // The user's volume (see LevelControl). After the beat tap, so the visuals do not
         // follow the slider. A pass-through at level 1 (slider 100, no ReplayGain boost).
         _level = new OutputLevelProvider(renderSource);
@@ -248,6 +251,13 @@ public sealed class GaplessSink : IDisposable
             return current is PulseSimpleWavePlayer { LatencyMs: { } ms } ? ms : RequestedOutputLatencyMs;
         }
     }
+
+    /// <summary>
+    /// <see cref="CurrentOutputLatencyMs"/> without its lock, for the render thread's meter tap
+    /// (the lock is held while an output is swapped, which waits on the render thread).
+    /// </summary>
+    private int TapLatencyMs =>
+        Volatile.Read(ref _out) is PulseSimpleWavePlayer { LatencyMs: { } ms } ? ms : RequestedOutputLatencyMs;
 
     /// <summary>
     /// Read gap the stall probe logs, for an output of <paramref name="latencyMs"/>: 25 ms on

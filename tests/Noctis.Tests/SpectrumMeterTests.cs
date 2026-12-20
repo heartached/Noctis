@@ -409,18 +409,18 @@ public class SpectrumMeterTests
         var offBeat = new float[5];
         var onBeat = new float[5];
 
-        EqVisualizer.LiveLevels(0.1, pulse: 0, flat, offBeat);
-        EqVisualizer.LiveLevels(0.1, pulse: 1, flat, onBeat);
+        RowEqMotion.LiveLevels(pulse: 0, flat, flat, offBeat);
+        RowEqMotion.LiveLevels(pulse: 1, flat, flat, onBeat);
         // The bounce is what the eye reads: a beat lifts every bar a lot.
         for (var i = 0; i < 5; i++) Assert.True(onBeat[i] - offBeat[i] >= 0.4f, $"bar {i} did not bounce");
 
-        // Uniformly loud bands must NOT pin the bars: equal bands add no tone, so the
-        // off-beat level is just rest + sway (well below the top).
+        // Uniformly loud bands must NOT pin the bars: equal bands add no tone and, held at
+        // their own average, no rise, so the off-beat level is just rest (well below the top).
         Assert.All(offBeat, l => Assert.InRange(l, 0f, 0.5f));
 
         // Tone: with a bass-heavy spectrum the left bar sits above the right one.
         var bassy = new float[] { 1f, 0.7f, 0.5f, 0.3f, 0.2f };
-        EqVisualizer.LiveLevels(0.1, pulse: 0.3, bassy, quiet);
+        RowEqMotion.LiveLevels(pulse: 0.3, bassy, bassy, quiet);
         Assert.True(quiet[0] > quiet[4]);
     }
 
