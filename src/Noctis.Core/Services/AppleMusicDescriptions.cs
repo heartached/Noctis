@@ -45,6 +45,7 @@ public sealed class AppleMusicDescriptions
     private readonly HttpClient _http;
     private readonly Func<string?>? _language;
     private readonly Dictionary<string, (DateTime ReadUtc, IReadOnlyList<Record> Records)> _artistAlbums = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DateTime ReadUtc, IReadOnlyList<long> Ids)> _artistIds = new(StringComparer.Ordinal);
 
     /// <param name="http">Client for the search and page GETs; the caller owns its timeout policy.</param>
     /// <param name="language">The app's language ("de", "zh-Hans"…), read at each lookup; null
@@ -161,46 +162,119 @@ public sealed class AppleMusicDescriptions
 
     /// <summary>The ranked pages of the search's records together with the artist's own album
     /// list, which names the editions the search left out. The artist is the one a search
-    /// record of this album (or, failing that, of this exact credit) belongs to; without such a
-    /// record the search's pages stand as they are.</summary>
+    /// record of this album (or, failing that, of this exact credit) belongs to. When the search
+    /// lists no record of the artist at all (12-20: "Bad Bunny Chambea" lists other people's
+    /// records only, and Apple has a text for his "Chambea - Single"), the artist is looked up
+    /// by name: Apple has several artists of one name, so the first two are read until one of
+    /// them has this album.</summary>
     private async Task<(IReadOnlyList<string> Pages, bool Answered)> WithArtistAlbumsAsync(
         IReadOnlyList<Record> searched, string artistName, string albumName, string storefront, CancellationToken ct)
     {
-        var artistId = ArtistIdFor(searched, artistName, albumName);
-        if (artistId == 0)
-            return (RankAlbumPages(searched, artistName, albumName), true);
+        var answered = true;
+        IReadOnlyList<long> artistIds;
+        var fromRecords = ArtistIdFor(searched, artistName, albumName);
+        if (fromRecords != 0)
+        {
+            artistIds = new[] { fromRecords };
+        }
+        else
+        {
+            (artistIds, var found) = await FindArtistIdsAsync(artistName, storefront, ct);
+            answered &= found;
+        }
 
+        var all = searched.ToList();
+        foreach (var artistId in artistIds)
+        {
+            var (listed, read) = await ArtistAlbumsAsync(artistId, storefront, ct);
+            answered &= read;
+            all.AddRange(listed);
+            if (RankAlbumPages(listed, artistName, albumName).Count > 0) break;
+        }
+
+        return (RankAlbumPages(all, artistName, albumName), answered);
+    }
+
+    /// <summary>The artist's album records (the lookup API, 200 at most), kept for
+    /// <see cref="ArtistAlbumsLifetime"/>.</summary>
+    private async Task<(IReadOnlyList<Record> Records, bool Answered)> ArtistAlbumsAsync(
+        long artistId, string storefront, CancellationToken ct)
+    {
         var cacheKey = $"{storefront}:{artistId}";
-        IReadOnlyList<Record>? listed = null;
         lock (_artistAlbums)
         {
             if (_artistAlbums.TryGetValue(cacheKey, out var kept) && DateTime.UtcNow - kept.ReadUtc < ArtistAlbumsLifetime)
-                listed = kept.Records;
+                return (kept.Records, true);
         }
 
-        var answered = true;
-        if (listed == null)
+        var url = $"{LookupUrl}?id={artistId}&entity=album&limit=200&country={storefront}";
+        using var resp = await _http.GetAsync(url, ct);
+        if (!resp.IsSuccessStatusCode)
+            return (Array.Empty<Record>(), IsAnswer(resp));
+
+        var listed = ParseRecords(await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct));
+        lock (_artistAlbums)
         {
-            var url = $"{LookupUrl}?id={artistId}&entity=album&limit=200&country={storefront}";
-            using var resp = await _http.GetAsync(url, ct);
-            if (resp.IsSuccessStatusCode)
-            {
-                listed = ParseRecords(await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct));
-                lock (_artistAlbums)
-                {
-                    if (_artistAlbums.Count >= ArtistAlbumsKept)
-                        _artistAlbums.Remove(_artistAlbums.MinBy(kv => kv.Value.ReadUtc).Key);
-                    _artistAlbums[cacheKey] = (DateTime.UtcNow, listed);
-                }
-            }
-            else
-            {
-                answered = IsAnswer(resp);
-                listed = Array.Empty<Record>();
-            }
+            if (_artistAlbums.Count >= ArtistAlbumsKept)
+                _artistAlbums.Remove(_artistAlbums.MinBy(kv => kv.Value.ReadUtc).Key);
+            _artistAlbums[cacheKey] = (DateTime.UtcNow, listed);
+        }
+        return (listed, true);
+    }
+
+    /// <summary>Apple's artists of exactly this name (the credit's first name), the first two
+    /// of the artist search, kept like the album lists.</summary>
+    private async Task<(IReadOnlyList<long> ArtistIds, bool Answered)> FindArtistIdsAsync(
+        string artistName, string storefront, CancellationToken ct)
+    {
+        var primary = PrimaryCredit(artistName);
+        var want = Key(primary);
+        if (want.Length == 0) return (Array.Empty<long>(), true);
+
+        var cacheKey = $"{storefront}:{want}";
+        lock (_artistAlbums)
+        {
+            if (_artistIds.TryGetValue(cacheKey, out var kept) && DateTime.UtcNow - kept.ReadUtc < ArtistAlbumsLifetime)
+                return (kept.Ids, true);
         }
 
-        return (RankAlbumPages(searched.Concat(listed).ToList(), artistName, albumName), answered);
+        var url = $"{SearchUrl}?term={Uri.EscapeDataString(primary)}&entity=musicArtist&attribute=artistTerm&limit=5&country={storefront}";
+        using var resp = await _http.GetAsync(url, ct);
+        if (!resp.IsSuccessStatusCode)
+            return (Array.Empty<long>(), IsAnswer(resp));
+
+        var ids = ParseArtistIds(await HttpSafety.ReadStringBoundedAsync(resp.Content, ct: ct), primary);
+        lock (_artistAlbums)
+        {
+            if (_artistIds.Count >= ArtistAlbumsKept)
+                _artistIds.Remove(_artistIds.MinBy(kv => kv.Value.ReadUtc).Key);
+            _artistIds[cacheKey] = (DateTime.UtcNow, ids);
+        }
+        return (ids, true);
+    }
+
+    /// <summary>The ids of an artist search's rows named exactly <paramref name="artistName"/>,
+    /// in the search's order, two at most.</summary>
+    internal static IReadOnlyList<long> ParseArtistIds(string json, string artistName)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
+            return Array.Empty<long>();
+
+        var want = Key(artistName);
+        var ids = new List<long>();
+        foreach (var r in results.EnumerateArray())
+        {
+            if (r.ValueKind != JsonValueKind.Object) continue;
+            // An album row carries an artist's name and id as well: only artist rows count.
+            if (r.TryGetProperty("collectionName", out _)) continue;
+            var name = r.TryGetProperty("artistName", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
+            var id = r.TryGetProperty("artistId", out var i) && i.ValueKind == JsonValueKind.Number && i.TryGetInt64(out var v) ? v : 0;
+            if (id == 0 || Key(name) != want || ids.Contains(id)) continue;
+            ids.Add(id);
+            if (ids.Count == 2) break;
+        }
+        return ids;
     }
 
     /// <summary>A server error, a rate limit or a refusal is no answer; "not found" is one.</summary>

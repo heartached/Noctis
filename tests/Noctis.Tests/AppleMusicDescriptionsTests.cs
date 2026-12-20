@@ -181,7 +181,14 @@ public class AppleMusicDescriptionsTests : IDisposable
         Assert.Equal("English words.", text);
         Assert.True(answered);
         Assert.Contains("country=de", handler.Requests[0].Query);
-        Assert.Contains("country=us", handler.Requests[2].Query);
+        // The German page has no text: Apple's German artists are asked for the album's other
+        // records (none here), then the US storefront.
+        Assert.Equal(new[] { "/search", "/de/album/album/1", "/search", "/search", "/us/album/album/1" },
+            handler.Requests.Select(u => u.AbsolutePath));
+        Assert.Contains("entity=musicArtist", handler.Requests[2].Query);
+        Assert.Contains("country=de", handler.Requests[2].Query);
+        Assert.Contains("entity=album", handler.Requests[3].Query);
+        Assert.Contains("country=us", handler.Requests[3].Query);
 
         Assert.Equal(new[] { "us" }, AppleMusicDescriptions.Storefronts("en"));
         Assert.Equal(new[] { "us" }, AppleMusicDescriptions.Storefronts(null));
@@ -411,5 +418,44 @@ public class AppleMusicDescriptionsTests : IDisposable
         online = true;
         var later = new LastFmAlbumDescriptions(http, CachePath, apple: new AppleMusicDescriptions(http));
         Assert.Equal(DebutText, await later.GetAsync("Juice WRLD", "Goodbye & Good Riddance", preferFullText: true));
+    }
+
+    // What Apple answered on 12-20 for "Bad Bunny Chambea": other people's records only. His
+    // "Chambea - Single" (explicit, with a text) is in his own album list; Apple has a second
+    // artist called Bad Bunny (a metal band).
+    [Fact]
+    public async Task AlbumTheSearchDoesNotListAtAll_IsFoundThroughTheArtistsName()
+    {
+        const string text = "Bass to burst your eardrums, and Bunny's hardest rhymes of 2017.";
+        var handler = new Handler(u =>
+        {
+            if (u.Host == "music.apple.com") return Ok(Page(u.Segments[^1] == "1470498166" ? text : "Someone else's."));
+            if (u.Host != "itunes.apple.com") return Ok(ProRequired);
+            if (u.AbsolutePath == "/lookup")
+                return Ok(u.Query.Contains("id=1126808565")
+                    ? "{\"results\":[{\"wrapperType\":\"artist\",\"artistName\":\"Bad Bunny\",\"artistId\":1126808565}," +
+                      "{\"artistId\":1126808565,\"artistName\":\"Bad Bunny\",\"collectionName\":\"Chambea - Single\",\"collectionExplicitness\":\"explicit\",\"collectionViewUrl\":\"https://music.apple.com/us/album/chambea-single/1470498166?uo=4\"}]}"
+                    : "{\"results\":[]}");
+            if (u.Query.Contains("entity=musicArtist"))
+                return Ok("{\"results\":[{\"artistName\":\"Dead Bad Bunny\",\"artistId\":3},{\"artistName\":\"Bad Bunny\",\"artistId\":1561207917},{\"artistName\":\"Bad Bunny\",\"artistId\":1126808565},{\"artistName\":\"Bad Bunny\",\"artistId\":4}]}");
+            return Ok("{\"results\":[" +
+                "{\"artistId\":290814601,\"artistName\":\"Tainy, Bad Bunny & Julieta Venegas\",\"collectionName\":\"Lo Siento BB:/ - Single\",\"collectionExplicitness\":\"notExplicit\",\"collectionViewUrl\":\"https://music.apple.com/us/album/lo-siento-bb-single/1586673102?uo=4\"}," +
+                "{\"artistId\":5,\"artistName\":\"Jose lopez\",\"collectionName\":\"Chambea - Single\",\"collectionExplicitness\":\"notExplicit\",\"collectionViewUrl\":\"https://music.apple.com/us/album/chambea-single/1848599632?uo=4\"}]}");
+        });
+        var apple = new AppleMusicDescriptions(new HttpClient(handler));
+
+        Assert.Equal((text, true), await apple.FindAsync("Bad Bunny", "Chambea - Single"));
+        // The first artist of that name has no such album, the second has; a third is not read.
+        Assert.Equal(new[] { "id=1561207917", "id=1126808565" },
+            handler.Requests.Where(u => u.AbsolutePath == "/lookup").Select(u => u.Query.TrimStart('?').Split('&')[0]));
+        Assert.Equal("1470498166", handler.Requests.Single(u => u.Host == "music.apple.com").Segments[^1]);
+
+        // Asked again within the minutes the lists are kept: only the album search runs.
+        var before = handler.Requests.Count;
+        Assert.Equal((text, true), await apple.FindAsync("Bad Bunny", "Chambea"));
+        Assert.Equal(2, handler.Requests.Count - before);
+
+        Assert.Equal(new long[] { 7, 9 }, AppleMusicDescriptions.ParseArtistIds(
+            "{\"results\":[{\"artistName\":\"A\",\"artistId\":7},{\"artistName\":\"A\",\"artistId\":7},{\"artistName\":\"a\",\"artistId\":9},{\"artistName\":\"A\",\"artistId\":11}]}", "A"));
     }
 }
