@@ -2896,10 +2896,6 @@ Deezer وTIDAL: الصق الرابط.</value></data>
     <value>قيد التشغيل الآن</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>التالي</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>لا شيء قيد التشغيل</value>
     <comment>Text in CoverFlowView.axaml</comment>

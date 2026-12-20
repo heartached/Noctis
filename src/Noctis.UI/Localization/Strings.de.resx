@@ -1133,7 +1133,6 @@ Deezer und TIDAL: Füge den Link ein.</value></data>
   <data name="CoverFlow.Text" xml:space="preserve"><value>&#x266A;</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.ExplicitTip" xml:space="preserve"><value>Explizit</value><comment>ToolTip.Tip in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.NOWPLAYING" xml:space="preserve"><value>JETZT LÄUFT</value><comment>Text in CoverFlowView.axaml</comment></data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve"><value>ALS NÄCHSTES</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve"><value>Läuft gerade nichts</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.PlaySomeMusicSee" xml:space="preserve"><value>Spiele Musik ab, um den Warteschlangenfluss zu sehen</value><comment>Text in CoverFlowView.axaml</comment></data>
   <data name="CoverFlow.ShowAlbums" xml:space="preserve"><value>Alben anzeigen</value><comment>Cover Flow with an empty queue: button that switches it to the library's albums</comment></data>

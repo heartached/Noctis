@@ -2896,10 +2896,6 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
     <value>再生中</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>次に再生</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>何も再生していません</value>
     <comment>Text in CoverFlowView.axaml</comment>

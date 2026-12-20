@@ -2896,10 +2896,6 @@ Deezer 和 TIDAL：貼上連結。</value></data>
     <value>播放中</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>接下來</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>沒有播放中的項目</value>
     <comment>Text in CoverFlowView.axaml</comment>

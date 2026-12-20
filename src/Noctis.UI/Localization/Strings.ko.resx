@@ -2896,10 +2896,6 @@ Deezer 및 TIDAL: 링크를 붙여넣으세요.</value></data>
     <value>지금 재생 중</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>다음 곡</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>재생 중인 항목 없음</value>
     <comment>Text in CoverFlowView.axaml</comment>

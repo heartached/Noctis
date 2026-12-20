@@ -72,7 +72,8 @@
                                 <ctrl:MarqueeTextBlock Text="{Binding TitleDisplay}" HorizontalAlignment="Left" FontSize="13" FontWeight="SemiBold"
                                                        Foreground="White" IsCoverFlow="True">
                                     <ctrl:MarqueeTextBlock.InlineContent>
-                                        <Border Classes="explicit-badge compact" VerticalAlignment="Center"
+                                        <!-- Margin -2: the marquee's own 6 px gap becomes the Albums tile's 4 (owner 12-20). -->
+                                        <Border Classes="explicit-badge compact" VerticalAlignment="Center" Margin="-2,0,0,0"
                                                 IsVisible="{Binding IsExplicit}">
                                             <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9"/>
                                         </Border>
@@ -252,7 +253,7 @@
                                     <ctrl:MarqueeTextBlock Text="{Binding FocusedSlot.TitleDisplay}" HorizontalAlignment="Left" FontSize="14" FontWeight="SemiBold"
                                                            Foreground="White" MaxDisplayWidth="184" IsCoverFlow="True">
                                         <ctrl:MarqueeTextBlock.InlineContent>
-                                            <Border Classes="explicit-badge compact" VerticalAlignment="Center"
+                                            <Border Classes="explicit-badge compact" VerticalAlignment="Center" Margin="-2,0,0,0"
                                                     IsVisible="{Binding FocusedSlot.IsExplicit}">
                                                 <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9"/>
                                             </Border>
@@ -800,11 +801,7 @@
                             MaxWidth="600"
                             Margin="48,0,40,0"
                             Spacing="6">
-                    <TextBlock Text="{loc:T CoverFlow.NOWPLAYING}"
-                               FontSize="11" FontWeight="SemiBold"
-                               LetterSpacing="2" Opacity="0.45"
-                               Margin="1,0,0,6"
-                               IsVisible="{Binding FocusedSlot.IsPlaying}"/>
+                    <!-- Owner 12-20: no "NOW PLAYING" over the title and no "UP NEXT" over the next song's line. -->
                     <ctrl:MarqueeTextBlock x:Name="TitleMarquee"
                                            Text="{Binding FocusedSlot.Title}"
                                            FontSize="40"
@@ -813,8 +810,10 @@
                                            HorizontalAlignment="Left"
                                            IsCoverFlow="True">
                         <ctrl:MarqueeTextBlock.InlineContent>
+                            <!-- Margin -2: the marquee's own 6 px gap becomes the Albums tile's 4 (owner 12-20). -->
                             <Border Classes="explicit-badge compact"
                                     VerticalAlignment="Center"
+                                    Margin="-2,0,0,0"
                                     IsVisible="{Binding FocusedSlot.IsExplicit}"
                                     ToolTip.Tip="{loc:T CoverFlow.ExplicitTip}">
                                 <TextBlock Text="E"
@@ -860,9 +859,6 @@
                                 <Binding Path="Row[8].HasItem"/>
                             </MultiBinding>
                         </StackPanel.IsVisible>
-                        <TextBlock Text="{loc:T CoverFlow.UPNEXT}"
-                                   FontSize="11" FontWeight="SemiBold"
-                                   LetterSpacing="2" Opacity="0.45"/>
                         <TextBlock FontSize="14" Opacity="0.75"
                                    TextTrimming="CharacterEllipsis"
                                    MaxWidth="540" HorizontalAlignment="Left">
