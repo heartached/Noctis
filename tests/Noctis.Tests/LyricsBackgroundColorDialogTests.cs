@@ -15,6 +15,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Controls;
+using Noctis.Helpers;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
@@ -451,6 +452,59 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.False(note.IsVisible);
             player.LyricsBackgroundMediaPath = System.IO.Path.Combine(_dir, "clip.mp4");
             Assert.True(PumpUntil(() => note.IsVisible));
+        }
+        finally { dialog.Close(); PumpUntil(() => !dialog.IsVisible); }
+    }
+
+    /// <summary>A song-length per-track override plays in step via ShowsMusicVideoBackdrop
+    /// (with LyricsBackgroundMediaPath cleared); VideoNote still shows.</summary>
+    [AvaloniaFact]
+    public void VideoNote_ShowsForInStepTrackOverride()
+    {
+        EnsureAppStyles();
+        var (vm, player, _) = MakeViewModel();
+        var track = new Track { Title = "Song", Artist = "Artist", Album = "Album", AlbumId = Guid.NewGuid(), Duration = TimeSpan.FromMinutes(3.5) };
+        var clip = System.IO.Path.Combine(_dir, "instep.mp4");
+        File.WriteAllText(clip, "not a real container");
+        LyricsVideoSync.RememberLengthForTests(clip, track.Duration);
+        player.SetLyricsBackgroundSources("", new Dictionary<string, string> { [LyricsBackgroundOverrides.KeyForTrack(track)] = clip });
+        player.CurrentTrack = track;
+
+        Assert.Equal(string.Empty, player.LyricsBackgroundMediaPath);
+        Assert.True(player.ShowsMusicVideoBackdrop);
+
+        var dialog = new LyricsBackgroundColorDialog { DataContext = vm, Width = 1000, Height = 760 };
+        dialog.Show();
+        try
+        {
+            var note = Named<TextBlock>(dialog, "VideoNote");
+            Assert.True(PumpUntil(() => note.IsVisible));
+        }
+        finally { dialog.Close(); PumpUntil(() => !dialog.IsVisible); }
+    }
+
+    /// <summary>A music video shows VideoNote only while placed behind the lyrics (not in the
+    /// cover slot and not when switched to full-size Video).</summary>
+    [AvaloniaFact]
+    public void VideoNote_ShowsForMusicVideoBehindLyrics()
+    {
+        EnsureAppStyles();
+        var (vm, player, _) = MakeViewModel();
+        var clip = System.IO.Path.Combine(_dir, "mv.mp4");
+        player.CurrentMusicVideoPath = clip;
+
+        var dialog = new LyricsBackgroundColorDialog { DataContext = vm, Width = 1000, Height = 760 };
+        dialog.Show();
+        try
+        {
+            var note = Named<TextBlock>(dialog, "VideoNote");
+            Assert.False(note.IsVisible); // cover slot only
+
+            player.MusicVideoAsBackground = true;
+            Assert.True(PumpUntil(() => note.IsVisible));
+
+            player.IsWatchingMusicVideo = true;
+            Assert.True(PumpUntil(() => !note.IsVisible));
         }
         finally { dialog.Close(); PumpUntil(() => !dialog.IsVisible); }
     }

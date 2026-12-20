@@ -133,9 +133,17 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     public bool ShowsLyricsBackgroundMedia =>
         !string.IsNullOrEmpty(LyricsBackgroundMediaPath) && !ShowsMusicVideoBackdrop && !ShowsMusicVideoFullSize;
 
+    /// <summary>A video shows behind the lyrics (looping background video or music video
+    /// backdrop), covering Artwork / Solid / Gradient picks.</summary>
+    public bool ShowsAnyLyricsBackgroundVideo => ShowsLyricsBackgroundMedia || ShowsMusicVideoBackdrop;
+
     partial void OnMusicVideoAsBackgroundChanged(bool value) => RaiseMusicVideoPlacement();
     partial void OnIsWatchingMusicVideoChanged(bool value) => RaiseMusicVideoPlacement();
-    partial void OnLyricsBackgroundMediaPathChanged(string value) => OnPropertyChanged(nameof(ShowsLyricsBackgroundMedia));
+    partial void OnLyricsBackgroundMediaPathChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShowsLyricsBackgroundMedia));
+        OnPropertyChanged(nameof(ShowsAnyLyricsBackgroundVideo));
+    }
 
     private void RaiseMusicVideoPlacement()
     {
@@ -143,6 +151,7 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
         OnPropertyChanged(nameof(ShowsMusicVideoBackdrop));
         OnPropertyChanged(nameof(ShowsMusicVideoFullSize));
         OnPropertyChanged(nameof(ShowsLyricsBackgroundMedia));
+        OnPropertyChanged(nameof(ShowsAnyLyricsBackgroundVideo));
         OnPropertyChanged(nameof(IsOwnLyricsVideoPlaying));
     }
 
