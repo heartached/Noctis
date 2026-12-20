@@ -3319,6 +3319,16 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
     private void OnQueueKeyDown(object? sender, KeyEventArgs e)
     {
+        // GitHub #325: Escape during a row drag cancels it: the rows go back, nothing moves and the
+        // selection stays. It used to clear the selection under the drag (or close the panel), and
+        // the drop then moved the held row alone, not the block the card showed.
+        if (e.Key == Key.Escape && _queueDragActive)
+        {
+            _queuePendingCollapseRow = -1;
+            ResetQueueDragState();
+            e.Handled = true;
+            return;
+        }
         if (DataContext is not MainWindowViewModel vm || _queueSelection is not { } selection) return;
         if (e.Source is TextBox || !IsQueueKeyTarget()) return;
 
@@ -3381,6 +3391,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// out), or null for a one-row drag; re-read when the dragged row's index shifts.</summary>
     private int[]? _queueDragBlock;
     private int _queueDragBlockSource = -1;
+    /// <summary>GitHub #325: how far the card reaches above the held row (the carried rows
+    /// before it in the queue): the card's top is the held row's top less this.</summary>
+    private double _queueDragCardLead;
     /// <summary>Last pointer Y in the list's coordinates, and the card's top in the wrapper's.</summary>
     private double _queueDragPointerY;
     private double _queueDragCardTop;
@@ -3408,7 +3421,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             var listBox = this.FindControl<ListBox>("QueuePopupListBox");
             var preview = this.FindControl<Border>("QueueDragPreview");
             if (listBox == null || preview == null) return null;
-            return _queueLiquid = new LiquidReorder(this, listBox, preview, () => preview.DataContext = null);
+            return _queueLiquid = new LiquidReorder(this, listBox, preview, () =>
+            {
+                preview.DataContext = null;
+                ClearQueueDragCardRows();
+            });
         }
     }
 
@@ -3481,8 +3498,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         _queueDragPointerY = e.GetPosition(listBox).Y;
         _queueDragCardTop = e.GetPosition(wrapper).Y - _queueDragRowOffsetY;
-        liquid.MoveCardTo(_queueDragCardTop);
         UpdateQueueDragTarget(liquid, vm.Player, listBox, wrapper);
+        liquid.MoveCardTo(_queueDragCardTop - _queueDragCardLead);
         QueueDragFrameRequest();
     }
 
@@ -3500,6 +3517,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             _queueDragBlock = QueueDragBlock(player, source);
             _queueDragBlockSource = source;
             liquid.SourceRows = _queueDragBlock;
+            _queueDragCardLead = FillQueueDragCard(player, _queueDragBlock, source, liquid.Pitch);
         }
         var target = LiquidReorder.NearestSlot(listBox, wrapper, _queueDragCardTop + _queueDragRowHeight / 2);
         if (target < 0) return;
@@ -3592,13 +3610,64 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             if (badge.Child is TextBlock count)
                 count.Text = (_queueDragBlock?.Length ?? 1).ToString(System.Globalization.CultureInfo.CurrentCulture);
         }
+        _queueDragCardLead = FillQueueDragCard(player, _queueDragBlock, source, liquid.Pitch);
         // Start exactly over the grabbed row so the lift reads as the row rising.
         var rowTop = rowControl.TranslatePoint(new Point(0, 0), wrapper)?.Y
                      ?? e.GetPosition(wrapper).Y - _queueDragRowOffsetY;
         _queueDragCardTop = rowTop;
         _queueDragPointerY = e.GetPosition(listBox).Y;
-        liquid.Begin(rowTop);
+        liquid.Begin(rowTop - _queueDragCardLead);
         return true;
+    }
+
+    /// <summary>
+    /// GitHub #325: the card carries every row of the dragged block, in queue order, stacked at
+    /// the list's row pitch, so each song sits over its own slot of the gap the block opens (only
+    /// the held row showed before, the rest of the gap read as empty space). The held row is the
+    /// card's own (with the count badge); the others are built from QueueDragCardRow around it.
+    /// Rows farther from the held one than the window is tall can never be on screen while the
+    /// pointer is in the window, so they are left out (Ctrl+A on a long queue would build them
+    /// all). Returns how far the card reaches above the held row.
+    /// </summary>
+    private double FillQueueDragCard(PlayerViewModel player, int[]? block, int source, double pitch)
+    {
+        ClearQueueDragCardRows();
+        if (block == null || pitch <= 0
+            || this.FindControl<StackPanel>("QueueDragRows") is not { } stack
+            || this.FindControl<Grid>("QueueDragHeldRow") is not { } held
+            || this.FindControl<Border>("QueueDragPreview")?.Resources["QueueDragCardRow"] is not Avalonia.Controls.Templates.IDataTemplate template)
+            return 0;
+        var rank = Array.IndexOf(block, source);
+        if (rank < 0) return 0;
+        stack.Spacing = Math.Max(0, pitch - held.Height);
+        var reach = (int)Math.Ceiling(Bounds.Height / pitch) + 1;
+        var first = Math.Max(0, rank - reach);
+        var last = Math.Min(block.Length - 1, rank + reach);
+        var rows = player.QueueRows;
+        Control? Build(int k)
+        {
+            if (block[k] >= rows.Count || template.Build(rows[block[k]]) is not { } row) return null;
+            row.DataContext = rows[block[k]];
+            return row;
+        }
+        var above = 0;
+        for (var k = rank - 1; k >= first; k--)
+        {
+            if (Build(k) is not { } row) continue;
+            stack.Children.Insert(0, row);
+            above++;
+        }
+        for (var k = rank + 1; k <= last; k++)
+            if (Build(k) is { } row) stack.Children.Add(row);
+        return above * pitch;
+    }
+
+    /// <summary>Takes the carried rows off the card, leaving the held row.</summary>
+    private void ClearQueueDragCardRows()
+    {
+        if (this.FindControl<StackPanel>("QueueDragRows") is not { } stack) return;
+        for (var i = stack.Children.Count - 1; i >= 0; i--)
+            if (stack.Children[i].Name != "QueueDragHeldRow") stack.Children.RemoveAt(i);
     }
 
     private void QueueDragFrameRequest()
@@ -3701,7 +3770,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         // The landing spot is the target slot's layout position (its row is sliding away
         // from it), plus the row card's own 1px top margin inside the item.
-        var landing = LiquidReorder.SlotTop(listBox, landingRow, wrapper) is { } top ? top + 1 : liquid.CardY;
+        // GitHub #325: the card reaches above the held row by the carried rows before it.
+        var landing = LiquidReorder.SlotTop(listBox, landingRow, wrapper) is { } top
+            ? top + 1 - _queueDragCardLead
+            : liquid.CardY;
         _queueDragActive = false;
         _queueDragTrack = null;
         _queueDragRow = null;
@@ -3737,6 +3809,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         _queueDragTrack = null;
         _queueDragRow = null;
         _queueDragBlock = null;
+        _queueDragCardLead = 0;
     }
 
     // ── GitHub #88: rubber-band selection ────────────────────────────────────

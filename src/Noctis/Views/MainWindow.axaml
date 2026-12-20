@@ -2138,6 +2138,102 @@
                                     VerticalAlignment="Top"
                                     BoxShadow="0 10 28 0 #80000000"
                                     RenderTransformOrigin="50%,50%">
+                                <Border.Resources>
+                                    <!-- GitHub #325: the other rows a selection drag carries, built around the held
+                                         row (QueueDragHeldRow, which keeps the count badge) in queue order, so every
+                                         carried song shows over its slot of the gap. The held row's layout without the badge. -->
+                                    <DataTemplate x:Key="QueueDragCardRow" x:DataType="m:Track">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" Height="48">
+                                            <Border Grid.Column="0"
+                                                    Width="42" Height="42"
+                                                    CornerRadius="7"
+                                                    ClipToBounds="True"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,0,10,0">
+                                                <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
+                                                                      RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                                      Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <!-- GitHub #247: the lead field trims, the extra one (" · 4:12") stays. -->
+                                                <controls:LeadTailPanel HorizontalAlignment="Left">
+                                                    <TextBlock FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Lead}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="1"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Tail}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <!-- The row's E badge: the card is the row lifted (12-20). -->
+                                                    <Border Grid.Column="2"
+                                                            Classes="explicit-badge compact"
+                                                            Margin="4,0,0,0"
+                                                            IsVisible="{Binding IsExplicit, FallbackValue=False}"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock Text="E"
+                                                                   Classes="explicit-badge-text compact"
+                                                                   FontSize="8"
+                                                                   Opacity="0.9" />
+                                                    </Border>
+                                                </controls:LeadTailPanel>
+                                                <controls:LeadTailPanel
+                                                      HorizontalAlignment="Left"
+                                                      Margin="0,2,0,0"
+                                                      IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout.HasLine2, FallbackValue=True}">
+                                                    <TextBlock FontSize="11"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               Opacity="0.7"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Lead}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="1"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               FontSize="11"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               Opacity="0.7"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Tail}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </controls:LeadTailPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </Border.Resources>
                                 <!-- Scale = lift + velocity stretch, Translate = eased position
                                      (both driven per frame from code-behind). -->
                                 <Border.RenderTransform>
@@ -2146,112 +2242,115 @@
                                         <TranslateTransform />
                                     </TransformGroup>
                                 </Border.RenderTransform>
-                                <Grid ColumnDefinitions="Auto,*,Auto" Height="48">
-                                    <Border Grid.Column="0"
-                                            Width="42" Height="42"
-                                            CornerRadius="7"
-                                            ClipToBounds="True"
-                                            VerticalAlignment="Center"
-                                            Margin="0,0,10,0">
-                                        <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
-                                                              RenderOptions.BitmapInterpolationMode="HighQuality"
-                                                              Stretch="UniformToFill" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
-                                        <!-- GitHub #247: the lead field trims, the extra one (" · 4:12") stays. -->
-                                        <controls:LeadTailPanel HorizontalAlignment="Left">
-                                            <TextBlock FontSize="13"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Lead}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                            <TextBlock Grid.Column="1"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       FontSize="13"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Tail}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                            <!-- The row's E badge: the card is the row lifted (12-20). -->
-                                            <Border Grid.Column="2"
-                                                    Classes="explicit-badge compact"
-                                                    Margin="4,0,0,0"
-                                                    IsVisible="{Binding IsExplicit, FallbackValue=False}"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="E"
-                                                           Classes="explicit-badge-text compact"
-                                                           FontSize="8"
-                                                           Opacity="0.9" />
-                                            </Border>
-                                        </controls:LeadTailPanel>
-                                        <controls:LeadTailPanel
-                                              HorizontalAlignment="Left"
-                                              Margin="0,2,0,0"
-                                              IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout.HasLine2, FallbackValue=True}">
-                                            <TextBlock FontSize="11"
+                                <!-- GitHub #325: the held row, with the carried rows stacked around it (StartQueueDrag). -->
+                                <StackPanel x:Name="QueueDragRows">
+                                    <Grid x:Name="QueueDragHeldRow" ColumnDefinitions="Auto,*,Auto" Height="48">
+                                        <Border Grid.Column="0"
+                                                Width="42" Height="42"
+                                                CornerRadius="7"
+                                                ClipToBounds="True"
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,10,0">
+                                            <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
+                                                                  RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                                  Stretch="UniformToFill" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <!-- GitHub #247: the lead field trims, the extra one (" · 4:12") stays. -->
+                                            <controls:LeadTailPanel HorizontalAlignment="Left">
+                                                <TextBlock FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Lead}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Tail}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <!-- The row's E badge: the card is the row lifted (12-20). -->
+                                                <Border Grid.Column="2"
+                                                        Classes="explicit-badge compact"
+                                                        Margin="4,0,0,0"
+                                                        IsVisible="{Binding IsExplicit, FallbackValue=False}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="E"
+                                                               Classes="explicit-badge-text compact"
+                                                               FontSize="8"
+                                                               Opacity="0.9" />
+                                                </Border>
+                                            </controls:LeadTailPanel>
+                                            <controls:LeadTailPanel
+                                                  HorizontalAlignment="Left"
+                                                  Margin="0,2,0,0"
+                                                  IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout.HasLine2, FallbackValue=True}">
+                                                <TextBlock FontSize="11"
+                                                           FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           Opacity="0.7"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Lead}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           Opacity="0.7"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Tail}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </controls:LeadTailPanel>
+                                        </StackPanel>
+                                        <!-- GitHub #246: how many rows the card carries (a multi-selection
+                                             drag); shown and filled by StartQueueDrag. -->
+                                        <Border x:Name="QueueDragCount"
+                                                Grid.Column="2"
+                                                IsVisible="False"
+                                                MinWidth="22"
+                                                Height="22"
+                                                Padding="7,0"
+                                                CornerRadius="11"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource AccentForegroundBrush}">
+                                            <TextBlock FontSize="12"
                                                        FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       Opacity="0.7"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Lead}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                            <TextBlock Grid.Column="1"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       FontSize="11"
-                                                       FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       Opacity="0.7"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Tail}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                        </controls:LeadTailPanel>
-                                    </StackPanel>
-                                    <!-- GitHub #246: how many rows the card carries (a multi-selection
-                                         drag); shown and filled by StartQueueDrag. -->
-                                    <Border x:Name="QueueDragCount"
-                                            Grid.Column="2"
-                                            IsVisible="False"
-                                            MinWidth="22"
-                                            Height="22"
-                                            Padding="7,0"
-                                            CornerRadius="11"
-                                            VerticalAlignment="Center"
-                                            Background="{DynamicResource AccentForegroundBrush}">
-                                        <TextBlock FontSize="12"
-                                                   FontWeight="Bold"
-                                                   Foreground="{DynamicResource AccentColorBrush}"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center" />
-                                    </Border>
-                                </Grid>
+                                                       Foreground="{DynamicResource AccentColorBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
                             </Border>
 
                             <!-- GitHub #88: rubber-band selection rectangle, sized from code-behind
