@@ -29,6 +29,9 @@ public sealed partial class RecapSlideRow : ObservableObject
     [ObservableProperty] private bool _isCurrent;
 }
 
+/// <summary>A year of the name's menu: "2025 Wrapped"; the one on screen marked.</summary>
+public sealed record RecapYearOption(int Year, string Name, bool IsCurrent);
+
 /// <summary>
 /// Drives the recap story pop-up: the period (every period the Wrap offers), the story built for
 /// it off the UI thread, the playback (<see cref="RecapPlayback"/>: auto-advance, steps, pause,
@@ -53,6 +56,10 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     private int _generation;
     private bool _updatingPeriods;
     private bool _disposed;
+    /// <summary>Opened without a period: the first story takes the year rule (<see cref="RecapSeason.StoryYear"/>)
+    /// once the listening is known, unless the user picked another period first.</summary>
+    private bool _followYearRule;
+    private SortedSet<int> _enoughYears = new();
 
     /// <summary>Mute is kept for the session (the next story opens as the last one was left) and in
     /// settings.json (RecapMusicMuted, read by <see cref="RecapMusicApp.LoadMutedAsync"/>).</summary>
@@ -68,7 +75,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     public bool HasPeriodChoice => SelectedKind.Kind != WrapPeriodKind.AllTime;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSpinner))] private bool _isLoading = true;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSpinner), nameof(HasStory), nameof(CanExport))] private RecapAssets? _assets;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSpinner), nameof(HasStory), nameof(CanExport), nameof(StoryName))] private RecapAssets? _assets;
     public bool ShowSpinner => IsLoading && Assets == null;
     public bool HasStory => Assets != null;
     public bool CanExport => Assets?.Story.IsEnough == true;
@@ -83,7 +90,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _isPaused;
     [ObservableProperty] private int _currentIndex;
     [ObservableProperty] private bool _isOnEndCard;
-    [ObservableProperty] private string _statusText = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusLine), nameof(HasStatusLine))] private string _statusText = string.Empty;
     /// <summary>Cross-fades only and numbers without counting (the app's / the system's reduce motion).</summary>
     [ObservableProperty] private bool _reducedMotion;
 
@@ -100,6 +107,21 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
 
     public string Title => Loc.T("Recap.Name");
 
+    /// <summary>The story's name at the top left: "2026 Wrapped" (the label every picture carries).</summary>
+    public string StoryName => Assets?.Texts.Label ?? Loc.T("Recap.LabelFormat", Title, _period.Label(Loc.Instance.Culture));
+
+    /// <summary>The years with enough listening for a story, newest first (the name's menu).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasYearChoice))] private IReadOnlyList<RecapYearOption> _yearOptions = Array.Empty<RecapYearOption>();
+    /// <summary>More than one year to choose: the name is a button that opens the years.</summary>
+    public bool HasYearChoice => YearOptions.Count > 1;
+
+    /// <summary>On the end card with everything shown: Play / Pause plays the story again.</summary>
+    [ObservableProperty] private bool _isFinished;
+
+    /// <summary>The song playing now (bottom left), or null when nothing plays.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasNowPlaying))] private RecapClip? _nowPlaying;
+    public bool HasNowPlaying => NowPlaying != null;
+
     public RecapViewModel(IPlayHistoryService playHistory, ILibraryService library,
         IWrapArchiveService? archive = null, WrapPeriod? start = null, Func<string, string?>? artistImage = null,
         IRecapAudio? audio = null, DateTime? today = null, SKColor? accent = null)
@@ -114,13 +136,14 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         _isMuted = _sessionMuted;
         _audio.SetMuted(_isMuted);
 
-        _period = start ?? WrapPeriod.Containing(WrapPeriodKind.Year, _today, _firstDayOfWeek);
+        // No period asked for: the year rule, the clock's guess until the listening is known.
+        _followYearRule = start == null;
+        _period = start ?? RecapSeason.PeriodOf(RecapSeason.StoryYear(_today, _ => true));
         _selectedKind = Kinds.First(k => k.Kind == _period.Kind);
         _periods = new List<WrapPeriodOption> { Option(_period) };
         _selectedPeriodOption = _periods[0];
         _initialized = Task.Run(Initialize);
         Loading = LoadAsync();
-        LoadVideoChoice();
     }
 
     /// <summary>The app's accent (a slide with black and white artwork takes it).</summary>
@@ -154,6 +177,15 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
                 starts.Add(WrapPeriod.Containing(kind, day.Date, _firstDayOfWeek).Start);
         }
         _withPlays = withPlays;
+
+        // The years the name's menu offers: every year with plays (or saved) that has enough
+        // listening for a story, read as the story reads it.
+        var years = new SortedSet<int> { _today.Year };
+        if (withPlays.TryGetValue(WrapPeriodKind.Year, out var yearStarts)) years.UnionWith(yearStarts.Select(d => d.Year));
+        years.UnionWith(_archive.ArchivedStarts(WrapPeriodKind.Year).Select(d => d.Year));
+        var now = NowLocal();
+        _enoughYears = new SortedSet<int>(years.Where(y => y <= _today.Year
+            && RecapOffer.HasEnough(_events, _tracksById, _archive, _savedDays, y, now)));
     }
 
     private static WrapPeriodOption Option(WrapPeriod p) => new(p, p.Label(Loc.Instance.Culture));
@@ -182,6 +214,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     partial void OnSelectedKindChanged(WrapKindOption value)
     {
         if (_period.Kind == value.Kind) return;
+        _followYearRule = false;
         var anchor = _period.IsAllTime || _period.End > _today ? _today : _period.Start;
         var target = WrapPeriod.Containing(value.Kind, anchor, _firstDayOfWeek);
         var periods = _withPlays == null ? new List<WrapPeriodOption> { Option(target) } : PeriodsOf(value.Kind);
@@ -194,12 +227,34 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     partial void OnSelectedPeriodOptionChanged(WrapPeriodOption? value)
     {
         if (_updatingPeriods || value == null || value.Period == _period) return;
+        _followYearRule = false;
         _period = value.Period;
         Loading = LoadAsync();
     }
 
     /// <summary>The period the story is for.</summary>
     public WrapPeriod Period => _period;
+
+    /// <summary>The name's menu: the story for <paramref name="year"/>.</summary>
+    [RelayCommand]
+    private void ShowYear(int year)
+    {
+        var target = RecapSeason.PeriodOf(year);
+        _followYearRule = false;
+        if (_period == target) return;
+        _period = target;
+        SelectedKind = Kinds.First(k => k.Kind == WrapPeriodKind.Year);
+        SetPeriods(_withPlays == null ? new List<WrapPeriodOption> { Option(target) } : PeriodsOf(WrapPeriodKind.Year), target);
+        OnPropertyChanged(nameof(StoryName));
+        Loading = LoadAsync();
+    }
+
+    private void UpdateYearOptions()
+    {
+        var current = _period.Kind == WrapPeriodKind.Year ? _period.Start.Year : (int?)null;
+        var options = _enoughYears.Reverse().Select(y => new RecapYearOption(y, RecapOffer.NameOf(y), y == current)).ToList();
+        if (!options.SequenceEqual(YearOptions)) YearOptions = options;
+    }
 
     private DateTime NowLocal()
     {
@@ -211,13 +266,24 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     {
         var generation = ++_generation;
         IsLoading = true;
-        var period = _period;
-        var kind = period.Kind;
         RecapAssets? assets = null;
         List<WrapPeriodOption>? periods = null;
+        var period = _period;
+        var kind = period.Kind;
         try
         {
             await _initialized;
+            if (_disposed || generation != _generation) return;
+            if (_followYearRule)
+            {
+                // The year rule once the listening is known: last year had too little, this year.
+                _followYearRule = false;
+                var year = RecapSeason.StoryYear(_today, _enoughYears.Contains);
+                if (year != _period.Start.Year) SetPeriods(new List<WrapPeriodOption> { Option(RecapSeason.PeriodOf(year)) }, RecapSeason.PeriodOf(year));
+                period = _period;
+                OnPropertyChanged(nameof(StoryName));
+            }
+            UpdateYearOptions();
             RecapStory story;
             (story, periods) = await Task.Run(() =>
             {
@@ -268,8 +334,10 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
             }
         }
         IsPaused = false;
+        IsFinished = false;
         StatusText = string.Empty;
         _audio.Stop();
+        UpdateYearOptions();
         OnSlideChanged(0);
     }
 
@@ -280,11 +348,30 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         var story = Story;
         IsOnEndCard = story != null && story.Slides[index].Kind == RecapSlideKind.End;
         if (story != null) _audio.Cue(story.Slides[index].Clip, story.Slides[index].Duration);
+        IsFinished = Playback?.Finished == true;
+        UpdateNowPlaying();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Real time passed (the view's frame loop; tests drive it by hand).</summary>
-    public void Tick(double ms) => Playback?.Advance(ms);
+    public void Tick(double ms)
+    {
+        Playback?.Advance(ms);
+        IsFinished = Playback?.Finished == true;
+        UpdateNowPlaying();
+    }
+
+    /// <summary>The song playing now: the slide's song while it sounds (not muted, not on the end
+    /// card, not silent: a missing file, Exclusive Mode); null otherwise, and the corner is empty.</summary>
+    public void UpdateNowPlaying()
+    {
+        var story = Story;
+        RecapClip? clip = null;
+        if (story != null && !IsMuted && _audio.State == RecapMusicState.Playing
+            && CurrentIndex >= 0 && CurrentIndex < story.Slides.Count && story.Slides[CurrentIndex].Kind != RecapSlideKind.End)
+            clip = story.Slides[CurrentIndex].Clip;
+        if (!Equals(clip, NowPlaying)) NowPlaying = clip;
+    }
 
     /// <summary>Whether the clock still moves (the view keeps asking for frames only then).</summary>
     public bool IsAnimating => Playback is { } p && !p.IsStopped && !p.Finished;
@@ -311,6 +398,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         _sessionMuted = value;
         RecapMusicApp.RememberMuted(value);
         _audio.SetMuted(value);
+        UpdateNowPlaying();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -322,6 +410,14 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand] private void TogglePause() => IsPaused = !IsPaused;
+
+    /// <summary>The Play / Pause button: pauses and plays on; on the finished end card, plays the story again.</summary>
+    [RelayCommand]
+    private void PlayPause()
+    {
+        if (IsFinished) Replay();
+        else IsPaused = !IsPaused;
+    }
     [RelayCommand] private void ToggleMute() => IsMuted = !IsMuted;
     [RelayCommand] private void SetNormalSpeed() => Speed = 1;
     [RelayCommand] private void SetFastSpeed() => Speed = 1.5;
@@ -345,6 +441,12 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     private void JumpTo(RecapSlideRow? row)
     {
         if (row is { IsSkipped: false }) Playback?.Jump(row.Index);
+    }
+
+    /// <summary>A progress segment clicked: that slide from its start.</summary>
+    public void JumpToSlide(int index)
+    {
+        if (Playback is { } p && index >= 0 && index < p.Count) p.Jump(index);
     }
 
     /// <summary>The pointer held on the story pauses it until it lets go.</summary>
@@ -406,6 +508,14 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     }
 
     public void ReportStatus(string text) => StatusText = text;
+
+    // One status line at a time (above the bottom-right corner): the newest wins.
+    partial void OnStatusTextChanged(string value)
+    {
+        if (value.Length == 0) return;
+        VideoStatus = string.Empty;
+        SavedVideoPath = null;
+    }
 
     public void Dispose()
     {

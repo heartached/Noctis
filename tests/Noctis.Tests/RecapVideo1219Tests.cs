@@ -539,17 +539,14 @@ public class RecapVideo1219Tests : IDisposable
         var vm = await OpenAsync();
         try
         {
-            Assert.True(vm.WithMusic);
-            Assert.False(vm.WithoutMusic);
             Assert.True(vm.Chrome(0).CanSaveVideo);
             Assert.Equal(Loc.T("Recap.LabelFormat", Loc.T("Recap.Name"), Year2026.Label(Loc.Instance.Culture)) + ".mp4", vm.VideoFileName);
 
             var (video, started) = FakeVideo(e => e.FrameDelayMs = 0);
             vm.VideoExporter = video;
-            vm.WithoutMusic = true;
-            Assert.False(vm.WithMusic);
             var output = Path.Combine(_dir, vm.VideoFileName);
-            var saving = vm.SaveVideoAsync(output);
+            // "Save video without music" (12-20: an item of the Share menu, not a remembered switch).
+            var saving = vm.SaveVideoAsync(output, withMusic: false);
             Assert.True(vm.IsSavingVideo);
             Assert.False(vm.IsVideoIdle);
             Assert.False(vm.Chrome(0).CanSaveVideo);
@@ -626,117 +623,6 @@ public class RecapVideo1219Tests : IDisposable
             Assert.True(vm2.IsVideoIdle);
         }
         finally { vm2.Dispose(); }
-    }
-
-    // ── The side panel: every label whole, in every language, at 100% and 125% ──
-
-    private static bool PumpUntil(Func<bool> condition, int budgetMs = 5000)
-    {
-        var sw = Stopwatch.StartNew();
-        while (sw.ElapsedMilliseconds < budgetMs)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            if (condition()) return true;
-            Thread.Sleep(5);
-        }
-        Dispatcher.UIThread.RunJobs();
-        return condition();
-    }
-
-    /// <summary>A tenth of a pixel: the layout rounds a label's box to whole device pixels
-    /// (71.2 at 125% for a 71.15 label); anything more is a cut glyph.</summary>
-    private const double Slack = 0.1;
-
-    /// <summary>The label's own width, unrounded (a TextBlock measured outside the window rounds
-    /// to whole pixels at 100%, which is not what the window at 125% draws).</summary>
-    private static double TextWidth(TextBlock tb) =>
-        new Avalonia.Media.TextFormatting.TextLayout(tb.Text, new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight), tb.FontSize, null).Width;
-
-    /// <summary>The labels of the panel's buttons that are cut: a label's own width beyond the
-    /// room its button gives it, or a button reaching past the panel.</summary>
-    private static List<string> CutLabels(Window win)
-    {
-        var panel = win.FindControl<ScrollViewer>("SidePanel")!;
-        var cut = new List<string>();
-        foreach (var button in panel.GetVisualDescendants().OfType<Button>().Cast<Control>()
-                     .Concat(panel.GetVisualDescendants().OfType<RadioButton>())
-                     .Where(b => b.IsEffectivelyVisible && !b.Classes.Contains("rc-chap") && b.FindAncestorOfType<Avalonia.Controls.Primitives.ScrollBar>() == null))
-        {
-            var box = button.TranslatePoint(default, panel)!.Value;
-            if (box.X < -0.5 || box.X + button.Bounds.Width > panel.Viewport.Width + 0.5)
-                cut.Add($"{button.Name}: the button reaches past the panel ({box.X:0.0} + {button.Bounds.Width:0.0} > {panel.Viewport.Width:0.0})");
-            foreach (var tb in button.GetVisualDescendants().OfType<TextBlock>().Where(t => !string.IsNullOrEmpty(t.Text)))
-            {
-                var needs = TextWidth(tb);
-                var at = tb.TranslatePoint(default, button)!.Value;
-                if (needs > tb.Bounds.Width + Slack || at.X < -Slack || at.X + tb.Bounds.Width > button.Bounds.Width + Slack)
-                    cut.Add($"{button.Name} \"{tb.Text}\": needs {needs:0.00}, has {tb.Bounds.Width:0.00} at {at.X:0.0} in {button.Bounds.Width:0.0}");
-            }
-        }
-        foreach (var name in new[] { "VideoProgressLine" })
-        {
-            var tb = win.FindControl<TextBlock>(name)!;
-            if (!tb.IsEffectivelyVisible) continue;
-            var needs = TextWidth(tb);
-            if (needs > tb.Bounds.Width + Slack) cut.Add($"{name} \"{tb.Text}\": needs {needs:0.00}, has {tb.Bounds.Width:0.00}");
-        }
-        return cut;
-    }
-
-    [AvaloniaTheory]
-    [InlineData(1.0)]
-    [InlineData(1.25)]
-    public void SidePanel_EveryButtonShowsItsWholeLabel_InEveryLanguage(double scaling)
-    {
-        // The headless stubs give every glyph the same made-up width: only real text says anything.
-        Assert.SkipUnless(HeadlessTestApp.RealRendering, "needs real text (NOCTIS_TEST_SKIA=1)");
-        AddToPlaylistDialogTests.EnsureAppStyles();
-        try { FontManager.Current.AddFontCollection(new Avalonia.Fonts.Inter.InterFontCollection()); } catch { /* added already */ }
-        var tracks = Tracks();
-        var library = new FakeLibraryService();
-        library.TrackList.AddRange(tracks);
-        var vm = new RecapViewModel(new History(Log(tracks)), library, new WrapArchiveService(Path.Combine(_dir, "wrap_archive.json")),
-            Year2026, _ => null, new NullRecapAudio(), Now.Date, SKColors.Red);
-        var win = new Views.RecapDialog(vm)
-        {
-            RequestedThemeVariant = ThemeVariant.Dark, Width = 1400, Height = 1000, FontFamily = new FontFamily("fonts:Inter#Inter"),
-        };
-        if (Math.Abs(scaling - 1) > 1e-9) win.SetRenderScaling(scaling);
-        var report = new List<string>();
-        try
-        {
-            win.Show();
-            Assert.True(PumpUntil(() => vm.HasStory && !vm.IsLoading));
-            var stacked = new List<string>();
-            foreach (var culture in new[] { "en" }.Concat(Loc.KnownCultures))
-            {
-                Loc.Instance.SetCulture(culture);
-                for (var state = 0; state < 2; state++)
-                {
-                    // 0: idle, "Saved" with Open folder; 1: a video being made (progress and Cancel).
-                    vm.IsSavingVideo = state == 1;
-                    vm.VideoPercent = state == 1 ? 100 : 0;
-                    vm.VideoStatus = Loc.T("ShareLyrics.Saved");
-                    vm.SavedVideoPath = state == 0 ? Path.Combine(_dir, "x.mp4") : null;
-                    PumpUntil(() => false, 60);
-                    win.UpdateLayout();
-                    report.AddRange(CutLabels(win).Select(c => $"{culture} {scaling:0.00} state {state}: {c}"));
-                    foreach (var pair in new[] { "SavePair", "CopyReplayPair" })
-                        if (win.FindControl<Controls.RecapPairPanel>(pair)!.IsStacked) stacked.Add($"{culture} {pair} (state {state})");
-                }
-            }
-            _out.WriteLine($"real text: {HeadlessTestApp.RealRendering}; pairs stacked (labels too wide for a half): "
-                + (stacked.Count == 0 ? "none" : string.Join(", ", stacked)));
-            Assert.True(report.Count == 0, string.Join("\n", report));
-        }
-        finally
-        {
-            Loc.Instance.SetCulture("en");
-            vm.IsSavingVideo = false;
-            win.Close();
-            vm.Dispose();
-        }
     }
 
     // ── Real ffmpeg (NOCTIS_RECAP_VIDEO_TEST=1 and ffmpeg on this machine) ──

@@ -9,23 +9,24 @@ using Noctis.Services;
 namespace Noctis.ViewModels;
 
 // "Save video": the whole story as an MP4 through RecapVideo (the same painter and timeline as
-// on screen), with or without the songs' parts. Kept apart from the playing and audio code.
+// on screen), with the songs' parts ("Save video") or none ("Save video without music", 12-20:
+// two items of the Share menu in place of a remembered switch). Kept apart from the playing and
+// audio code.
 public partial class RecapViewModel
 {
-    /// <summary>The songs' parts under the video (remembered: AppSettings.RecapVideoWithMusic).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(WithoutMusic))] private bool _withMusic = true;
-    public bool WithoutMusic { get => !WithMusic; set { if (value) WithMusic = false; } }
-
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsVideoIdle))] private bool _isSavingVideo;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(VideoProgressText))] private int _videoPercent;
     /// <summary>After an export: Saved / Cancelled / the error; also the ffmpeg-missing words.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasVideoStatus))] private string _videoStatus = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasVideoStatus), nameof(StatusLine), nameof(HasStatusLine))] private string _videoStatus = string.Empty;
     /// <summary>The file just saved (the "Open folder" link shows while it is set).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanOpenVideoFolder))] private string? _savedVideoPath;
 
     public bool IsVideoIdle => !IsSavingVideo;
     public bool HasVideoStatus => VideoStatus.Length > 0;
     public bool CanOpenVideoFolder => SavedVideoPath != null;
+    /// <summary>The one quiet line above the bottom-right corner: the newest of an image's and a video's words.</summary>
+    public string StatusLine => VideoStatus.Length > 0 ? VideoStatus : StatusText;
+    public bool HasStatusLine => StatusLine.Length > 0;
     public string VideoProgressText => Loc.T("ShareLyrics.Saving", VideoPercent);
     /// <summary>The end card's painted Save video button is lit (not while one is being made).</summary>
     public bool CanSaveVideo => CanExport && !IsSavingVideo;
@@ -36,45 +37,14 @@ public partial class RecapViewModel
     internal RecapVideo VideoExporter { get; set; } = new();
 
     private CancellationTokenSource? _videoCts;
-    private bool _loadingVideoChoice;
 
     /// <summary>"Afterglow 2026.mp4": the feature's name and the period, safe for a file name.</summary>
     public string VideoFileName => Safe(Assets?.Texts.Label ?? Title) + ".mp4";
 
-    /// <summary>Reads the remembered music choice (off the UI thread); without the app's services the default stays.</summary>
-    private void LoadVideoChoice()
+    // One status line at a time: a video's words replace an image's.
+    partial void OnVideoStatusChanged(string value)
     {
-        if (App.Services?.GetService<IPersistenceService>() is not { } persistence) return;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                var with = (await persistence.LoadSettingsAsync().ConfigureAwait(false)).RecapVideoWithMusic;
-                Dispatcher.UIThread.Post(() =>
-                {
-                    _loadingVideoChoice = true;
-                    try { WithMusic = with; }
-                    finally { _loadingVideoChoice = false; }
-                });
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log(DebugLogger.Category.UI, DebugLogger.Level.Warn, "Recap video choice load failed", ex.Message);
-            }
-        });
-    }
-
-    partial void OnWithMusicChanged(bool value)
-    {
-        if (_loadingVideoChoice || App.Services?.GetService<IPersistenceService>() is not { } persistence) return;
-        _ = Task.Run(async () =>
-        {
-            try { await persistence.UpdateSettingsAsync(s => s.RecapVideoWithMusic = value).ConfigureAwait(false); }
-            catch (Exception ex)
-            {
-                DebugLogger.Log(DebugLogger.Category.UI, DebugLogger.Level.Warn, "Recap video choice save failed", ex.Message);
-            }
-        });
+        if (value.Length > 0) StatusText = string.Empty;
     }
 
     partial void OnIsSavingVideoChanged(bool value)
@@ -97,8 +67,8 @@ public partial class RecapViewModel
         };
         if (problem != null)
         {
-            SavedVideoPath = null;
             VideoStatus = problem;
+            SavedVideoPath = null;
         }
         return problem;
     }
@@ -108,7 +78,7 @@ public partial class RecapViewModel
     /// data), the progress counting to 100; Cancel, closing the pop-up and every failure leave no
     /// file behind. The story on screen goes on meanwhile.
     /// </summary>
-    public async Task SaveVideoAsync(string path)
+    public async Task SaveVideoAsync(string path, bool withMusic = true)
     {
         if (IsSavingVideo || Assets is not { Story.IsEnough: true } assets) return;
         if (await CheckVideoToolAsync() != null) return;
@@ -117,8 +87,8 @@ public partial class RecapViewModel
 
         var cts = new CancellationTokenSource();
         _videoCts = cts;
-        SavedVideoPath = null;
         VideoStatus = string.Empty;
+        SavedVideoPath = null;
         VideoPercent = 0;
         IsSavingVideo = true;
         try
@@ -127,7 +97,7 @@ public partial class RecapViewModel
             {
                 if (ReferenceEquals(_videoCts, cts) && !cts.IsCancellationRequested && p > VideoPercent) VideoPercent = p;
             });
-            var result = await VideoExporter.ExportAsync(assets, ffmpeg, path, WithMusic, progress, cts.Token);
+            var result = await VideoExporter.ExportAsync(assets, ffmpeg, path, withMusic, progress, cts.Token);
             switch (result.Outcome)
             {
                 case RecapVideoOutcome.Saved:
