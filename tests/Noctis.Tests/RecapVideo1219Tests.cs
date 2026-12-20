@@ -22,7 +22,7 @@ namespace Noctis.Tests;
 /// <summary>
 /// 12-19 recap story, Save video: the frame schedule, the song parts and ffmpeg's arguments,
 /// cancel / failure leave no file, progress to 100, the view-model's flow, and (only with ffmpeg
-/// and NOCTIS_RECAP_VIDEO_TEST=1) real exports read back with ffprobe, and the 75-second story timed.
+/// and NOCTIS_RECAP_VIDEO_TEST=1) real exports read back with ffprobe, and the year story timed.
 /// </summary>
 [Collection("Localization")]
 public class RecapVideo1219Tests : IDisposable
@@ -183,7 +183,7 @@ public class RecapVideo1219Tests : IDisposable
             }
         }
 
-        // The year story: 75 s, 2,250 frames.
+        // The year story: its length x 30 frames.
         var year = YearStory();
         var ys = new RecapVideoSchedule(year.Slides.Select(x => x.Duration).ToList());
         Assert.Equal(year.TotalDuration.TotalMilliseconds, ys.TotalMs);
@@ -792,7 +792,7 @@ public class RecapVideo1219Tests : IDisposable
         }
     }
 
-    /// <summary>Not pass / fail beyond "saved": the 75-second story with music timed on this PC,
+    /// <summary>Not pass / fail beyond "saved": the year story with music timed on this PC,
     /// with the memory of this process and of ffmpeg, for the report.</summary>
     [Fact]
     public async Task RealFfmpeg_YearStory_IsTimed()
@@ -806,7 +806,9 @@ public class RecapVideo1219Tests : IDisposable
             Assert.Equal(0, r.Code);
         }
         var story = YearStory(tracks);
-        Assert.Equal(75, story.TotalDuration.TotalSeconds);
+        // The bands story (12-20): ten slides, 73 s.
+        var seconds = story.TotalDuration.TotalSeconds;
+        Assert.InRange(seconds, 60, 90);
         var assets = AssetsOf(story);
         var me = Process.GetCurrentProcess();
         me.Refresh();
@@ -844,8 +846,8 @@ public class RecapVideo1219Tests : IDisposable
         stop.Cancel();
         await sampler;
         Assert.Equal(RecapVideoOutcome.Saved, result.Outcome);
-        var frames = 75 * 30;
-        _out.WriteLine($"RECAP VIDEO 75 s story: {sw.Elapsed.TotalSeconds:0.0} s total, {frames / sw.Elapsed.TotalSeconds:0.0} frames a second, "
+        var frames = (int)Math.Round(seconds * 30);
+        _out.WriteLine($"RECAP VIDEO {seconds} s story ({RecapVideo.Width} x {RecapVideo.Height}): {sw.Elapsed.TotalSeconds:0.0} s total, {frames / sw.Elapsed.TotalSeconds:0.0} frames a second, "
             + $"{new FileInfo(output).Length / 1024.0 / 1024.0:0.0} MB; test process working set {baseline / 1048576} MB before, peak {peakMe / 1048576} MB "
             + $"(+{(peakMe - baseline) / 1048576} MB); ffmpeg peak working set {peakFfmpeg / 1048576} MB; cores {Environment.ProcessorCount}");
         var json = Run(ffprobe, "-v", "error", "-show_entries", "stream=codec_name,nb_frames,duration", "-of", "compact", output);
