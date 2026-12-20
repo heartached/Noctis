@@ -419,6 +419,15 @@ public class AppSettings : IJsonOnDeserializing
     /// (Windows Inno install, Linux AppImage/tarball; macOS downloads only). Off = manual Update button.</summary>
     public bool AutoInstallUpdates { get; set; } = false;
 
+    /// <summary>GitHub #323: Settings › Advanced › Automatic Backup (DataBackup). Off = backups only by hand.</summary>
+    public bool AutoBackupEnabled { get; set; } = false;
+
+    /// <summary>GitHub #323: where backups go. Empty = Documents/Noctis Backups (DataBackup.DefaultFolder).</summary>
+    public string BackupFolder { get; set; } = string.Empty;
+
+    /// <summary>GitHub #323: how often an automatic backup is made: "Day", "Week" or "Month".</summary>
+    public string BackupInterval { get; set; } = "Week";
+
     /// <summary>Shows the Developer section (version manager + debug logs) in Settings → About.</summary>
     public bool DeveloperMode { get; set; } = false;
 

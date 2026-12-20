@@ -9014,6 +9014,32 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>匯入設定</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExported" xml:space="preserve"><value>設定已儲存到 {0}。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImported" xml:space="preserve"><value>已匯入 {0} 項設定。重新啟動 Noctis 後生效。先前的設定已儲存在 {1}。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.AutoBackup" xml:space="preserve"><value>自動備份</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.AutoBackupHint" xml:space="preserve"><value>儲存你的設定、播放清單和資料庫的副本。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEvery" xml:space="preserve"><value>備份頻率</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryDay" xml:space="preserve"><value>每天</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryWeek" xml:space="preserve"><value>每週</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryMonth" xml:space="preserve"><value>每月</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolder" xml:space="preserve"><value>備份資料夾</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderPickTitle" xml:space="preserve"><value>選擇備份資料夾</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderInsideData" xml:space="preserve"><value>請選擇 Noctis 資料資料夾以外的資料夾。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.Backups" xml:space="preserve"><value>備份</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupsHint" xml:space="preserve"><value>立即備份你的資料，或還原一個備份。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNow" xml:space="preserve"><value>立即備份</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestore" xml:space="preserve"><value>還原備份</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestorePickTitle" xml:space="preserve"><value>選擇 Noctis 備份</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFileType" xml:space="preserve"><value>Noctis 備份</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupBackingUp" xml:space="preserve"><value>正在備份…</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupDone" xml:space="preserve"><value>已於 {1} 備份到 {0}。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFailed" xml:space="preserve"><value>無法備份：{0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupAutoFailed" xml:space="preserve"><value>自動備份失敗：{0}。Noctis 稍後會再試。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNotBackup" xml:space="preserve"><value>此檔案不是 Noctis 備份。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFromNewer" xml:space="preserve"><value>此備份來自較新版本的 Noctis（{0}）。請更新 Noctis 後再還原。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirm" xml:space="preserve"><value>用 {0} 的備份取代你的資料？會先備份目前的資料。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirmButton" xml:space="preserve"><value>還原</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreReady" xml:space="preserve"><value>重新啟動 Noctis 以完成還原。先前的資料在 {0}。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestored" xml:space="preserve"><value>已還原 {0} 的備份。</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreFailed" xml:space="preserve"><value>無法還原備份，你的資料保持不變：{0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
   <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>此檔案不是 Noctis 設定檔。</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>無法使用該檔案：{0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>無法存取 {0}，因此 Noctis 暫時使用預設資料夾。請連接磁碟機並重新啟動 Noctis。</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>

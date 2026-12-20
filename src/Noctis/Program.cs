@@ -80,6 +80,14 @@ internal class Program
                 AppPaths.OverrideDataRoot(AppPaths.HomeRoot);
             }
 
+            // GitHub #323: a backup Settings staged for restore goes in now, before anything
+            // reads the data (the last session held its own copy in memory until it exited).
+            if (ownsInstance)
+            {
+                try { Services.DataBackup.LastApply = Services.DataBackup.ApplyPendingRestore(AppPaths.DataRoot); }
+                catch (Exception ex) { LogCrash("Backup", ex); }
+            }
+
             if (!ownsInstance)
             {
                 // Nobody answered the activation pipe, so there is no live instance to

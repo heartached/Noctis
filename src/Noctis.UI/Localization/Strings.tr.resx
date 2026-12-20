@@ -3866,6 +3866,32 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.SettingsImportPickTitle" xml:space="preserve"><value>Ayarları İçe Aktar</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsExported" xml:space="preserve"><value>Ayarlar {0} konumuna kaydedildi.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsImported" xml:space="preserve"><value>{0} ayar içe aktarıldı. Kullanmak için Noctis'i yeniden başlat. Önceki ayarların {1} dosyasında.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
+  <data name="Settings.AutoBackup" xml:space="preserve"><value>Otomatik Yedekleme</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.AutoBackupHint" xml:space="preserve"><value>Ayarlarının, çalma listelerinin ve kütüphanenin bir kopyasını kaydeder.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEvery" xml:space="preserve"><value>Yedekleme sıklığı</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryDay" xml:space="preserve"><value>Her gün</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryWeek" xml:space="preserve"><value>Her hafta</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupEveryMonth" xml:space="preserve"><value>Her ay</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolder" xml:space="preserve"><value>Yedekleme Klasörü</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderPickTitle" xml:space="preserve"><value>Bir yedekleme klasörü seç</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFolderInsideData" xml:space="preserve"><value>Noctis veri klasörünün dışında bir klasör seç.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.Backups" xml:space="preserve"><value>Yedekler</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupsHint" xml:space="preserve"><value>Verilerini şimdi yedekle ya da bir yedeği geri yükle.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNow" xml:space="preserve"><value>Şimdi Yedekle</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestore" xml:space="preserve"><value>Yedeği Geri Yükle</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestorePickTitle" xml:space="preserve"><value>Bir Noctis yedeği seç</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFileType" xml:space="preserve"><value>Noctis yedeği</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupBackingUp" xml:space="preserve"><value>Yedekleniyor…</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupDone" xml:space="preserve"><value>{0} dosyasına {1} saatinde yedeklendi.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFailed" xml:space="preserve"><value>Yedeklenemedi: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupAutoFailed" xml:space="preserve"><value>Otomatik yedekleme başarısız: {0}. Noctis daha sonra yeniden deneyecek.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupNotBackup" xml:space="preserve"><value>Bu dosya bir Noctis yedeği değil.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupFromNewer" xml:space="preserve"><value>Bu yedek daha yeni bir Noctis sürümünden ({0}). Geri yüklemek için Noctis'i güncelle.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirm" xml:space="preserve"><value>Verilerin {0} tarihli yedekle değiştirilsin mi? Önce şimdiki verilerin yedeklenir.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreConfirmButton" xml:space="preserve"><value>Geri Yükle</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreReady" xml:space="preserve"><value>Geri yüklemeyi bitirmek için Noctis'i yeniden başlat. Önceki verilerin {0} dosyasında.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestored" xml:space="preserve"><value>{0} tarihli yedek geri yüklendi.</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
+  <data name="Settings.BackupRestoreFailed" xml:space="preserve"><value>Yedek geri yüklenemedi, verilerin değişmedi: {0}</value><comment>Settings › Advanced › Backup (GitHub #323)</comment></data>
   <data name="Settings.SettingsImportNotSettings" xml:space="preserve"><value>Bu dosya bir Noctis ayar dosyası değil.</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.SettingsFileFailed" xml:space="preserve"><value>Dosya kullanılamadı: {0}</value><comment>Settings › Advanced › Settings File (GitHub #312)</comment></data>
   <data name="Settings.DataFolderFallback" xml:space="preserve"><value>{0} konumuna erişilemiyor, bu yüzden Noctis şimdilik varsayılan klasörü kullanıyor. Sürücüyü bağlayıp Noctis'i yeniden başlat.</value><comment>Settings › Advanced › Data Folder (GitHub #165)</comment></data>

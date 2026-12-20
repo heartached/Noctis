@@ -8676,6 +8676,109 @@
                     </controls:CollapsibleContent>
                 </StackPanel>
             </Border>
+            <!-- Backup (GitHub #323): one zip of the data nothing can rebuild, by hand or on a
+                 schedule, and back again (DataBackup). -->
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.AutoBackup}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.AutoBackupHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <controls:LottieToggle Grid.Column="1"
+                                              AutomationProperties.Name="{loc:T Settings.AutoBackup}"
+                                              IsChecked="{Binding AutoBackupEnabled}"
+                                              VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- Only the schedule needs the switch; its 12 px gap is on its margin, inside the animated height. -->
+                    <controls:CollapsibleContent x:Name="BackupIntervalFold" Classes="search-while-folded" IsOpen="{Binding AutoBackupEnabled}" Lift="10" Motion="Glide">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                        <TextBlock Grid.Column="0" Text="{loc:T Settings.BackupEvery}" FontSize="13" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1"
+                                  AutomationProperties.Name="{loc:T Settings.BackupEvery}"
+                                  Classes="pill-list"
+                                  ItemsSource="{Binding BackupIntervalOptions}"
+                                  SelectedItem="{Binding SelectedBackupIntervalOption}"
+                                  MinWidth="120"
+                                  VerticalAlignment="Center"
+                                  CornerRadius="999"
+                                  Padding="14,8"/>
+                    </Grid>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
+            <Border Classes="setting-row">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T Settings.BackupFolder}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding BackupFolderDisplay}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="pill-action" VerticalAlignment="Center"
+                            AutomationProperties.Name="{loc:T Settings.BackupFolderPickTitle}"
+                            Command="{Binding ChooseBackupFolderCommand}">
+                        <TextBlock Text="{loc:T Settings.Choose}" VerticalAlignment="Center"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <Border Classes="setting-row">
+                <StackPanel>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{loc:T Settings.Backups}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:T Settings.BackupsHint}"
+                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <!-- Two long labels: on their own line, wrapping on a narrow Settings pane. -->
+                    <WrapPanel Margin="0,10,0,0" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8"
+                               IsEnabled="{Binding CanStartBackup}">
+                        <Button AutomationProperties.Name="{loc:T Settings.BackupNow}"
+                                Command="{Binding BackUpNowCommand}"
+                                Classes="pill-action">
+                            <TextBlock Text="{loc:T Settings.BackupNow}"
+                                       VerticalAlignment="Center"/>
+                        </Button>
+                        <Button AutomationProperties.Name="{loc:T Settings.BackupRestore}"
+                                Command="{Binding RestoreBackupCommand}"
+                                Classes="pill-action">
+                            <TextBlock Text="{loc:T Settings.BackupRestore}"
+                                       VerticalAlignment="Center"/>
+                        </Button>
+                    </WrapPanel>
+                    <!-- Restore asks first, as Reset Everything does. -->
+                    <controls:CollapsibleContent IsOpen="{Binding IsBackupRestoreConfirmVisible}" Lift="10" Motion="Glide">
+                    <StackPanel Margin="0,12,0,0" Spacing="8">
+                        <TextBlock Text="{Binding BackupRestoreConfirmText}"
+                                   FontSize="13" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="{loc:T Settings.Cancel}"
+                                    Command="{Binding CancelBackupRestoreCommand}"
+                                    Classes="pill-action"/>
+                            <Button Content="{loc:T Settings.BackupRestoreConfirmButton}"
+                                    Command="{Binding ConfirmBackupRestoreCommand}"
+                                    Classes="pill-action danger"/>
+                        </StackPanel>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsBackupInfoVisible}" Lift="10" Motion="Glide">
+                    <TextBlock Margin="0,10,0,0" Text="{Binding BackupStatus}"
+                               FontSize="12" Opacity="0.75" TextWrapping="Wrap"/>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsBackupErrorVisible}" Lift="10" Motion="Glide">
+                    <TextBlock Margin="0,10,0,0" Text="{Binding BackupStatus}"
+                               FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"/>
+                    </controls:CollapsibleContent>
+                    <controls:CollapsibleContent IsOpen="{Binding IsBackupRestoreRestartNeeded}" Lift="10" Motion="Glide">
+                    <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="pill-action"
+                                AutomationProperties.Name="{loc:T Settings.DataFolderRestartNow}"
+                                Command="{Binding RestartAfterBackupRestoreCommand}">
+                            <TextBlock Text="{loc:T Settings.DataFolderRestartNow}"/>
+                        </Button>
+                    </StackPanel>
+                    </controls:CollapsibleContent>
+                </StackPanel>
+            </Border>
             </StackPanel>
             </Border>
 
