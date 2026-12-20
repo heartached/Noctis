@@ -98,6 +98,7 @@ internal sealed class RecapMusicDriver : IRecapAudio, IOpenFileHolder
     private void OnExiting(object? sender, EventArgs e) => _music.OnAppExiting();
 
     public void Cue(RecapClip? clip, TimeSpan slideDuration) => _music.Cue(clip, slideDuration);
+    public void Cue(RecapClip? clip, TimeSpan slideDuration, RecapClip? next) => _music.Cue(clip, slideDuration, next);
     public void SetPaused(bool paused) => _music.SetPaused(paused);
     public void SetMuted(bool muted) => _music.SetMuted(muted);
     public void Stop() => _music.Stop();
@@ -198,10 +199,11 @@ internal sealed class VlcRecapVoice : IRecapVoice
     private readonly SemaphoreSlim _lock = new(1, 1);
     private readonly ManualResetEventSlim _released = new(false);
     private readonly LibVLC _libVlc;
-    private readonly string? _deviceId;
+    private readonly Func<IRecapSink?>? _makeSink;
     private MediaPlayer? _player;
     private Media? _media;
-    private object? _sink; // RecapWasapiSink on Windows
+    private volatile IRecapSink? _sink; // the PCM path to the device (Windows: WASAPI shared)
+    private volatile bool _vlcPlaying;
     private volatile bool _failed;
     private volatile bool _disposed;
     private volatile bool _paused;
@@ -217,14 +219,24 @@ internal sealed class VlcRecapVoice : IRecapVoice
     private MediaPlayer.LibVLCAudioDrainCb? _drainCb;
 
     public VlcRecapVoice(LibVLC libVlc, string? deviceId, string path, TimeSpan start)
+        : this(libVlc, OperatingSystem.IsWindows() ? () => RecapWasapiSink.TryCreate(deviceId) : null, path, start)
+    {
+    }
+
+    /// <param name="makeSink">The PCM output the clip renders into through LibVLC's audio callbacks
+    /// (tests: a device-free one); null: LibVLC's own output and volume.</param>
+    internal VlcRecapVoice(LibVLC libVlc, Func<IRecapSink?>? makeSink, string path, TimeSpan start)
     {
         _libVlc = libVlc;
-        _deviceId = deviceId;
+        _makeSink = makeSink;
         Interlocked.Increment(ref _live);
         Queue(() => Open(path, start));
     }
 
     public bool Failed => _failed;
+
+    /// <summary>The first real samples reached the output (LibVLC's own output: it started playing).</summary>
+    public bool Sounding => _sink is { } sink ? sink.Sounding : _makeSink == null && _vlcPlaying;
 
     private void Queue(Action work) => ThreadPool.QueueUserWorkItem(_ =>
     {
@@ -252,14 +264,15 @@ internal sealed class VlcRecapVoice : IRecapVoice
 
         var player = new MediaPlayer(_libVlc);
         _player = player;
-        if (OperatingSystem.IsWindows())
+        if (_makeSink != null)
         {
-            var sink = RecapWasapiSink.TryCreate(_deviceId);
+            var sink = _makeSink();
             if (sink == null)
             {
                 _failed = true;
                 return;
             }
+            if (_paused) sink.Pause();
             _sink = sink;
             _channels = sink.Channels;
             _playCb = OnPlay;
@@ -276,6 +289,7 @@ internal sealed class VlcRecapVoice : IRecapVoice
         {
             ApplyVlcVolume();
         }
+        player.Playing += (_, _) => _vlcPlaying = true;
         player.EncounteredError += (_, _) => _failed = true;
         player.EndReached += (_, _) => _failed = true;
 
@@ -294,7 +308,7 @@ internal sealed class VlcRecapVoice : IRecapVoice
         byte[]? buf = null;
         try
         {
-            if (_disposed || _sink is not RecapWasapiSink sink || _channels <= 0) return;
+            if (_disposed || _sink is not { } sink || _channels <= 0) return;
             var bytes = checked((int)count * _channels * 2); // S16N: 2 bytes a sample
             buf = System.Buffers.ArrayPool<byte>.Shared.Rent(bytes);
             Marshal.Copy(samples, buf, 0, bytes);
@@ -311,12 +325,12 @@ internal sealed class VlcRecapVoice : IRecapVoice
     {
         gain = Math.Clamp(gain, 0f, 1f);
         _gain = gain;
-        if (_sink is RecapWasapiSink sink)
+        if (_sink is { } sink)
         {
             sink.SetGain(gain);
             return;
         }
-        if (!OperatingSystem.IsWindows() && VlcVolumeFor(gain) != Volatile.Read(ref _vlcVolume))
+        if (_makeSink == null && VlcVolumeFor(gain) != Volatile.Read(ref _vlcVolume))
             Queue(ApplyVlcVolume);
     }
 
@@ -338,7 +352,7 @@ internal sealed class VlcRecapVoice : IRecapVoice
     {
         _paused = paused;
         // The sink parks at once (a ~15 ms fade); LibVLC stops decoding behind it.
-        if (_sink is RecapWasapiSink sink)
+        if (_sink is { } sink)
         {
             if (paused) sink.Pause();
             else sink.Resume();
@@ -354,7 +368,7 @@ internal sealed class VlcRecapVoice : IRecapVoice
     {
         if (_disposed) return;
         _disposed = true;
-        if (_sink is RecapWasapiSink sink) sink.SetGain(0);
+        _sink?.SetGain(0);
         ThreadPool.QueueUserWorkItem(_ =>
         {
             _lock.Wait();
@@ -378,7 +392,8 @@ internal sealed class VlcRecapVoice : IRecapVoice
             }
             try { _media?.Dispose(); } catch { }
             _media = null;
-            if (_sink is RecapWasapiSink sink) sink.Dispose();
+            // Waits until its output has been silent for a device buffer: no cut-off click.
+            _sink?.Dispose();
             _sink = null;
         }
         finally
@@ -391,31 +406,91 @@ internal sealed class VlcRecapVoice : IRecapVoice
     public bool WaitReleased(TimeSpan timeout) => _released.Wait(timeout);
 }
 
+/// <summary>A recap clip's PCM path to a device: LibVLC's S16N blocks in, the level applied at the
+/// output. <see cref="RecapPcmSink"/> on a WASAPI stream in the app, on a device-free output in tests.</summary>
+internal interface IRecapSink : IDisposable
+{
+    int SampleRate { get; }
+    int Channels { get; }
+    /// <summary>Real (non-zero) samples of the song have been rendered.</summary>
+    bool Sounding { get; }
+    void SetGain(float gain);
+    /// <summary>LibVLC's decode thread.</summary>
+    void Write(byte[] data, int count);
+    void Pause();
+    void Resume();
+    void Flush();
+}
+
 /// <summary>
 /// A shared-mode WASAPI stream for one recap clip, on the endpoint the main player uses (the
-/// Settings › Output Device pin while it is connected, else the Windows default): LibVLC's S16N PCM
-/// in, the level applied per sample (WasapiGainOutput's gain stage: click-free fades, park for
-/// pause). Unlike the main player's sinks it feeds no meters (the lyrics beat, the spectrum) and
-/// touches no session volume. Null when the device cannot be opened, e.g. held in Exclusive Mode.
+/// Settings › Output Device pin while it is connected, else the Windows default). Null when the
+/// device cannot be opened, e.g. held in Exclusive Mode.
 /// </summary>
-[SupportedOSPlatform("windows")]
-internal sealed class RecapWasapiSink : IDisposable
+internal static class RecapWasapiSink
 {
+    public const int LatencyMs = 80;
+
+    public static IRecapSink? TryCreate(string? deviceId)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        MMDevice? device = null;
+        try
+        {
+            using (var enumerator = new MMDeviceEnumerator())
+                device = AudioOutputDeviceCatalog.TryGetActive(enumerator, deviceId)
+                         ?? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            var rate = 48000;
+            try { rate = AmemRate.Fit(device.AudioClient.MixFormat.SampleRate); }
+            catch { /* the default rate; shared mode converts */ }
+            var output = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: LatencyMs);
+            var owned = device;
+            return new RecapPcmSink(output, rate, LatencyMs, () => owned.Dispose());
+        }
+        catch
+        {
+            // AUDCLNT_E_DEVICE_IN_USE (held exclusively), no endpoint at all, a driver fault.
+            try { device?.Dispose(); } catch { }
+            return null;
+        }
+    }
+}
+
+/// <summary>
+/// One recap clip's PCM in front of an output: LibVLC's S16N into a buffer, the level applied per
+/// sample (WasapiGainOutput's gain stage: click-free level changes, park for pause, declicked
+/// underruns). Unlike the main player's sinks it feeds no meters and touches no session volume.
+/// <para>Two edges the gain stage alone gets wrong for a clip that starts mid-song: the stage's
+/// applied gain starts at 1, so the first samples would come at full level whatever the target
+/// (a burst louder than the user's volume, 12-20); a few milliseconds of silence are queued first
+/// so it settles at the target before the song. And stopping the output drops what the device
+/// still holds: <see cref="Dispose"/> waits until a device buffer of silence went out.</para>
+/// </summary>
+internal sealed class RecapPcmSink : IRecapSink
+{
+    private const int PrimeMs = 20;
+
     private readonly BufferedWaveProvider _buffer;
     private readonly WasapiGainOutput.GainSampleProvider _gain;
-    private readonly WasapiOut _out;
-    private readonly MMDevice _device;
+    private readonly IWavePlayer _out;
+    private readonly int _latencyMs;
+    private readonly Action? _release;
     private volatile bool _disposed;
+    private volatile bool _sounding;
+    private long _silentFrames; // consecutive silent frames rendered (render thread writes)
 
     public int SampleRate { get; }
     public int Channels => 2;
+    public bool Sounding => _sounding;
 
-    private RecapWasapiSink(MMDevice device)
+    /// <summary>Frames rendered so far that were silent in a row (tests).</summary>
+    internal long SilentFrames => Interlocked.Read(ref _silentFrames);
+
+    public RecapPcmSink(IWavePlayer output, int rate, int latencyMs, Action? release = null)
     {
-        _device = device;
-        var rate = 48000;
-        try { rate = AmemRate.Fit(device.AudioClient.MixFormat.SampleRate); }
-        catch { /* the default rate; shared mode converts */ }
+        _out = output;
+        _latencyMs = latencyMs;
+        _release = release;
         SampleRate = rate;
         _buffer = new BufferedWaveProvider(new WaveFormat(rate, 16, 2))
         {
@@ -423,36 +498,20 @@ internal sealed class RecapWasapiSink : IDisposable
             DiscardOnBufferOverflow = true,
             ReadFully = false,
         };
-        _gain = new WasapiGainOutput.GainSampleProvider(_buffer.ToSampleProvider(), 2, rate);
+        // Silence first: the gain stage reaches the target (0) on it, not on the song.
+        var prime = new byte[rate * PrimeMs / 1000 * 4];
+        _buffer.AddSamples(prime, 0, prime.Length);
+        _gain = new WasapiGainOutput.GainSampleProvider(new SongTap(this, _buffer.ToSampleProvider()), 2, rate);
         _gain.SetTarget(0);
-        _out = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: 80);
         try
         {
-            _out.Init(_gain);
+            _out.Init(new SilenceWatch(this, _gain));
             _out.Play();
         }
         catch
         {
             try { _out.Dispose(); } catch { }
             throw;
-        }
-    }
-
-    public static RecapWasapiSink? TryCreate(string? deviceId)
-    {
-        MMDevice? device = null;
-        try
-        {
-            using (var enumerator = new MMDeviceEnumerator())
-                device = AudioOutputDeviceCatalog.TryGetActive(enumerator, deviceId)
-                         ?? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-            return new RecapWasapiSink(device);
-        }
-        catch
-        {
-            // AUDCLNT_E_DEVICE_IN_USE (held exclusively), no endpoint at all, a driver fault.
-            try { device?.Dispose(); } catch { }
-            return null;
         }
     }
 
@@ -491,9 +550,54 @@ internal sealed class RecapWasapiSink : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
+        _gain.SetTarget(0);
+        // The device still plays what was rendered: stop only once a device buffer of silence went
+        // out (at most a moment: the level is at 0 within ~15 ms).
+        var need = (long)SampleRate * (_latencyMs + 20) / 1000;
+        var deadline = Environment.TickCount64 + _latencyMs + 400;
+        while (Interlocked.Read(ref _silentFrames) < need && Environment.TickCount64 < deadline
+               && _out.PlaybackState == NAudio.Wave.PlaybackState.Playing)
+            Thread.Sleep(5);
         _disposed = true;
         try { _out.Stop(); } catch { }
         try { _out.Dispose(); } catch { }
-        try { _device.Dispose(); } catch { }
+        try { _release?.Invoke(); } catch { }
+    }
+
+    /// <summary>Sees the song's samples as the gain stage takes them.</summary>
+    private sealed class SongTap : ISampleProvider
+    {
+        private readonly RecapPcmSink _sink;
+        private readonly ISampleProvider _src;
+        public SongTap(RecapPcmSink sink, ISampleProvider src) { _sink = sink; _src = src; }
+        public WaveFormat WaveFormat => _src.WaveFormat;
+
+        public int Read(float[] buffer, int offset, int count)
+        {
+            var read = _src.Read(buffer, offset, count);
+            if (!_sink._sounding)
+                for (var i = 0; i < read; i++)
+                    if (buffer[offset + i] != 0f) { _sink._sounding = true; break; }
+            return read;
+        }
+    }
+
+    /// <summary>Counts the silent frames rendered in a row (for a click-free stop).</summary>
+    private sealed class SilenceWatch : ISampleProvider
+    {
+        private readonly RecapPcmSink _sink;
+        private readonly ISampleProvider _src;
+        public SilenceWatch(RecapPcmSink sink, ISampleProvider src) { _sink = sink; _src = src; }
+        public WaveFormat WaveFormat => _src.WaveFormat;
+
+        public int Read(float[] buffer, int offset, int count)
+        {
+            var read = _src.Read(buffer, offset, count);
+            var run = Interlocked.Read(ref _sink._silentFrames);
+            for (var i = 0; i + 1 < read; i += 2)
+                run = buffer[offset + i] == 0f && buffer[offset + i + 1] == 0f ? run + 1 : 0;
+            Interlocked.Exchange(ref _sink._silentFrames, run);
+            return read;
+        }
     }
 }

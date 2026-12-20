@@ -365,12 +365,12 @@ public class RecapVideo1219Tests : IDisposable
         var args = RecapVideo.BuildArgs(@"C:\out\x.part", s, parts, withMusic: true);
 
         var graph = string.Join(";", VideoChain, "anullsrc=r=48000:cl=stereo,atrim=end=23[bed]",
-            Part(1, "0.6", "10.7", "0.6", "0"),
-            Part(2, "0.6", "5.7", "0.6", "10700"),
+            Part(1, "0.6", "11", "0.6", "0"),
+            Part(2, "0.6", "6", "0.6", "11000"),
             "[bed][a1][a2]amix=inputs=3:duration=first:dropout_transition=0:normalize=0[aout]");
         var expected = VideoHead();
-        expected.AddRange(new[] { "-ss", "54", "-t", "11.3", "-i", @"C:\m\a.flac" });
-        expected.AddRange(new[] { "-ss", "29.7", "-t", "6.3", "-i", @"C:\m\b.mp3" });
+        expected.AddRange(new[] { "-ss", "54", "-t", "11.6", "-i", @"C:\m\a.flac" });
+        expected.AddRange(new[] { "-ss", "30", "-t", "6.6", "-i", @"C:\m\b.mp3" });
         expected.AddRange(new[] { "-filter_complex", graph, "-map", "[v]", "-map", "[aout]" });
         expected.AddRange(VideoCodec);
         expected.AddRange(new[] { "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2" });
@@ -378,11 +378,12 @@ public class RecapVideo1219Tests : IDisposable
         Assert.Equal(expected, args);
     }
 
-    /// <summary>Five songs: A carries on over two slides, B's file is missing (silence, its
-    /// neighbours fade into it), D starts 0.1 s into its file (it can only lead by that much), E
-    /// fades out over its slide, the end card is silent.</summary>
+    /// <summary>Five songs (12-20b: the live story's timeline): A carries on over two slides, B's
+    /// file is missing (silence; A fades out over B's first 600 ms as it does live), each song starts
+    /// at its offset the moment its slide comes (never before), E fades out over the last 3 s of its
+    /// slide, the end card is silent.</summary>
     [Fact]
-    public void FilterGraph_FiveClips_CarryOver_MissingFile_ShortLead_FadeOut()
+    public void FilterGraph_FiveClips_CarryOver_MissingFile_NoLead_FadeOut()
     {
         var a = Clip("A", @"C:\m\a.flac", 54);
         var story = ShortStory(
@@ -394,17 +395,17 @@ public class RecapVideo1219Tests : IDisposable
             (RecapSlideKind.End, 6, null));
         var parts = RecapVideo.AudioParts(story, c => !c.FilePath!.Contains("missing"));
         Assert.Equal(new[] { @"C:\m\a.flac", @"C:\m\c.mp3", @"C:\m\d.m4a", @"C:\m\e.flac" }, parts.Select(p => p.FilePath));
-        Assert.Equal(new RecapAudioPart(@"C:\m\a.flac", 54000, 0, 11000, 600, 10400, 600), parts[0]);
-        Assert.Equal(new RecapAudioPart(@"C:\m\c.mp3", 20000, 18000, 6300, 600, 5700, 600), parts[1]);
-        Assert.Equal(new RecapAudioPart(@"C:\m\d.m4a", 0, 23900, 6400, 400, 5800, 600), parts[2]);
-        Assert.Equal(new RecapAudioPart(@"C:\m\e.flac", 44700, 29700, 8300, 600, 300, 8000), parts[3]);
+        Assert.Equal(new RecapAudioPart(@"C:\m\a.flac", 54000, 0, 11600, 600, 11000, 600), parts[0]);
+        Assert.Equal(new RecapAudioPart(@"C:\m\c.mp3", 20000, 18000, 6600, 600, 6000, 600), parts[1]);
+        Assert.Equal(new RecapAudioPart(@"C:\m\d.m4a", 100, 24000, 6600, 600, 6000, 600), parts[2]);
+        Assert.Equal(new RecapAudioPart(@"C:\m\e.flac", 45000, 30000, 8000, 600, 5000, 3000), parts[3]);
 
         var graph = RecapVideo.FilterGraph(parts, 44000, withMusic: true);
         Assert.Equal(string.Join(";", VideoChain, "anullsrc=r=48000:cl=stereo,atrim=end=44[bed]",
-            Part(1, "0.6", "10.4", "0.6", "0"),
-            Part(2, "0.6", "5.7", "0.6", "18000"),
-            Part(3, "0.4", "5.8", "0.6", "23900"),
-            Part(4, "0.6", "0.3", "8", "29700"),
+            Part(1, "0.6", "11", "0.6", "0"),
+            Part(2, "0.6", "6", "0.6", "18000"),
+            Part(3, "0.6", "6", "0.6", "24000"),
+            Part(4, "0.6", "5", "3", "30000"),
             "[bed][a1][a2][a3][a4]amix=inputs=5:duration=first:dropout_transition=0:normalize=0[aout]"), graph);
 
         // Every clip missing: still an audio track (silence the story's length).

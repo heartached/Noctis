@@ -15,6 +15,10 @@ public interface IRecapAudio : IDisposable
     /// </summary>
     void Cue(RecapClip? clip, TimeSpan slideDuration);
 
+    /// <summary>As <see cref="Cue(RecapClip?, TimeSpan)"/>, and <paramref name="next"/> (the next
+    /// slide's song) may be opened ahead, silent, so it sounds the moment its slide comes.</summary>
+    void Cue(RecapClip? clip, TimeSpan slideDuration, RecapClip? next) => Cue(clip, slideDuration);
+
     /// <summary>The story paused (Space, a held pointer) or went on.</summary>
     void SetPaused(bool paused);
 
