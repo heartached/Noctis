@@ -164,4 +164,82 @@ public class ExplicitBadgeGap1220Tests
             _o.WriteLine($"{size} px SemiBold: space run adds {Gap(true) - Gap(false):F2} px (real text: {HeadlessTestApp.RealRendering})");
         }
     }
+
+    /// <summary>The E badge (the queue row's "missing file" badge shares the class).</summary>
+    private static Border EBadgeIn(Control root) =>
+        root.GetLogicalDescendants().OfType<Border>().Single(b => b.Classes.Contains("explicit-badge") && b.Child is TextBlock { Text: "E" });
+
+    private static Track Song(bool isExplicit) => new()
+    {
+        Id = Guid.NewGuid(), Title = "Chambea", Artist = "Bad Bunny", Album = "Chambea - Single",
+        FilePath = "C:/m/chambea.flac", Duration = TimeSpan.FromMinutes(3), IsExplicit = isExplicit,
+    };
+
+    /// <summary>The queue's drag card is the row lifted: it shows the row's E badge, the same gap after the title.</summary>
+    [AvaloniaFact]
+    public void QueueDragCard_ShowsTheRowsEBadge()
+    {
+        var main = new MainWindow();
+        try
+        {
+            var preview = main.FindControl<Border>("QueueDragPreview")!;
+            var badge = EBadgeIn(preview);
+            var row = main.FindControl<ListBox>("QueuePopupListBox")!.ItemTemplate!.Build(Song(true))!;
+            Assert.Equal(EBadgeIn(row).Margin, badge.Margin);
+            Assert.Equal(EBadgeIn(row).Classes.ToArray(), badge.Classes.ToArray());
+
+            preview.DataContext = Song(true);
+            Pump(1);
+            Assert.True(badge.IsVisible);
+            preview.DataContext = Song(false);
+            Pump(1);
+            Assert.False(badge.IsVisible);
+        }
+        finally { main.Close(); }
+    }
+
+    /// <summary>The mini player's queue drag card shows its row's E badge (4 px after the title, as the row).</summary>
+    [AvaloniaFact]
+    public void MiniPlayerQueueDragCard_ShowsTheRowsEBadge()
+    {
+        var mini = new MiniPlayerWindow();
+        try
+        {
+            var preview = mini.FindControl<Border>("MiniQueueDragPreview")!;
+            var badge = EBadgeIn(preview);
+            Assert.Equal(new Thickness(4, 0, 0, 0), badge.Margin);   // the queue rows' (LeadTailPanel, Margin 4)
+            Assert.IsType<LeadTailPanel>(badge.GetLogicalParent());  // trims the title, keeps the badge
+
+            preview.DataContext = Song(true);
+            Pump(1);
+            Assert.True(badge.IsVisible);
+            preview.DataContext = Song(false);
+            Pump(1);
+            Assert.False(badge.IsVisible);
+        }
+        finally { mini.Close(); }
+    }
+
+    /// <summary>A playlist's drag card is the row lifted: it shows the row's E badge, 6 px after the title as the row.</summary>
+    [AvaloniaFact]
+    public void PlaylistDragCard_ShowsTheRowsEBadge()
+    {
+        var view = new PlaylistView();
+        var win = new Window { Content = view, Width = 900, Height = 600 };
+        try
+        {
+            var preview = view.FindControl<Border>("PlaylistDragPreview")!;
+            var badge = EBadgeIn(preview);
+            Assert.Equal(new Thickness(6, 0, 0, 0), badge.Margin);   // the rows' LazyCell badge column (Margin 6)
+            Assert.IsType<LeadTailPanel>(badge.GetLogicalParent());
+
+            preview.DataContext = Song(true);
+            Pump(1);
+            Assert.True(badge.IsVisible);
+            preview.DataContext = Song(false);
+            Pump(1);
+            Assert.False(badge.IsVisible);
+        }
+        finally { win.Close(); }
+    }
 }

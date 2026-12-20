@@ -2179,6 +2179,17 @@
                                                     </MultiBinding>
                                                 </TextBlock.Text>
                                             </TextBlock>
+                                            <!-- The row's E badge: the card is the row lifted (12-20). -->
+                                            <Border Grid.Column="2"
+                                                    Classes="explicit-badge compact"
+                                                    Margin="4,0,0,0"
+                                                    IsVisible="{Binding IsExplicit, FallbackValue=False}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="E"
+                                                           Classes="explicit-badge-text compact"
+                                                           FontSize="8"
+                                                           Opacity="0.9" />
+                                            </Border>
                                         </controls:LeadTailPanel>
                                         <controls:LeadTailPanel
                                               HorizontalAlignment="Left"

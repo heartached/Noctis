@@ -1212,13 +1212,25 @@
                                                    FontWeight="Bold"
                                                    Foreground="{DynamicResource AccentForegroundBrush}" />
                                     </Border>
-                                    <TextBlock Text="{Binding TitleDisplay}"
-                                               FontSize="13"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxLines="1"
-                                               VerticalAlignment="Center" />
+                                    <!-- The row's title and E badge, 6 px after it as in the row (12-20: the
+                                         card showed no badge); the title trims, the badge stays. -->
+                                    <controls:LeadTailPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding TitleDisplay}"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxLines="1"
+                                                   VerticalAlignment="Center" />
+                                        <Border Classes="explicit-badge compact"
+                                                Margin="6,0,0,0"
+                                                IsVisible="{Binding IsExplicit, FallbackValue=False}">
+                                            <TextBlock Text="E"
+                                                       Classes="explicit-badge-text compact"
+                                                       FontSize="8"
+                                                       Opacity="0.9" />
+                                        </Border>
+                                    </controls:LeadTailPanel>
                                 </DockPanel>
                                 <TextBlock Text="{Binding ArtistDisplay}"
                                            Classes="accent-link"
