@@ -10501,8 +10501,8 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="LyricsBg.Manage" xml:space="preserve"><value>إدارة</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>الغلاف المموّه ثابتًا أو متحركًا، أو لون، أو تدرّج، أو فيديو.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>مقترحات</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>تشغيل قصة استماعك</value></data>
   <data name="Recap.Everything" xml:space="preserve"><value>كل شيء</value></data>
   <data name="Recap.Since" xml:space="preserve"><value>منذ {0}</value></data>
@@ -10592,15 +10592,13 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>الموسيقى متوقفة أثناء تشغيل الوضع الحصري</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>تشغيل من جديد (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>إغلاق (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>الفترة</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>السرعة</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>الشرائح</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>الحفظ والمشاركة</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>انقر النصف الأيسر أو اضغط ← للتالي، والنصف الأيمن أو → للرجوع. Space أو الضغط المطوّل للإيقاف المؤقت، M لكتم الصوت، R للتشغيل من جديد، Esc للإغلاق.</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>السابق (→)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>التالي (←)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>مشاركة</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>اختيار سنة</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>حفظ الفيديو بدون موسيقى</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>نسخ الصورة</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>لم تُحفظ أي صورة|حُفظت صورة واحدة|حُفظت صورتان|حُفظت {0} صور|حُفظت {0} صورة|حُفظت {0} صورة</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>مع الموسيقى</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>بدون موسيقى</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>قد يُكتم صوت المنشورات التي تحوي أغاني كاملة على بعض المواقع.</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>فشل الفيديو: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>فتح المجلد</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>لم يُعثر على ffmpeg — حدّد المسار في «الإعدادات → متقدم → البرامج المساعدة».</value></data>

@@ -9793,14 +9793,13 @@
             </StackPanel.Styles>
 
             <!-- The listening story (owner 12-19), first on the page: Settings closes and the story
-                 opens for this year. A row of its own, so its text wraps in a narrow pop-up (as a
-                 second button in the Top played heading it ran past the edge at 260 px). -->
+                 opens. A row of its own: the name ("2026 Wrapped", its year by RecapSeason.StoryYear)
+                 and Play only (owner 12-20: no line under the name). -->
             <Border Classes="setting-card" x:Name="StatsStoryCard">
                 <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:T Recap.Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{loc:T Recap.OpenTip}" FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <TextBlock Grid.Column="0" x:Name="StatsStoryName" Margin="0,0,12,0" VerticalAlignment="Center"
+                               Text="{Binding Name, Source={x:Static vm:RecapOffer.Instance}}"
+                               FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <Button Grid.Column="1" x:Name="StatsStoryButton" Classes="pill-action" Command="{Binding OpenRecapCommand}"
                             AutomationProperties.Name="{loc:T Recap.OpenTip}" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="6">

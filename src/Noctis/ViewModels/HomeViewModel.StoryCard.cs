@@ -19,9 +19,10 @@ namespace Noctis.ViewModels;
 /// </summary>
 public sealed class HomeStoryCard : ObservableObject
 {
-    internal HomeStoryCard(int year, bool soFar, string? frontCover, string? backCover, RecapLook look, Bitmap? backdrop)
+    internal HomeStoryCard(int year, bool soFar, string? frontCover, string? backCover, RecapLook look, Bitmap? backdrop, int? seasonYear = null)
     {
         Year = year;
+        SeasonYear = seasonYear ?? year;
         IsSoFar = soFar;
         Period = RecapSeason.PeriodOf(year);
         FrontCover = frontCover;
@@ -48,8 +49,11 @@ public sealed class HomeStoryCard : ObservableObject
 
     private static Color ToColor(SKColor c) => Color.FromRgb(c.Red, c.Green, c.Blue);
 
-    /// <summary>The story's year (December: this year so far; January: last year).</summary>
+    /// <summary>The story's year (<see cref="RecapSeason.StoryYear"/>: December, this year so far;
+    /// January, last year, or this year when last year had too little listening).</summary>
     public int Year { get; }
+    /// <summary>The season the card belongs to (<see cref="RecapSeason.YearOf"/>): Play and the x end it.</summary>
+    public int SeasonYear { get; }
     public bool IsSoFar { get; }
     public WrapPeriod Period { get; }
     public RecapLook Look { get; }
@@ -67,8 +71,8 @@ public sealed class HomeStoryCard : ObservableObject
 
     public string YearText => Year.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The feature's name over the title.</summary>
-    public string Label => Loc.T("Recap.Name");
+    /// <summary>The story's name over the title: "2026 Wrapped".</summary>
+    public string Label => RecapOffer.NameOf(Year);
     public string Title => Loc.T("Home.Story.Ready", YearText);
     public string Line => Loc.T(IsSoFar ? "Home.Story.LineSoFar" : "Home.Story.Line");
     public string PlayText => Loc.T("Home.Story.Play");
@@ -155,6 +159,10 @@ public partial class HomeViewModel
     {
         var now = StorySeason.Now;
         if (_storyCheckedOn == now.Date) return;
+        // The story's name everywhere else ("2026 Wrapped"): its year may need last year's
+        // listening, looked at once a day once the library and the log are loaded.
+        if (_rowsBuilt && _playHistory != null)
+            _ = RecapOffer.Instance.Refresh(_playHistory, _library.Tracks, StoryArchive ?? App.Services?.GetService<IWrapArchiveService>());
         if (RecapSeason.YearOf(now) is not int year)
         {
             _storyCheckedOn = now.Date;
@@ -179,11 +187,19 @@ public partial class HomeViewModel
         var tracks = _library.Tracks;
         var archive = StoryArchive ?? App.Services?.GetService<IWrapArchiveService>();
         var accent = RecapViewModel.AppAccent();
-        var period = RecapSeason.PeriodOf(year);
+        var seasonYear = year;
         (string? Front, string? Back, RecapLook Look, byte[]? Png)? made = null;
         try
         {
-            made = await Task.Run(() => MakeStoryCard(history, tracks, archive, period, now, accent));
+            // The year rule (RecapSeason.StoryYear): in January last year, unless it had too
+            // little listening for a story; then this year.
+            (made, year) = await Task.Run(() =>
+            {
+                var story = MakeStoryCard(history, tracks, archive, RecapSeason.PeriodOf(seasonYear), now, accent);
+                if (story == null && seasonYear != now.Year)
+                    return (MakeStoryCard(history, tracks, archive, RecapSeason.PeriodOf(now.Year), now, accent), now.Year);
+                return (story, seasonYear);
+            });
         }
         catch (Exception ex)
         {
@@ -202,7 +218,7 @@ public partial class HomeViewModel
             try { backdrop = new Bitmap(new MemoryStream(m.Png)); }
             catch { /* the card's own colour stands in */ }
         }
-        StoryCard = new HomeStoryCard(year, now.Month == 12, m.Front, m.Back, m.Look, backdrop);
+        StoryCard = new HomeStoryCard(year, year == now.Year, m.Front, m.Back, m.Look, backdrop, seasonYear);
         IsStoryCardShown = true;
     }
 
@@ -254,7 +270,7 @@ public partial class HomeViewModel
     private async Task PlayStory()
     {
         if (StoryCard is not { } card || _playHistory == null) return;
-        var year = card.Year;
+        var year = card.SeasonYear;
         SaveStoryState(s => s.HomeStoryCardDoneYear = Math.Max(s.HomeStoryCardDoneYear, year));
         IsStoryCardShown = false;
         await RecapMusicApp.LoadMutedAsync();
@@ -278,7 +294,7 @@ public partial class HomeViewModel
     private void HideStoryCard()
     {
         if (StoryCard is not { } card) return;
-        var year = card.Year;
+        var year = card.SeasonYear;
         SaveStoryState(s => s.HomeStoryCardDoneYear = Math.Max(s.HomeStoryCardDoneYear, year));
         IsStoryCardShown = false;
         ShowNotice?.Invoke(Loc.T("Home.Story.HideNotice"));

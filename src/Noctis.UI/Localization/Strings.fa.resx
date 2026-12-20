@@ -5317,8 +5317,8 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="LyricsBg.Manage" xml:space="preserve"><value>مدیریت</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>کاورِ محو، ثابت یا متحرک، یک رنگ، گرادیان یا ویدیو.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>پیشنهادها</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>پخش داستان شنیدن شما</value></data>
   <data name="Recap.Everything" xml:space="preserve"><value>همه‌چیز</value></data>
   <data name="Recap.Since" xml:space="preserve"><value>از {0}</value></data>
@@ -5408,15 +5408,13 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>تا وقتی حالت انحصاری روشن است موسیقی خاموش است</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>پخش دوباره (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>بستن (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>بازه</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>سرعت</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>اسلایدها</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>ذخیره و اشتراک</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>برای بعدی روی نیمه چپ کلیک کنید یا ← را بزنید، برای قبلی نیمه راست یا →. Space یا نگه داشتن برای مکث، M بی‌صدا، R پخش دوباره، Esc بستن.</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>قبلی (→)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>بعدی (←)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>اشتراک‌گذاری</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>انتخاب سال</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>ذخیره ویدیو بدون موسیقی</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>کپی تصویر</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} تصویر ذخیره شد|{0} تصویر ذخیره شد</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>با موسیقی</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>بدون موسیقی</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>صدای پست‌هایی که آهنگ کامل دارند ممکن است در برخی سایت‌ها قطع شود.</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>ساخت ویدیو ناموفق بود: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>باز کردن پوشه</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg پیدا نشد. مسیر آن را در تنظیمات › پیشرفته › برنامه‌های کمکی مشخص کنید.</value></data>

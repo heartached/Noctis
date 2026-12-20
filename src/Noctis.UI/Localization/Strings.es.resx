@@ -5317,8 +5317,8 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Gestionar</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>La portada difuminada, quieta o en movimiento, un color, un degradado o un vídeo.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Sugerencias</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>Reproduce tu historia de escucha</value></data>
   <data name="Recap.Everything" xml:space="preserve"><value>Todo</value></data>
   <data name="Recap.Since" xml:space="preserve"><value>desde {0}</value></data>
@@ -5408,15 +5408,13 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Sin música mientras el modo exclusivo está activado</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>Ver de nuevo (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>Cerrar (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>Periodo</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>Velocidad</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>Diapositivas</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>Guardar y compartir</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>Haz clic en la mitad derecha o pulsa → para avanzar, en la mitad izquierda o ← para volver. Espacio o mantener pulsado para pausar, M silencia, R vuelve a empezar, Esc cierra.</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>Anterior (←)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>Siguiente (→)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>Compartir</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>Elegir un año</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Guardar vídeo sin música</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>Copiar imagen</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} imagen guardada|{0} imágenes guardadas</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>Con música</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Sin música</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>Las publicaciones con canciones completas pueden silenciarse en algunos sitios.</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>Error en el vídeo: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>Abrir carpeta</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>No se encontró ffmpeg — indica la ruta en Ajustes → Avanzado → Programas auxiliares.</value></data>

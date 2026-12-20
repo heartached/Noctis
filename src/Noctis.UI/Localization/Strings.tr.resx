@@ -5371,8 +5371,8 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="LyricsBg.Manage" xml:space="preserve"><value>Yönet</value><comment>Lyrics Background pop-up, Video: opens the picker of songs and albums with their own video</comment></data>
   <data name="LyricsBg.SettingsHint" xml:space="preserve"><value>Bulanık kapak (sabit ya da hareketli), bir renk, bir gradyan ya da bir video.</value><comment>Settings › Lyrics › Lyrics background: under the row that opens the Lyrics Background pop-up</comment></data>
   <data name="Playlist.SuggestedTitle" xml:space="preserve"><value>Öneriler</value><comment>Playlist page: title of the suggested songs strip after the song list</comment></data>
-  <data name="Recap.Name" xml:space="preserve"><value>Afterglow</value></data>
-  <data name="Recap.LabelFormat" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Recap.Name" xml:space="preserve"><value>Wrapped</value></data>
+  <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>Dinleme hikâyeni oynat</value></data>
   <data name="Recap.Everything" xml:space="preserve"><value>Her şey</value></data>
   <data name="Recap.Since" xml:space="preserve"><value>{0} tarihinden beri</value></data>
@@ -5462,15 +5462,13 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Özel Mod açıkken müzik kapalı</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>Yeniden oynat (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>Kapat (Esc)</value></data>
-  <data name="Recap.Period" xml:space="preserve"><value>Dönem</value></data>
-  <data name="Recap.Speed" xml:space="preserve"><value>Hız</value></data>
-  <data name="Recap.Slides" xml:space="preserve"><value>Slaytlar</value></data>
-  <data name="Recap.Actions" xml:space="preserve"><value>Kaydet ve paylaş</value></data>
-  <data name="Recap.Keys" xml:space="preserve"><value>İleri için sağ yarıya tıkla ya da → tuşuna bas, geri için sol yarıya ya da ←. Duraklatmak için Boşluk ya da basılı tut, M sesi kapatır, R yeniden oynatır, Esc kapatır.</value></data>
+  <data name="Recap.PreviousTip" xml:space="preserve"><value>Önceki (←)</value></data>
+  <data name="Recap.NextTip" xml:space="preserve"><value>Sonraki (→)</value></data>
+  <data name="Recap.ShareTip" xml:space="preserve"><value>Paylaş</value></data>
+  <data name="Recap.YearsTip" xml:space="preserve"><value>Yıl seç</value></data>
+  <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Videoyu müziksiz kaydet</value></data>
+  <data name="Recap.CopyImage" xml:space="preserve"><value>Görseli kopyala</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} görsel kaydedildi|{0} görsel kaydedildi</value></data>
-  <data name="Recap.WithMusic" xml:space="preserve"><value>Müzikli</value></data>
-  <data name="Recap.WithoutMusic" xml:space="preserve"><value>Müziksiz</value></data>
-  <data name="Recap.MusicNote" xml:space="preserve"><value>Tam şarkı içeren gönderilerin sesi bazı sitelerde kapatılabilir.</value></data>
   <data name="Recap.VideoFailed" xml:space="preserve"><value>Video başarısız: {0}</value></data>
   <data name="Recap.OpenFolder" xml:space="preserve"><value>Klasörü aç</value></data>
   <data name="Recap.NoFfmpeg" xml:space="preserve"><value>ffmpeg bulunamadı — yolu Ayarlar → Gelişmiş → Yardımcı programlar'da belirle.</value></data>
