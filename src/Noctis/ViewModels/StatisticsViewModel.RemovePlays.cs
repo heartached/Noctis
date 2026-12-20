@@ -42,13 +42,30 @@ public partial class StatisticsViewModel
         // behind, the last of a burst counted again once its neighbours were gone (12-19).
         var ids = HistoryFeed.OfType<StatsDayHeader>().SelectMany(d => d.PlayIds).Concat(_shortPlayIds).Distinct().ToList();
         if (shown == 0 || ids.Count == 0) return;
-        var confirmed = await ConfirmClearHistory(new Views.ConfirmationRequest(
-            Loc.T("Stats.ClearMessage"),
-            Title: Loc.T("Stats.ClearTitle"),
-            Details: new[] { PlaysLabel(shown) },
-            Note: Loc.T("Stats.ClearNote"),
-            ConfirmText: Loc.T("Stats.ClearHistory")));
+        var confirmed = await ConfirmClearHistory(ClearHistoryRequest(shown));
         if (confirmed) await RemovePlaysAsync(ids);
+    }
+
+    /// <summary>Clear history's question, with how many plays go (the page's and Settings › Statistics').</summary>
+    internal static Views.ConfirmationRequest ClearHistoryRequest(int shown) => new(
+        Loc.T("Stats.ClearMessage"),
+        Title: Loc.T("Stats.ClearTitle"),
+        Details: new[] { PlaysLabel(shown) },
+        Note: Loc.T("Stats.ClearNote"),
+        ConfirmText: Loc.T("Stats.ClearHistory"));
+
+    /// <summary>
+    /// What Clear history takes for a period, from a report built with every play of it (the page's
+    /// list): its plays (<c>Shown</c> of them listed) and the period's plays cut off within 30 s.
+    /// Settings › Statistics lists only the newest few, so it asks this of a full report.
+    /// </summary>
+    internal static (int Shown, List<Guid> Ids) HistoryPlays(ListeningReport report)
+    {
+        var shown = report.Recent.Count(p => p.Event.Id != null);
+        var ids = report.Recent.Where(p => p.Event.Id != null).Select(p => p.Event.Id!.Value)
+            .Concat(report.ShortRecent.Where(e => e.Id != null).Select(e => e.Id!.Value))
+            .Distinct().ToList();
+        return (shown, ids);
     }
 
     /// <summary>The period's plays cut off within 30 s, from the last refresh.</summary>
@@ -82,15 +99,23 @@ public partial class StatisticsViewModel
     /// <summary>Takes the plays out of the log and off their songs' counts, saves the songs, refreshes.</summary>
     internal async Task RemovePlaysAsync(IReadOnlyCollection<Guid> ids)
     {
-        var removed = _playHistory.RemovePlays(ids);
-        if (removed.Count == 0) return;
-        var changed = PlaySync.Uncount(_library.GetTrackById, removed, _playHistory.Events);
+        if (await RemovePlaysAsync(_playHistory, _library, ids) == 0) return;
+        await RefreshAsync();
+    }
+
+    /// <summary>The removal itself (the page's and Settings › Statistics' Clear history): out of the
+    /// log, off the songs' counts, the songs saved. Returns how many plays went.</summary>
+    internal static async Task<int> RemovePlaysAsync(IPlayHistoryService playHistory, ILibraryService library, IReadOnlyCollection<Guid> ids)
+    {
+        var removed = playHistory.RemovePlays(ids);
+        if (removed.Count == 0) return 0;
+        var changed = PlaySync.Uncount(library.GetTrackById, removed, playHistory.Events);
         if (changed.Count > 0)
         {
-            try { await _library.SaveTrackUserStateAsync(changed); }
+            try { await library.SaveTrackUserStateAsync(changed); }
             catch (Exception ex) { DebugLogger.Error(DebugLogger.Category.Error, "Statistics.RemovePlays", ex.Message); }
         }
         DebugLog.Write("Statistics", $"removed {removed.Count} plays, {changed.Count} songs recounted");
-        await RefreshAsync();
+        return removed.Count;
     }
 }

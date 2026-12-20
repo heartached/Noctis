@@ -6379,6 +6379,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Stats.Period30Days" xml:space="preserve"><value>30日間</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodYear" xml:space="preserve"><value>今年</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodAll" xml:space="preserve"><value>全期間</value><comment>Statistics period pill</comment></data>
+  <data name="Stats.PeriodPillName" xml:space="preserve"><value>期間</value><comment>Settings › Statistics: accessible name of the period pill (7 Days, 30 Days, This Year, All Time)</comment></data>
   <data name="Stats.RangeLast7Days" xml:space="preserve"><value>過去7日間</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeLast30Days" xml:space="preserve"><value>過去30日間</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeThisYear" xml:space="preserve"><value>{0}年の今日まで</value><comment>Caption naming the period a statistic covers; {0} = year</comment></data>
@@ -6396,6 +6397,7 @@ Deezer と TIDAL: リンクを貼り付けます。</value></data>
   <data name="Stats.DayCountOne" xml:space="preserve"><value>1日</value><comment>Streak length, singular</comment></data>
   <data name="Stats.DayCountMany" xml:space="preserve"><value>{0}日</value><comment>Streak length, plural; {0} = number</comment></data>
   <data name="Stats.LongestStreak" xml:space="preserve"><value>最長: {0}</value><comment>Under the streak tile; {0} = e.g. 18 days</comment></data>
+  <data name="Stats.DaysWithMusic" xml:space="preserve"><value>音楽を聴いた日数</value><comment>Settings › Statistics: days of the period with at least one play</comment></data>
   <data name="Stats.SongCountOne" xml:space="preserve"><value>1曲</value><comment>Under the artists tile, singular</comment></data>
   <data name="Stats.SongCountMany" xml:space="preserve"><value>{0}種類の曲</value><comment>Under the artists tile; {0} = number</comment></data>
   <data name="Stats.ListenedDetail" xml:space="preserve"><value>フル再生 {0} · スキップ {1}</value><comment>Under the listening time tile; {0}/{1} = play counts</comment></data>

@@ -90,7 +90,8 @@
                    IsVisible="{Binding !HasSongs}" />
 
         <StackPanel Spacing="22" IsVisible="{Binding HasSongs}">
-            <UniformGrid Columns="3" RowSpacing="18" ColumnSpacing="16">
+            <!-- lib-figures: Settings › Statistics › Library draws its own figures and hides these. -->
+            <UniformGrid Classes="lib-figures" Columns="3" RowSpacing="18" ColumnSpacing="16">
                 <StackPanel Spacing="2">
                     <Viewbox Classes="stat-fit"><TextBlock Classes="stat-value" Text="{Binding SongsText}" /></Viewbox>
                     <TextBlock Classes="stat-label" Text="{loc:T Settings.Songs}" />

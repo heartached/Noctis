@@ -2467,6 +2467,7 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Stats.Period30Days" xml:space="preserve"><value>30 jours</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodYear" xml:space="preserve"><value>Cette année</value><comment>Statistics period pill</comment></data>
   <data name="Stats.PeriodAll" xml:space="preserve"><value>Depuis toujours</value><comment>Statistics period pill</comment></data>
+  <data name="Stats.PeriodPillName" xml:space="preserve"><value>Période</value><comment>Settings › Statistics: accessible name of the period pill (7 Days, 30 Days, This Year, All Time)</comment></data>
   <data name="Stats.RangeLast7Days" xml:space="preserve"><value>7 derniers jours</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeLast30Days" xml:space="preserve"><value>30 derniers jours</value><comment>Caption naming the period a statistic covers</comment></data>
   <data name="Stats.RangeThisYear" xml:space="preserve"><value>{0} jusqu'à présent</value><comment>Caption naming the period a statistic covers; {0} = year</comment></data>
@@ -2484,6 +2485,7 @@ Années : year:1990-1999, year:&gt;2000</value><comment>Tooltip on the sidebar s
   <data name="Stats.DayCountOne" xml:space="preserve"><value>1 jour</value><comment>Streak length, singular</comment></data>
   <data name="Stats.DayCountMany" xml:space="preserve"><value>{0} jours</value><comment>Streak length, plural; {0} = number</comment></data>
   <data name="Stats.LongestStreak" xml:space="preserve"><value>Record : {0}</value><comment>Under the streak tile; {0} = e.g. 18 days</comment></data>
+  <data name="Stats.DaysWithMusic" xml:space="preserve"><value>Jours avec musique</value><comment>Settings › Statistics: days of the period with at least one play</comment></data>
   <data name="Stats.SongCountOne" xml:space="preserve"><value>1 titre</value><comment>Under the artists tile, singular</comment></data>
   <data name="Stats.SongCountMany" xml:space="preserve"><value>{0} titres différents</value><comment>Under the artists tile; {0} = number</comment></data>
   <data name="Stats.ListenedDetail" xml:space="preserve"><value>{0} en entier · {1} passées</value><comment>Under the listening time tile; {0}/{1} = play counts</comment></data>
