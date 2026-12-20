@@ -2185,9 +2185,16 @@
                                                           Stretch="UniformToFill"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0" Spacing="1">
-                                    <TextBlock Text="{Binding TitleDisplay}" FontSize="13" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentForegroundBrush}"
-                                               TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                                    <!-- The row's title line and E badge (12-20: the card showed no badge). -->
+                                    <controls:LeadTailPanel HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding TitleDisplay}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentForegroundBrush}"
+                                                   TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                                        <Border Classes="explicit-badge compact" Margin="4,0,0,0"
+                                                IsVisible="{Binding IsExplicit, FallbackValue=False}">
+                                            <TextBlock Classes="explicit-badge-text compact" Text="E" FontSize="8" Opacity="0.9"/>
+                                        </Border>
+                                    </controls:LeadTailPanel>
                                     <TextBlock Text="{Binding ArtistDisplay}" FontSize="11"
                                                Foreground="{DynamicResource AccentForegroundBrush}" Opacity="0.75"
                                                TextTrimming="CharacterEllipsis" MaxLines="1"/>

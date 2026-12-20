@@ -145,8 +145,7 @@
                                            FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis"
                                            MaxLines="1">
-                                    <Run Text="{Binding Track.Title}" />
-                                    <InlineUIContainer BaselineAlignment="Center">
+                                    <Run Text="{Binding Track.Title}" /><InlineUIContainer BaselineAlignment="Center">
                                         <Border Classes="explicit-badge compact"
                                                 Margin="6,0,0,0"
                                                 IsVisible="{Binding Track.IsExplicit}"

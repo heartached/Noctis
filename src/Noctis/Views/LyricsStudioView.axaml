@@ -113,12 +113,15 @@
                                                     <controls:CachedImage SourcePath="{Binding ArtworkPath}" DecodeWidth="96" Stretch="UniformToFill" />
                                                 </Border>
                                                 <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <!-- Title + E badge 6 px after it, as in the pop-up picker. A horizontal
+                                                         StackPanel measured the title unbounded: a long one never trimmed and
+                                                         pushed its badge out of the column (12-20). LeadTailPanel trims the title. -->
+                                                    <controls:LeadTailPanel HorizontalAlignment="Left">
                                                         <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                                                        <Border Classes="explicit-badge compact" IsVisible="{Binding IsExplicit}" ToolTip.Tip="{loc:T AddSongs.ExplicitTip}">
+                                                        <Border Classes="explicit-badge compact" Margin="6,0,0,0" IsVisible="{Binding IsExplicit}" ToolTip.Tip="{loc:T AddSongs.ExplicitTip}">
                                                             <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
                                                         </Border>
-                                                    </StackPanel>
+                                                    </controls:LeadTailPanel>
                                                     <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Opacity="0.6" TextTrimming="CharacterEllipsis" MaxLines="1" />
                                                 </StackPanel>
                                                 <!-- Song rows: what the song has now. Album rows: how many songs it adds. -->

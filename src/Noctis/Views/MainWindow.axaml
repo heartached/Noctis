@@ -2179,6 +2179,17 @@
                                                     </MultiBinding>
                                                 </TextBlock.Text>
                                             </TextBlock>
+                                            <!-- The row's E badge: the card is the row lifted (12-20). -->
+                                            <Border Grid.Column="2"
+                                                    Classes="explicit-badge compact"
+                                                    Margin="4,0,0,0"
+                                                    IsVisible="{Binding IsExplicit, FallbackValue=False}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="E"
+                                                           Classes="explicit-badge-text compact"
+                                                           FontSize="8"
+                                                           Opacity="0.9" />
+                                            </Border>
                                         </controls:LeadTailPanel>
                                         <controls:LeadTailPanel
                                               HorizontalAlignment="Left"
@@ -2791,18 +2802,19 @@
                 </Border>
             </Panel>
             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
-                <!-- Title run + the tiles' compact E badge (set from OnDragPreviewStarted). -->
+                <!-- Title run + the tiles' compact E badge (set from OnDragPreviewStarted), 4 px after
+                     the title as on the tile (HighlightTextBlock). The Run and the badge touch: a line
+                     break between them is a " " run that pushed the badge a space further (12-20). -->
                 <TextBlock x:Name="DragChipTitle"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource IslandForeground}"
                            TextTrimming="CharacterEllipsis"
                            MaxLines="1">
-                    <Run />
-                    <InlineUIContainer BaselineAlignment="Center">
+                    <Run /><InlineUIContainer BaselineAlignment="Center">
                         <Border x:Name="DragChipExplicit"
                                 Classes="explicit-badge compact"
-                                Margin="6,0,0,0"
+                                Margin="4,0,0,0"
                                 IsVisible="False">
                             <TextBlock Text="E"
                                        Classes="explicit-badge-text compact"
