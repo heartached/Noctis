@@ -9961,7 +9961,8 @@
                     <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
                     <Setter Property="CornerRadius" Value="4,4,2,2"/>
                     <Setter Property="VerticalAlignment" Value="Bottom"/>
-                    <Setter Property="Margin" Value="2.5,0"/>
+                    <!-- 3 + 2: 5 px between bars on whole pixels (2.5 + 2.5 rounded to 4). -->
+                    <Setter Property="Margin" Value="3,0,2,0"/>
                 </Style>
                 <Style Selector="Border.stats-bar.peak">
                     <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
@@ -10108,7 +10109,7 @@
                     <TextBlock Classes="stats-note" Margin="0,8,0,0" Text="{Binding StatsEmptyText}" IsVisible="{Binding !HasPlays}"/>
                     <StackPanel IsVisible="{Binding HasPlays}">
                         <!-- A 24-column Grid (the page's): each hour one cell, 5 px between bars. -->
-                        <ItemsControl x:Name="StatsHourBarsList" ItemsSource="{Binding StatsHourBars}" Height="96" Margin="-2.5,14,-2.5,0">
+                        <ItemsControl x:Name="StatsHourBarsList" ItemsSource="{Binding StatsHourBars}" Height="96" Margin="-3,14,-2,0">
                             <ItemsControl.ItemContainerTheme>
                                 <ControlTheme TargetType="ContentPresenter" x:DataType="vm:StatsHourBar">
                                     <Setter Property="Grid.Column" Value="{Binding Hour}"/>
@@ -10127,13 +10128,14 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <!-- The axis under its own hours: 0 and 23 at the ends, 6 / 12 / 18 centred under their bars. -->
-                        <Grid x:Name="StatsHourAxis" Margin="0,7,0,0" ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
-                            <TextBlock Grid.Column="0" Grid.ColumnSpan="4" Classes="stats-axis" HorizontalAlignment="Left" Text="{Binding StatsAxis0}"/>
+                        <!-- The axis under its own hours: 0 and 23 at the ends, 6 / 12 / 18 centred under their bars
+                             (the bars' columns: the same margins as the bars' list). -->
+                        <Grid x:Name="StatsHourAxis" Margin="-3,7,-2,0" ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*">
+                            <TextBlock Grid.Column="0" Grid.ColumnSpan="4" Classes="stats-axis" HorizontalAlignment="Left" Margin="3,0,0,0" Text="{Binding StatsAxis0}"/>
                             <TextBlock Grid.Column="4" Grid.ColumnSpan="5" Classes="stats-axis" HorizontalAlignment="Center" Text="{Binding StatsAxis6}"/>
                             <TextBlock Grid.Column="10" Grid.ColumnSpan="5" Classes="stats-axis" HorizontalAlignment="Center" Text="{Binding StatsAxis12}"/>
                             <TextBlock Grid.Column="16" Grid.ColumnSpan="5" Classes="stats-axis" HorizontalAlignment="Center" Text="{Binding StatsAxis18}"/>
-                            <TextBlock Grid.Column="20" Grid.ColumnSpan="4" Classes="stats-axis" HorizontalAlignment="Right" Text="{Binding StatsAxis23}"/>
+                            <TextBlock Grid.Column="20" Grid.ColumnSpan="4" Classes="stats-axis" HorizontalAlignment="Right" Margin="0,0,2,0" Text="{Binding StatsAxis23}"/>
                         </Grid>
                     </StackPanel>
                 </StackPanel>

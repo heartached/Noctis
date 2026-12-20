@@ -59,14 +59,22 @@ public class SettingsStatisticsTabLayout1219Tests
             Assert.True(panel.IsEffectivelyVisible);
             Assert.True(vm.HasPlays);
             Assert.NotEmpty(vm.TopArtists);
-            var right = panel.Bounds.Width + 0.5;
-            var overflow = panel.GetVisualDescendants().OfType<TextBlock>()
-                .Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text) && t.Bounds.Width > 0)
-                .Select(t => (t.Text, Right: t.TranslatePoint(new Point(t.Bounds.Width, 0), panel)?.X ?? 0))
-                .Where(x => x.Right > right)
-                .ToList();
-            Assert.True(overflow.Count == 0,
-                $"panel {panel.Bounds.Width:0} wide; past its edge: " + string.Join(", ", overflow.Select(o => $"\"{o.Text}\" to {o.Right:0}")));
+            // Layout B (owner 12-20): the tab's four sub-tabs, each in turn.
+            foreach (var sub in vm.SubTabsOf(SettingsViewModel.TabStatistics).Select(x => x.Key))
+            {
+                vm.SelectSubTab(SettingsViewModel.TabStatistics, sub);
+                Pump(300);
+                var right = panel.Bounds.Width + 0.5;
+                var overflow = panel.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text) && t.Bounds.Width > 0)
+                    .Select(t => (t.Text, Right: t.TranslatePoint(new Point(t.Bounds.Width, 0), panel)?.X ?? 0))
+                    .Where(x => x.Right > right)
+                    .ToList();
+                Assert.True(overflow.Count == 0,
+                    $"{sub}: panel {panel.Bounds.Width:0} wide; past its edge: " + string.Join(", ", overflow.Select(o => $"\"{o.Text}\" to {o.Right:0}")));
+            }
+            vm.SelectSubTab(SettingsViewModel.TabStatistics, SettingsViewModel.SubStatisticsLibrary);
+            Pump(300);
 
             // Wide: the quality tiers stay as wide as their text, side by side (on HEAD: two on
             // the first line, 296 and 248 wide, the third under them, at a 760-wide tab).

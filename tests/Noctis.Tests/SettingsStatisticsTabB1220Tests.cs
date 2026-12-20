@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
 using Noctis.ViewModels;
@@ -48,13 +49,17 @@ public class SettingsStatisticsTabB1220Tests : IDisposable
         public Track One = null!, Two = null!, Three = null!;
         public List<PlayHistoryEvent> Events = new();
 
-        public Fixture()
+        /// <param name="longNames">Ann, Alpha and One get names far longer than a column (placement tests).</param>
+        public Fixture(bool longNames = false)
         {
+            var ann = longNames ? "Ann " + new string('W', 80) : "Ann";
+            var alpha = longNames ? "Alpha " + new string('W', 80) : "Alpha";
+            var one = longNames ? "One " + new string('W', 80) : "One";
             // Album Alpha holds two artists' songs (Ann's and Bob's), its album artist is Ann.
-            One = new Track { Title = "One", Artist = "Ann", AlbumArtist = "Ann", Album = "Alpha", AlbumId = AlphaId,
+            One = new Track { Title = one, Artist = ann, AlbumArtist = ann, Album = alpha, AlbumId = AlphaId,
                 Duration = TimeSpan.FromMinutes(3), Codec = "Flac Audio", FilePath = "C:/M/one.flac",
                 BitsPerSample = 16, SampleRate = 44_100, IsFavorite = true };
-            Two = new Track { Title = "Two", Artist = "Bob", AlbumArtist = "Ann", Album = "Alpha", AlbumId = AlphaId,
+            Two = new Track { Title = "Two", Artist = "Bob", AlbumArtist = ann, Album = alpha, AlbumId = AlphaId,
                 Duration = TimeSpan.FromMinutes(3), Codec = "Flac Audio", FilePath = "C:/M/two.flac",
                 BitsPerSample = 24, SampleRate = 96_000 };
             Three = new Track { Title = "Three", Artist = "Cid", AlbumArtist = "Cid", Album = "Beta", AlbumId = BetaId,
@@ -63,10 +68,10 @@ public class SettingsStatisticsTabB1220Tests : IDisposable
             Library.TrackList.AddRange(new[] { One, Two, Three });
             Library.Albums = new List<Album>
             {
-                new() { Id = AlphaId, Name = "Alpha", Artist = "Ann" },
+                new() { Id = AlphaId, Name = alpha, Artist = ann },
                 new() { Id = BetaId, Name = "Beta", Artist = "Cid" },
             };
-            Library.ArtistList.AddRange(new[] { new Artist { Name = "Ann" }, new Artist { Name = "Bob" }, new Artist { Name = "Cid" } });
+            Library.ArtistList.AddRange(new[] { new Artist { Name = ann }, new Artist { Name = "Bob" }, new Artist { Name = "Cid" } });
 
             Add(One, 2025, 11, 10, 20, 0);          // 1  outside 30 days
             Add(One, 2025, 12, 20, 20, 0);          // 2  a streak of three days...
@@ -228,6 +233,23 @@ public class SettingsStatisticsTabB1220Tests : IDisposable
                 string.Join(",", vm.StatsTopSongs.Select(a => a.Plays)), vm.StatsRecentPlays.Count));
         }
         Assert.Equal(4, seen.Count);
+    }
+
+    // The pill's words are the UI language's whenever they are shown (the startup language can be
+    // set after the view model is made), and a switch made in Settings rebuilds them.
+    [AvaloniaFact]
+    public void PeriodPill_SpeaksTheUiLanguage()
+    {
+        var vm = Tab(new Fixture());
+        try
+        {
+            Loc.Instance.SetCulture("de");
+            Assert.Equal(new[] { "7 Tage", "30 Tage", "Dieses Jahr", "Gesamt" }, vm.StatsPeriodOptions.Select(o => o.ToString()));
+        }
+        finally
+        {
+            Loc.Instance.SetCulture("en");
+        }
     }
 
     [AvaloniaFact]

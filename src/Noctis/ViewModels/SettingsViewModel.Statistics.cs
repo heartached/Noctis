@@ -30,10 +30,10 @@ public partial class SettingsViewModel
 
     private static IReadOnlyList<StatsPeriodOption> BuildStatsPeriodOptions() => new StatsPeriodOption[]
     {
-        new(ListeningPeriod.Last7Days, Loc.T("Stats.Period7Days")),
-        new(ListeningPeriod.Last30Days, Loc.T("Stats.Period30Days")),
-        new(ListeningPeriod.ThisYear, Loc.T("Stats.PeriodYear")),
-        new(ListeningPeriod.AllTime, Loc.T("Stats.PeriodAll")),
+        new(ListeningPeriod.Last7Days, "Stats.Period7Days"),
+        new(ListeningPeriod.Last30Days, "Stats.Period30Days"),
+        new(ListeningPeriod.ThisYear, "Stats.PeriodYear"),
+        new(ListeningPeriod.AllTime, "Stats.PeriodAll"),
     };
 
     /// <summary>The pill's picked choice (two-way with its ComboBox).</summary>
@@ -55,6 +55,7 @@ public partial class SettingsViewModel
         StatsPeriodOptions = BuildStatsPeriodOptions();
         OnPropertyChanged(nameof(StatsPeriodOptions));
         OnPropertyChanged(nameof(StatsPeriodChoice));
+        OnPropertyChanged(nameof(StatsEmptyText));
         if (SelectedSettingsTab == TabStatistics) RefreshLibraryStats();
     }
 
@@ -64,11 +65,12 @@ public partial class SettingsViewModel
     // ── Overview ──
 
     /// <summary>The log holds a play (any period): picks the empty line's words.</summary>
-    [ObservableProperty] private bool _statsHasPlayHistory;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatsEmptyText))] private bool _statsHasPlayHistory;
 
     /// <summary>What a listening card says without plays in the period: "No plays recorded yet"
-    /// for an empty log, "No plays in this period" otherwise (the page's two lines).</summary>
-    [ObservableProperty] private string _statsEmptyText = Loc.T("Statistics.NoPlaysRecordedYet");
+    /// for an empty log, "No plays in this period" otherwise (the page's two lines), in the
+    /// language of the moment.</summary>
+    public string StatsEmptyText => Loc.T(StatsHasPlayHistory ? "Stats.NoPlaysInPeriod" : "Statistics.NoPlaysRecordedYet");
 
     /// <summary>Local days of the period with a counted play.</summary>
     [ObservableProperty] private string _statsDaysWithMusic = "0";
@@ -149,7 +151,6 @@ public partial class SettingsViewModel
     private void ApplyStatsTab(StatisticsViewModel.StatisticsResult r)
     {
         StatsHasPlayHistory = r.HasPlayHistory;
-        StatsEmptyText = r.HasPlayHistory ? Loc.T("Stats.NoPlaysInPeriod") : Loc.T("Statistics.NoPlaysRecordedYet");
         StatsDaysWithMusic = r.DaysWithMusicText;
         StatsLongestStreak = r.LongestStreakDaysText;
         StatsHourBars.ReplaceAll(r.HourBars);
@@ -199,8 +200,11 @@ public partial class SettingsViewModel
     }
 }
 
-/// <summary>One choice of the Settings › Statistics period pill.</summary>
-public sealed record StatsPeriodOption(ListeningPeriod Period, string Label)
+/// <summary>One choice of the Settings › Statistics period pill. Its words are read when shown (the
+/// language at startup can be set after the view model is made); a language switch rebuilds the list.</summary>
+public sealed record StatsPeriodOption(ListeningPeriod Period, string LabelKey)
 {
+    public string Label => Loc.T(LabelKey);
+
     public override string ToString() => Label;
 }
