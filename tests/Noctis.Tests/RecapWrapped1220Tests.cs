@@ -361,7 +361,7 @@ public class RecapWrapped1220Tests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Corners_EachControlIsInItsCorner_RoundButtons36_GlyphsDeadCentre()
+    public void Corners_EachControlIsInItsCorner_TheAppsRoundButtons_GlyphsDeadCentre()
     {
         var rig = Open();
         try
@@ -373,38 +373,49 @@ public class RecapWrapped1220Tests : IDisposable
             var strip = BoundsIn(w.ProgressStrip, w);
             Assert.True(strip.Top < 20 && strip.Width > size.Width * 0.9, $"strip {strip}");
             Assert.Equal(rig.Vm.Story!.Slides.Count, rig.Vm.Playback!.Count);
-            // Top left: the name.
-            Assert.True(w.NameText.IsEffectivelyVisible);
-            Assert.Equal("2026 Wrapped", w.NameText.Text);
-            var name = BoundsIn(w.NameText, w);
-            Assert.True(name.Left < 60 && name.Top < 80, $"name {name}");
-            // Top right: Mute then Close.
-            var mute = BoundsIn(w.MuteButton, w);
+            // Owner 12-20 (second round): no name / year menu top left, no volume button top right,
+            // no song line bottom left. Only Close up there.
+            foreach (var gone in new[] { "NameText", "YearButton", "MuteButton", "NowPlayingRow", "NowPlayingBars", "NowPlayingText" })
+                Assert.Null(w.FindControl<Control>(gone));
             var close = BoundsIn(w.CloseButton, w);
-            Assert.True(close.Right > size.Width - 40 && close.Top < 80 && mute.Right <= close.Left, $"mute {mute}, close {close}");
+            Assert.True(close.Right > size.Width - 40 && close.Top < 80, $"close {close}");
+            var corners = w.FindControl<Panel>("Corners")!;
+            Assert.DoesNotContain(corners.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible),
+                t => !string.IsNullOrEmpty(t.Text));
+            Assert.Equal(5, corners.GetVisualDescendants().OfType<Button>().Count(b => b.IsEffectivelyVisible));
             // Bottom right: Previous, Play / Pause, Next, Share in a row.
             var row = new[] { w.PreviousButton, w.PlayPauseButton, w.NextButton, w.ShareButton }.Select(b => BoundsIn(b, w)).ToList();
             for (var i = 1; i < row.Count; i++) Assert.True(row[i - 1].Right <= row[i].Left, $"{i}: {row[i - 1]} then {row[i]}");
             Assert.True(row[^1].Right > size.Width - 40 && row[^1].Bottom > size.Height - 40, $"share {row[^1]}");
-            // Bottom left: the song playing.
-            Assert.True(w.NowPlayingRow.IsEffectivelyVisible);
-            var song = BoundsIn(w.NowPlayingRow, w);
-            Assert.True(song.Left < 60 && song.Bottom > size.Height - 60, $"song {song}");
 
-            foreach (var b in new[] { w.MuteButton, w.CloseButton, w.PreviousButton, w.PlayPauseButton, w.NextButton, w.ShareButton })
+            // The app's own round pop-up buttons (PillDialog.axaml: pill-secondary pill-round), so
+            // the same size, fill, hover and press as the X of every pop-up.
+            var popupX = new Button();
+            popupX.Classes.AddRange(new[] { "pill-secondary", "pill-round" });
+            var host = new Window { Content = popupX, Width = 200, Height = 200 };
+            host.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/PillDialog.axaml") });
+            host.Show();
+            PumpUntil(() => false, 40);
+            foreach (var b in new[] { w.CloseButton, w.PreviousButton, w.PlayPauseButton, w.NextButton, w.ShareButton })
             {
-                Assert.Equal(36, b.Bounds.Width);
-                Assert.Equal(36, b.Bounds.Height);
+                Assert.Contains("pill-secondary", b.Classes);
+                Assert.Contains("pill-round", b.Classes);
+                Assert.Equal(popupX.Bounds.Size, b.Bounds.Size);
+                Assert.Equal(34, b.Bounds.Width);
+                Assert.Equal(popupX.CornerRadius, b.CornerRadius);
+                Assert.Equal(popupX.Padding, b.Padding);
                 foreach (var glyph in b.GetVisualDescendants().OfType<ShapePath>().Where(p => p.IsEffectivelyVisible))
                 {
                     Assert.Equal(16, glyph.Bounds.Width);
-                    var bc = b.TranslatePoint(new Point(18, 18), w)!.Value;
+                    Assert.Equal(2.4, glyph.StrokeThickness); // the shared pill-glyph's weight
+                    var bc = b.TranslatePoint(new Point(17, 17), w)!.Value;
                     var gc = glyph.TranslatePoint(new Point(8, 8), w)!.Value;
                     Assert.True(Math.Abs(bc.X - gc.X) < 0.01 && Math.Abs(bc.Y - gc.Y) < 0.01, $"{b.Name}: glyph box off the disc's middle");
                     var g = glyph.Data!.Bounds;
                     Assert.True(Math.Abs(g.Center.X - 8) < 0.06 && Math.Abs(g.Center.Y - 8) < 0.06, $"{b.Name}: glyph middle {g.Center}");
                 }
             }
+            host.Close();
             // With real rendering, the drawn glyph's pixels too (owner 12-12: dead centre).
             if (HeadlessTestApp.RealRendering)
             {
@@ -412,7 +423,7 @@ public class RecapWrapped1220Tests : IDisposable
                 PumpUntil(() => false, 80);
                 var frame = w.CaptureRenderedFrame();
                 Assert.NotNull(frame);
-                foreach (var b in new[] { w.MuteButton, w.CloseButton, w.PreviousButton, w.PlayPauseButton, w.NextButton, w.ShareButton })
+                foreach (var b in new[] { w.CloseButton, w.PreviousButton, w.PlayPauseButton, w.NextButton, w.ShareButton })
                 {
                     var (dx, dy) = RoundGlyphCentring1212Tests.ContentOffset(frame!, b.TranslatePoint(default, w)!.Value, b.Bounds.Size, inset: 8);
                     Assert.True(Math.Abs(dx) <= 0.75 && Math.Abs(dy) <= 0.75, $"{b.Name}: drawn glyph off the middle by ({dx:0.##},{dy:0.##}) px");
@@ -449,20 +460,8 @@ public class RecapWrapped1220Tests : IDisposable
             Click(w.PlayPauseButton);
             Assert.False(vm.IsPaused);
 
-            var muted = vm.IsMuted;
-            Click(w.MuteButton);
-            Assert.NotEqual(muted, vm.IsMuted);
-            Assert.Equal(Loc.T(vm.IsMuted ? "Recap.UnmuteTip" : "Recap.MuteTip"), ToolTip.GetTip(w.MuteButton));
-            // Muted, nothing plays: the song's corner is empty (no "Nothing playing" words).
-            if (vm.IsMuted) Assert.False(w.NowPlayingRow.IsVisible);
-            Click(w.MuteButton);
-            Assert.False(vm.IsMuted);
-            Assert.True(w.NowPlayingRow.IsVisible);
-            Assert.Equal(vm.Story!.Slides[vm.CurrentIndex].Clip!.Title, vm.NowPlaying!.Title);
-
             // The end card, played out: Play / Pause plays the story again.
-            vm.JumpToSlide(vm.Story.Slides.Count - 1);
-            Assert.False(w.NowPlayingRow.IsVisible); // the end card is silent
+            vm.JumpToSlide(vm.Story!.Slides.Count - 1);
             vm.Tick(60000);
             Assert.True(vm.IsFinished);
             Assert.True(w.ReplayGlyph.IsVisible && !w.PlayGlyph.IsVisible && !w.PauseGlyph.IsVisible);
@@ -529,46 +528,6 @@ public class RecapWrapped1220Tests : IDisposable
 
     private const double RecapProgressStripGap = Noctis.Controls.RecapProgressStrip.Gap;
 
-    [AvaloniaFact]
-    public void TheNameIsAMenuOfYears_WhenThereIsMoreThanOne()
-    {
-        var (tracks, _) = Lib();
-        var rig = Open();
-        try
-        {
-            // One year of listening: the name only.
-            Assert.False(rig.Win.YearButton.IsVisible);
-            Assert.True(rig.Win.NameText.IsVisible);
-        }
-        finally { CloseQuietly(rig); }
-
-        var log = Log(tracks, new DateTime(2025, 2, 1), 6);
-        Log(tracks, new DateTime(2026, 1, 3), 6, log);
-        rig = Open(log);
-        try
-        {
-            var w = rig.Win;
-            Assert.True(w.YearButton.IsVisible);
-            Assert.False(w.NameText.IsVisible);
-            w.YearMenu.ShowAt(w.YearButton);
-            Assert.True(PumpUntil(() => w.YearMenu.IsOpen));
-            var items = w.YearMenu.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { "2026 Wrapped", "2025 Wrapped" }, items.Select(i => (string)i.Header!));
-            Assert.Contains("current", items[0].Classes);
-            // Seen live 12-20: the menu opened as an empty pill (the rows were in Items, none was on
-            // screen) until the markup got the hidden first row the app's other filled menus have.
-            // The headless host shows the rows either way, so this only guards their layout; the
-            // live picture is the evidence for the fix.
-            Assert.True(PumpUntil(() => items.All(i => i.IsEffectivelyVisible && i.Bounds.Height > 10 && i.Bounds.Width > 40)),
-                "the year rows are not shown: " + string.Join(", ", items.Select(i => $"{i.Header} visible={i.IsEffectivelyVisible} {i.Bounds}")));
-            items[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
-            w.YearMenu.Hide();
-            Assert.True(PumpUntil(() => rig.Vm.Period == RecapSeason.PeriodOf(2025) && !rig.Vm.IsLoading && rig.Vm.Story?.Period == RecapSeason.PeriodOf(2025)));
-            Assert.Contains("2025 Wrapped", w.YearButton.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
-        }
-        finally { CloseQuietly(rig); }
-    }
-
     // ── Share ──
 
     /// <summary>A stand-in for ffmpeg: takes the frames, keeps its arguments, writes a file when
@@ -616,6 +575,18 @@ public class RecapWrapped1220Tests : IDisposable
         try
         {
             var items = w.ShareMenu.Items.OfType<MenuItem>().ToList();
+            // Every row carries one of the app's menu line icons (owner 12-20), a different one each.
+            var icons = items.Select(i => i.Icon as Noctis.Controls.LineIcon).ToList();
+            Assert.All(icons, icon =>
+            {
+                Assert.NotNull(icon);
+                Assert.Contains("mv2-icon", icon!.Classes);
+                Assert.NotNull(icon.Data);
+                // Drawn inside the icons' 24 px grid.
+                var box = icon.Data!.Bounds;
+                Assert.True(box.Left >= 1 && box.Top >= 1 && box.Right <= 23 && box.Bottom <= 23, $"icon bounds {box}");
+            });
+            Assert.Equal(5, icons.Select(i => i!.Data!.Bounds.ToString()).Distinct().Count());
             Assert.Equal(new[] { "Save image", "Save all images", "Save video", "Save video without music", "Copy image" },
                 items.Select(i => (string)i.Header!));
             void Press(string name) => items.Single(i => i.Name == name).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
@@ -772,9 +743,10 @@ public class RecapWrapped1220Tests : IDisposable
 
         var en = System.Xml.Linq.XDocument.Load(Path.Combine(RepoRoot(), "src", "Noctis.UI", "Localization", "Strings.resx"))
             .Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet();
-        foreach (var key in new[] { "Recap.Keys", "Recap.MusicNote", "Recap.WithMusic", "Recap.WithoutMusic", "Recap.Speed", "Recap.Slides", "Recap.Actions", "Recap.Period" })
+        foreach (var key in new[] { "Recap.Keys", "Recap.MusicNote", "Recap.WithMusic", "Recap.WithoutMusic", "Recap.Speed", "Recap.Slides", "Recap.Actions", "Recap.Period",
+                     "Recap.YearsTip", "Recap.MuteTip", "Recap.UnmuteTip" })
             Assert.DoesNotContain(key, en);
-        foreach (var key in new[] { "Recap.PreviousTip", "Recap.NextTip", "Recap.ShareTip", "Recap.YearsTip", "Recap.SaveVideoNoMusic", "Recap.CopyImage" })
+        foreach (var key in new[] { "Recap.PreviousTip", "Recap.NextTip", "Recap.ShareTip", "Recap.SaveVideoNoMusic", "Recap.CopyImage" })
             Assert.Contains(key, en);
     }
 

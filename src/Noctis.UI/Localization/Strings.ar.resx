@@ -10614,8 +10614,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.Skipped" xml:space="preserve"><value>تم تخطيها</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>إيقاف مؤقت (Space)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>تشغيل (Space)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>كتم الصوت (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>إلغاء الكتم (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>الموسيقى مكتومة، اضغط M</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>لا شيء قيد التشغيل</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>الموسيقى متوقفة أثناء تشغيل الوضع الحصري</value></data>
@@ -10624,7 +10622,6 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Recap.PreviousTip" xml:space="preserve"><value>السابق (→)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>التالي (←)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>مشاركة</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>اختيار سنة</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>حفظ الفيديو بدون موسيقى</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>نسخ الصورة</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>لم تُحفظ أي صورة|حُفظت صورة واحدة|حُفظت صورتان|حُفظت {0} صور|حُفظت {0} صورة|حُفظت {0} صورة</value></data>

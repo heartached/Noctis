@@ -5403,8 +5403,6 @@ Speichern ersetzt sie durch die geprüften Songtexte. Eine Songtext-Datei, die N
   <data name="Recap.Skipped" xml:space="preserve"><value>übersprungen</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>Pause (Leertaste)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>Abspielen (Leertaste)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>Stumm (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Ton an (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>Musik stumm, M drücken</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>Nichts wird abgespielt</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Keine Musik, solange der Exklusivmodus an ist</value></data>
@@ -5413,7 +5411,6 @@ Speichern ersetzt sie durch die geprüften Songtexte. Eine Songtext-Datei, die N
   <data name="Recap.PreviousTip" xml:space="preserve"><value>Zurück (←)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>Weiter (→)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>Teilen</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>Jahr wählen</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Video ohne Musik speichern</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>Bild kopieren</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} Bild gespeichert|{0} Bilder gespeichert</value></data>

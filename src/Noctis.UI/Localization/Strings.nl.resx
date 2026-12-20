@@ -5412,8 +5412,6 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.Skipped" xml:space="preserve"><value>overgeslagen</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>Pauzeren (spatie)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>Afspelen (spatie)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>Dempen (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Dempen opheffen (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>Muziek gedempt, druk op M</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>Er speelt niets</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Geen muziek zolang de exclusieve modus aan staat</value></data>
@@ -5422,7 +5420,6 @@ Opslaan vervangt die door de gecontroleerde songtekst. Een songtekstbestand dat 
   <data name="Recap.PreviousTip" xml:space="preserve"><value>Vorige (←)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>Volgende (→)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>Delen</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>Kies een jaar</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Video zonder muziek opslaan</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>Afbeelding kopiëren</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} afbeelding opgeslagen|{0} afbeeldingen opgeslagen</value></data>

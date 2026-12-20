@@ -5466,8 +5466,6 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.Skipped" xml:space="preserve"><value>atlandı</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>Duraklat (Boşluk)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>Oynat (Boşluk)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>Sesi kapat (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Sesi aç (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>Müzik sessiz, M'ye basın</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>Hiçbir şey çalmıyor</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Özel Mod açıkken müzik kapalı</value></data>
@@ -5476,7 +5474,6 @@ Kaydetmek onları kontrol ettiğin sözlerle değiştirir. Noctis'in yazmadığ�
   <data name="Recap.PreviousTip" xml:space="preserve"><value>Önceki (←)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>Sonraki (→)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>Paylaş</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>Yıl seç</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Videoyu müziksiz kaydet</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>Görseli kopyala</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} görsel kaydedildi|{0} görsel kaydedildi</value></data>

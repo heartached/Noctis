@@ -17,8 +17,9 @@ namespace Noctis.Views;
 /// <summary>
 /// The listening story, "2026 Wrapped" (owner 12-20): a borderless full-screen window on the
 /// screen the Noctis window is on, the story painted over all of it by <see cref="RecapPainter"/>
-/// and the controls in the corners only (progress along the top, the name, Mute and Close, the
-/// song playing, Previous / Play-Pause / Next / Share). It fades in on open and out on close;
+/// and the controls in the corners only (progress along the top, Close top right, Previous /
+/// Play-Pause / Next / Share bottom right: the app's own round pop-up buttons). It fades in on
+/// open and out on close;
 /// after <see cref="IdleDelay"/> without the pointer moving the corners fade away and the pointer
 /// hides (not while paused or a menu is open). Keys: Right / Left step, Space pauses, M mutes,
 /// R plays again, Esc closes; a click on the right half steps on, the left half back.
@@ -49,12 +50,8 @@ public partial class RecapDialog : Window
         AddHandler(PointerMovedEvent, OnPointerMovedTunnel, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, (_, _) => Wake(), RoutingStrategies.Tunnel, handledEventsToo: true);
         StoryView.Framed += OnStoryFramed;
-        YearMenu.Opening += OnYearMenuOpening;
-        foreach (var flyout in new[] { YearMenu, ShareMenu })
-        {
-            flyout.Opened += (_, _) => SyncIdle();
-            flyout.Closed += (_, _) => SyncIdle();
-        }
+        ShareMenu.Opened += (_, _) => SyncIdle();
+        ShareMenu.Closed += (_, _) => SyncIdle();
     }
 
     public RecapDialog(RecapViewModel vm) : this()
@@ -64,7 +61,6 @@ public partial class RecapDialog : Window
 
     private RecapViewModel? Vm => DataContext as RecapViewModel;
 
-    internal MenuFlyout YearMenu => (MenuFlyout)YearButton.Flyout!;
     internal MenuFlyout ShareMenu => (MenuFlyout)ShareButton.Flyout!;
 
     /// <summary>How long the pointer may rest before the corners fade (tests shorten it).</summary>
@@ -183,9 +179,7 @@ public partial class RecapDialog : Window
         switch (e.PropertyName)
         {
             case nameof(RecapViewModel.IsPaused):
-            case nameof(RecapViewModel.IsMuted):
             case nameof(RecapViewModel.IsFinished):
-            case nameof(RecapViewModel.NowPlaying):
                 UpdateButtons();
                 if (e.PropertyName == nameof(RecapViewModel.IsPaused)) SyncIdle();
                 break;
@@ -195,7 +189,7 @@ public partial class RecapDialog : Window
         }
     }
 
-    /// <summary>Play / Pause's glyph and words, Mute's words, the song's bars.</summary>
+    /// <summary>Play / Pause's glyph and words.</summary>
     private void UpdateButtons()
     {
         if (Vm is not { } vm) return;
@@ -205,31 +199,11 @@ public partial class RecapDialog : Window
         var play = Loc.T(vm.IsFinished ? "Recap.ReplayTip" : vm.IsPaused ? "Recap.PlayTip" : "Recap.PauseTip");
         ToolTip.SetTip(PlayPauseButton, play);
         AutomationProperties.SetName(PlayPauseButton, play);
-        var mute = Loc.T(vm.IsMuted ? "Recap.UnmuteTip" : "Recap.MuteTip");
-        ToolTip.SetTip(MuteButton, mute);
-        AutomationProperties.SetName(MuteButton, mute);
-        NowPlayingBars.Classes.Set("live", !vm.IsPaused && !vm.ReducedMotion);
-    }
-
-    // ── The name's menu: the years with enough listening, newest first ──
-
-    private void OnYearMenuOpening(object? sender, EventArgs e)
-    {
-        if (Vm is not { } vm) return;
-        // Index 0 is the hidden placeholder from the XAML; see there.
-        for (var i = YearMenu.Items.Count - 1; i >= 1; i--) YearMenu.Items.RemoveAt(i);
-        foreach (var option in vm.YearOptions)
-        {
-            var item = new MenuItem { Header = option.Name, Tag = option.Year };
-            if (option.IsCurrent) item.Classes.Add("current");
-            item.Click += (_, _) => vm.ShowYearCommand.Execute(option.Year);
-            YearMenu.Items.Add(item);
-        }
     }
 
     // ── Idle: the corners fade and the pointer hides ──
 
-    private bool AnyMenuOpen => YearMenu.IsOpen || ShareMenu.IsOpen;
+    private bool AnyMenuOpen => ShareMenu.IsOpen;
 
     private void OnPointerMovedTunnel(object? sender, PointerEventArgs e)
     {

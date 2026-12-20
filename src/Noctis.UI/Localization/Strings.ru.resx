@@ -5412,8 +5412,6 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.Skipped" xml:space="preserve"><value>пропущен</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>Пауза (Пробел)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>Воспроизвести (Пробел)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>Выключить звук (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Включить звук (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>Музыка выключена, нажмите M</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>Ничего не играет</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Музыка выключена, пока включён монопольный режим</value></data>
@@ -5422,7 +5420,6 @@ LRCLIB — открытая база текстов песен. Текст со�
   <data name="Recap.PreviousTip" xml:space="preserve"><value>Назад (←)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>Далее (→)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>Поделиться</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>Выбрать год</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Сохранить видео без музыки</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>Копировать изображение</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>Сохранено {0} изображение|Сохранено {0} изображения|Сохранено {0} изображений</value></data>

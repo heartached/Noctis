@@ -5412,8 +5412,6 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.Skipped" xml:space="preserve"><value>omitida</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>Pausa (Espacio)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>Reproducir (Espacio)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>Silenciar (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Activar sonido (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>Música silenciada, pulsa M</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>No se reproduce nada</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Sin música mientras el modo exclusivo está activado</value></data>
@@ -5422,7 +5420,6 @@ Al guardar se reemplaza por la letra que revisaste. Un archivo de letra que Noct
   <data name="Recap.PreviousTip" xml:space="preserve"><value>Anterior (←)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>Siguiente (→)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>Compartir</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>Elegir un año</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Guardar vídeo sin música</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>Copiar imagen</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} imagen guardada|{0} imágenes guardadas</value></data>

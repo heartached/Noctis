@@ -5412,8 +5412,6 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.Skipped" xml:space="preserve"><value>رد شد</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>مکث (Space)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>پخش (Space)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>بی‌صدا (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>صدادار (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>موسیقی بی‌صداست، M را بزنید</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>چیزی پخش نمی‌شود</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>تا وقتی حالت انحصاری روشن است موسیقی خاموش است</value></data>
@@ -5422,7 +5420,6 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.PreviousTip" xml:space="preserve"><value>قبلی (→)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>بعدی (←)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>اشتراک‌گذاری</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>انتخاب سال</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>ذخیره ویدیو بدون موسیقی</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>کپی تصویر</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0} تصویر ذخیره شد|{0} تصویر ذخیره شد</value></data>

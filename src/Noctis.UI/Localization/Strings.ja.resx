@@ -10614,8 +10614,6 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.Skipped" xml:space="preserve"><value>スキップ</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>一時停止 (Space)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>再生 (Space)</value></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>ミュート (M)</value></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>ミュート解除 (M)</value></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>ミュート中、M キーで解除</value></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>再生中の曲はありません</value></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>排他モードがオンの間は音楽が流れません</value></data>
@@ -10624,7 +10622,6 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.PreviousTip" xml:space="preserve"><value>前へ (←)</value></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>次へ (→)</value></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>共有</value></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>年を選択</value></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>音楽なしで動画を保存</value></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>画像をコピー</value></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>{0}枚の画像を保存しました</value></data>

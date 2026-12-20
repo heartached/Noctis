@@ -5412,8 +5412,6 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="Recap.Skipped" xml:space="preserve"><value>skipped</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>Pause (Space)</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>Play (Space)</value><comment>Recap story (Statistics)</comment></data>
-  <data name="Recap.MuteTip" xml:space="preserve"><value>Mute (M)</value><comment>Recap story (Statistics)</comment></data>
-  <data name="Recap.UnmuteTip" xml:space="preserve"><value>Unmute (M)</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.MusicMuted" xml:space="preserve"><value>Music muted, press M</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.NothingPlaying" xml:space="preserve"><value>Nothing playing</value><comment>Recap story (Statistics)</comment></data>
   <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>Music is off while Exclusive Mode is on</value><comment>Recap story (Statistics)</comment></data>
@@ -5422,7 +5420,6 @@ Saving replaces them with the lyrics you checked. A lyrics file Noctis didn't wr
   <data name="Recap.PreviousTip" xml:space="preserve"><value>Previous (←)</value><comment>Wrapped full screen: the Previous button (tooltip and screen-reader name); the arrow is the key</comment></data>
   <data name="Recap.NextTip" xml:space="preserve"><value>Next (→)</value><comment>Wrapped full screen: the Next button (tooltip and screen-reader name); the arrow is the key</comment></data>
   <data name="Recap.ShareTip" xml:space="preserve"><value>Share</value><comment>Wrapped full screen: the Share button (opens the save and copy menu)</comment></data>
-  <data name="Recap.YearsTip" xml:space="preserve"><value>Choose a year</value><comment>Wrapped full screen: the name button at the top left that opens the menu of years</comment></data>
   <data name="Recap.SaveVideoNoMusic" xml:space="preserve"><value>Save video without music</value><comment>Share menu item: saves the video with no sound</comment></data>
   <data name="Recap.CopyImage" xml:space="preserve"><value>Copy image</value><comment>Share menu item: copies the slide on screen as a picture</comment></data>
   <data name="Recap.SavedImages" xml:space="preserve"><value>Saved {0} image|Saved {0} images</value><comment>Status after Save all images: {0} = files written. Plural forms, see Mobile.Count.Songs.</comment></data>
