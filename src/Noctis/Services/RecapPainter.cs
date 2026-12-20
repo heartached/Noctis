@@ -15,8 +15,9 @@ public sealed record RecapChrome(IReadOnlyList<double> Fills, bool Paused, bool 
     public string? ChipNote { get; init; }
 }
 
-/// <summary>A piece of text the painter drew and the box it had to stay in, both in canvas pixels (tests).</summary>
-public readonly record struct RecapTextBox(string Text, SKRect Drawn, SKRect Allowed);
+/// <summary>A piece of text the painter drew and the box it had to stay in, both in canvas pixels,
+/// and the opacity it was drawn at (tests).</summary>
+public readonly record struct RecapTextBox(string Text, SKRect Drawn, SKRect Allowed, float Alpha = 1);
 
 /// <summary>
 /// Draws a recap story slide at a moment: a pure function of (story, slide, time, size) onto a
@@ -52,12 +53,19 @@ public static partial class RecapPainter
     /// <summary>
     /// Draws <paramref name="frame"/> into a <paramref name="width"/> x <paramref name="height"/>
     /// area at the canvas origin. <paramref name="chrome"/> null: a clean picture (export).
+    /// A landscape area (width / height of at least <see cref="WideAspect"/>) gets the wide
+    /// layout: backdrops edge to edge, the slide on a 1280 x 720 stage, no chrome, no label.
     /// </summary>
     public static void Draw(SKCanvas canvas, RecapAssets assets, RecapFrame frame, float width, float height,
         bool reduced = false, RecapChrome? chrome = null, float cornerRadius = 0, List<RecapTextBox>? textLog = null)
     {
         var story = assets.Story;
         if (story.Slides.Count == 0 || width <= 0 || height <= 0) return;
+        if (width / height >= WideAspect)
+        {
+            DrawWide(canvas, assets, frame, width, height, reduced, textLog);
+            return;
+        }
         var slide = Math.Clamp(frame.Slide, 0, story.Slides.Count - 1);
         var scale = Math.Min(width / LogicalWidth, height / LogicalHeight);
         canvas.Save();
@@ -159,6 +167,7 @@ public static partial class RecapPainter
     {
         var s = ctx.A.Story.Slides[slide];
         var look = ctx.A.Look(slide);
+        ctx.Look = look;
         switch (s.Kind)
         {
             case RecapSlideKind.Opening: Opening(ctx, t, look); break;

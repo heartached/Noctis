@@ -31,17 +31,7 @@ public sealed class RecapTexts
         PeriodShort = p.Label(c);
         Label = Loc.T("Recap.LabelFormat", Name, PeriodShort);
 
-        // Opening
-        if (p.IsAllTime)
-        {
-            HeadTop = Loc.T("Recap.Everything");
-            HeadBottom = Loc.T("Recap.Since", LocalDateFormat.YearMonth(story.FirstDay, c));
-        }
-        else
-        {
-            HeadTop = Loc.T("Recap.Your", PeriodShort);
-            HeadBottom = Loc.T(story.IsRunning ? "Recap.SoFar" : "Recap.StartToFinish");
-        }
+        // Opening: the period, the name, the dates (no "Your", no "so far": owner 12-20, plain words).
         Range = Loc.T("Recap.Range", LocalDateFormat.Date(story.FirstDay, c, shortMonth: false),
             LocalDateFormat.Date(story.LastDay, c, shortMonth: false));
 
@@ -49,8 +39,7 @@ public sealed class RecapTexts
         // Time listened
         FirstSongLabel = p.IsAllTime ? Loc.T("Recap.FirstSongLog") : Loc.T("Recap.FirstSongOf", PeriodShort);
         FirstSongWhen = story.FirstSongAt is { } at ? $"{WrapPeriod.MonthDay(at, c)}, {at.ToString("t", c)}" : string.Empty;
-        ListenedFor = Loc.T("Recap.ListenedFor");
-        MinutesWord = Loc.Plural("Recap.MinutesWord", s.TotalMinutes);
+        MinutesLabel = Loc.T("Recap.MinutesListened");
         var chips = new List<string>();
         var hours = WholeHours(s.TotalMinutes);
         if (hours > 0) chips.Add(Loc.Plural("Recap.Hours", hours));
@@ -60,17 +49,9 @@ public sealed class RecapTexts
 
         // When
         var peak = story.PeakHour;
-        PeakTitle = peak >= 0 ? Loc.T("Recap.MostAt", HourLabel(peak, c)) : string.Empty;
-        PeakSub = Loc.T(peak switch
-        {
-            >= 5 and < 12 => "Recap.Morning",
-            >= 12 and < 18 => "Recap.Afternoon",
-            >= 18 => "Recap.Evening",
-            _ => "Recap.Night",
-        });
+        PeakTitle = peak >= 0 ? Loc.T("Recap.MostPlayedAt", HourLabel(peak, c)) : string.Empty;
         PlaysByHour = Loc.T("Recap.PlaysByHour");
         HourTicks = new[] { HourLabel(0, c), HourLabel(6, c), HourLabel(12, c), HourLabel(18, c) };
-        MostPlayedAt = peak >= 0 ? Loc.T("Recap.MostPlayedAt", HourLabel(peak, c)) : string.Empty;
         BusiestDayLabel = Loc.T("Recap.BusiestDay");
         BusiestDay = s.MostActiveDay is { } day
             ? $"{c.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek)} {WrapPeriod.MonthDay(day, c)}"
@@ -86,11 +67,9 @@ public sealed class RecapTexts
             : string.Empty;
 
         // Genres, artists
-        SoundsTitle = Loc.T("Recap.SoundsTitle");
-        SoundsSub = Loc.Plural("Recap.SoundsSub", story.Genres.Count);
+        GenresTitle = Loc.T("Recap.TopGenres");
         GenreShares = story.Genres.Select(g => WrapStatsBuilder.FormatShare(g.Share * 100)).ToList();
-        CloseBehind = Loc.T("Recap.CloseBehind");
-        ArtistsSub = Loc.Plural("Recap.ArtistsSub", Math.Max(0, Math.Min(story.Artists.Count, 5) - 1));
+        ArtistsTitle = Loc.T("Recap.TopArtists");
         TopArtistLabel = Loc.T("Recap.TopArtistLabel");
         if (story.Artists.Count > 0)
         {
@@ -99,12 +78,13 @@ public sealed class RecapTexts
             var aHours = a.Minutes >= 90 ? (long)Math.Round(a.Minutes / 60.0) : 0;
             TopArtistHours = aHours > 0 ? Loc.Plural("Recap.AboutHours", aHours) : string.Empty;
             var lines = new List<string>();
-            if (a.FirstPlayed is { } since) lines.Add(Loc.T("Recap.WithYouSince", LocalDateFormat.Date(since, c, shortMonth: true)));
+            if (a.FirstPlayed is { } since) lines.Add(Loc.T("Recap.FirstPlayedOn", LocalDateFormat.Date(since, c, shortMonth: true)));
             if (a.TopSong is { } ts) lines.Add(Loc.T("Recap.MostPlayed", ts.Title));
             TopArtistLines = lines;
         }
 
         // Songs, album
+        SongsTitle = Loc.T("Recap.TopSongs");
         TopSongArtist = story.Songs.Count > 0 ? story.Songs[0].Artist : string.Empty;
         TopAlbumLabel = Loc.T("Recap.TopAlbumLabel");
         if (story.Album is { } al)
@@ -117,7 +97,7 @@ public sealed class RecapTexts
                     ? Loc.Plural("Recap.AllSongs", al.SongCount)
                     : Loc.Plural("Recap.SongsHeard", al.SongCount, al.SongsHeard.ToString("N0", c)));
             AlbumChips = albumChips;
-            AlbumBest = al.TopSong is { } best ? Loc.T("Recap.MostPlayedFromIt", best.Title) : string.Empty;
+            AlbumBest = al.TopSong is { } best ? Loc.T("Recap.MostPlayed", best.Title) : string.Empty;
         }
 
         // Discoveries
@@ -128,8 +108,8 @@ public sealed class RecapTexts
             .ToList();
 
         // Sound quality
-        LosslessLine = Loc.T("Recap.LosslessLine");
-        HiResLine = Loc.T("Recap.HiResLine");
+        LosslessLine = Loc.T("Recap.Lossless");
+        HiResLine = Loc.T("Recap.HiRes");
         LosslessFinal = WrapStatsBuilder.FormatShare(s.LosslessPercent);
         HiResFinal = WrapStatsBuilder.FormatShare(s.HiResPercent);
         Formats = story.Formats.Select(f => (f.Name.Length > 0 ? f.Name : Loc.T("Recap.Other"), WrapStatsBuilder.FormatShare(f.Percent))).ToList();
@@ -141,11 +121,8 @@ public sealed class RecapTexts
         {
             var prevLabel = WrapViewModel.PreviousLabel(prev, p, c);
             Delta = (s.TotalMinutes - prev.Minutes) * 100.0 / prev.Minutes;
-            var rounded = Math.Round(Delta);
-            // A short fixed title; the exact range compared with goes on the small line under it
-            // (the title with the range in it ran over two lines: "More than Jan 1 – Dec 19, 2025").
-            CompareTitle = Loc.T(rounded > 0 ? "Recap.MoreThanLastTime" : rounded < 0 ? "Recap.LessThanLastTime" : "Recap.AboutTheSame");
-            CompareSub = Loc.T("Recap.ComparedWith", prevLabel);
+            // One plain label with what is compared ("Compared with 2025"); the change says the rest.
+            CompareTitle = Loc.T("Recap.ComparedWith", prevLabel);
             CompareNow = p.Label(c, withYear: false);
             ComparePrev = prevLabel;
             CompareNowMinutes = Loc.T("Recap.MinutesShort", s.TotalMinutes.ToString("N0", c));
@@ -181,7 +158,6 @@ public sealed class RecapTexts
         Replay = Loc.T("Recap.Replay");
 
         NotEnoughTitle = Loc.T("Recap.NotEnoughTitle");
-        NotEnoughBody = Loc.T("Recap.NotEnoughBody");
         Paused = Loc.T("Recap.Paused");
     }
 
@@ -204,19 +180,16 @@ public sealed class RecapTexts
 
     public string Percent(double value) => $"{Math.Round(value).ToString("0", Culture)}%";
 
-    public string HeadTop { get; }
-    public string HeadBottom { get; }
     public string Range { get; }
     public string FirstSongLabel { get; }
     public string FirstSongWhen { get; }
-    public string ListenedFor { get; }
-    public string MinutesWord { get; }
+    /// <summary>"Minutes listened": the label over the big number.</summary>
+    public string MinutesLabel { get; }
     public IReadOnlyList<string> MinuteChips { get; }
+    /// <summary>"Most played at 11 PM".</summary>
     public string PeakTitle { get; }
-    public string PeakSub { get; }
     public string PlaysByHour { get; }
     public IReadOnlyList<string> HourTicks { get; }
-    public string MostPlayedAt { get; }
     public string BusiestDayLabel { get; }
     public string BusiestDay { get; }
     public string BusiestMinutes { get; }
@@ -224,14 +197,13 @@ public sealed class RecapTexts
     public string StreakLabel { get; }
     public string StreakDays { get; }
     public string StreakRange { get; }
-    public string SoundsTitle { get; }
-    public string SoundsSub { get; }
+    public string GenresTitle { get; }
     public IReadOnlyList<string> GenreShares { get; }
-    public string CloseBehind { get; }
-    public string ArtistsSub { get; }
+    public string ArtistsTitle { get; }
     public string TopArtistLabel { get; }
     public string TopArtistHours { get; } = string.Empty;
     public IReadOnlyList<string> TopArtistLines { get; } = Array.Empty<string>();
+    public string SongsTitle { get; }
     public string TopSongArtist { get; }
     public string TopAlbumLabel { get; }
     public IReadOnlyList<string> AlbumChips { get; } = Array.Empty<string>();
@@ -248,8 +220,6 @@ public sealed class RecapTexts
     public string HiResRow { get; }
     public double Delta { get; }
     public string CompareTitle { get; } = string.Empty;
-    /// <summary>The small line under the comparison's title: the exact range compared with.</summary>
-    public string CompareSub { get; } = string.Empty;
     public string CompareNow { get; } = string.Empty;
     public string ComparePrev { get; } = string.Empty;
     public string CompareNowMinutes { get; } = string.Empty;
@@ -267,6 +237,5 @@ public sealed class RecapTexts
     public string Copy { get; }
     public string Replay { get; }
     public string NotEnoughTitle { get; }
-    public string NotEnoughBody { get; }
     public string Paused { get; }
 }

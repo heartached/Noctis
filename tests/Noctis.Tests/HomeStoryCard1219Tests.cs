@@ -489,7 +489,7 @@ public class HomeStoryCard1219Tests : IDisposable
     {
         "Home.Story.Ready", "Home.Story.Line", "Home.Story.LineSoFar", "Home.Story.Play", "Home.Story.Later", "Home.Story.Hide",
         "Home.Story.LaterNotice", "Home.Story.HideNotice", "Settings.HomeStoryCard", "Settings.HomeStoryCardDesc",
-        "Recap.MoreThanLastTime", "Recap.LessThanLastTime", "Recap.AboutTheSame", "Recap.ComparedWith",
+        "Recap.ComparedWith",
     };
 
     [Fact]
@@ -513,7 +513,8 @@ public class HomeStoryCard1219Tests : IDisposable
                 if (f != files.Single(x => Path.GetFileName(x) == "Strings.resx") && key != "Home.Story.Later")
                     Assert.NotEqual(en[key], v);
             }
-            foreach (var gone in new[] { "Recap.MoreThan", "Recap.LessThan", "Recap.SameAs" })
+            foreach (var gone in new[] { "Recap.MoreThan", "Recap.LessThan", "Recap.SameAs",
+                "Recap.MoreThanLastTime", "Recap.LessThanLastTime", "Recap.AboutTheSame" })
                 Assert.False(values.ContainsKey(gone), $"{Path.GetFileName(f)} still has {gone}");
         }
         // The Settings row's description is one short sentence (SettingsDescriptionLengthTests' rule).
