@@ -433,6 +433,25 @@ public sealed class RecapAssets
     /// sits at k x step), dimmed, made once per screen and copied 1 : 1 by a frame (sliding a
     /// strip costs one copy; fifteen covers drawn and dimmed per frame cost several). Null without covers.
     /// </summary>
+    /// <summary>
+    /// Which cover sits at place <paramref name="k"/> of opening row <paramref name="row"/>. The
+    /// first and third rows drift the same way at the same speed, so the third runs half the wall
+    /// on: the two never show one cover in one column. The middle row drifts the other way and
+    /// runs the covers in reverse. (Seen live 12-20: with ten covers a fixed five-cover step per
+    /// row, added to the middle row's five-cover start, put the same covers in two rows.)
+    /// </summary>
+    internal static int OpeningCoverIndex(int row, int k, int count)
+    {
+        if (count <= 0) return 0;
+        var i = row switch
+        {
+            1 => count - 1 - k,
+            2 => k + Math.Max(1, count / 2),
+            _ => k,
+        };
+        return ((i % count) + count) % count;
+    }
+
     internal SKImage? OpeningRow(int row, float pxPerUnit, int fromU, int toU)
     {
         if (Wall.Count == 0 || pxPerUnit <= 0 || toU <= fromU || !IsAlive) return null;
@@ -459,10 +478,9 @@ public sealed class RecapAssets
             var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
             using var dim = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.05f, 0.42f));
             paint.ColorFilter = dim;
-            var offset = row * 5;
             for (var k = (int)Math.Floor(fromU / step); k * step < toU; k++)
             {
-                var path = Wall[(((k + offset) % Wall.Count) + Wall.Count) % Wall.Count];
+                var path = Wall[OpeningCoverIndex(row, k, Wall.Count)];
                 var image = Image(path, tile * pxPerUnit);
                 if (image == null) continue;
                 var r = SKRect.Create(k * step, 0, tile, tile);

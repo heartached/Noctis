@@ -615,6 +615,38 @@ public class RecapBands1220Tests : IDisposable
         return n;
     }
 
+    /// <summary>Seen live 12-20: with ten covers the opening's second and third rows showed the same
+    /// covers in the same places. The first and third rows (same drift) never share a cover in a
+    /// column, and the middle row runs another order, for every wall size.</summary>
+    [Fact]
+    public void OpeningRows_NeverShowTheSameCoversInTwoRows()
+    {
+        for (var count = 2; count <= 15; count++)
+        {
+            for (var k = -40; k <= 40; k++)
+            {
+                var first = RecapAssets.OpeningCoverIndex(0, k, count);
+                var third = RecapAssets.OpeningCoverIndex(2, k, count);
+                Assert.InRange(first, 0, count - 1);
+                Assert.InRange(third, 0, count - 1);
+                Assert.True(first != third, $"{count} covers, place {k}: rows 1 and 3 both show cover {first}");
+            }
+            if (count < 3) continue;
+            // The middle row starts five places on (it drifts from -1250): whatever its start, its
+            // run of covers is not the first or third row's run.
+            for (var shift = 0; shift < count; shift++)
+            {
+                var middle = Enumerable.Range(0, count).Select(k => RecapAssets.OpeningCoverIndex(1, k + shift, count)).ToArray();
+                foreach (var row in new[] { 0, 2 })
+                {
+                    var other = Enumerable.Range(0, count).Select(k => RecapAssets.OpeningCoverIndex(row, k, count)).ToArray();
+                    Assert.False(middle.SequenceEqual(other), $"{count} covers, shift {shift}: the middle row equals row {row + 1}");
+                }
+            }
+        }
+        Assert.Equal(0, RecapAssets.OpeningCoverIndex(1, 3, 0));
+    }
+
     // ── Cost ──
 
     /// <summary>Each slide's frame and the change's at 2560 x 1440 (raster, the screen's own format),
