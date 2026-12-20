@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Avalonia.Headless.XUnit;
 using Noctis.Localization;
 using Noctis.Models;
 using Noctis.Services;
@@ -221,7 +222,8 @@ public class RecapWide1220Tests : IDisposable
         AssertWideInside(story);
     }
 
-    [Fact]
+    // On the UI thread: a language switch notifies the controls other tests left bound.
+    [AvaloniaFact]
     public void Wide_RightToLeftAndJapanese_StayInside()
     {
         var (story, _) = Story();
@@ -496,7 +498,8 @@ public class RecapWide1220Tests : IDisposable
     }
 
     /// <summary>Writes every slide (built and mid-change) at three screens when NOCTIS_RECAP_PNG names a folder.</summary>
-    [Fact]
+    // On the UI thread: a language switch notifies the controls other tests left bound.
+    [AvaloniaFact]
     public void Wide_Pictures_ForTheEye()
     {
         var dir = Environment.GetEnvironmentVariable("NOCTIS_RECAP_PNG");
@@ -504,6 +507,8 @@ public class RecapWide1220Tests : IDisposable
         Directory.CreateDirectory(dir);
         var (story, _) = Story();
         using var h = new AssetsHolder(story);
+        for (var i = 0; i < story.Slides.Count; i++)
+            Save(RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 540, 960), $"portrait_{i:00}_{story.Slides[i].Kind}.png");
         foreach (var (w, ht) in Screens)
         for (var i = 0; i < story.Slides.Count; i++)
         {
