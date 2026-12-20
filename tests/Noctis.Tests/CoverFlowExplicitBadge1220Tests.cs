@@ -14,10 +14,17 @@ namespace Noctis.Tests;
 /// Owner 12-20, the Cover Flow page: in all three layouts (Classic, Cascade, Collage) the E
 /// badge is the Albums tile's (compact, an 8 px glyph, 4 px after the title, centred on the
 /// title line), and the Cascade layout's text column has no "NOW PLAYING" over the title and no
-/// "UP NEXT" over the next song's line.
+/// next-song line (first its "UP NEXT" label went, then the line itself).
 /// </summary>
 public class CoverFlowExplicitBadge1220Tests
 {
+    private static string FindRepoRoot()
+    {
+        var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Noctis.sln"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+    }
+
     private static void AssertAlbumsBadge(Border badge)
     {
         Assert.Contains("explicit-badge", badge.Classes);
@@ -38,10 +45,12 @@ public class CoverFlowExplicitBadge1220Tests
         var texts = info.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.DoesNotContain(Loc.T("CoverFlow.NOWPLAYING"), texts);
         Assert.DoesNotContain("UP NEXT", texts);
-        // The column starts with the title; the next song's line stands alone.
+        // The column is the playing song only: title, artist, album. No next-song line.
         Assert.IsType<MarqueeTextBlock>(info.Children[0]);
-        var upNext = view.FindControl<StackPanel>("UpNextStack")!;
-        Assert.IsType<TextBlock>(Assert.Single(upNext.Children));
+        Assert.Null(view.FindControl<StackPanel>("UpNextStack"));
+        Assert.Equal(new[] { "TitleMarquee", "ArtistLink", "AlbumLink" }, info.Children.Select(c => c.Name));
+        Assert.DoesNotContain("Row[8]", System.IO.File.ReadAllText(System.IO.Path.Combine(FindRepoRoot(), "src", "Noctis", "Views", "CoverFlowView.axaml"))
+            .Split("NOW-PLAYING COLUMN")[1]);
 
         var title = view.FindControl<MarqueeTextBlock>("TitleMarquee")!;
         var badge = Assert.IsType<Border>(title.InlineContent);

@@ -801,7 +801,7 @@
                             MaxWidth="600"
                             Margin="48,0,40,0"
                             Spacing="6">
-                    <!-- Owner 12-20: no "NOW PLAYING" over the title and no "UP NEXT" over the next song's line. -->
+                    <!-- Owner 12-20: no "NOW PLAYING" over the title. -->
                     <ctrl:MarqueeTextBlock x:Name="TitleMarquee"
                                            Text="{Binding FocusedSlot.Title}"
                                            FontSize="40"
@@ -850,23 +850,8 @@
                                                IsForAlbum="True" />
                     </Button>
 
-                    <!-- Up next: the +1 card's track, so the pile has a caption (the queue only). -->
-                    <StackPanel x:Name="UpNextStack"
-                                Spacing="2" Margin="1,26,0,0">
-                        <StackPanel.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="IsUpNextSource"/>
-                                <Binding Path="Row[8].HasItem"/>
-                            </MultiBinding>
-                        </StackPanel.IsVisible>
-                        <TextBlock FontSize="14" Opacity="0.75"
-                                   TextTrimming="CharacterEllipsis"
-                                   MaxWidth="540" HorizontalAlignment="Left">
-                            <Run Text="{Binding Row[8].TitleDisplay}" FontWeight="SemiBold"/>
-                            <Run Text=" · "/>
-                            <Run Text="{Binding Row[8].Artist}"/>
-                        </TextBlock>
-                    </StackPanel>
+                    <!-- Owner 12-20: no next-song line under the album (title · artist of the +1
+                         card): the column is the playing song only. -->
                 </StackPanel>
 
             </Grid>

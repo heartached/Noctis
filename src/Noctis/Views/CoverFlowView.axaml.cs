@@ -798,7 +798,6 @@ public partial class CoverFlowView : UserControl
         TitleMarquee.HorizontalAlignment = align;
         ArtistLink.HorizontalAlignment = align;
         AlbumLink.HorizontalAlignment = align;
-        UpNextStack.HorizontalAlignment = align;
     }
 
     /// <summary>
