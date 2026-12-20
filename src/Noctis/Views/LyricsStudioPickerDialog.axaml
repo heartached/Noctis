@@ -223,7 +223,7 @@
                                                        TextTrimming="CharacterEllipsis" MaxLines="1" />
                                             <Border Grid.Column="1"
                                                     Classes="explicit-badge compact"
-                                                    Margin="6,0,0,0"
+                                                    Margin="2,0,0,0"
                                                     IsVisible="{Binding IsExplicit}"
                                                     ToolTip.Tip="{loc:T AddSongs.ExplicitTip}">
                                                 <TextBlock Text="E"

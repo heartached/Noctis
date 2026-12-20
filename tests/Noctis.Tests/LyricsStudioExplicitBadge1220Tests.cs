@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Noctis.Controls;
 using Noctis.Models;
 using Noctis.Services.Lyrics;
 using Noctis.Services.LyricsStudio;
@@ -45,15 +47,86 @@ public class LyricsStudioExplicitBadge1220Tests : IDisposable
         return vm;
     }
 
+    private static readonly Uri SharedStyles = new("avares://Noctis.UI/Assets/Styles.axaml");
+
+    /// <summary>The icons and the shared styles (the badge classes live there). Each is checked on its
+    /// own: other classes load the icons alone, which would make a combined check skip the styles.</summary>
     private static void EnsureAppResources()
     {
         var app = Application.Current!;
-        if (app.Resources.TryGetResource("ChevronDownThinIcon", null, out _)) return;
-        app.Resources["InterSemiBold"] = FontFamily.Default;
-        app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/"))
+        if (!app.Resources.TryGetResource("ChevronDownThinIcon", null, out _))
         {
-            Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml")
-        });
+            app.Resources["InterSemiBold"] = FontFamily.Default;
+            app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/"))
+            {
+                Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml")
+            });
+        }
+        if (!app.Styles.OfType<StyleInclude>().Any(s => s.Source == SharedStyles))
+            app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = SharedStyles });
+    }
+
+    /// <summary>The badge's left edge and vertical centre in its title's coordinates, less the title text's width and centre.</summary>
+    private static (double Gap, double Centre) Place(TextBlock title, string text, Control badge)
+    {
+        var origin = badge.TranslatePoint(new Point(0, badge.Bounds.Height / 2), title)!.Value;
+        var probe = new TextBlock { Text = text, FontSize = title.FontSize, FontWeight = title.FontWeight, FontFamily = title.FontFamily };
+        probe.Measure(Size.Infinity);
+        return (origin.X - probe.DesiredSize.Width, origin.Y - title.Bounds.Height / 2);
+    }
+
+    /// <summary>
+    /// The Albums tile's E badge (owner 12-20: "small and the right position just like inside of the
+    /// albums section"): the shared compact classes (HighlightTextBlock.CreateExplicitBadge), the
+    /// same size and colour, the same distance after the title's last glyph and the same vertical
+    /// centre as a HighlightTextBlock title of the same text and font.
+    /// </summary>
+    private static void AssertAlbumsBadge(TextBlock title, Border badge, string where)
+    {
+        Assert.True(badge.IsEffectivelyVisible, where + ": badge hidden");
+        Assert.Contains("explicit-badge", badge.Classes);
+        Assert.Contains("compact", badge.Classes);
+        var e = Assert.IsType<TextBlock>(badge.Child);
+        Assert.Equal("E", e.Text);
+        Assert.Contains("explicit-badge-text", e.Classes);
+        Assert.Contains("compact", e.Classes);
+        Assert.Equal(8, e.FontSize);
+        Assert.Equal(0.9, e.Opacity, 3);
+
+        var tile = new HighlightTextBlock
+        {
+            DisplayText = title.Text!, IsExplicit = true,
+            FontSize = title.FontSize, FontWeight = title.FontWeight, FontFamily = title.FontFamily,
+        };
+        var host = new Window { Width = 1200, Height = 200, Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { tile } } };
+        host.Show();
+        try
+        {
+            Settle(host);
+            var tileBadge = tile.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("explicit-badge"));
+            var tileE = (TextBlock)tileBadge.Child!;
+            // The same box (a layout-rounding pixel apart: a grid column rounds the width up).
+            Assert.True(Math.Abs(tileBadge.Bounds.Width - badge.Bounds.Width) <= 1 && Math.Abs(tileBadge.Bounds.Height - badge.Bounds.Height) <= 0.5,
+                $"{where}: badge {badge.Bounds.Size}, the Albums tile's {tileBadge.Bounds.Size}");
+            Assert.Equal(tileBadge.Background, badge.Background);
+            Assert.Equal(tileBadge.CornerRadius, badge.CornerRadius);
+            Assert.Equal(tileE.Foreground, e.Foreground);
+            Assert.Equal(tileE.FontWeight, e.FontWeight);
+
+            var (gap, centre) = Place(title, title.Text!, badge);
+            var (tileGap, tileCentre) = Place(tile, title.Text!, tileBadge);
+            TestContext.Current.TestOutputHelper?.WriteLine(
+                $"{where}: gap {gap:F2} (tile {tileGap:F2}), centre {centre:F2} (tile {tileCentre:F2}), badge {badge.Bounds.Size} (tile {tileBadge.Bounds.Size}), real text {HeadlessTestApp.RealRendering}");
+            // The tile puts the badge at the glyphs' end + 4 rounded to a pixel; a Studio cell at the
+            // title's width rounded up + its margin. They agree when the last glyph ends before half a
+            // pixel (every title here with real text); past it, or with the stub's whole-pixel text,
+            // the Studio badge sits one pixel closer.
+            Assert.True(Math.Abs(gap - tileGap) <= (HeadlessTestApp.RealRendering ? 0.5 : 1),
+                $"{where}: the badge sits {gap:F2}px after the title, the Albums tile's {tileGap:F2}px (real text: {HeadlessTestApp.RealRendering}; title {title.Bounds.Width:F2} wide, family {title.FontFamily}, badge at {badge.TranslatePoint(default, title)!.Value.X:F2}; tile family {tile.FontFamily}, tile badge at {tileBadge.TranslatePoint(default, tile)!.Value.X:F2})");
+            Assert.True(Math.Abs(centre - tileCentre) <= 1,
+                $"{where}: the badge's centre is {centre:F2}px off the title's centre, the Albums tile's {tileCentre:F2}px (real text: {HeadlessTestApp.RealRendering})");
+        }
+        finally { host.Close(); }
     }
 
     private static void Settle(TopLevel top)
@@ -136,17 +209,12 @@ public class LyricsStudioExplicitBadge1220Tests : IDisposable
             var ballinTitle = TitleOf(ballinCell, "ResultTitleBox");
             Assert.True(ballinTitle.Bounds.Width >= NaturalWidth(ballinTitle) - 0.5);       // short title shows whole
             var gap = Badge("Ballin").Bounds.Left - TextRight(ballinTitle, ballinCell);
-            Assert.Equal(stepOneGap, gap, 0.5);
+            Assert.Equal(stepOneGap, gap, 0.5);   // the same gap as step 1
             Assert.Equal(stepOneTextLeft, ballinTitle.TranslatePoint(default, ballinCell)!.Value.X, 0.5);   // the title starts where step 1's does
 
-            // Same look as step 1's badge.
-            var b = Badge("Ballin");
-            Assert.Equal(stepOne.Background, b.Background);
-            Assert.Equal(stepOne.CornerRadius, b.CornerRadius);
-            Assert.Equal(stepOne.Padding, b.Padding);
-            Assert.Equal(stepOne.Bounds.Size, b.Bounds.Size);
-            Assert.Equal(((TextBlock)stepOne.Child!).FontSize, ((TextBlock)b.Child!).FontSize);
-            Assert.Equal(((TextBlock)stepOne.Child!).FontWeight, ((TextBlock)b.Child!).FontWeight);
+            // The Albums tile's badge (owner 12-20): its look, its gap, centred on the title's letters.
+            AssertAlbumsBadge(TitleOf(stepOneCell, "TitleBox"), stepOne, "step 1 Songs to time");
+            AssertAlbumsBadge(ballinTitle, Badge("Ballin"), "step 3 Save");
 
             // A long title trims and its badge stays inside the title column, right after it.
             var longCell = TitleCell(results, "ResultTitleBox", LongTitle);
@@ -173,7 +241,7 @@ public class LyricsStudioExplicitBadge1220Tests : IDisposable
     [AvaloniaFact]
     public void ChooseSongsTab_LongExplicitTitle_Trims_AndKeepsItsBadge()
     {
-        GenresScrollCostTests.EnsureAppStyles();
+        EnsureAppResources();
         var tracks = new[] { Song("Ballin", true), Song(LongTitle, true), Song("Clean Song", false) };
         var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
         var studio = new LyricsStudioViewModel(tracks, new IdleEngine(_root), new LyricsWriter(null!, null), new FakeLibraryService(), player,
@@ -217,9 +285,79 @@ public class LyricsStudioExplicitBadge1220Tests : IDisposable
 
             var ballin = Title("Ballin");
             Assert.Equal(ballin.Bounds.Right + Badge("Ballin").Margin.Left, Badge("Ballin").Bounds.Left, 1);
-            Assert.Equal(6, Badge("Ballin").Bounds.Left - ballin.Bounds.Right, 0.5);   // the pop-up picker's gap
+            AssertAlbumsBadge(ballin, Badge("Ballin"), "Choose songs tab");
         }
         finally { win.Close(); }
+    }
+
+    /// <summary>
+    /// Step 2: the song's header (an 18 px bold title) and the "Song N of M" list wear the Albums
+    /// badge too, at the Albums gap and centred on their titles; the list had no badge at all, and a
+    /// long title there trims and keeps it.
+    /// </summary>
+    [AvaloniaFact]
+    public void CheckStep_SongHeaderAndSongList_WearTheAlbumsBadge()
+    {
+        EnsureAppResources();
+        var vm = Studio(Song("Ballin", true), Song("Clean Song", false), Song(LongTitle, true));
+        vm.Selected = vm.Queue[0];
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = true };
+        var win = new Window { Width = 1000, Height = 800, Content = panel, RequestedThemeVariant = ThemeVariant.Dark };
+        win.Show();
+        try
+        {
+            vm.Step = StudioStep.Check;
+            Settle(win);
+            var head = TitleCell(panel, "SongTitleBox", "Ballin");
+            AssertAlbumsBadge(TitleOf(head, "SongTitleBox"), head.Children.OfType<Border>().Single(b => b.Name == "SongExplicitBadge"), "step 2 song header");
+
+            var button = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SongMenuButton");
+            button.Flyout!.ShowAt(button);
+            Settle(win);
+            var list = panel.FindControl<ListBox>("SongMenuList")!;
+            Assert.True(list.IsEffectivelyVisible);
+            Border Badge(string title) => TitleCell(list, "MenuTitleBox", title).Children.OfType<Border>().Single(b => b.Name == "MenuExplicitBadge");
+
+            AssertAlbumsBadge(TitleOf(TitleCell(list, "MenuTitleBox", "Ballin"), "MenuTitleBox"), Badge("Ballin"), "step 2 song list");
+            Assert.False(Badge("Clean Song").IsVisible);
+
+            var longCell = TitleCell(list, "MenuTitleBox", LongTitle);
+            var longTitle = TitleOf(longCell, "MenuTitleBox");
+            Assert.True(longTitle.Bounds.Width < NaturalWidth(longTitle) - 20,
+                $"the long title is {longTitle.Bounds.Width:F1}px of {NaturalWidth(longTitle):F1}px: not trimmed");
+            Assert.True(Badge(LongTitle).IsEffectivelyVisible);
+            Assert.True(Badge(LongTitle).Bounds.Right <= longCell.Bounds.Width + 0.5,
+                $"badge ends at {Badge(LongTitle).Bounds.Right:F1} of a {longCell.Bounds.Width:F1}px title cell");
+            button.Flyout.Hide();
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>The pop-up picker (Choose songs from the per-song dialog) wears the Albums badge.</summary>
+    [AvaloniaFact]
+    public async Task PickerDialog_WearsTheAlbumsBadge()
+    {
+        EnsureAppResources();
+        var lib = new FakeLibraryService();
+        var ballin = Song("Ballin", true);
+        ballin.Artist = "Boogie";
+        lib.TrackList.Add(ballin);
+        var vm = new LyricsStudioPickerViewModel(lib, wordTimings: true, detectFormats: t => t.Select(_ => LyricsFormat.Lrc).ToList());
+        vm.SearchText = "boogie";
+        await vm.SearchRefresh;
+        vm.FormatScan.Wait(TimeSpan.FromSeconds(5));
+        Dispatcher.UIThread.RunJobs();
+
+        var dialog = new LyricsStudioPickerDialog { DataContext = vm, Width = 640, Height = 720 };
+        dialog.Show();
+        try
+        {
+            Settle(dialog);
+            var cell = dialog.GetVisualDescendants().OfType<Grid>()
+                .Single(g => g.Children.OfType<TextBlock>().FirstOrDefault()?.Text == "Ballin" && g.Children.OfType<Border>().Any(b => b.Classes.Contains("explicit-badge")));
+            AssertAlbumsBadge(cell.Children.OfType<TextBlock>().First(), cell.Children.OfType<Border>().Single(), "picker dialog");
+        }
+        finally { dialog.Close(); }
     }
 
     private sealed class IdleEngine(string root) : ILyricsStudioEngine
