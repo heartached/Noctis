@@ -8299,6 +8299,14 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
     <value>暂时隐藏和已移除</value>
   </data>
+  <data name="Settings.Sub.Statistics.TopStrip" xml:space="preserve">
+    <value>最常播放</value>
+    <comment>Settings sub-tab strip label (Statistics): Top played, short</comment>
+  </data>
+  <data name="Settings.Sub.Statistics.HistoryStrip" xml:space="preserve">
+    <value>历史</value>
+    <comment>Settings sub-tab strip label (Statistics): Play History, short</comment>
+  </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>新音乐</value>
   </data>

@@ -8299,6 +8299,14 @@ LRCLIB는 공개 가사 데이터베이스입니다. 가사는 {1} · {2}(으)�
   <data name="Settings.Sub.Library.Hidden" xml:space="preserve">
     <value>잠시 숨김 및 제거</value>
   </data>
+  <data name="Settings.Sub.Statistics.TopStrip" xml:space="preserve">
+    <value>가장 많이 재생</value>
+    <comment>Settings sub-tab strip label (Statistics): Top played, short</comment>
+  </data>
+  <data name="Settings.Sub.Statistics.HistoryStrip" xml:space="preserve">
+    <value>기록</value>
+    <comment>Settings sub-tab strip label (Statistics): Play History, short</comment>
+  </data>
   <data name="Settings.Sub.Library.NewMusic" xml:space="preserve">
     <value>새 음악</value>
   </data>

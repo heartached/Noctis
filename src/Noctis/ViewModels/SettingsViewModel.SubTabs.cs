@@ -136,9 +136,9 @@ public partial class SettingsViewModel
         new(TabStatistics, StripOn: true, new SubTabSpec[]
         {
             new(SubStatisticsOverview, "Statistics.Overview"),
-            new(SubStatisticsTop, "Settings.Section.TopPlayed"),
+            new(SubStatisticsTop, "Settings.Sub.Statistics.TopStrip", "Settings.Section.TopPlayed"),
             new(SubStatisticsLibrary, "Statistics.Library"),
-            new(SubStatisticsHistory, "Statistics.PlayHistory"),
+            new(SubStatisticsHistory, "Settings.Sub.Statistics.HistoryStrip", "Statistics.PlayHistory"),
         }),
     };
 
