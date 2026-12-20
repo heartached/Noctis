@@ -375,6 +375,37 @@ public class QueueIssue325Tests
         finally { Close(p); }
     }
 
+    /// <summary>Esc during a selection drag cancels it: the card goes, the rows come back, nothing
+    /// moves on the release and the selection stays as it was. (Before, Esc cleared the selection
+    /// under the drag, and the drop then moved the held row alone, not the block it showed.)</summary>
+    [AvaloniaFact]
+    public async Task Escape_CancelsTheDrag_NothingMoves_TheSelectionStays()
+    {
+        var p = await Mount(withSettings: true);
+        try
+        {
+            Select(p, 2, 5, 9);
+            var before = p.Player.QueueRows.ToList();
+            var at = DragOver(p, 5, 12);
+            Assert.True(p.Card.IsVisible);
+
+            p.Main.KeyPress(Key.Escape, RawInputModifiers.LeftMouseButton, PhysicalKey.Escape, null);
+            Frame(20); // the rows' 0.15 s fade back in
+            Assert.False(p.Card.IsVisible);
+            AssertSettled(p);
+
+            // Still held: moving and letting go does nothing.
+            p.Main.MouseMove(at + new Point(0, -40), RawInputModifiers.LeftMouseButton);
+            Frame(3);
+            Assert.False(p.Card.IsVisible);
+            await Drop(p, at + new Point(0, -40));
+            Assert.Equal(before, p.Player.QueueRows);
+            Assert.Equal(new[] { 2, 5, 9 }, p.Selection.Snapshot());
+            AssertSettled(p);
+        }
+        finally { Close(p); }
+    }
+
     /// <summary>Keep Played Songs on: two played songs and an Up Next one selected, moved down past
     /// the playing row, which stays out of the block. The card shows the three; the drop lands them
     /// in the order the gap showed and the playing song is still the playing song.</summary>

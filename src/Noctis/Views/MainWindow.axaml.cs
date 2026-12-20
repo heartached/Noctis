@@ -3306,6 +3306,16 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
     private void OnQueueKeyDown(object? sender, KeyEventArgs e)
     {
+        // GitHub #325: Escape during a row drag cancels it: the rows go back, nothing moves and the
+        // selection stays. It used to clear the selection under the drag (or close the panel), and
+        // the drop then moved the held row alone, not the block the card showed.
+        if (e.Key == Key.Escape && _queueDragActive)
+        {
+            _queuePendingCollapseRow = -1;
+            ResetQueueDragState();
+            e.Handled = true;
+            return;
+        }
         if (DataContext is not MainWindowViewModel vm || _queueSelection is not { } selection) return;
         if (e.Source is TextBox || !IsQueueKeyTarget()) return;
 
