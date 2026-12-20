@@ -37,6 +37,8 @@ public partial class RecapDialog : Window
     private bool _idle;
     private Point? _lastPointer;
     private readonly DispatcherTimer _idleTimer;
+    /// <summary>Real time since the last wake: a timer tick that comes early does not count.</summary>
+    private readonly System.Diagnostics.Stopwatch _sinceWake = System.Diagnostics.Stopwatch.StartNew();
 
     public RecapDialog()
     {
@@ -108,7 +110,15 @@ public partial class RecapDialog : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        Root.Opacity = 1;
+        // The fade starts once the window has drawn its first frame: started at once, a slow first
+        // frame (the story's first paint) used up most of it unseen.
+        // (And a little later in any case: a window the compositor does not draw has no frame.)
+        void FadeIn()
+        {
+            if (!_closing) Root.Opacity = 1;
+        }
+        RequestAnimationFrame(_ => Dispatcher.UIThread.Post(FadeIn));
+        DispatcherTimer.RunOnce(FadeIn, TimeSpan.FromMilliseconds(400));
         Wake();
     }
 
@@ -253,13 +263,22 @@ public partial class RecapDialog : Window
             if (_idle) Wake();
             return;
         }
-        if (!_idle) _idleTimer.Start();
+        if (!_idle)
+        {
+            _sinceWake.Restart();
+            _idleTimer.Start();
+        }
     }
 
     private void GoIdle()
     {
         _idleTimer.Stop();
         if (_idle || _closing || Vm is not { } vm || vm.IsPaused || AnyMenuOpen) return;
+        if (_sinceWake.Elapsed < IdleDelay)
+        {
+            _idleTimer.Start();
+            return;
+        }
         _idle = true;
         Corners.Opacity = 0;
         Corners.IsHitTestVisible = false;

@@ -296,6 +296,8 @@ public class RecapWrapped1220Tests : IDisposable
         var host = new Window { Width = 1280, Height = 800 };
         host.Show();
         var win = RecapDialog.Create(vm, host);
+        // The corners stay unless a test asks for the idle fade (a slow step is not rest).
+        win.IdleDelay = TimeSpan.FromMinutes(10);
         win.ShowDialog(host);
         Assert.True(PumpUntil(() => vm.HasStory && !vm.IsLoading && win.StoryView.Bounds.Width > 0));
         return new Rig(win, vm, host);
@@ -402,6 +404,20 @@ public class RecapWrapped1220Tests : IDisposable
                     var g = glyph.Data!.Bounds;
                     Assert.True(Math.Abs(g.Center.X - 8) < 0.06 && Math.Abs(g.Center.Y - 8) < 0.06, $"{b.Name}: glyph middle {g.Center}");
                 }
+            }
+            // With real rendering, the drawn glyph's pixels too (owner 12-12: dead centre).
+            if (HeadlessTestApp.RealRendering)
+            {
+                rig.Vm.TogglePauseCommand.Execute(null); // a still story behind the discs
+                PumpUntil(() => false, 80);
+                var frame = w.CaptureRenderedFrame();
+                Assert.NotNull(frame);
+                foreach (var b in new[] { w.MuteButton, w.CloseButton, w.PreviousButton, w.PlayPauseButton, w.NextButton, w.ShareButton })
+                {
+                    var (dx, dy) = RoundGlyphCentring1212Tests.ContentOffset(frame!, b.TranslatePoint(default, w)!.Value, b.Bounds.Size, inset: 8);
+                    Assert.True(Math.Abs(dx) <= 0.75 && Math.Abs(dy) <= 0.75, $"{b.Name}: drawn glyph off the middle by ({dx:0.##},{dy:0.##}) px");
+                }
+                rig.Vm.TogglePauseCommand.Execute(null);
             }
             // The other glyphs of the switching buttons (shown in other states) are centred too.
             foreach (var p in new[] { w.PlayGlyph, w.ReplayGlyph })
@@ -676,8 +692,9 @@ public class RecapWrapped1220Tests : IDisposable
         try
         {
             Assert.Equal(TimeSpan.FromSeconds(3), RecapDialog.DefaultIdleDelay);
-            Assert.Equal(RecapDialog.DefaultIdleDelay, w.IdleDelay);
-            w.IdleDelay = TimeSpan.FromMilliseconds(150);
+            Assert.Equal(RecapDialog.DefaultIdleDelay, new RecapDialog().IdleDelay);
+            // Short for the test, long enough that a slow step (real rendering) is not taken for rest.
+            w.IdleDelay = TimeSpan.FromMilliseconds(1000);
             w.Wake();
             var seen = new List<double>();
             var sw = Stopwatch.StartNew();
@@ -706,7 +723,7 @@ public class RecapWrapped1220Tests : IDisposable
 
             // Paused: they stay.
             rig.Vm.TogglePauseCommand.Execute(null);
-            await Task.Delay(500);
+            await Task.Delay(1300);
             Assert.False(w.IsIdle);
             rig.Vm.TogglePauseCommand.Execute(null);
             await WaitIdle(w);
@@ -714,7 +731,7 @@ public class RecapWrapped1220Tests : IDisposable
 
             // A menu open: they stay.
             w.ShareMenu.ShowAt(w.ShareButton);
-            await Task.Delay(500);
+            await Task.Delay(1300);
             Assert.False(w.IsIdle);
             w.ShareMenu.Hide();
             await WaitIdle(w);
