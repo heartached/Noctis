@@ -63,7 +63,12 @@ public partial class WindowCaptionButtons : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => SyncWindowState();
+    // The language can be switched off the UI thread: the names are set on the buttons, on theirs.
+    private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (CheckAccess()) SyncWindowState();
+        else Avalonia.Threading.Dispatcher.UIThread.Post(SyncWindowState);
+    }
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {

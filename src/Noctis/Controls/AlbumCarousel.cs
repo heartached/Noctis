@@ -856,6 +856,12 @@ public sealed class AlbumCarousel : Panel
     /// writes the same card's again.</summary>
     private void OnCultureChanged(object? sender, EventArgs e)
     {
+        // The language can be switched off the UI thread: the caption is set on the carousel's.
+        if (!CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => OnCultureChanged(sender, e));
+            return;
+        }
         _captionIndex = -2;
         UpdateCaption();
     }

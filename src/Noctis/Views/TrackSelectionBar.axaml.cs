@@ -85,7 +85,12 @@ public partial class TrackSelectionBar : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnCultureChanged(object? sender, EventArgs e) => (DataContext as TrackSelectionState)?.Relabel();
+    // The language can be switched off the UI thread: even the DataContext is read on the bar's.
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        if (CheckAccess()) (DataContext as TrackSelectionState)?.Relabel();
+        else Avalonia.Threading.Dispatcher.UIThread.Post(() => (DataContext as TrackSelectionState)?.Relabel());
+    }
 
     // -- Lane --
 
