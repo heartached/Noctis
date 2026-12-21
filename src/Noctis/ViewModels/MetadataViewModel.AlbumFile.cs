@@ -72,6 +72,8 @@ public partial class MetadataViewModel
             ? _albumHeaderQuality ??= ComputeHeaderQuality(tracks)
             : null;
 
+    private EventHandler? _headerQualityCultureHandler;
+
     /// <summary>A language switch while the editor is open: the badge (cached for an album) and
     /// its hover lines in the new language.</summary>
     private void OnHeaderQualityCultureChanged(object? sender, EventArgs e)
@@ -373,7 +375,7 @@ public partial class MetadataViewModel
     /// go of the language event.</summary>
     public void ReleaseAlbumFile()
     {
-        Localization.Loc.Instance.CultureChanged -= OnHeaderQualityCultureChanged;
+        Localization.Loc.Instance.CultureChanged -= _headerQualityCultureHandler;
         _albumFileCts?.Cancel();
         _albumFileCts = null;
         var cts = _albumPathCopiedCts;

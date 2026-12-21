@@ -639,7 +639,17 @@ public partial class MetadataViewModel : ViewModelBase
         _albumTracks = albumTracks;
         _multiSelect = multiSelect;
         // The header's quality badge is built text: a language switch while open re-reads it.
-        Localization.Loc.Instance.CultureChanged += OnHeaderQualityCultureChanged;
+        // Held weakly: an editor that never reaches a window (or is never closed) must not stay
+        // alive on the app-wide language event.
+        var weakSelf = new WeakReference<MetadataViewModel>(this);
+        EventHandler? onCulture = null;
+        onCulture = (s, e) =>
+        {
+            if (weakSelf.TryGetTarget(out var vm)) vm.OnHeaderQualityCultureChanged(s, e);
+            else Localization.Loc.Instance.CultureChanged -= onCulture;
+        };
+        _headerQualityCultureHandler = onCulture;
+        Localization.Loc.Instance.CultureChanged += onCulture;
 
         LoadFromTrack();
         // Cheap path-derived File-tab fields so the window isn't blank while
