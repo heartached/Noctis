@@ -413,6 +413,9 @@ public partial class AlbumDetailViewModel : ViewModelBase, IDisposable, ITrackSe
         // background decode + previous-frame retention on cache miss internally.
         var artPath = persistence.GetArtworkPath(album.Id);
         HeaderArtPath = File.Exists(artPath) ? artPath : null;
+        // No cover: the path stays null, the setter changes nothing and OnHeaderArtPathChanged
+        // never runs, so the page text kept its white default (white on white on Light).
+        if (HeaderArtPath == null) RebuildBackgroundBrush();
 
         // Track the currently playing song — store handler so we can unsubscribe in Dispose
         UpdateCurrentPlayingTrack();

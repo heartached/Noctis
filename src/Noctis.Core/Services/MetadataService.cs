@@ -410,7 +410,10 @@ public class MetadataService : IMetadataService
         if (localPath != null && NeedsFfprobeFallback(sampleRate, bitsPerSample, bitrate, duration, IsLosslessFormat(codec ?? string.Empty, ext)))
             TryPopulateAudioMetricsWithFfprobe(localPath, ref sampleRate, ref bitsPerSample, ref bitrate, ref duration);
         if (localPath != null)
+        {
             ApplyCountedMp3Length(localPath, ext, ref bitrate, ref duration);
+            ApplyOpusLength(localPath, ext, ref duration);
+        }
 
         // Preserve all credited performers so featured artists show in track rows. Values that
         // make up a "keep together" name are joined back first: TagLib# splits ID3v2.3 artist
@@ -1522,6 +1525,7 @@ public class MetadataService : IMetadataService
             if (NeedsFfprobeFallback(sampleRate, bitsPerSample, bitrate, duration, isLossless))
                 TryPopulateAudioMetricsWithFfprobe(filePath, ref sampleRate, ref bitsPerSample, ref bitrate, ref duration);
             ApplyCountedMp3Length(filePath, ext, ref bitrate, ref duration);
+            ApplyOpusLength(filePath, ext, ref duration);
 
             return new AudioFileInfo
             {
@@ -1847,6 +1851,14 @@ public class MetadataService : IMetadataService
             duration = counted;
             bitrate = countedKbps;
         }
+    }
+
+    // TagLib takes an Opus file's pre-skip off twice (a 15.0 s file read 14.9935 s, shown 0:14):
+    // the length is the last granule less the pre-skip (OggOpusLength).
+    private static void ApplyOpusLength(string path, string ext, ref TimeSpan duration)
+    {
+        if (ext == ".opus" && OggOpusLength.TryMeasure(path, out var measured))
+            duration = measured;
     }
 
     private static bool NeedsFfprobeFallback(int sampleRate, int bitsPerSample, int bitrate, TimeSpan duration, bool isLossless)

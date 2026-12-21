@@ -161,7 +161,8 @@ public partial class SidebarViewModel : ViewModelBase
         _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SidebarPlaylistCounts", RefreshPlaylistCounts));
         _library.FavoritesChanged += (_, _) => RefreshFavoritesCount();
         _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SidebarInbox", RefreshInbox));
-        Loc.Instance.CultureChanged += (_, _) => RelabelSections();
+        // The playlist rows' "31 songs · 1 hr 47 min" (MetaText) is built text too.
+        Loc.Instance.CultureChanged += (_, _) => { RelabelSections(); RefreshPlaylistCounts(); };
     }
 
     /// <summary>Settings › Library › Inbox for New Music, mirrored by MainWindowViewModel.</summary>

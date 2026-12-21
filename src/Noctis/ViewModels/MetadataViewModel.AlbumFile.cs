@@ -72,6 +72,17 @@ public partial class MetadataViewModel
             ? _albumHeaderQuality ??= ComputeHeaderQuality(tracks)
             : null;
 
+    /// <summary>A language switch while the editor is open: the badge (cached for an album) and
+    /// its hover lines in the new language.</summary>
+    private void OnHeaderQualityCultureChanged(object? sender, EventArgs e)
+    {
+        _albumHeaderQuality = null;
+        OnPropertyChanged(nameof(HeaderAudioQualityBadge));
+        OnPropertyChanged(nameof(HeaderAudioQualityDetail));
+        OnPropertyChanged(nameof(HeaderAudioQualityDescription));
+        OnPropertyChanged(nameof(HeaderAudioQualityHoverTitle));
+    }
+
     /// <summary>
     /// The header badge for several songs, by the File page's lossless rule: every song Hi-Res
     /// Lossless → "Hi-Res Lossless", every song lossless → "Lossless", lossless and lossy songs →
@@ -358,9 +369,11 @@ public partial class MetadataViewModel
     /// <summary>The view tells which window's clipboard row copies use.</summary>
     public void SetAlbumFileWindow(Func<Avalonia.Controls.Window?>? window) => _albumFileWindow = window;
 
-    /// <summary>The window closed: stop the build and the "Copied!" holds, drop the rows.</summary>
+    /// <summary>The window closed: stop the build and the "Copied!" holds, drop the rows, and let
+    /// go of the language event.</summary>
     public void ReleaseAlbumFile()
     {
+        Localization.Loc.Instance.CultureChanged -= OnHeaderQualityCultureChanged;
         _albumFileCts?.Cancel();
         _albumFileCts = null;
         var cts = _albumPathCopiedCts;

@@ -638,6 +638,8 @@ public partial class MetadataViewModel : ViewModelBase
         _albumScoped = albumScoped;
         _albumTracks = albumTracks;
         _multiSelect = multiSelect;
+        // The header's quality badge is built text: a language switch while open re-reads it.
+        Localization.Loc.Instance.CultureChanged += OnHeaderQualityCultureChanged;
 
         LoadFromTrack();
         // Cheap path-derived File-tab fields so the window isn't blank while
