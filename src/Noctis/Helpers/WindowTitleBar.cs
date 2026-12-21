@@ -48,6 +48,14 @@ public static class WindowTitleBar
     /// <summary>The Settings row shows only where there is more than the system bar to pick.</summary>
     public static bool IsChoiceOffered => IsSupported(TitleBarStyle.Mac);
 
+    /// <summary>
+    /// A double-click on a drag area off Windows: true when the window's state already changed
+    /// between its two presses, which only the system does (macOS zooms or minimizes on a
+    /// double-click in the extended title bar band before the press reaches the window).
+    /// </summary>
+    internal static bool SystemAnsweredDoubleClick(WindowState atFirstPress, WindowState atSecondPress) =>
+        atFirstPress != atSecondPress;
+
     /// <summary>Noctis draws the buttons itself (Windows); macOS keeps its own traffic lights.</summary>
     public static bool DrawsOwnButtons => OperatingSystem.IsWindows();
 
