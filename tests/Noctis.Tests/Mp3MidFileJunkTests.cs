@@ -110,6 +110,70 @@ public class Mp3MidFileJunkTests
     }
 
     /// <summary>
+    /// The known bug left by the walk while it plays (12-21 list): a file larger than the walk at
+    /// open whose junk the decoder reaches before the walk has found it (the walk held back 2 s,
+    /// as on a cold hard disk). "start": 1 MB of junk
+    /// 0.3 s into a 26-minute tone, played from the start. "seek": the junk at 60 %, seeked to
+    /// 0.3 s before it as soon as the song sounds. Measured to 6 s past the junk.
+    /// </summary>
+    [Theory]
+    [InlineData("start", "cbr")]
+    [InlineData("start", "noxing")]
+    [InlineData("seek", "cbr")]
+    [InlineData("seek", "noxing")]
+    public void LargeFile_JunkReachedBeforeTheWalkEnds_IsSkippedWithoutSilence(string shape, string encode)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        var ffmpeg = Mp3DamageCrunchHarnessTests.FindFfmpeg();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on PATH");
+        var dir = Path.Combine(Path.GetTempPath(), "noctis-mp3midjunk-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            const int Seconds = 26 * 60;
+            var junkAtS = shape == "start" ? 0.3 : Seconds * 0.6;
+            var path = MakeJunkInTheMiddle(ffmpeg!, dir, encode, Seconds, junkAtS, headers: 0);
+            Assert.True(new FileInfo(path).Length > VlcAudioPlayer.JunkInsideAudioScanMaxBytes);
+            var junkMs = (long)(junkAtS * 1000);
+            // A cold file on a hard disk: the walk is still reading when the decoder gets there.
+            VlcAudioPlayer.ScanMp3DamageDelayMsForTests = 2000;
+            var r = shape != "seek"
+                ? PlayToTheEnd(path, _o, untilMs: junkMs + 6000)
+                : PlayToTheEnd(path, _o, seekToMs: junkMs - 300, untilMs: junkMs + 6000);
+            _o.WriteLine($"{shape}/{encode}: {r}");
+            Assert.Null(r.Error);
+            // Silent at most until the walk finds the junk (held back 2 s from Play; the decoder
+            // gets there 0.3-0.7 s in). Before: FFmpeg's decoder chewed the whole megabyte, 3.9 s.
+            Assert.InRange(r.LongestSilenceMs, 0, 1900);
+            Assert.InRange(r.NotToneMs, 0, 1950);
+            Assert.InRange(r.LastHeardMs, junkMs + 5900, junkMs + 7000);
+        }
+        finally
+        {
+            VlcAudioPlayer.ScanMp3DamageDelayMsForTests = 0;
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void JunkRunAtWriteEnd_OnlyForAnInputStalledAtTheRun()
+    {
+        Mp3FrameScan.Damage[] runs = [new(287, 314), new(935_993, 936_020)];
+        // The harness timelines: mpg123 stopped at 313, the FFmpeg reopen chewing (idle 1.7 s);
+        // the seek's reopen at 935 987 that never wrote a block.
+        Assert.Equal(runs[0], VlcAudioPlayer.JunkRunAtWriteEnd(313, 1700, runs));
+        Assert.Equal(runs[1], VlcAudioPlayer.JunkRunAtWriteEnd(935_987, -1, runs));
+        // FFmpeg's priming block written past the run (339), an in-place seek's wedge just past it.
+        Assert.Equal(runs[0], VlcAudioPlayer.JunkRunAtWriteEnd(339, 1750, runs));
+        Assert.Equal(runs[1], VlcAudioPlayer.JunkRunAtWriteEnd(936_039, -1, runs));
+        // Still writing near it: the block check cuts it there.
+        Assert.Null(VlcAudioPlayer.JunkRunAtWriteEnd(935_987, 30, runs));
+        // Before the lead, or past the run.
+        Assert.Null(VlcAudioPlayer.JunkRunAtWriteEnd(935_800, -1, runs));
+        Assert.Null(VlcAudioPlayer.JunkRunAtWriteEnd(936_200, -1, runs));
+    }
+
+    /// <summary>
     /// The position at the end of a clean song (12-14): it stepped back about 1.2 s for one tick
     /// and then jumped to the length, on every song played on the engine (MP3 and FLAC alike):
     /// the tick that armed the end read LibVLC's time once the played-out segment had left

@@ -5731,6 +5731,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// Mp3FrameScan.FindDamage; a song-length file costs a header read) and hands what it finds
     /// to the segments decoding that file. Remembered per file while its size and write time stay.
     /// </summary>
+    /// <summary>Tests: how long the walk below waits before it starts (a slow disk's read).</summary>
+    internal static int ScanMp3DamageDelayMsForTests;
+
     private void ScanMp3Damage(string path)
     {
         long bytes, ticks;
@@ -5746,6 +5749,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _mp3Damage[path] = (bytes, ticks, []); // one scan at a time per file
         _ = Task.Run(() =>
         {
+            if (ScanMp3DamageDelayMsForTests > 0) Thread.Sleep(ScanMp3DamageDelayMsForTests);
             var started = Environment.TickCount64;
             // Junk inside the audio of a file too large to walk at open: found here, while it plays.
             var junk = bytes > JunkInsideAudioScanMaxBytes ? Mp3HeadOf(path, long.MaxValue) : default;
@@ -5762,7 +5766,23 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // A seek in the file still open whole reopens it, without the junk.
                 if (_currentMedia is { } open && !LongPathInput.HasCuts(open) &&
                     string.Equals(_currentMediaPath, path, Helpers.PathComparison.Comparison))
+                {
                     _seekReopensMedia.AddOrUpdate(open, junk);
+                    // The input already sits at a run: its decoder got there before this walk
+                    // ended (a cold file on a hard disk, junk in the first second, a seek just
+                    // before it). mpg123 stopped there and the reopen on FFmpeg's decoder chews
+                    // the junk: seconds of silence (harness 12-21: 3.9 s for 1 MB). The block
+                    // check (EngineCutBeforeDamage) never sees it, no block comes. Reopen past it now.
+                    if (Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]) is { EndOfStream: false, Abandoned: false } atJunk &&
+                        JunkRunAtWriteEnd(atJunk.WriteEndMs, atJunk.WriteIdleMs, times) is { } run)
+                    {
+                        atJunk.EndWithFade(atJunk.SampleRate * DecoderDamageFadeMs / 1000);
+                        Volatile.Write(ref _damageAheadReopenPath, path);
+                        DebugLogger.Info(DebugLogger.Category.Playback, "Decoder.JunkReached",
+                            $"cutMs={run.CutMs}, resumeMs={run.ResumeMs}, writeEndMs={atJunk.WriteEndMs}, writeIdleMs={atJunk.WriteIdleMs}");
+                        ReopenPastDamage(path, run.ResumeMs, atJunk, toFfmpegDecoder: false);
+                    }
+                }
             }
             var runs = Mp3FrameScan.FindDamage(path)
                 // Junk is left out of what is served, not switched past on FFmpeg's decoder.
@@ -5781,6 +5801,25 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     string.Equals(input.Item2, path, Helpers.PathComparison.Comparison))
                     input.Item1.DamageAhead = runs;
         });
+    }
+
+    // How far either side of a run of junk a stalled input counts as at it (a block is ~26 ms).
+    private const int JunkReachedLeadMs = 100;
+
+    /// <summary>
+    /// The run of junk an input's decoder has reached and is not getting past: its write end lies
+    /// at the run (within the lead either side: VLC's timeline and the walk's differ by a frame
+    /// or so, and FFmpeg's decoder writes a block of priming zeros first) and nothing lands (no
+    /// block yet, or none for a wedge's idle time). Null when it is elsewhere or still writing.
+    /// Pure; internal for tests.
+    /// </summary>
+    internal static Mp3FrameScan.Damage? JunkRunAtWriteEnd(long writeEndMs, long writeIdleMs, Mp3FrameScan.Damage[] runs)
+    {
+        if (writeIdleMs >= 0 && writeIdleMs < DecoderWedgeWriterIdleMs) return null;
+        foreach (var r in runs)
+            if (writeEndMs >= r.CutMs - JunkReachedLeadMs && writeEndMs < r.ResumeMs + JunkReachedLeadMs)
+                return r;
+        return null;
     }
 
     private Mp3FrameScan.Damage[]? KnownMp3Damage(string path) =>
