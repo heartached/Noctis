@@ -51,7 +51,7 @@ public sealed class LocalFolderAvailabilityProbe : IFolderAvailabilityProbe
     // network letter stays while its share is down). Linux: /proc/self/mountinfo. macOS: getmntinfo.
     public IReadOnlyCollection<string> MountedVolumes()
     {
-        try { return DriveInfo.GetDrives().Select(d => d.Name).ToArray(); }
+        try { return MountTable.Drives().Select(d => d.Name).ToArray(); }
         catch { return Array.Empty<string>(); }
     }
 

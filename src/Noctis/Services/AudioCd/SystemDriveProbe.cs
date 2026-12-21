@@ -15,7 +15,7 @@ public sealed class SystemDriveProbe : IAudioCdDriveProbe
         if (OperatingSystem.IsWindows())
         {
             var roots = new List<string>();
-            foreach (var d in DriveInfo.GetDrives())
+            foreach (var d in Noctis.Helpers.MountTable.Drives())
             {
                 try { if (d.DriveType == DriveType.CDRom) roots.Add(d.Name); }
                 catch { /* a drive that vanished mid-enumeration */ }

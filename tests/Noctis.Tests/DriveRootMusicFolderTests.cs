@@ -61,7 +61,7 @@ public class DriveRootMusicFolderTests : IDisposable
     private static string FreeDriveRoot()
     {
         if (!OperatingSystem.IsWindows()) Assert.Skip("drive letters are Windows only");
-        var used = DriveInfo.GetDrives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet();
+        var used = Noctis.Helpers.MountTable.Drives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet();
         for (var c = 'Q'; c <= 'Z'; c++)
             if (!used.Contains(c)) return c + @":\";
         Assert.Skip("no free drive letter Q-Z");

@@ -279,7 +279,7 @@ public sealed class SendToFolderServiceTests : IDisposable
     public async Task DestinationDriveGone_StopsWithOneClearError()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var used = DriveInfo.GetDrives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet();
+        var used = Noctis.Helpers.MountTable.Drives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet();
         var free = "QRSTUVWXYZ".FirstOrDefault(c => !used.Contains(c));
         if (free == default) return;
         var gone = $"{free}:\\Music";
