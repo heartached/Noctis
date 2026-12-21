@@ -88,11 +88,11 @@ public sealed class RecapPlayback
     public void SetHeld(bool held) => Held = held;
 
     /// <summary>
-    /// Where every slide's own motion is over (the painter's longest entrance ends at 3000 ms:
-    /// a count from 1500 ms over 1500 ms, a row from 2200 ms over 800 ms). A step taken while paused
-    /// lands here, so the still picture shows the slide built.
+    /// Where every slide's own motion is over (<see cref="RecapPainter.SettledMs"/>: the moment a
+    /// saved image shows too). A step taken while paused lands here, so the still picture shows
+    /// the slide built.
     /// </summary>
-    public const double SettledMs = 3200;
+    public const double SettledMs = RecapPainter.SettledMs;
 
     /// <summary>The moment of slide <paramref name="i"/> a paused step shows (and plays on from).</summary>
     public double Settled(int i) => Math.Min(Duration(i), SettledMs);

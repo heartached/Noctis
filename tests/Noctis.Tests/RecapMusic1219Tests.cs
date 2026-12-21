@@ -540,10 +540,11 @@ public class RecapMusic1219Tests
         return (events, library);
     }
 
-    // ── The story's view model: the chip's words, mute remembered ──
+    // ── The story's view model: mute remembered, the music follows the story ──
+    // (12-20d: the painted song chip and its words are gone with the painted controls.)
 
     [AvaloniaFact]
-    public async Task ViewModel_ChipSaysMutedNothingOrExclusive_AndTheMusicFollowsTheStory()
+    public async Task ViewModel_MuteIsRemembered_AndTheMusicFollowsTheStory()
     {
         var (events, library) = StoryData();
         var dir = Path.Combine(Path.GetTempPath(), $"recap_music_{Guid.NewGuid():N}");
@@ -564,22 +565,18 @@ public class RecapMusic1219Tests
             Assert.Equal(1, main.Pauses);
             Assert.Equal(first.FilePath, voices.Last.Path);
             Assert.Equal(first.StartOffset, voices.Last.Start);
-            Assert.Null(vm.ChipNote());
-            Assert.Null(vm.Chrome(0).ChipNote);
 
             vm.ToggleMuteCommand.Execute(null);
-            Assert.Equal(Loc.T("Recap.MusicMuted"), vm.ChipNote());
-            Assert.Equal("Music muted, press M", vm.Chrome(0).ChipNote);
             Assert.True(RecapViewModel.SessionMuted);
             vm.ToggleMuteCommand.Execute(null);
 
             voices.Last.Failed = true;
             Run(music, clock, 50);
-            Assert.Equal("Nothing playing", vm.ChipNote());
+            Assert.Equal(RecapMusicState.Silent, music.State);
 
             main.ExclusiveHoldsDevice = true;
             vm.JumpToCommand.Execute(vm.SlideRows.First(r => !r.IsSkipped && vm.Story.Slides[r.Index].Clip is { } c && !c.SameSong(first)));
-            Assert.Equal("Music is off while Exclusive Mode is on", vm.ChipNote());
+            Assert.Equal(RecapMusicState.Exclusive, music.State);
             main.ExclusiveHoldsDevice = false;
 
             vm.SetFastSpeedCommand.Execute(null);

@@ -551,27 +551,150 @@ public class RecapBands1220Tests : IDisposable
         Assert.Equal(new[] { "2", "0", "2", "6" }, year.Select(b => b.Text));
     }
 
+    /// <summary>12-20d: the portrait layout is gone; a portrait or square area (a window on a
+    /// rotated screen) gets the same slides, the 1280 x 720 stage fitted and centred, its backdrop
+    /// over the whole area: every word in its box, nothing outside the stage or the area, the
+    /// corners the backdrop, every moment of a change drawable.</summary>
     [Fact]
-    public void Portrait_DrawsEveryKind_MilestonesInThePortraitLook()
+    public void PortraitAndSquare_EverySlide_TheStageFittedAndCentred_NothingCutNothingOutside()
     {
         var (story, _) = RealStory();
         using var h = new Holder(story);
+        var x = new RecapTexts(story);
+        foreach (var (w, ht) in new[] { (1080, 1920), (1000, 1000) })
+        {
+            var stage = RecapPainter.StageRect(w, ht);
+            Assert.InRange(stage.Left, -0.5f, 0.5f); // as wide as the area
+            Assert.InRange(stage.MidY, ht / 2f - 0.5f, ht / 2f + 0.5f); // centred
+            foreach (var kind in Order)
+            {
+                var i = story.IndexOf(kind);
+                Assert.True(i >= 0, kind.ToString());
+                var log = new List<RecapTextBox>();
+                using (var bmp = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), w, ht, textLog: log))
+                {
+                    foreach (var (px, py) in new[] { (1, 1), (w - 2, 1), (1, ht - 2), (w - 2, ht - 2) })
+                    {
+                        var p = bmp.GetPixel(px, py);
+                        Assert.False(p.Red == 0x11 && p.Green == 0x11 && p.Blue == 0x11, $"{w}x{ht} {kind} corner {px},{py} is bare");
+                    }
+                }
+                Assert.NotEmpty(log);
+                foreach (var b in log)
+                {
+                    Assert.True(b.Drawn.Left >= b.Allowed.Left - 2 && b.Drawn.Right <= b.Allowed.Right + 2, $"{w}x{ht} {kind}: \"{b.Text}\" {b.Drawn} outside {b.Allowed}");
+                    Assert.True(b.Drawn.Left >= stage.Left - 1 && b.Drawn.Right <= stage.Right + 1
+                        && b.Drawn.Top >= stage.Top - 1 && b.Drawn.Bottom <= stage.Bottom + 1, $"{w}x{ht} {kind}: \"{b.Text}\" {b.Drawn} off the stage {stage}");
+                    Assert.InRange(b.Alpha, 0.999f, 1.001f);
+                }
+                if (kind == RecapSlideKind.Milestones)
+                {
+                    Assert.Contains(log, b => b.Text == x.MilestonesTitle);
+                    Assert.Contains(log, b => b.Text == "100,000");
+                }
+                if (kind == RecapSlideKind.Minutes)
+                {
+                    Assert.Contains(log, b => b.Text == x.PlaysByHour);
+                    Assert.Contains(log, b => b.Text == x.PeakTitle);
+                }
+                if (i > 0)
+                    foreach (var t in new[] { 0.0, 410, 900 })
+                        RecapPainter.RenderBitmap(h.A, new RecapFrame(i, t, i - 1, 5000), w, ht).Dispose();
+            }
+        }
+    }
+
+    // ── Exports (12-20d): what the user saves is what the screen shows ──
+
+    /// <summary>
+    /// A saved image is the slide built: at <see cref="RecapPainter.BuiltPose"/> every entrance is
+    /// over, so every word, picture, bar and ring sits exactly where it sits at the slide's very
+    /// end (no half-risen title, half-closed ring, half-grown bar or half-rolled digit). Only what
+    /// moves for the whole slide (the backdrop's pan, the opening's rows, the bands' running
+    /// names) may differ. A moment inside the entrances does differ: the check can see one.
+    /// </summary>
+    [Fact]
+    public void Export_BuiltPose_EveryEntranceIsOver_AsAtTheSlidesEnd()
+    {
+        var (story, _) = RealStory();
+        using var h = new Holder(story);
+        static List<string> Shape(List<RecapTextBox> log) => log
+            .Select(b => $"{b.Text} {Math.Round(b.Drawn.Left)} {Math.Round(b.Drawn.Top)} {Math.Round(b.Drawn.Right)} {Math.Round(b.Drawn.Bottom)} {Math.Round(b.Alpha, 3)}")
+            .OrderBy(t => t, StringComparer.Ordinal).ToList();
         foreach (var kind in Order)
         {
             var i = story.IndexOf(kind);
-            Assert.True(i >= 0, kind.ToString());
-            var log = Log(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 1080, 1920);
-            Assert.NotEmpty(log);
-            Assert.All(log, b => Assert.True(b.Drawn.Left >= -1 && b.Drawn.Right <= 1081, $"{kind}: \"{b.Text}\" {b.Drawn}"));
+            var built = RecapPainter.BuiltPose(story, i);
+            var end = story.Slides[i].Duration.TotalMilliseconds;
+            Assert.True(built < end, $"{kind}: the built pose comes before the slide's end");
+            var atBuilt = Shape(Log(h.A, new RecapFrame(i, built), 1920, 1080));
+            var atEnd = Shape(Log(h.A, new RecapFrame(i, end), 1920, 1080));
+            Assert.Equal(atEnd, atBuilt);
+            Assert.NotEqual(atEnd, Shape(Log(h.A, new RecapFrame(i, 1500), 1920, 1080)));
+            if (kind == RecapSlideKind.Milestones)
+                Assert.Equal(3, atBuilt.Count(t => t.StartsWith("[ring 360]", StringComparison.Ordinal)));
+            if (kind == RecapSlideKind.Minutes)
+                Assert.Equal(24, atBuilt.Count(t => t.StartsWith("[bar]", StringComparison.Ordinal)));
         }
-        var x = new RecapTexts(story);
-        var m = Log(h.A, new RecapFrame(story.IndexOf(RecapSlideKind.Milestones), 7000), 1080, 1920);
-        Assert.Contains(m, b => b.Text == x.MilestonesTitle);
-        Assert.Contains(m, b => b.Text == "5,000");
-        // Minutes in portrait carries the plays-by-hour card now.
-        var mins = Log(h.A, new RecapFrame(story.IndexOf(RecapSlideKind.Minutes), 7000), 1080, 1920);
-        Assert.Contains(mins, b => b.Text == x.PlaysByHour);
-        Assert.Contains(mins, b => b.Text == x.PeakTitle);
+        // The image export draws exactly that moment, at 1920 x 1080.
+        var s = story.IndexOf(RecapSlideKind.Songs);
+        using var png = SKBitmap.Decode(RecapPainter.RenderPng(h.A, s));
+        using var saved = png.Copy(SKColorType.Rgba8888);
+        using var drawn = RecapPainter.RenderBitmap(h.A, new RecapFrame(s, RecapPainter.BuiltPose(story, s)), 1920, 1080);
+        Assert.Equal((1920, 1080), (saved.Width, saved.Height));
+        Assert.Equal(0, Differing(saved, drawn));
+    }
+
+    /// <summary>
+    /// The pictures made once at the screen's size (backdrops, the opening's rows, the bands'
+    /// running names) are kept per size. An export at 1920 x 1080 while the window shows the story
+    /// at 2560 x 1440 draws with its own set: the window's pictures are the same objects after
+    /// it, none freed (before 12-20d the export would have gone through the window's set, which
+    /// keeps one size only: it threw the window's away under its render thread and the window
+    /// made them again, a stutter, as the control below shows).
+    /// </summary>
+    [Fact]
+    public void Export_LeavesTheWindowsPicturesAsTheyAre()
+    {
+        var (story, _) = RealStory();
+        using var h = new Holder(story);
+        using var screen = new SKBitmap(new SKImageInfo(2560, 1440, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(screen);
+        var opening = story.IndexOf(RecapSlideKind.Opening);
+        var artists = story.IndexOf(RecapSlideKind.Artists);
+        void Window()
+        {
+            RecapPainter.Draw(canvas, h.A, new RecapFrame(opening, 2000), 2560, 1440);
+            RecapPainter.Draw(canvas, h.A, new RecapFrame(artists, 2000, artists - 1, 6000), 2560, 1440);
+            Thread.Sleep(300); // the next slide's backdrop, made ahead, lands
+        }
+        Window();
+        var windows = h.A.Live.Snapshot();
+        Assert.True(windows.Count >= 5, $"rows, running names and backdrops at 2560 x 1440: {windows.Count}");
+
+        // Every image and frames of a video at 1920 x 1080, each with its own set, as the exports do.
+        using (var pictures = h.A.NewPictures())
+        {
+            for (var i = 0; i < story.Slides.Count; i++) RecapPainter.RenderPng(h.A, i, pictures: pictures);
+            using var frame = new SKBitmap(new SKImageInfo(1920, 1080, SKColorType.Rgba8888, SKAlphaType.Premul));
+            using var vc = new SKCanvas(frame);
+            var schedule = new RecapVideoSchedule(story.Slides.Select(x => x.Duration).ToList());
+            for (var k = 0; k < schedule.FrameCount; k += 15)
+                RecapPainter.Draw(vc, h.A, schedule.FrameAt(k), 1920, 1080, pictures: pictures);
+            Assert.True(pictures.Count > 0);
+        }
+        var after = h.A.Live.Snapshot();
+        Assert.Equal(windows.Count, after.Count);
+        Assert.All(windows, img => Assert.Contains(after, a => ReferenceEquals(a, img)));
+        Assert.All(after, img => Assert.NotEqual(IntPtr.Zero, img.Handle));
+        // Drawing on goes on with them: nothing made again.
+        RecapPainter.Draw(canvas, h.A, new RecapFrame(artists, 2100, artists - 1, 6000), 2560, 1440);
+        Thread.Sleep(100);
+        Assert.All(h.A.Live.Snapshot(), img => Assert.Contains(windows, w => ReferenceEquals(w, img)));
+
+        // The control: the same 1920 x 1080 frame through the window's own set replaces its pictures.
+        RecapPainter.Draw(canvas, h.A, new RecapFrame(opening, 2000), 1920, 1080);
+        Assert.Contains(windows, img => img.Handle == IntPtr.Zero);
     }
 
     /// <summary>Every slide built at three screens, three moments of its entrance and four of the

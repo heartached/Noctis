@@ -2,17 +2,17 @@ using SkiaSharp;
 
 namespace Noctis.Services;
 
-// The wide layout (12-20b, the full-screen "Wrapped"), look "bands" (the owner's mockup 12-20,
-// mockups-1220-statistics/wrapped.*): a landscape area gets backdrops edge to edge and every slide
-// composed on a 1280 x 720 stage fitted and centred in it; the top artists' bands, the opening's
-// cover rows and the change's sweep run over the whole width. No chrome and no label here: the
-// window's own controls sit in the corners, so the stage's top 76 and bottom 88 units stay empty.
+// The story's one layout (12-20b, the full-screen "Wrapped"), look "bands" (the owner's mockup
+// 12-20, mockups-1220-statistics/wrapped.*): backdrops edge to edge and every slide composed on a
+// 1280 x 720 stage fitted and centred in the area (a portrait or square area, a rotated screen,
+// keeps the stage whole with the backdrop above and below); the top artists' bands, the opening's
+// cover rows and the change's sweep run over the whole width. Nothing of the window's controls is
+// painted: they sit in the corners, so the stage's top 76 and bottom 88 units stay empty, and an
+// export is a clean picture.
 // A change of slide: five bands sweep across from alternating sides in the new slide's colour, the
 // slides cross-fade under them from 400 ms, and the new slide's parts rise in from 780 ms.
 public static partial class RecapPainter
 {
-    /// <summary>Width / height from which <see cref="Draw"/> uses the wide layout.</summary>
-    public const float WideAspect = 1.2f;
     public const float StageWidth = 1280f, StageHeight = 720f;
     /// <summary>Stage bands kept free for the window's controls (top: progress, close; bottom: the
     /// play buttons).</summary>
@@ -50,11 +50,11 @@ public static partial class RecapPainter
     }
 
     private static void DrawWide(SKCanvas canvas, RecapAssets assets, RecapFrame frame, float width, float height,
-        bool reduced, List<RecapTextBox>? textLog)
+        bool reduced, List<RecapTextBox>? textLog, RecapAssets.ScreenPictures pictures)
     {
         var story = assets.Story;
         var slide = Math.Clamp(frame.Slide, 0, story.Slides.Count - 1);
-        using var ctx = new Ctx(canvas, assets, reduced, textLog) { LogPictures = true };
+        using var ctx = new Ctx(canvas, assets, reduced, textLog) { LogPictures = true, Pictures = pictures };
         var screen = new SKRect(0, 0, width, height);
         ctx.FillRect(screen, Ink);
         var stage = StageRect(width, height);
@@ -140,7 +140,7 @@ public static partial class RecapPainter
         var dh = (int)Math.Round(screen.Height * m.ScaleY);
         var keep = new[] { current - 1, current, current + 1, from };
         var image = m.SkewX == 0 && m.SkewY == 0 && m.ScaleX > 0 && m.ScaleY > 0
-            ? ctx.A.ScreenBackdrop(slide, dw, dh, current + 1, keep)
+            ? ctx.Pictures.ScreenBackdrop(slide, dw, dh, current + 1, keep)
             : null;
         if (image == null)
         {
@@ -366,7 +366,7 @@ public static partial class RecapPainter
             else { offset = (float)(-DriftUnits * u / DriftMs); offMin = -reach; offMax = 0; }
             var fromU = (int)(Math.Floor((ctx.Screen.Left - offMax) / 50) * 50);
             var toU = (int)(Math.Ceiling((ctx.Screen.Right - offMin) / 50) * 50);
-            var image = ctx.A.OpeningRow(r, m.ScaleX, fromU, toU);
+            var image = ctx.Pictures.OpeningRow(r, m.ScaleX, fromU, toU);
             if (image == null) return;
             var at = m.MapPoint(fromU + offset, rowsTop + r * step);
             ctx.C.Save();
@@ -417,6 +417,7 @@ public static partial class RecapPainter
                 var k = x.RightToLeft ? 23 - i : i;
                 var bar = SKRect.Create(rx + k * (bw + gap), baseY - grown, bw, grown);
                 ctx.FillRound(bar, Math.Min(5, Math.Min(bw, grown) / 2), i == s.PeakHour ? SKColors.White : new SKColor(255, 255, 255, 77));
+                ctx.Log("[bar]", bar, bar);
             }
             // The axis under the bars: midnight, 6, noon, 18 under their bars, the last hour at the end.
             var ticks = x.HourTicks;
@@ -481,7 +482,7 @@ public static partial class RecapPainter
             var first = (float)Math.Floor((sl - start) / cw) - 1;
             var runTop = y + (bh - runSize * 1.21f) / 2;
             var m = ctx.C.TotalMatrix;
-            var run = m.SkewX == 0 && m.SkewY == 0 && m.ScaleX > 0 ? ctx.A.RunImage(runText, runSize, m.ScaleX) : null;
+            var run = m.SkewX == 0 && m.SkewY == 0 && m.ScaleX > 0 ? ctx.Pictures.RunImage(runText, runSize, m.ScaleX) : null;
             // Only where the shades leave it to be seen (its pixels under them cost for nothing).
             var openL = 0.8f * (224 + nameW + 90);
             var openR = IR - blockW - 110 + 0.28f * (StageWidth - (IR - blockW - 110));
@@ -715,6 +716,7 @@ public static partial class RecapPainter
             {
                 var fill = ctx.X.RightToLeft ? SKRect.Create(row.Right - w, row.Top, w, row.Height) : SKRect.Create(row.Left, row.Top, w, row.Height);
                 ctx.FillRound(fill, Math.Min(16, w / 2), color);
+                ctx.Log("[bar]", fill, fill);
             }
             var pw = ctx.Measure(percent, 26, 600);
             ctx.Text(percent, Mx(ctx, row.Right - 26 - pw - 1, pw + 1), row.Top + (row.Height - 26 * 1.21f) / 2, pw + 1, 26, 600, SKColors.White, Align.End);
@@ -753,6 +755,7 @@ public static partial class RecapPainter
                 ctx.Ring(new SKPoint(r.MidX, r.MidY), radius, RingStroke, new SKColor(255, 255, 255, 36), 360);
                 var sweep = 360 * Out(ctx, t, WipeSwapMs + 600 + i * 140, 1500);
                 if (sweep > 0.1f) ctx.Ring(new SKPoint(r.MidX, r.MidY), radius, RingStroke, SKColors.White, sweep);
+                if (ctx.Logging) ctx.Log($"[ring {Math.Round(sweep)}]", r, r);
                 var figure = x.Number(s.Milestones[i].Threshold);
                 var inner = r.Width - 2 * 40;
                 var size = ctx.FitSize(figure, 700, 62, 32, inner);

@@ -10,24 +10,25 @@ public readonly record struct RecapLook(SKColor Wash, SKColor Deep, SKColor Acce
 /// <summary>
 /// Everything the recap painter reads that is expensive to make, made once per story before it
 /// plays: the typefaces, the words (<see cref="RecapTexts"/>), every cover and portrait decoded
-/// at the size the export needs, and per slide its two colours and its blurred background. After
-/// the constructor nothing here changes but the small text caches, so the live view's render
-/// thread and an export can read it at once. Reference counted: the view and each frame in flight
-/// hold it; the last release frees the images.
+/// at the size the largest screen needs, and per slide its two colours and its backdrop plate.
+/// After the constructor nothing here changes but the small text caches and the pictures made at
+/// a screen's size (<see cref="ScreenPictures"/>: the live window's and each export's own), so
+/// the live view's render thread and an export can read it at once. Reference counted: the view
+/// and each frame in flight hold it; the last release frees the images.
 /// </summary>
 public sealed class RecapAssets
 {
     /// <summary>Longest side a cover is kept at: the largest place one is drawn (the top artist's
-    /// photo, 500 logical px tall) at the export's 1080 x 1920.</summary>
+    /// photo and the album, 480 stage units: 720 px in a 1920 x 1080 export, 960 at 2560 x 1440).</summary>
     private const int MaxImageSide = 1024;
-    /// <summary>Longest side of a slide's blurred background (it is drawn blurred, so small is enough).</summary>
+    /// <summary>Longest side of the cover a slide's colours and backdrop plate are taken from (it
+    /// is drawn blurred, so small is enough).</summary>
     private const int BackgroundSide = 360;
 
     /// <summary>Per cover: the image at its kept size, then halved down to about 100 px (its own
     /// mip levels: Skia rebuilt mipmaps of a raster image on every draw, 13 ms for one cover at
     /// 1080 x 1920).</summary>
     private readonly Dictionary<string, SKImage[]> _images = new(StringComparer.OrdinalIgnoreCase);
-    private readonly SKImage?[] _backgrounds;
     private readonly SKImage?[] _widePlates;
     private readonly RecapLook[] _looks;
     private int _refs = 1;
@@ -70,24 +71,23 @@ public sealed class RecapAssets
         // empty tile with a letter on the hero slide).
         Wall = story.Wall.Where(p => _images.ContainsKey(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        _backgrounds = new SKImage?[story.Slides.Count];
         _widePlates = new SKImage?[story.Slides.Count];
         _looks = new RecapLook[story.Slides.Count];
-        var byArt = new Dictionary<string, (SKImage? Bg, SKImage? Wide, RecapLook Look)>(StringComparer.OrdinalIgnoreCase);
+        var byArt = new Dictionary<string, (SKImage? Wide, RecapLook Look)>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < story.Slides.Count; i++)
         {
             var art = story.Slides[i].ArtworkPath;
             if (art != null && byArt.TryGetValue(art, out var done))
             {
-                (_backgrounds[i], _widePlates[i], _looks[i]) = (done.Bg, done.Wide, done.Look);
+                (_widePlates[i], _looks[i]) = (done.Wide, done.Look);
                 continue;
             }
             using var small = art != null ? Load(art, BackgroundSide) : null;
             _looks[i] = LookOf(small, art, appAccent);
-            _backgrounds[i] = small != null ? BlurredBackground(small, _looks[i]) : null;
             _widePlates[i] = WidePlate(small, _looks[i]);
-            if (art != null) byArt[art] = (_backgrounds[i], _widePlates[i], _looks[i]);
+            if (art != null) byArt[art] = (_widePlates[i], _looks[i]);
         }
+        Live = new ScreenPictures(this);
         // The colour of each top artist's band and each genre's bar: from its own picture.
         foreach (var path in story.Artists.Select(a => a.ImagePath != null && _images.ContainsKey(a.ImagePath) ? a.ImagePath : a.ArtworkPath)
                      .Concat(story.Genres.Select(g => g.ArtworkPath)))
@@ -136,7 +136,7 @@ public sealed class RecapAssets
         return sat < 0.1f ? new SKColor(0xE9, 0xE9, 0xEE) : SKColor.FromHsl(h, Math.Clamp(sat, 0.45f, 0.75f) * 100f, 52f);
     }
 
-    /// <summary>A slide's backdrop for a landscape screen (see <see cref="WidePlate"/>).</summary>
+    /// <summary>A slide's backdrop plate (see <see cref="WidePlate"/>).</summary>
     public SKImage? WideBackground(int slide) => slide >= 0 && slide < _widePlates.Length ? _widePlates[slide] : null;
 
     /// <summary>The decoded image of a cover or portrait; null when it has none or it can't be read.</summary>
@@ -184,8 +184,6 @@ public sealed class RecapAssets
         if (!ReferenceEquals(source, bitmap)) source.Dispose();
         return levels.ToArray();
     }
-
-    public SKImage? Background(int slide) => slide >= 0 && slide < _backgrounds.Length ? _backgrounds[slide] : null;
 
     public RecapLook Look(int slide) => slide >= 0 && slide < _looks.Length ? _looks[slide] : default;
 
@@ -279,41 +277,12 @@ public sealed class RecapAssets
     private static SKColor Mix(SKColor a, SKColor b, float t) => new(
         (byte)(a.Red + (b.Red - a.Red) * t), (byte)(a.Green + (b.Green - a.Green) * t), (byte)(a.Blue + (b.Blue - a.Blue) * t));
 
-    /// <summary>
-    /// The slide's backdrop, made once: the cover filling a 9:16 frame with a fifth of overscan on
-    /// each side, blurred (46 px at the 405 px story width), saturation 1.35 and brightness 0.72,
-    /// as the mockup's CSS. Small: it is drawn stretched, and blur hides the scale.
-    /// </summary>
-    private static SKImage BlurredBackground(SKBitmap art, RecapLook look)
-    {
-        const int w = 180, h = 320;
-        const float k = w / RecapPainter.LogicalWidth;
-        var info = new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using var surface = SKSurface.Create(info);
-        var canvas = surface.Canvas;
-        canvas.Clear(new SKColor(0x11, 0x11, 0x11));
-        var dest = new SKRect(-0.2f * w, -0.2f * h, 1.2f * w, 1.2f * h);
-        var src = CoverSource(art.Width, art.Height, dest.Width / dest.Height, 0.5f, 0.5f);
-        using var image = SKImage.FromBitmap(art);
-        using var blur = SKImageFilter.CreateBlur(46f * k, 46f * k, SKShaderTileMode.Clamp);
-        using var colors = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.35f, 0.72f));
-        using var paint = new SKPaint { ImageFilter = blur, ColorFilter = colors, IsAntialias = true };
-        canvas.DrawImage(image, src, dest, new SKSamplingOptions(SKFilterMode.Linear), paint);
-        // The wash (the slide's colour, deeper to the bottom) baked in: smooth, so the small
-        // backdrop holds it, and a frame then draws one image instead of an image and a gradient.
-        using var wash = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(0, h),
-            new[] { look.Wash.WithAlpha(128), look.Wash.WithAlpha(128), look.Deep.WithAlpha(240) }, new[] { 0f, 0.4f, 1f }, SKShaderTileMode.Clamp);
-        using var washPaint = new SKPaint { Shader = wash };
-        canvas.DrawRect(0, 0, w, h, washPaint);
-        return surface.Snapshot();
-    }
-
     /// <summary>Size of a wide backdrop: 16:9 with a tenth more each way for the slow drift.</summary>
     internal const int WidePlateWidth = 352, WidePlateHeight = 198;
 
     /// <summary>
-    /// The slide's backdrop for a landscape screen, made once: the cover blurred over the whole
-    /// 16:9 plate (as the portrait one: saturation 1.35, brightness 0.72), the slide's wash over
+    /// The slide's backdrop, made once: the cover blurred over the whole 16:9 plate (as the
+    /// mockup's CSS: saturation 1.35, brightness 0.72), the slide's wash over
     /// it deepening to the bottom, and a soft dark edge so the type in the middle reads. Without a
     /// cover, the same wash and edge over the slide's deep colour. Small: drawn stretched to the
     /// screen, a blur has no detail to lose, and one image is a frame's whole backdrop cost.
@@ -349,61 +318,172 @@ public sealed class RecapAssets
     /// <summary>How much larger than the screen a screen-sized backdrop is made (the room it pans in).</summary>
     internal const float ScreenOverscan = 1.05f;
 
-    private readonly object _screenLock = new();
-    private readonly Dictionary<(int Slide, int W, int H), SKImage> _screens = new();
-    private readonly HashSet<(int Slide, int W, int H)> _building = new();
+    /// <summary>The live window's pictures made at its screen size (freed with the assets).</summary>
+    public ScreenPictures Live { get; }
+
+    /// <summary>A new, empty set of pictures for an export at its own size; the export disposes it
+    /// when done. The live window's set (<see cref="Live"/>) is never touched by it.</summary>
+    public ScreenPictures NewPictures() => new(this);
 
     /// <summary>
-    /// Slide <paramref name="slide"/>'s wide backdrop (the wall on the opening) already scaled to a
-    /// <paramref name="w"/> x <paramref name="h"/> device-pixel screen plus <see cref="ScreenOverscan"/>,
-    /// so a frame copies it 1 : 1 instead of stretching a small image over millions of pixels (that
-    /// stretch was about 30 ms of a 2560 x 1440 raster frame). Made on first use; the next slide's
-    /// is made ahead on the thread pool (<paramref name="next"/>). Only the slides in
-    /// <paramref name="keep"/> stay cached (a few screens' worth of memory at most).
+    /// The pictures made once at one screen's pixel size and copied 1 : 1 by a frame: the slides'
+    /// backdrops, the opening's cover rows, the top artists' running names. Each keeps only its
+    /// own size, so the live window and an export at another size (a save at 1920 x 1080 while
+    /// the story is on a 2560 x 1440 screen) each have their own: an export never frees the
+    /// window's copies under its render thread nor makes it build them again (a stutter after
+    /// every save). Thread-safe; the images it hands out stay valid until it is disposed.
     /// </summary>
-    internal SKImage? ScreenBackdrop(int slide, int w, int h, int next, IReadOnlyCollection<int> keep)
+    public sealed class ScreenPictures : IDisposable
     {
-        if (w <= 0 || h <= 0 || ScreenSource(slide) == null) return null;
-        var key = (slide, w, h);
-        SKImage? made;
-        lock (_screenLock)
+        private readonly RecapAssets _a;
+        private readonly object _screenLock = new();
+        private readonly Dictionary<(int Slide, int W, int H), SKImage> _screens = new();
+        private readonly HashSet<(int Slide, int W, int H)> _building = new();
+        private readonly object _rowLock = new();
+        private readonly Dictionary<(int Row, int Scale, int From, int To), SKImage> _rows = new();
+        private readonly object _runLock = new();
+        private readonly Dictionary<(string Text, int Scale), SKImage> _runs = new();
+        private volatile bool _closed;
+
+        internal ScreenPictures(RecapAssets assets) => _a = assets;
+
+        /// <summary>How many pictures it holds now (tests).</summary>
+        internal int Count
         {
-            if (!_screens.TryGetValue(key, out made))
+            get
             {
-                made = MakeScreen(slide, w, h);
-                if (made != null) _screens[key] = made;
-            }
-            foreach (var old in _screens.Keys.Where(k => k.W != w || k.H != h || !keep.Contains(k.Slide)).ToList())
-            {
-                _screens[old].Dispose();
-                _screens.Remove(old);
-            }
-            var nextKey = (next, w, h);
-            if (next >= 0 && next < Story.Slides.Count && !_screens.ContainsKey(nextKey) && ScreenSource(next) != null && _building.Add(nextKey))
-            {
-                if (!TryRetain()) _building.Remove(nextKey);
-                else Task.Run(() =>
-                {
-                    // Held while it draws: the last holder letting go frees the images it reads.
-                    try
-                    {
-                        var ahead = MakeScreen(next, w, h);
-                        lock (_screenLock)
-                        {
-                            _building.Remove(nextKey);
-                            if (ahead == null) return;
-                            if (_screens.ContainsKey(nextKey)) { ahead.Dispose(); return; }
-                            _screens[nextKey] = ahead;
-                        }
-                    }
-                    finally { Release(); }
-                });
+                lock (_screenLock) lock (_rowLock) lock (_runLock) return _screens.Count + _rows.Count + _runs.Count;
             }
         }
-        return made;
+
+        /// <summary>Every picture it holds now (tests).</summary>
+        internal List<SKImage> Snapshot()
+        {
+            lock (_screenLock) lock (_rowLock) lock (_runLock)
+                return _screens.Values.Concat(_rows.Values).Concat(_runs.Values).ToList();
+        }
+
+        /// <summary>
+        /// Slide <paramref name="slide"/>'s backdrop already scaled to a <paramref name="w"/> x
+        /// <paramref name="h"/> device-pixel screen plus <see cref="ScreenOverscan"/>, so a frame
+        /// copies it 1 : 1 instead of stretching a small image over millions of pixels (that stretch
+        /// was about 30 ms of a 2560 x 1440 raster frame). Made on first use; the next slide's is
+        /// made ahead on the thread pool (<paramref name="next"/>). Only the slides in
+        /// <paramref name="keep"/> stay cached (a few screens' worth of memory at most).
+        /// </summary>
+        internal SKImage? ScreenBackdrop(int slide, int w, int h, int next, IReadOnlyCollection<int> keep)
+        {
+            if (_closed || w <= 0 || h <= 0 || _a.ScreenSource(slide) == null) return null;
+            var key = (slide, w, h);
+            SKImage? made;
+            lock (_screenLock)
+            {
+                if (!_screens.TryGetValue(key, out made))
+                {
+                    made = _a.MakeScreen(slide, w, h);
+                    if (made != null) _screens[key] = made;
+                }
+                foreach (var old in _screens.Keys.Where(k => k.W != w || k.H != h || !keep.Contains(k.Slide)).ToList())
+                {
+                    _screens[old].Dispose();
+                    _screens.Remove(old);
+                }
+                var nextKey = (next, w, h);
+                if (next >= 0 && next < _a.Story.Slides.Count && !_screens.ContainsKey(nextKey) && _a.ScreenSource(next) != null && _building.Add(nextKey))
+                {
+                    if (!_a.TryRetain()) _building.Remove(nextKey);
+                    else Task.Run(() =>
+                    {
+                        // Held while it draws: the last holder letting go frees the images it reads.
+                        try
+                        {
+                            var ahead = _a.MakeScreen(next, w, h);
+                            lock (_screenLock)
+                            {
+                                _building.Remove(nextKey);
+                                if (ahead == null) return;
+                                if (_closed || _screens.ContainsKey(nextKey)) { ahead.Dispose(); return; }
+                                _screens[nextKey] = ahead;
+                            }
+                        }
+                        finally { _a.Release(); }
+                    });
+                }
+            }
+            return made;
+        }
+
+        /// <summary>
+        /// Row <paramref name="row"/> of the opening as one image at the screen's pixel size: the
+        /// covers from stage x <paramref name="fromU"/> to <paramref name="toU"/> (cover k of the
+        /// row sits at k x step), dimmed, made once per screen and copied 1 : 1 by a frame (sliding
+        /// a strip costs one copy; fifteen covers drawn and dimmed per frame cost several). Null
+        /// without covers.
+        /// </summary>
+        internal SKImage? OpeningRow(int row, float pxPerUnit, int fromU, int toU)
+        {
+            if (_closed || _a.Wall.Count == 0 || pxPerUnit <= 0 || toU <= fromU || !_a.IsAlive) return null;
+            var key = (row, (int)Math.Round(pxPerUnit * 1000), fromU, toU);
+            lock (_rowLock)
+            {
+                if (_rows.TryGetValue(key, out var done)) return done;
+                // Another screen's copies of this row go (each row reaches its own stretch of the stage).
+                foreach (var old in _rows.Keys.Where(k => k.Scale != key.Item2 || (k.Row == row && (k.From != fromU || k.To != toU))).ToList())
+                {
+                    _rows[old].Dispose();
+                    _rows.Remove(old);
+                }
+                var made = _a.MakeRow(row, pxPerUnit, fromU, toU);
+                if (made != null) _rows[key] = made;
+                return made;
+            }
+        }
+
+        /// <summary>
+        /// A top artist's name as the band's faint running type (bold, white at 20 %), drawn once at
+        /// the screen's pixel size: a frame copies it a few times along the band instead of drawing
+        /// five lines of 74-unit type (several ms at 2560 x 1440).
+        /// </summary>
+        internal SKImage? RunImage(string text, float size, float pxPerUnit)
+        {
+            if (_closed || string.IsNullOrEmpty(text) || pxPerUnit <= 0 || !_a.IsAlive) return null;
+            var key = (text, (int)Math.Round(pxPerUnit * 1000));
+            lock (_runLock)
+            {
+                if (_runs.TryGetValue(key, out var done)) return done;
+                foreach (var old in _runs.Keys.Where(k => k.Scale != key.Item2).ToList())
+                {
+                    _runs[old].Dispose();
+                    _runs.Remove(old);
+                }
+                var made = _a.MakeRun(text, size, pxPerUnit);
+                if (made != null) _runs[key] = made;
+                return made;
+            }
+        }
+
+        public void Dispose()
+        {
+            _closed = true;
+            lock (_screenLock)
+            {
+                foreach (var img in _screens.Values) img.Dispose();
+                _screens.Clear();
+            }
+            lock (_rowLock)
+            {
+                foreach (var img in _rows.Values) img.Dispose();
+                _rows.Clear();
+            }
+            lock (_runLock)
+            {
+                foreach (var img in _runs.Values) img.Dispose();
+                _runs.Clear();
+            }
+        }
     }
 
-    /// <summary>The image a slide's wide backdrop is made from: its plate.</summary>
+    /// <summary>The image a slide's backdrop is made from: its plate.</summary>
     internal SKImage? ScreenSource(int slide) => WideBackground(slide);
 
     /// <summary>The size a screen-sized backdrop is made at for a w x h screen.</summary>
@@ -421,18 +501,6 @@ public sealed class RecapAssets
         return surface.Snapshot();
     }
 
-    /// <summary>The wide opening's rows: covers of <see cref="RecapPainter.OpeningTile"/> stage units,
-    /// <see cref="RecapPainter.OpeningGap"/> apart, rounded 16, dimmed to 42 % (the mockup's
-    /// brightness(.42) saturate(1.05)).</summary>
-    private readonly object _rowLock = new();
-    private readonly Dictionary<(int Row, int Scale, int From, int To), SKImage> _rows = new();
-
-    /// <summary>
-    /// Row <paramref name="row"/> of the wide opening as one image at the screen's pixel size: the
-    /// covers from stage x <paramref name="fromU"/> to <paramref name="toU"/> (cover k of the row
-    /// sits at k x step), dimmed, made once per screen and copied 1 : 1 by a frame (sliding a
-    /// strip costs one copy; fifteen covers drawn and dimmed per frame cost several). Null without covers.
-    /// </summary>
     /// <summary>
     /// Which cover sits at place <paramref name="k"/> of opening row <paramref name="row"/>. The
     /// first and third rows drift the same way at the same speed, so the third runs half the wall
@@ -452,82 +520,51 @@ public sealed class RecapAssets
         return ((i % count) + count) % count;
     }
 
-    internal SKImage? OpeningRow(int row, float pxPerUnit, int fromU, int toU)
+    /// <summary>An opening row's image (<see cref="ScreenPictures.OpeningRow"/>): covers of
+    /// <see cref="RecapPainter.OpeningTile"/> stage units, <see cref="RecapPainter.OpeningGap"/>
+    /// apart, rounded 16, dimmed to 42 % (the mockup's brightness(.42) saturate(1.05)).</summary>
+    private SKImage? MakeRow(int row, float pxPerUnit, int fromU, int toU)
     {
-        if (Wall.Count == 0 || pxPerUnit <= 0 || toU <= fromU || !IsAlive) return null;
-        var key = (row, (int)Math.Round(pxPerUnit * 1000), fromU, toU);
-        lock (_rowLock)
+        const float tile = RecapPainter.OpeningTile, step = RecapPainter.OpeningTile + RecapPainter.OpeningGap;
+        var w = (int)Math.Ceiling((toU - fromU) * pxPerUnit);
+        var h = (int)Math.Ceiling(tile * pxPerUnit);
+        using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
+        if (surface == null) return null;
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+        canvas.Scale(pxPerUnit);
+        canvas.Translate(-fromU, 0);
+        using var paint = new SKPaint { IsAntialias = true };
+        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
+        using var dim = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.05f, 0.42f));
+        paint.ColorFilter = dim;
+        for (var k = (int)Math.Floor(fromU / step); k * step < toU; k++)
         {
-            if (_rows.TryGetValue(key, out var done)) return done;
-            // Another screen's copies of this row go (each row reaches its own stretch of the stage).
-            foreach (var old in _rows.Keys.Where(k => k.Scale != key.Item2 || (k.Row == row && (k.From != fromU || k.To != toU))).ToList())
-            {
-                _rows[old].Dispose();
-                _rows.Remove(old);
-            }
-            const float tile = RecapPainter.OpeningTile, step = RecapPainter.OpeningTile + RecapPainter.OpeningGap;
-            var w = (int)Math.Ceiling((toU - fromU) * pxPerUnit);
-            var h = (int)Math.Ceiling(tile * pxPerUnit);
-            using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
-            if (surface == null) return null;
-            var canvas = surface.Canvas;
-            canvas.Clear(SKColors.Transparent);
-            canvas.Scale(pxPerUnit);
-            canvas.Translate(-fromU, 0);
-            using var paint = new SKPaint { IsAntialias = true };
-            var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
-            using var dim = SKColorFilter.CreateColorMatrix(SaturateBrightness(1.05f, 0.42f));
-            paint.ColorFilter = dim;
-            for (var k = (int)Math.Floor(fromU / step); k * step < toU; k++)
-            {
-                var path = Wall[OpeningCoverIndex(row, k, Wall.Count)];
-                var image = Image(path, tile * pxPerUnit);
-                if (image == null) continue;
-                var r = SKRect.Create(k * step, 0, tile, tile);
-                var src = CoverSource(image.Width, image.Height, 1, 0.5f, 0.5f);
-                var m = SKMatrix.CreateScaleTranslation(tile / src.Width, tile / src.Height, r.Left - src.Left * tile / src.Width, r.Top - src.Top * tile / src.Height);
-                using var shader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling, m);
-                paint.Shader = shader;
-                canvas.DrawRoundRect(r, 16, 16, paint);
-                paint.Shader = null;
-            }
-            var made = surface.Snapshot();
-            _rows[key] = made;
-            return made;
+            var path = Wall[OpeningCoverIndex(row, k, Wall.Count)];
+            var image = Image(path, tile * pxPerUnit);
+            if (image == null) continue;
+            var r = SKRect.Create(k * step, 0, tile, tile);
+            var src = CoverSource(image.Width, image.Height, 1, 0.5f, 0.5f);
+            var m = SKMatrix.CreateScaleTranslation(tile / src.Width, tile / src.Height, r.Left - src.Left * tile / src.Width, r.Top - src.Top * tile / src.Height);
+            using var shader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, sampling, m);
+            paint.Shader = shader;
+            canvas.DrawRoundRect(r, 16, 16, paint);
+            paint.Shader = null;
         }
+        return surface.Snapshot();
     }
 
-    private readonly object _runLock = new();
-    private readonly Dictionary<(string Text, int Scale), SKImage> _runs = new();
-
-    /// <summary>
-    /// A top artist's name as the band's faint running type (bold, white at 20 %), drawn once at
-    /// the screen's pixel size: a frame copies it a few times along the band instead of drawing
-    /// five lines of 74-unit type (several ms at 2560 x 1440).
-    /// </summary>
-    internal SKImage? RunImage(string text, float size, float pxPerUnit)
+    /// <summary>A running name's image (<see cref="ScreenPictures.RunImage"/>).</summary>
+    private SKImage? MakeRun(string text, float size, float pxPerUnit)
     {
-        if (string.IsNullOrEmpty(text) || pxPerUnit <= 0 || !IsAlive) return null;
-        var key = (text, (int)Math.Round(pxPerUnit * 1000));
-        lock (_runLock)
-        {
-            if (_runs.TryGetValue(key, out var done)) return done;
-            foreach (var old in _runs.Keys.Where(k => k.Scale != key.Item2).ToList())
-            {
-                _runs[old].Dispose();
-                _runs.Remove(old);
-            }
-            using var paint = new SKPaint { IsAntialias = true, Typeface = Bold, TextSize = size * pxPerUnit, Color = new SKColor(255, 255, 255, 51) };
-            var w = (int)Math.Ceiling(ShareCardRenderer.MeasureTextFallback(paint, text)) + 2;
-            var h = (int)Math.Ceiling(size * 1.21f * pxPerUnit);
-            using var surface = SKSurface.Create(new SKImageInfo(Math.Max(1, w), Math.Max(1, h), SKColorType.Bgra8888, SKAlphaType.Premul));
-            if (surface == null) return null;
-            surface.Canvas.Clear(SKColors.Transparent);
-            ShareCardRenderer.DrawTextFallback(surface.Canvas, text, 1, 0.97f * size * pxPerUnit, paint);
-            var made = surface.Snapshot();
-            _runs[key] = made;
-            return made;
-        }
+        using var paint = new SKPaint { IsAntialias = true, Typeface = Bold, TextSize = size * pxPerUnit, Color = new SKColor(255, 255, 255, 51) };
+        var w = (int)Math.Ceiling(ShareCardRenderer.MeasureTextFallback(paint, text)) + 2;
+        var h = (int)Math.Ceiling(size * 1.21f * pxPerUnit);
+        using var surface = SKSurface.Create(new SKImageInfo(Math.Max(1, w), Math.Max(1, h), SKColorType.Bgra8888, SKAlphaType.Premul));
+        if (surface == null) return null;
+        surface.Canvas.Clear(SKColors.Transparent);
+        ShareCardRenderer.DrawTextFallback(surface.Canvas, text, 1, 0.97f * size * pxPerUnit, paint);
+        return surface.Snapshot();
     }
 
     /// <summary>A cover decoded at the size a slide's colours and backdrop are taken from (Home's
@@ -634,23 +671,8 @@ public sealed class RecapAssets
         foreach (var levels in _images.Values)
             foreach (var img in levels) img.Dispose();
         _images.Clear();
-        foreach (var bg in _backgrounds.Distinct()) bg?.Dispose();
-        lock (_screenLock)
-        {
-            foreach (var img in _screens.Values) img.Dispose();
-            _screens.Clear();
-        }
+        Live.Dispose();
         foreach (var bg in _widePlates.Distinct()) bg?.Dispose();
-        lock (_rowLock)
-        {
-            foreach (var img in _rows.Values) img.Dispose();
-            _rows.Clear();
-        }
-        lock (_runLock)
-        {
-            foreach (var img in _runs.Values) img.Dispose();
-            _runs.Clear();
-        }
         lock (_shadowLock)
         {
             foreach (var (img, _) in _shadows.Values) img.Dispose();

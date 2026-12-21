@@ -37,8 +37,6 @@ public sealed class RecapTexts
 
         var s = story.Stats;
         // Time listened
-        FirstSongLabel = p.IsAllTime ? Loc.T("Recap.FirstSongLog") : Loc.T("Recap.FirstSongOf", PeriodShort);
-        FirstSongWhen = story.FirstSongAt is { } at ? $"{WrapPeriod.MonthDay(at, c)}, {at.ToString("t", c)}" : string.Empty;
         MinutesLabel = Loc.T("Recap.MinutesListened");
         var chips = new List<string>();
         var hours = WholeHours(s.TotalMinutes);
@@ -63,12 +61,7 @@ public sealed class RecapTexts
             var a = story.Artists[0];
             // "about N hours": the nearest hour, from an hour and a half (never "about 1 hour" for 39 minutes).
             var aHours = a.Minutes >= 90 ? (long)Math.Round(a.Minutes / 60.0) : 0;
-            TopArtistHours = aHours > 0 ? Loc.Plural("Recap.AboutHours", aHours) : string.Empty;
-            var lines = new List<string>();
-            if (a.FirstPlayed is { } since) lines.Add(Loc.T("Recap.FirstPlayedOn", LocalDateFormat.Date(since, c, shortMonth: true)));
-            if (a.TopSong is { } ts) lines.Add(Loc.T("Recap.MostPlayed", ts.Title));
-            TopArtistLines = lines;
-            TopArtistFact = TopArtistHours.Length > 0 ? PlaysText(a.Plays) + ", " + TopArtistHours : PlaysText(a.Plays);
+            TopArtistFact = aHours > 0 ? PlaysText(a.Plays) + ", " + Loc.Plural("Recap.AboutHours", aHours) : PlaysText(a.Plays);
         }
         TopArtistByMonthLabel = Loc.T("Recap.TopArtistByMonth");
         // "Jun" within one year, "Jun 2025" when the months run over more than one.
@@ -79,7 +72,6 @@ public sealed class RecapTexts
 
         // Songs, album
         SongsTitle = Loc.T("Recap.TopSongs");
-        TopSongArtist = story.Songs.Count > 0 ? story.Songs[0].Artist : string.Empty;
         TopAlbumLabel = Loc.T("Recap.TopAlbumLabel");
         if (story.Album is { } al)
         {
@@ -110,30 +102,15 @@ public sealed class RecapTexts
         // Sound quality
         QualityTitle = Loc.T("Recap.Slide.Quality");
         LosslessLine = Loc.T("Recap.Lossless");
-        HiResLine = Loc.T("Recap.HiRes");
         LosslessFinal = WrapStatsBuilder.FormatShare(s.LosslessPercent);
-        HiResFinal = WrapStatsBuilder.FormatShare(s.HiResPercent);
         Formats = story.Formats.Select(f => (f.Name.Length > 0 ? f.Name : Loc.T("Recap.Other"), WrapStatsBuilder.FormatShare(f.Percent))).ToList();
         PlaysWord = story.Artists.Select(a => Loc.Plural("Recap.PlaysWord", a.Plays)).ToList();
-        MostPlayedHiRes = Loc.T("Recap.MostPlayedHiRes");
-        HiResRow = story.HiRes is { } hr ? (hr.Quality.Length > 0 ? $"{hr.Album}, {hr.Quality}" : hr.Album) : string.Empty;
 
         // End card
         TopSongLabel = Loc.T("Recap.TopSongLabel");
         MinutesUnit = Loc.Plural("Recap.MinutesListenedUnit", s.TotalMinutes);
-        TopArtistsHeader = Loc.T("Recap.TopArtists");
-        TopSongsHeader = Loc.T("Recap.TopSongs");
-        EndMinutes = Loc.Plural("Recap.Minutes", s.TotalMinutes);
-        EndFooter = story.Genres.Count > 0 && story.Formats.Count > 0
-            ? Loc.T("Recap.TopGenreLossless", story.Genres[0].Name, LosslessFinal)
-            : story.Genres.Count > 0 ? Loc.T("Recap.TopGenre", story.Genres[0].Name) : string.Empty;
-        SaveImage = Loc.T("Recap.SaveImage");
-        SaveVideo = Loc.T("Recap.SaveVideo");
-        Copy = Loc.T("Recap.Copy");
-        Replay = Loc.T("Recap.Replay");
 
         NotEnoughTitle = Loc.T("Recap.NotEnoughTitle");
-        Paused = Loc.T("Recap.Paused");
     }
 
     /// <summary>"11 PM" in a 12-hour culture, "23:00" in a 24-hour one.</summary>
@@ -156,8 +133,6 @@ public sealed class RecapTexts
     public string Percent(double value) => $"{Math.Round(value).ToString("0", Culture)}%";
 
     public string Range { get; }
-    public string FirstSongLabel { get; }
-    public string FirstSongWhen { get; }
     /// <summary>"Minutes listened": the label over the big number.</summary>
     public string MinutesLabel { get; }
     public IReadOnlyList<string> MinuteChips { get; }
@@ -170,15 +145,12 @@ public sealed class RecapTexts
     public IReadOnlyList<string> GenreShares { get; }
     public string ArtistsTitle { get; }
     public string TopArtistLabel { get; }
-    public string TopArtistHours { get; } = string.Empty;
-    public IReadOnlyList<string> TopArtistLines { get; } = Array.Empty<string>();
     /// <summary>"663 plays, about 38 hours".</summary>
     public string TopArtistFact { get; } = string.Empty;
     public string TopArtistByMonthLabel { get; }
     /// <summary>One per <see cref="RecapStory.TopArtistByMonth"/> entry.</summary>
     public IReadOnlyList<string> MonthNames { get; }
     public string SongsTitle { get; }
-    public string TopSongArtist { get; }
     public string TopAlbumLabel { get; }
     public IReadOnlyList<string> AlbumChips { get; } = Array.Empty<string>();
     public string AlbumBest { get; } = string.Empty;
@@ -188,25 +160,12 @@ public sealed class RecapTexts
     public IReadOnlyList<string> MilestoneLabels { get; }
     public string QualityTitle { get; }
     public string LosslessLine { get; }
-    public string HiResLine { get; }
     public string LosslessFinal { get; }
-    public string HiResFinal { get; }
     public IReadOnlyList<(string Name, string Share)> Formats { get; }
     /// <summary>"plays" beside each top artist's figure (its plural form).</summary>
     public IReadOnlyList<string> PlaysWord { get; }
-    public string MostPlayedHiRes { get; }
-    public string HiResRow { get; }
     public string TopSongLabel { get; }
     /// <summary>"minutes listened" under the summary's figure.</summary>
     public string MinutesUnit { get; }
-    public string TopArtistsHeader { get; }
-    public string TopSongsHeader { get; }
-    public string EndMinutes { get; }
-    public string EndFooter { get; }
-    public string SaveImage { get; }
-    public string SaveVideo { get; }
-    public string Copy { get; }
-    public string Replay { get; }
     public string NotEnoughTitle { get; }
-    public string Paused { get; }
 }

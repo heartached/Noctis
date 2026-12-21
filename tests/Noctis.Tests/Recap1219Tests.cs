@@ -235,8 +235,8 @@ public class Recap1219Tests : IDisposable
             using var assets = new AssetsHolder(story);
             for (var i = 0; i < story.Slides.Count; i++)
             {
-                using var bmp = RecapPainter.RenderBitmap(assets.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 270, 480);
-                Assert.Equal(270, bmp.Width);
+                using var bmp = RecapPainter.RenderBitmap(assets.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 480, 270);
+                Assert.Equal(480, bmp.Width);
             }
         }
     }
@@ -306,10 +306,11 @@ public class Recap1219Tests : IDisposable
                 new RecapFrame(i, 500, i > 0 ? i - 1 : 1, 4000, i > 0 ? 1 : -1),
             };
             foreach (var f in frames)
-            foreach (var (w, ht) in new[] { (1080, 1920), (180, 320) })
+            // The export's size, a small one, and a rotated screen (12-20d: one layout for all).
+            foreach (var (w, ht) in new[] { (1920, 1080), (320, 180), (1080, 1920) })
             foreach (var reduced in new[] { false, true })
             {
-                using var bmp = RecapPainter.RenderBitmap(h.A, f, w, ht, reduced, new RecapChrome(new double[story.Slides.Count], false, false, 1234));
+                using var bmp = RecapPainter.RenderBitmap(h.A, f, w, ht, reduced);
                 Assert.Equal(w, bmp.Width);
             }
         }
@@ -327,14 +328,15 @@ public class Recap1219Tests : IDisposable
         for (var i = 0; i < story.Slides.Count; i++)
         {
             var log = new List<RecapTextBox>();
-            using var bmp = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 1080, 1920, textLog: log);
+            // The saved image: 1920 x 1080, the bands look (12-20d; was the portrait card).
+            using var bmp = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), RecapPainter.ExportWidth, RecapPainter.ExportHeight, textLog: log);
             Assert.NotEmpty(log);
             foreach (var box in log)
             {
                 Assert.True(box.Drawn.Left >= box.Allowed.Left - 2 && box.Drawn.Right <= box.Allowed.Right + 2,
                     $"slide {story.Slides[i].Kind}: \"{box.Text}\" {box.Drawn} outside {box.Allowed}");
-                Assert.True(box.Drawn.Left >= -1 && box.Drawn.Right <= 1081 && box.Drawn.Top >= -1 && box.Drawn.Bottom <= 1921,
-                    $"slide {story.Slides[i].Kind}: \"{box.Text}\" {box.Drawn} outside the card");
+                Assert.True(box.Drawn.Left >= -1 && box.Drawn.Right <= 1921 && box.Drawn.Top >= -1 && box.Drawn.Bottom <= 1081,
+                    $"slide {story.Slides[i].Kind}: \"{box.Text}\" {box.Drawn} outside the picture");
             }
         }
     }
@@ -369,9 +371,9 @@ public class Recap1219Tests : IDisposable
         using var h = new AssetsHolder(story);
         for (var i = 0; i < story.Slides.Count; i++)
         {
-            using var first = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, 0), 270, 480);
-            using var built = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 270, 480);
-            using var again = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 270, 480);
+            using var first = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, 0), 480, 270);
+            using var built = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 480, 270);
+            using var again = RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), 480, 270);
             Assert.True(Differing(first, built) > 2000, $"slide {story.Slides[i].Kind} does not move");
             Assert.Equal(0, Differing(built, again));
         }
@@ -405,26 +407,25 @@ public class Recap1219Tests : IDisposable
         Assert.True(Math.Abs(ch - ah) > 40, "a colourful cover keeps its own colours");
     }
 
-    /// <summary>Not a pass / fail: the painter's cost per frame at the export size, for the report.</summary>
+    /// <summary>Not a pass / fail: the painter's cost per frame at the export size (1920 x 1080), for the report.</summary>
     [Fact]
     public void FrameCost_IsMeasured()
     {
         var story = YearStory();
         using var h = new AssetsHolder(story);
         foreach (var kind in new[] { RecapSlideKind.Songs, RecapSlideKind.Opening, RecapSlideKind.Minutes })
-        foreach (var (w, ht) in new[] { (1080, 1920), (484, 860) })
+        foreach (var (w, ht) in new[] { (1920, 1080), (960, 540) })
         {
             var i = story.IndexOf(kind);
             using var bitmap = new SKBitmap(new SKImageInfo(w, ht, SKColorType.Rgba8888, SKAlphaType.Premul));
             using var canvas = new SKCanvas(bitmap);
-            var chrome = new RecapChrome(new double[story.Slides.Count], false, false, 0);
-            for (var k = 0; k < 10; k++) RecapPainter.Draw(canvas, h.A, new RecapFrame(i, 1000 + k), w, ht, false, chrome);
+            for (var k = 0; k < 10; k++) RecapPainter.Draw(canvas, h.A, new RecapFrame(i, 1000 + k), w, ht);
             var times = new List<double>();
             var sw = new Stopwatch();
             for (var k = 0; k < 200; k++)
             {
                 sw.Restart();
-                RecapPainter.Draw(canvas, h.A, new RecapFrame(i, 500 + k * 16.7), w, ht, false, chrome);
+                RecapPainter.Draw(canvas, h.A, new RecapFrame(i, 500 + k * 16.7), w, ht);
                 canvas.Flush();
                 times.Add(sw.Elapsed.TotalMilliseconds);
             }
@@ -639,26 +640,55 @@ public class Recap1219Tests : IDisposable
         Assert.Null(vm.Assets);
     }
 
+    /// <summary>12-20d: what the user saves is what the user sees: every saved image (Save image,
+    /// Copy image: <see cref="RecapViewModel.RenderPng"/>; Save all images) is 1920 x 1080 in the
+    /// bands look, the slide built, the same pixels as the screen's own drawing at that moment.
+    /// The window's pictures made at its own size (here 2560 x 1440) are still there, the same
+    /// ones, after the saves.</summary>
     [Fact]
-    public async Task SaveAll_WritesA1080x1920PngPerSlide()
+    public async Task SaveAll_WritesA1920x1080PngPerSlide_TheScreensLook_AndTheWindowKeepsItsPictures()
     {
         var (vm, _) = await OpenAsync();
         try
         {
+            var assets = vm.Assets!;
+            // The window drawing at its own size first (the opening's rows, the bands' names, the backdrops).
+            using (var screen = new SKBitmap(new SKImageInfo(2560, 1440, SKColorType.Rgba8888, SKAlphaType.Premul)))
+            using (var canvas = new SKCanvas(screen))
+                for (var i = 0; i < vm.Story!.Slides.Count; i++)
+                    RecapPainter.Draw(canvas, assets, new RecapFrame(i, 1500), 2560, 1440);
+            await Task.Delay(500); // a next slide's backdrop made ahead lands first
+            var windows = assets.Live.Snapshot();
+            Assert.NotEmpty(windows);
+
             var folder = Path.Combine(_dir, "out");
             Directory.CreateDirectory(folder);
             var written = await vm.SaveAllAsync(folder);
             Assert.Equal(vm.Story!.Slides.Count, written.Count);
             Assert.Equal(written.Count, written.Distinct().Count());
-            foreach (var file in written)
+            for (var i = 0; i < written.Count; i++)
             {
-                using var codec = SKCodec.Create(file);
+                using var codec = SKCodec.Create(written[i]);
                 Assert.Equal(SKEncodedImageFormat.Png, codec.EncodedFormat);
-                Assert.Equal(1080, codec.Info.Width);
-                Assert.Equal(1920, codec.Info.Height);
+                Assert.Equal(1920, codec.Info.Width);
+                Assert.Equal(1080, codec.Info.Height);
+                if (i is 0 or 2)
+                {
+                    using var saved = SKBitmap.Decode(written[i]).Copy(SKColorType.Rgba8888);
+                    using var mine = assets.NewPictures(); // not the window's: this is a third size
+                    using var drawn = RecapPainter.RenderBitmap(assets, new RecapFrame(i, RecapPainter.BuiltPose(vm.Story, i)), 1920, 1080, pictures: mine);
+                    Assert.Equal(0, Differing(saved, drawn));
+                }
             }
             var one = vm.RenderPng(vm.CurrentIndex);
             Assert.NotNull(one);
+            using (var copy = SKBitmap.Decode(one))
+                Assert.Equal((1920, 1080), (copy.Width, copy.Height));
+            // The window's own pictures were neither thrown away nor replaced by the saves.
+            var after = assets.Live.Snapshot();
+            Assert.Equal(windows.Count, after.Count);
+            Assert.All(windows, img => Assert.Contains(after, a => ReferenceEquals(a, img)));
+            Assert.All(after, img => Assert.NotEqual(IntPtr.Zero, img.Handle));
             Assert.EndsWith(".png", vm.FileNameFor(6));
             Assert.Contains(Loc.T("Recap.Name"), vm.FileNameFor(6));
         }

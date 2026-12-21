@@ -28,8 +28,6 @@ public partial class RecapViewModel
     public string StatusLine => VideoStatus.Length > 0 ? VideoStatus : StatusText;
     public bool HasStatusLine => StatusLine.Length > 0;
     public string VideoProgressText => Loc.T("ShareLyrics.Saving", VideoPercent);
-    /// <summary>The end card's painted Save video button is lit (not while one is being made).</summary>
-    public bool CanSaveVideo => CanExport && !IsSavingVideo;
 
     /// <summary>Where ffmpeg is (Settings › Advanced, or found next to the app / on PATH); tests replace it.</summary>
     internal Func<string?> FindFfmpeg { get; set; } = () => App.Services?.GetService<IAudioConverterService>()?.GetFfmpegPath();
@@ -45,13 +43,6 @@ public partial class RecapViewModel
     partial void OnVideoStatusChanged(string value)
     {
         if (value.Length > 0) StatusText = string.Empty;
-    }
-
-    partial void OnIsSavingVideoChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CanSaveVideo));
-        // The end card's painted button dims / lights: draw again.
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Null when ffmpeg can make the video; otherwise the words that say why not and

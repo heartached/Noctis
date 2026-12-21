@@ -5357,14 +5357,11 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>پخش داستان شنیدن شما</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0} تا {1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>نخستین آهنگ</value></data>
-  <data name="Recap.FirstSongOf" xml:space="preserve"><value>نخستین آهنگ {0}</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0} ساعت|{0} ساعت</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{0} روز از {1} روز</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>روزی {0} دقیقه</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>پخش‌ها بر اساس ساعت</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>پرپخش‌ترین در ساعت {0}</value></data>
-  <data name="Recap.Minutes" xml:space="preserve"><value>{0} دقیقه|{0} دقیقه</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} پخش|{0} پخش</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>هنرمند شماره ۱</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>حدود {0} ساعت|حدود {0} ساعت</value></data>
@@ -5372,13 +5369,9 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>آلبوم برتر</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>هر {0} آهنگ|هر {0} آهنگ</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{1} از {0} آهنگ|{1} از {0} آهنگ</value></data>
-  <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>نخستین پخش در {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>سایر</value></data>
-  <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>پرپخش‌ترین با کیفیت بالا</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>هنرمندان برتر</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>آهنگ‌های برتر</value></data>
-  <data name="Recap.TopGenreLossless" xml:space="preserve"><value>سبک برتر {0}، {1} بی‌اتلاف</value></data>
-  <data name="Recap.TopGenre" xml:space="preserve"><value>سبک برتر {0}</value></data>
   <data name="Recap.Slide.Milestones" xml:space="preserve"><value>دستاوردها</value></data>
   <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>هنرمند شماره ۱ هر ماه</value></data>
   <data name="Recap.TopSongLabel" xml:space="preserve"><value>آهنگ شماره ۱</value></data>
@@ -5389,14 +5382,10 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.MinutesListened" xml:space="preserve"><value>دقیقه‌های شنیدن</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>سبک‌های برتر</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>بدون افت</value></data>
-  <data name="Recap.HiRes" xml:space="preserve"><value>کیفیت بالا</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>ذخیره تصویر</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>ذخیره همه تصویرها</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>ذخیره ویدیو</value></data>
-  <data name="Recap.Copy" xml:space="preserve"><value>کپی</value></data>
-  <data name="Recap.Replay" xml:space="preserve"><value>پخش دوباره</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>هنوز به اندازه کافی گوش نداده‌اید</value></data>
-  <data name="Recap.Paused" xml:space="preserve"><value>مکث شد</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>آغاز</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>مدت شنیدن</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>صداهای شما</value></data>
@@ -5410,9 +5399,6 @@ LRCLIB یک پایگاه‌دادهٔ عمومی متن ترانه است. مت�
   <data name="Recap.Skipped" xml:space="preserve"><value>رد شد</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>مکث (Space)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>پخش (Space)</value></data>
-  <data name="Recap.MusicMuted" xml:space="preserve"><value>موسیقی بی‌صداست، M را بزنید</value></data>
-  <data name="Recap.NothingPlaying" xml:space="preserve"><value>چیزی پخش نمی‌شود</value></data>
-  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>تا وقتی حالت انحصاری روشن است موسیقی خاموش است</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>پخش دوباره (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>بستن (Esc)</value></data>
   <data name="Recap.PreviousTip" xml:space="preserve"><value>قبلی (→)</value></data>

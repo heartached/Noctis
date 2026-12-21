@@ -26,20 +26,6 @@ public static partial class RecapPainter
         return new Fx(o0 + (1 - o0) * p, x0 * (1 - p), y0 * (1 - p), s0 + (1 - s0) * p);
     }
 
-    /// <summary>A number counting up to <paramref name="to"/> with an ease-out (cubic), as the
-    /// mockup's tick(); reduced motion shows the final value.</summary>
-    internal static double Count(Ctx ctx, double t, double to, double start, double dur)
-    {
-        if (ctx.Reduced) return to;
-        var p = Clamp01((t - start) / dur);
-        return to * (1 - Math.Pow(1 - p, 3));
-    }
-
-    /// <summary>A bar growing from 0 to its length (scaleX / scaleY in the mockup).</summary>
-    internal static float Grow(Ctx ctx, double t, double start, double dur) =>
-        ctx.Reduced ? 1 : (float)Soft.Ease(Clamp01((t - start) / dur));
-
-    private static readonly SKColor White = SKColors.White;
     internal static readonly SKColor Sub = new(255, 255, 255, 184);
 
     /// <summary>One frame's drawing state: the canvas, the assets, an opacity stack and a few paints.</summary>
@@ -52,10 +38,13 @@ public static partial class RecapPainter
         public float Alpha = 1f;
         /// <summary>The colours of the slide being drawn (a missing picture's placeholder takes them).</summary>
         public RecapLook Look;
-        /// <summary>Wide layout: the pictures go in the text log too ("[picture]" or "[placeholder]"), for tests.</summary>
+        /// <summary>The pictures go in the text log too ("[picture]" or "[placeholder]"), as do the
+        /// bars ("[bar]") and the rings with their sweep ("[ring 360]"), for tests.</summary>
         public bool LogPictures;
         /// <summary>Wide layout: the whole screen in stage units (wider or taller than the stage).</summary>
         public SKRect Screen = new(0, 0, StageWidth, StageHeight);
+        /// <summary>The pictures made once at the screen's size: the live window's, or an export's own.</summary>
+        public RecapAssets.ScreenPictures Pictures;
         private readonly List<RecapTextBox>? _log;
         private readonly SKPaint _fill = new() { IsAntialias = true };
         private readonly SKPaint _text = new() { IsAntialias = true };
@@ -69,6 +58,7 @@ public static partial class RecapPainter
             X = assets.Texts;
             Reduced = reduced;
             _log = log;
+            Pictures = assets.Live;
         }
 
         public void Dispose()
@@ -125,21 +115,6 @@ public static partial class RecapPainter
             C.DrawRoundRect(r, radius, radius, _fill);
         }
 
-        /// <summary>A vertical gradient over <paramref name="r"/>.</summary>
-        public void Gradient(SKRect r, SKColor[] colors, float[] stops, float alpha = 1)
-        {
-            if (Alpha * alpha <= 0.002f) return;
-            var faded = new SKColor[colors.Length];
-            for (var i = 0; i < colors.Length; i++) faded[i] = Faded(colors[i], alpha);
-            using var shader = SKShader.CreateLinearGradient(new SKPoint(0, r.Top), new SKPoint(0, r.Bottom), faded, stops, SKShaderTileMode.Clamp);
-            _fill.MaskFilter = null;
-            _fill.Style = SKPaintStyle.Fill;
-            _fill.Color = SKColors.White;
-            _fill.Shader = shader;
-            C.DrawRect(r, _fill);
-            _fill.Shader = null;
-        }
-
         /// <summary>A horizontal gradient over <paramref name="r"/>, running from x0 to x1 (clamped beyond).</summary>
         public void HGradient(SKRect r, float x0, float x1, SKColor[] colors, float[] stops)
         {
@@ -178,6 +153,9 @@ public static partial class RecapPainter
             _fill.StrokeCap = SKStrokeCap.Butt;
         }
 
+        /// <summary>Whether a test log is kept (no work for it in a real frame).</summary>
+        public bool Logging => _log != null;
+
         /// <summary>Adds a drawn box to the test log (stage units mapped to the canvas).</summary>
         public void Log(string text, SKRect drawn, SKRect allowed)
         {
@@ -213,20 +191,6 @@ public static partial class RecapPainter
             }
             C.DrawImage(sprite, dest, Stretch, _image);
             if (clip) C.Restore();
-        }
-
-        /// <summary>The frosted panel: white at 13 % with a faint inner line.</summary>
-        public void Frost(SKRect r, float radius)
-        {
-            FillRound(r, radius, new SKColor(255, 255, 255, 33));
-            if (Alpha <= 0.002f) return;
-            _fill.Style = SKPaintStyle.Stroke;
-            _fill.StrokeWidth = 1;
-            _fill.Color = Faded(new SKColor(255, 255, 255, 26));
-            var inner = r;
-            inner.Inflate(-0.5f, -0.5f);
-            C.DrawRoundRect(inner, radius - 0.5f, radius - 0.5f, _fill);
-            _fill.Style = SKPaintStyle.Fill;
         }
 
         /// <summary>A small image drawn large (a blurred backdrop): no mipmaps needed.</summary>
@@ -408,107 +372,6 @@ public static partial class RecapPainter
                     m.MapRect(new SKRect(x, top, x + width, top + size * lineHeight)), Alpha));
             }
             return w;
-        }
-
-        /// <summary>Several lines from <see cref="Lines"/>; returns the height used.</summary>
-        public float Block(string text, float x, float top, float width, float size, int weight, SKColor color,
-            int maxLines, float lineHeight = 1.21f, Align align = Align.Start)
-        {
-            var lines = Lines(text, size, weight, width, maxLines);
-            for (var i = 0; i < lines.Count; i++)
-                Text(lines[i], x, top + i * size * lineHeight, width, size, weight, color, align, lineHeight);
-            return lines.Count * size * lineHeight;
-        }
-
-        /// <summary>
-        /// A title whose words rise in one after another (the mockup's words()): word i fades in
-        /// from <paramref name="y0"/> px below at <paramref name="start"/> + 60 ms x i. A line in a
-        /// right-to-left script moves as one piece, its words staying in their order.
-        /// </summary>
-        public void Words(string text, float x, float top, float width, float size, int weight, SKColor color,
-            double t, double start, double dur, float y0, Align align = Align.Start, float lineHeight = 1.21f)
-        {
-            if (string.IsNullOrEmpty(text)) return;
-            var shown = Fit(text, size, weight, width);
-            var words = shown.Split(' ');
-            if (words.Length == 1 || X.RightToLeft || HasRightToLeft(shown))
-            {
-                using (Push(In(this, t, start, dur, 0, 0, y0)))
-                    Text(shown, x, top, width, size, weight, color, align, lineHeight);
-                return;
-            }
-            var space = Measure(" ", size, weight);
-            var total = Measure(shown, size, weight);
-            var left = align == Align.Center ? x + (width - total) / 2 : align == Align.End ? x + width - total : x;
-            var pen = left;
-            for (var i = 0; i < words.Length; i++)
-            {
-                var ww = Measure(words[i], size, weight);
-                using (Push(In(this, t, start + i * 60, dur, 0, 0, y0)))
-                    Text(words[i], pen, top, ww + 1, size, weight, color, Align.Start, lineHeight, cut: false);
-                pen += ww + space;
-            }
-            if (_log != null)
-            {
-                var m = C.TotalMatrix;
-                _log.Add(new RecapTextBox(shown, m.MapRect(new SKRect(left, top, left + total, top + size * lineHeight)),
-                    m.MapRect(new SKRect(x, top, x + width, top + size * lineHeight)), Alpha));
-            }
-        }
-
-        private static bool HasRightToLeft(string text)
-        {
-            foreach (var ch in text)
-                if (char.IsLetter(ch) && Helpers.RightToLeftScript.IsLetter(ch)) return true;
-            return false;
-        }
-
-        /// <summary>A row of pills (the mockup's flex-wrap chips) from (x, y) in <paramref name="width"/>;
-        /// each fades up in turn from <paramref name="start"/>. Returns the height used.</summary>
-        public float Chips(IReadOnlyList<string> chips, float x, float y, float width, float height, float pad, float size,
-            double t, double start, double stagger, bool centred = false, IReadOnlyList<string>? dimTails = null)
-        {
-            const float gap = 8;
-            var rows = new List<List<(int I, float W)>> { new() };
-            float rowW = 0;
-            for (var i = 0; i < chips.Count; i++)
-            {
-                var label = chips[i] + (dimTails != null && dimTails[i].Length > 0 ? " " + dimTails[i] : string.Empty);
-                var w = Math.Min(width, Measure(label, size, 600) + pad * 2);
-                if (rows[^1].Count > 0 && rowW + gap + w > width) { rows.Add(new()); rowW = 0; }
-                rowW += (rows[^1].Count > 0 ? gap : 0) + w;
-                rows[^1].Add((i, w));
-            }
-            var cy = y;
-            foreach (var row in rows)
-            {
-                var total = row.Sum(r => r.W) + gap * (row.Count - 1);
-                var cx = centred ? x + (width - total) / 2 : X.RightToLeft ? x + width - total : x;
-                foreach (var (i, w) in row)
-                {
-                    using (Push(In(this, t, start + i * stagger, 800, 0, 0, 8)))
-                    {
-                        var r = new SKRect(cx, cy, cx + w, cy + height);
-                        Frost(r, height / 2);
-                        var top = cy + (height - size * 1.21f) / 2;
-                        if (dimTails != null && dimTails[i].Length > 0)
-                        {
-                            var headW = Measure(chips[i] + " ", size, 600);
-                            var tailW = Measure(dimTails[i], size, 600);
-                            var lx = X.RightToLeft ? cx + pad + tailW : cx + pad;
-                            Text(chips[i], lx, top, headW, size, 600, White, Align.Start, log: false, cut: false);
-                            Text(dimTails[i], X.RightToLeft ? cx + pad : cx + pad + headW, top, tailW + 1, size, 600, Sub, Align.Start, log: false, cut: false);
-                        }
-                        else
-                        {
-                            Text(chips[i], cx + pad, top, w - pad * 2, size, 600, White, Align.Center);
-                        }
-                    }
-                    cx += w + gap;
-                }
-                cy += height + gap;
-            }
-            return cy - y - gap;
         }
     }
 }
