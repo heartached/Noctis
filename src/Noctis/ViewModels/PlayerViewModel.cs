@@ -838,6 +838,8 @@ public partial class PlayerViewModel : ViewModelBase, IDiscScratchTarget
     [ObservableProperty] private string _lyricsPreferredType = nameof(Models.LyricsPreferredType.WordSynced);
     /// <summary>Look for synced lyrics when a lyrics view opens on plain ones (GitHub #194). Driven by Settings.</summary>
     [ObservableProperty] private bool _lyricsUpgradePlain;
+    /// <summary>GitHub #326: with <see cref="LyricsUpgradePlain"/>, line-synced lyrics are looked up for word-synced ones too. Driven by Settings.</summary>
+    [ObservableProperty] private bool _lyricsUpgradeLineSynced;
 
     // ── Lyrics page integration (flags + pass-through commands set up by MainWindowViewModel) ──
 

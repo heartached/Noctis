@@ -6282,18 +6282,24 @@
                                           VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <!-- GitHub #194: plain lyrics → look for the preferred synced kind, keep the plain ones when none. -->
+            <!-- GitHub #194: plain lyrics → look for the preferred synced kind, keep the plain ones when none.
+                 GitHub #326: a choice, "To word-synced" also looks up line-synced lyrics. -->
             <Border Classes="setting-row">
                 <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="2">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
                         <TextBlock Text="{loc:T Settings.LyricsUpgradePlain}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:T Settings.LyricsUpgradePlainHint}"
                                    FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <controls:LottieToggle Grid.Column="1"
-                                          AutomationProperties.Name="{loc:T Settings.LyricsUpgradePlain}"
-                                          IsChecked="{Binding LyricsUpgradePlain}"
-                                          VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="1"
+                              AutomationProperties.Name="{loc:T Settings.LyricsUpgradePlain}"
+                              Classes="pill-list"
+                              ItemsSource="{Binding LyricsUpgradeOptions}"
+                              SelectedItem="{Binding SelectedLyricsUpgradeOption}"
+                              MinWidth="200"
+                              VerticalAlignment="Center"
+                              CornerRadius="999"
+                              Padding="14,8"/>
                 </Grid>
             </Border>
             <!-- GitHub #195: songs new to the library get a background bulk lyrics run. -->

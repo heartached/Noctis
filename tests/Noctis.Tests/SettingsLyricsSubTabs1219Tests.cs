@@ -192,7 +192,7 @@ public class SettingsLyricsSubTabs1219Tests : IDisposable
     [InlineData("hide the player island", SettingsViewModel.SubLyricsBehaviour, "Settings.LyricsFullScreenHideIsland")]
     [InlineData("plain lyrics panel", SettingsViewModel.SubLyricsBackground, "Settings.LyricsPanelPlainBackground")]
     [InlineData("musixmatch", SettingsViewModel.SubLyricsSources, "Settings.Musixmatch")]
-    [InlineData("upgrade plain lyrics", SettingsViewModel.SubLyricsSaving, "Settings.LyricsUpgradePlain")]
+    [InlineData("upgrade lyrics", SettingsViewModel.SubLyricsSaving, "Settings.LyricsUpgradePlain")]
     [InlineData("rounded corners", SettingsViewModel.SubLyricsVideos, "LyricsStudio.RoundedCorners")]
     public async Task Search_FindsTheRowInItsSubTab_AndEnterLandsOnIt(string query, string subTab, string rowKey)
     {
