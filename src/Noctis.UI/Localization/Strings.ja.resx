@@ -10565,14 +10565,11 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>リスニングストーリーを再生</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0}～{1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>最初の曲</value></data>
-  <data name="Recap.FirstSongOf" xml:space="preserve"><value>{0}の最初の曲</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0}時間</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{1}日中{0}日</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>1日{0}分</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>時間帯別の再生</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0}にいちばん再生した曲</value></data>
-  <data name="Recap.Minutes" xml:space="preserve"><value>{0}分</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0}回再生</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>No.1アーティスト</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>約{0}時間</value></data>
@@ -10580,13 +10577,9 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>No.1アルバム</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>全{0}曲</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0}曲中{1}曲</value></data>
-  <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>初めて再生: {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>その他</value></data>
-  <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>ハイレゾで最多再生</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>トップアーティスト</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>トップソング</value></data>
-  <data name="Recap.TopGenreLossless" xml:space="preserve"><value>トップジャンル {0}、ロスレス {1}</value></data>
-  <data name="Recap.TopGenre" xml:space="preserve"><value>トップジャンル {0}</value></data>
   <data name="Recap.Slide.Milestones" xml:space="preserve"><value>マイルストーン</value></data>
   <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>月ごとのNo.1アーティスト</value></data>
   <data name="Recap.TopSongLabel" xml:space="preserve"><value>No.1ソング</value></data>
@@ -10597,14 +10590,10 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.MinutesListened" xml:space="preserve"><value>再生時間（分）</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>トップジャンル</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>ロスレス</value></data>
-  <data name="Recap.HiRes" xml:space="preserve"><value>ハイレゾ</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>画像を保存</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>すべての画像を保存</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>動画を保存</value></data>
-  <data name="Recap.Copy" xml:space="preserve"><value>コピー</value></data>
-  <data name="Recap.Replay" xml:space="preserve"><value>もう一度再生</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>まだ再生が足りません</value></data>
-  <data name="Recap.Paused" xml:space="preserve"><value>一時停止中</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>オープニング</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>聴いた時間</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>あなたのサウンド</value></data>
@@ -10618,9 +10607,6 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Recap.Skipped" xml:space="preserve"><value>スキップ</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>一時停止 (Space)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>再生 (Space)</value></data>
-  <data name="Recap.MusicMuted" xml:space="preserve"><value>ミュート中、M キーで解除</value></data>
-  <data name="Recap.NothingPlaying" xml:space="preserve"><value>再生中の曲はありません</value></data>
-  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>排他モードがオンの間は音楽が流れません</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>もう一度再生 (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>閉じる (Esc)</value></data>
   <data name="Recap.PreviousTip" xml:space="preserve"><value>前へ (←)</value></data>

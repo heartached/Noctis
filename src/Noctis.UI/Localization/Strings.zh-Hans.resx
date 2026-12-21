@@ -10565,14 +10565,11 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.LabelFormat" xml:space="preserve"><value>{1} {0}</value></data>
   <data name="Recap.OpenTip" xml:space="preserve"><value>播放你的聆听故事</value></data>
   <data name="Recap.Range" xml:space="preserve"><value>{0}至{1}</value></data>
-  <data name="Recap.FirstSongLog" xml:space="preserve"><value>第一首歌</value></data>
-  <data name="Recap.FirstSongOf" xml:space="preserve"><value>{0} 的第一首歌</value></data>
   <data name="Recap.Hours" xml:space="preserve"><value>{0} 小时</value></data>
   <data name="Recap.DaysOf" xml:space="preserve"><value>{1} 天中的 {0} 天</value></data>
   <data name="Recap.MinADay" xml:space="preserve"><value>每天 {0} 分钟</value></data>
   <data name="Recap.PlaysByHour" xml:space="preserve"><value>按小时统计的播放</value></data>
   <data name="Recap.MostPlayedAt" xml:space="preserve"><value>{0} 最常播放</value></data>
-  <data name="Recap.Minutes" xml:space="preserve"><value>{0} 分钟</value></data>
   <data name="Recap.Plays" xml:space="preserve"><value>{0} 次播放</value></data>
   <data name="Recap.TopArtistLabel" xml:space="preserve"><value>第一名艺人</value></data>
   <data name="Recap.AboutHours" xml:space="preserve"><value>约 {0} 小时</value></data>
@@ -10580,13 +10577,9 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.TopAlbumLabel" xml:space="preserve"><value>第一名专辑</value></data>
   <data name="Recap.AllSongs" xml:space="preserve"><value>全部 {0} 首</value></data>
   <data name="Recap.SongsHeard" xml:space="preserve"><value>{0} 首中的 {1} 首</value></data>
-  <data name="Recap.FirstPlayedOn" xml:space="preserve"><value>首次播放于 {0}</value></data>
   <data name="Recap.Other" xml:space="preserve"><value>其他</value></data>
-  <data name="Recap.MostPlayedHiRes" xml:space="preserve"><value>最常播放的高解析度音乐</value></data>
   <data name="Recap.TopArtists" xml:space="preserve"><value>热门艺人</value></data>
   <data name="Recap.TopSongs" xml:space="preserve"><value>热门歌曲</value></data>
-  <data name="Recap.TopGenreLossless" xml:space="preserve"><value>热门流派 {0}，{1} 无损</value></data>
-  <data name="Recap.TopGenre" xml:space="preserve"><value>热门流派 {0}</value></data>
   <data name="Recap.Slide.Milestones" xml:space="preserve"><value>里程碑</value></data>
   <data name="Recap.TopArtistByMonth" xml:space="preserve"><value>每月第一名艺人</value></data>
   <data name="Recap.TopSongLabel" xml:space="preserve"><value>第一名歌曲</value></data>
@@ -10597,14 +10590,10 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.MinutesListened" xml:space="preserve"><value>收听分钟数</value></data>
   <data name="Recap.TopGenres" xml:space="preserve"><value>热门流派</value></data>
   <data name="Recap.Lossless" xml:space="preserve"><value>无损</value></data>
-  <data name="Recap.HiRes" xml:space="preserve"><value>高解析度</value></data>
   <data name="Recap.SaveImage" xml:space="preserve"><value>保存图片</value></data>
   <data name="Recap.SaveAllImages" xml:space="preserve"><value>保存所有图片</value></data>
   <data name="Recap.SaveVideo" xml:space="preserve"><value>保存视频</value></data>
-  <data name="Recap.Copy" xml:space="preserve"><value>复制</value></data>
-  <data name="Recap.Replay" xml:space="preserve"><value>重新播放</value></data>
   <data name="Recap.NotEnoughTitle" xml:space="preserve"><value>聆听还不够多</value></data>
-  <data name="Recap.Paused" xml:space="preserve"><value>已暂停</value></data>
   <data name="Recap.Slide.Opening" xml:space="preserve"><value>开场</value></data>
   <data name="Recap.Slide.Minutes" xml:space="preserve"><value>聆听时长</value></data>
   <data name="Recap.Slide.Genres" xml:space="preserve"><value>你的声音</value></data>
@@ -10618,9 +10607,6 @@ LRCLIB 是公开的歌词数据库。歌词将归档在 {1} · {2} 下，任何�
   <data name="Recap.Skipped" xml:space="preserve"><value>已跳过</value></data>
   <data name="Recap.PauseTip" xml:space="preserve"><value>暂停 (Space)</value></data>
   <data name="Recap.PlayTip" xml:space="preserve"><value>播放 (Space)</value></data>
-  <data name="Recap.MusicMuted" xml:space="preserve"><value>音乐已静音，按 M</value></data>
-  <data name="Recap.NothingPlaying" xml:space="preserve"><value>没有正在播放的音乐</value></data>
-  <data name="Recap.MusicOffExclusive" xml:space="preserve"><value>独占模式开启时不播放音乐</value></data>
   <data name="Recap.ReplayTip" xml:space="preserve"><value>重新播放 (R)</value></data>
   <data name="Recap.CloseTip" xml:space="preserve"><value>关闭 (Esc)</value></data>
   <data name="Recap.PreviousTip" xml:space="preserve"><value>上一张 (←)</value></data>
