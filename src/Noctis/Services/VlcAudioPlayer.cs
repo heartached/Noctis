@@ -3830,6 +3830,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 _standbyMedia = null;
                 _standbyPath = null;
                 _engineStagedPath = null;
+                // Its input paused on the full ring while staged (see HoldStagedInput): it goes
+                // on now, with the seconds its ring holds still ahead of the speaker.
+                if (_engineHeldStandby != null)
+                {
+                    if (ReferenceEquals(_engineHeldStandby, _player))
+                    {
+                        try { _player.SetPause(false); } catch { /* transitional state */ }
+                        DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.StagedResumed", $"path={LogName(filePath)}");
+                    }
+                    _engineHeldStandby = null;
+                }
                 _standbyStartPositionMs = -1;
                 Interlocked.Exchange(ref _standbyPreparedTicksUtc, 0);
                 _standbyPrepared = false;
@@ -5261,6 +5272,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // is dropped (and traced, rate-limited).
                 if (!seg.Write(buf.AsSpan(0, sampleCount)))
                     NoteEngineWriteDropped(slot, seg);
+                else if (seg.UnreadAndNearlyFull(seg.SampleRate * seg.Channels * EngineStandbyHoldFreeSeconds))
+                    HoldStagedInput(slot, seg);
             }
             finally
             {
@@ -5428,6 +5441,53 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // Paused in the moment between the cut and this: the reopened input waits paused too.
         _restartPausedRequest = _isPaused;
         Play(path, _currentFallbackPath);
+    }
+
+    // A staged next song decodes in real time about 2 s ahead of its own clock, and a block
+    // waits at most 2 s on a full ring (GaplessTrackSegment.Write). Staged long before the seam
+    // (field log 12-21, official 1.8.0: 137 s), its 20 s ring was full after ~18 s; from then on
+    // every block timed out and was dropped while VLC dropped what had gone late meanwhile
+    // (WriteDropped + PtsGap ~1.9 s + "buffer too late" every 2 s), so the listener got the first
+    // 20 s of the song and then audio from far later in it, or its end. With this much of the
+    // ring still free, its input is paused instead (VLC's clock with it) until the splice.
+    private const int EngineStandbyHoldFreeSeconds = 5;
+    private GaplessTrackSegment? _engineHoldSegment; // the staged segment a hold was asked for (once each)
+    private MediaPlayer? _engineHeldStandby;        // the standby paused by that hold (_playbackLock)
+
+    /// <summary>
+    /// Libvlc decoder thread: the staged input's ring is nearly full and nothing reads it yet.
+    /// Pauses the standby player, off this thread and under the playback lock, if it still
+    /// carries that staged segment; the splice (PlayInternal) un-pauses it.
+    /// </summary>
+    private void HoldStagedInput(int slot, GaplessTrackSegment seg)
+    {
+        if (ReferenceEquals(Volatile.Read(ref _engineHoldSegment), seg)) return;
+        Volatile.Write(ref _engineHoldSegment, seg);
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { _playbackLock.Wait(); }
+            catch (ObjectDisposedException) { return; }
+            try
+            {
+                if (_disposed || !_standbyPrepared || _engineStagedPath == null ||
+                    EngineSlotOf(_standbyPlayer) != slot ||
+                    !ReferenceEquals(Volatile.Read(ref _engineSegments[slot]), seg) ||
+                    !seg.UnreadAndNearlyFull(seg.SampleRate * seg.Channels * EngineStandbyHoldFreeSeconds))
+                    return;
+                _standbyPlayer.SetPause(true);
+                _engineHeldStandby = _standbyPlayer;
+                DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.StagedHeld",
+                    $"slot={slot}, bufferedMs={(long)seg.BufferedSamples * 1000 / Math.Max(1, seg.SampleRate * seg.Channels)}");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.StagedHoldFailed", ex.Message);
+            }
+            finally
+            {
+                try { _playbackLock.Release(); } catch (ObjectDisposedException) { }
+            }
+        });
     }
 
     // Engine play-callback diagnostics. Both run on libvlc's decoder threads, so their
@@ -8124,6 +8184,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             {
                 try { standbySeg!.Abandon(); } catch { }
             }
+            // A held staged input is stopped below, not resumed.
+            if (ReferenceEquals(_engineHeldStandby, _standbyPlayer)) _engineHeldStandby = null;
         }
         try { _standbyPlayer.Stop(); } catch { }
         SetPlayerVolumeGuarded(_standbyPlayer, 0);
