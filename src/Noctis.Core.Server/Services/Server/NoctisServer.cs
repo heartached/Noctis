@@ -327,7 +327,8 @@ public sealed partial class NoctisServer : IAsyncDisposable
                     // Keyed by the account the name means (ResolveSignInName), so the profile
                     // name is not a second set of guesses at the main account.
                     var client = ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-                    var name = checkingPassword ? p.Get("u") : null;
+                    var canCheckPassword = checkingPassword && p.Get("p") is not null && p.Get("t") is null;
+                    var name = canCheckPassword ? p.Get("u") : null;
                     var signInName = name is null ? null : ResolveSignInName(name);
                     var throttleKey = signInName is null ? null : LoginThrottle.Key(client, signInName);
                     var lockedNow = false;
