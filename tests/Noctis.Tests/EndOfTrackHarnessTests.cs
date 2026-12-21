@@ -99,7 +99,9 @@ public class EndOfTrackHarnessTests : IDisposable
                 a.StartsWith("GaplessEngine.Spliced", StringComparison.Ordinal) || a.StartsWith("GaplessEngine.Staged", StringComparison.Ordinal) ||
                 a.StartsWith("GaplessEngine.Underrun", StringComparison.Ordinal) || a.StartsWith("PositionTimer.Stall", StringComparison.Ordinal) ||
                 a.StartsWith("Gapless.", StringComparison.Ordinal) || a.StartsWith("AutoMix.DualPrepared", StringComparison.Ordinal) ||
-                a.StartsWith("Seek.", StringComparison.Ordinal) || a.StartsWith("VLC.Event", StringComparison.Ordinal))
+                a.StartsWith("Seek.", StringComparison.Ordinal) || a.StartsWith("VLC.Event", StringComparison.Ordinal) ||
+                a.StartsWith("GaplessEngine.WriteDropped", StringComparison.Ordinal) || a.StartsWith("GaplessEngine.PtsGap", StringComparison.Ordinal) ||
+                a.StartsWith("GaplessEngine.ReadAheadRaised", StringComparison.Ordinal))
                 Note($"{a} | {en.Metadata}");
         };
         DebugLogger.EntryAdded += _logHook;
@@ -884,5 +886,149 @@ public class EndOfTrackHarnessTests : IDisposable
         Assert.InRange(seamGap, -0.01, 0.1);
         Assert.InRange(bMs, 2999, 3001);
         Assert.Equal(1, Volatile.Read(ref ended));
+    }
+
+    /// <summary>A FLAC of <paramref name="wav"/>; <paramref name="streamed"/>: written to a pipe, so its
+    /// header never gets the length (total samples 0, as a streaming encoder leaves it).</summary>
+    private string FlacOf(string wav, string name, bool streamed = false)
+    {
+        var ffmpeg = new AudioConverterService(() => string.Empty, new MetadataService()).GetFfmpegPath();
+        Assert.SkipWhen(ffmpeg == null, "no ffmpeg on this machine");
+        var flac = Path.Combine(_dir, name);
+        var psi = new ProcessStartInfo(ffmpeg!) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = streamed, CreateNoWindow = true };
+        foreach (var x in new[] { "-y", "-v", "error", "-i", wav, "-c:a", "flac" }.Concat(streamed ? new[] { "-f", "flac", "pipe:1" } : new[] { flac }))
+            psi.ArgumentList.Add(x);
+        using (var p = Process.Start(psi)!)
+        {
+            var err = p.StandardError.ReadToEndAsync();
+            if (streamed)
+                using (var f = File.Create(flac)) p.StandardOutput.BaseStream.CopyTo(f);
+            p.WaitForExit();
+            _ = err.Result;
+        }
+        Assert.True(File.Exists(flac) && new FileInfo(flac).Length > 1000, "ffmpeg made no " + name);
+        return flac;
+    }
+
+    /// <summary>
+    /// Field log 12-21 (official 1.8.0, "the audio cut off"): the next song was staged 137 s
+    /// before the seam. Its decoder runs in real time about 2 s ahead of its own clock, so after
+    /// ~18 s its 20 s ring was full; every block after that waited 2 s on the full ring, was
+    /// dropped, and VLC dropped the ~1.9 s that had gone late meanwhile (WriteDropped + PtsGap +
+    /// "buffer too late" every 2 s). At the seam the listener got the first 20 s of the song and
+    /// then audio from much later in it. The next song is a frame counter here: every frame of
+    /// it must be heard, in order, once, however early it was staged.
+    /// </summary>
+    [Fact]
+    public void StagedLongBeforeTheSeam_NextSongLosesNothing()
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipWhen(EngineOff, "engine harness");
+        const double ASecs = 27, BSecs = 24;
+        var a = DcWav("a.wav", ASecs, 8000);
+        var b = CounterWav("b.wav", BSecs);
+        using var player = NewPlayer();
+        player.SetGapless(true);
+        var ended = 0; string? error = null; var current = 0; var prepared = 0; var advanced = 0;
+        StartLog(player, () => Volatile.Read(ref current), () => Interlocked.Increment(ref ended), e => error = e);
+        player.PositionChanged += (_, pos) =>
+        {
+            if (Volatile.Read(ref current) != 0) return;
+            if (pos > TimeSpan.FromSeconds(1) && Interlocked.CompareExchange(ref prepared, 1, 0) == 0)
+            {
+                Note($"PrepareNext b at {pos.TotalMilliseconds:F0} ms");
+                player.PrepareNext(b);
+                return;
+            }
+            var dur = player.Duration;
+            if (dur <= TimeSpan.Zero) return;
+            var remaining = dur - pos;
+            if (remaining <= TimeSpan.FromSeconds(0.5) && player.IsNextStaged(b) && Interlocked.CompareExchange(ref advanced, 1, 0) == 0)
+            {
+                Note($"Advance -> b (remaining {remaining.TotalMilliseconds:F0} ms)");
+                Volatile.Write(ref current, 1);
+                ThreadPool.QueueUserWorkItem(_ => player.Play(b));
+            }
+        };
+        Note("Play a");
+        player.Play(a);
+        var sw = Stopwatch.StartNew();
+        while (Volatile.Read(ref ended) == 0 && sw.ElapsedMilliseconds < (ASecs + BSecs + 20) * 1000) Thread.Sleep(20);
+        Thread.Sleep(1500);
+        player.Stop();
+
+        var (l, ms, bs) = Rendered();
+        float[] r;
+        lock (_render)
+        {
+            var list = new List<float>(l.Length);
+            foreach (var blk in _render) for (var i = 1; i < blk.Frames.Length; i += 2) list.Add(blk.Frames[i]);
+            r = list.ToArray();
+        }
+        DumpTimeline("staged long before the seam");
+        // a is one long run at its level; b's counter never holds a level for two frames.
+        var aRun = Runs(l).Last(x => Math.Abs(x.Level - 8000) <= 2 && x.Count > Rate);
+        var lastA = aRun.First + aRun.Count - 1;
+        // b's frames: each names its index (see CounterWav).
+        var jumps = new List<(int At, long From, long To)>();
+        long prev = -1, maxIdx = -1; var bFrames = 0;
+        // Up to b's last frame: what follows it is the end's 5 ms declick ramp, not b.
+        for (var i = lastA + 1; i < l.Length && prev != (long)(BSecs * Rate) - 1; i++)
+        {
+            double lv = l[i] * 32768.0, rv = r[i] * 32768.0;
+            if (lv == 0 && rv == 0) continue;
+            var idx = (long)(Math.Round(rv) + 15000) * 30000 + (long)(Math.Round(lv) + 15000);
+            bFrames++;
+            if (prev >= 0 && idx != prev + 1) jumps.Add((i, prev, idx));
+            prev = idx;
+            maxIdx = Math.Max(maxIdx, idx);
+        }
+        foreach (var j in jumps.Take(20))
+            _o.WriteLine($"  jump at render frame {j.At}: {j.From} -> {j.To} ({(j.To - j.From - 1) * 1000.0 / Rate:F1} ms)");
+        _o.WriteLine($"b frames heard={bFrames} of {(int)(BSecs * Rate)}, jumps={jumps.Count}, last index={maxIdx}, " +
+                     $"WriteDropped lines={LogCount("GaplessEngine.WriteDropped")}, buffer-too-late={LogCount("vlc Warning main: buffer too late")}, " +
+                     $"TrackEnded x{ended}, error={error ?? "none"}");
+        Assert.Null(error);
+        Assert.True(jumps.Count == 0, $"b skipped: {jumps.Count} jumps, first {(jumps.Count == 0 ? "" : $"{jumps[0].From} -> {jumps[0].To}")}");
+        Assert.InRange(bFrames, (int)(BSecs * Rate) - 300, (int)(BSecs * Rate));
+    }
+
+    /// <summary>
+    /// The same field log: the restored song (resumed at 19.8 s) staged its successor a second
+    /// after it started. Opened at a position, the engine reported a length of what the ring had
+    /// delivered plus 2 s while VLC did not know the length yet, so the view model read the song
+    /// as ending in a few seconds. No tick may report a length shorter than the file.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResumedAtAPosition_NeverReportsAShortLength(bool streamedFlac)
+    {
+        Assert.SkipUnless(NullWavePlayer.SilentMode, "needs NOCTIS_AOUT=dummy for the test run");
+        Assert.SkipWhen(EngineOff, "engine harness");
+        const int Secs = 60;
+        var flac = FlacOf(DcWav("long.wav", Secs, 8000), "long.flac", streamedFlac);
+        using var player = NewPlayer();
+        player.SetGapless(true);
+        var ticks = new List<(long Wall, long Pos, long Len)>();
+        long playAt = 0;
+        player.PositionChanged += (_, pos) =>
+        {
+            var len = (long)player.Duration.TotalMilliseconds;
+            lock (ticks) ticks.Add((_clock.ElapsedMilliseconds - Volatile.Read(ref playAt), (long)pos.TotalMilliseconds, len));
+        };
+        player.PendingSeekMs = 19790;
+        Volatile.Write(ref playAt, _clock.ElapsedMilliseconds);
+        player.Play(flac);
+        Thread.Sleep(3000);
+        player.Stop();
+        List<(long Wall, long Pos, long Len)> seen;
+        lock (ticks) seen = ticks.ToList();
+        foreach (var t in seen.Take(40))
+            _o.WriteLine($"  +{t.Wall,5} ms  pos={t.Pos,6}  length={t.Len,6}");
+        var shortTicks = seen.Where(t => t.Len > 0 && t.Len < (Secs - 1) * 1000).ToList();
+        Assert.NotEmpty(seen);
+        Assert.True(shortTicks.Count == 0,
+            $"{shortTicks.Count} ticks reported a short length, first +{shortTicks.FirstOrDefault().Wall} ms: length={shortTicks.FirstOrDefault().Len} at pos={shortTicks.FirstOrDefault().Pos}");
     }
 }

@@ -3830,6 +3830,17 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 _standbyMedia = null;
                 _standbyPath = null;
                 _engineStagedPath = null;
+                // Its input paused on the full ring while staged (see HoldStagedInput): it goes
+                // on now, with the seconds its ring holds still ahead of the speaker.
+                if (_engineHeldStandby != null)
+                {
+                    if (ReferenceEquals(_engineHeldStandby, _player))
+                    {
+                        try { _player.SetPause(false); } catch { /* transitional state */ }
+                        DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.StagedResumed", $"path={LogName(filePath)}");
+                    }
+                    _engineHeldStandby = null;
+                }
                 _standbyStartPositionMs = -1;
                 Interlocked.Exchange(ref _standbyPreparedTicksUtc, 0);
                 _standbyPrepared = false;
@@ -5261,6 +5272,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // is dropped (and traced, rate-limited).
                 if (!seg.Write(buf.AsSpan(0, sampleCount)))
                     NoteEngineWriteDropped(slot, seg);
+                else if (seg.UnreadAndNearlyFull(seg.SampleRate * seg.Channels * EngineStandbyHoldFreeSeconds))
+                    HoldStagedInput(slot, seg);
             }
             finally
             {
@@ -5428,6 +5441,53 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         // Paused in the moment between the cut and this: the reopened input waits paused too.
         _restartPausedRequest = _isPaused;
         Play(path, _currentFallbackPath);
+    }
+
+    // A staged next song decodes in real time about 2 s ahead of its own clock, and a block
+    // waits at most 2 s on a full ring (GaplessTrackSegment.Write). Staged long before the seam
+    // (field log 12-21, official 1.8.0: 137 s), its 20 s ring was full after ~18 s; from then on
+    // every block timed out and was dropped while VLC dropped what had gone late meanwhile
+    // (WriteDropped + PtsGap ~1.9 s + "buffer too late" every 2 s), so the listener got the first
+    // 20 s of the song and then audio from far later in it, or its end. With this much of the
+    // ring still free, its input is paused instead (VLC's clock with it) until the splice.
+    private const int EngineStandbyHoldFreeSeconds = 5;
+    private GaplessTrackSegment? _engineHoldSegment; // the staged segment a hold was asked for (once each)
+    private MediaPlayer? _engineHeldStandby;        // the standby paused by that hold (_playbackLock)
+
+    /// <summary>
+    /// Libvlc decoder thread: the staged input's ring is nearly full and nothing reads it yet.
+    /// Pauses the standby player, off this thread and under the playback lock, if it still
+    /// carries that staged segment; the splice (PlayInternal) un-pauses it.
+    /// </summary>
+    private void HoldStagedInput(int slot, GaplessTrackSegment seg)
+    {
+        if (ReferenceEquals(Volatile.Read(ref _engineHoldSegment), seg)) return;
+        Volatile.Write(ref _engineHoldSegment, seg);
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { _playbackLock.Wait(); }
+            catch (ObjectDisposedException) { return; }
+            try
+            {
+                if (_disposed || !_standbyPrepared || _engineStagedPath == null ||
+                    EngineSlotOf(_standbyPlayer) != slot ||
+                    !ReferenceEquals(Volatile.Read(ref _engineSegments[slot]), seg) ||
+                    !seg.UnreadAndNearlyFull(seg.SampleRate * seg.Channels * EngineStandbyHoldFreeSeconds))
+                    return;
+                _standbyPlayer.SetPause(true);
+                _engineHeldStandby = _standbyPlayer;
+                DebugLogger.Info(DebugLogger.Category.Playback, "GaplessEngine.StagedHeld",
+                    $"slot={slot}, bufferedMs={(long)seg.BufferedSamples * 1000 / Math.Max(1, seg.SampleRate * seg.Channels)}");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Warn(DebugLogger.Category.Playback, "GaplessEngine.StagedHoldFailed", ex.Message);
+            }
+            finally
+            {
+                try { _playbackLock.Release(); } catch (ObjectDisposedException) { }
+            }
+        });
     }
 
     // Engine play-callback diagnostics. Both run on libvlc's decoder threads, so their
@@ -5671,6 +5731,9 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
     /// Mp3FrameScan.FindDamage; a song-length file costs a header read) and hands what it finds
     /// to the segments decoding that file. Remembered per file while its size and write time stay.
     /// </summary>
+    /// <summary>Tests: how long the walk below waits before it starts (a slow disk's read).</summary>
+    internal static int ScanMp3DamageDelayMsForTests;
+
     private void ScanMp3Damage(string path)
     {
         long bytes, ticks;
@@ -5686,6 +5749,7 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
         _mp3Damage[path] = (bytes, ticks, []); // one scan at a time per file
         _ = Task.Run(() =>
         {
+            if (ScanMp3DamageDelayMsForTests > 0) Thread.Sleep(ScanMp3DamageDelayMsForTests);
             var started = Environment.TickCount64;
             // Junk inside the audio of a file too large to walk at open: found here, while it plays.
             var junk = bytes > JunkInsideAudioScanMaxBytes ? Mp3HeadOf(path, long.MaxValue) : default;
@@ -5702,7 +5766,23 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                 // A seek in the file still open whole reopens it, without the junk.
                 if (_currentMedia is { } open && !LongPathInput.HasCuts(open) &&
                     string.Equals(_currentMediaPath, path, Helpers.PathComparison.Comparison))
+                {
                     _seekReopensMedia.AddOrUpdate(open, junk);
+                    // The input already sits at a run: its decoder got there before this walk
+                    // ended (a cold file on a hard disk, junk in the first second, a seek just
+                    // before it). mpg123 stopped there and the reopen on FFmpeg's decoder chews
+                    // the junk: seconds of silence (harness 12-21: 3.9 s for 1 MB). The block
+                    // check (EngineCutBeforeDamage) never sees it, no block comes. Reopen past it now.
+                    if (Volatile.Read(ref _engineSegments[EngineSlotOf(_player)]) is { EndOfStream: false, Abandoned: false } atJunk &&
+                        JunkRunAtWriteEnd(atJunk.WriteEndMs, atJunk.WriteIdleMs, times) is { } run)
+                    {
+                        atJunk.EndWithFade(atJunk.SampleRate * DecoderDamageFadeMs / 1000);
+                        Volatile.Write(ref _damageAheadReopenPath, path);
+                        DebugLogger.Info(DebugLogger.Category.Playback, "Decoder.JunkReached",
+                            $"cutMs={run.CutMs}, resumeMs={run.ResumeMs}, writeEndMs={atJunk.WriteEndMs}, writeIdleMs={atJunk.WriteIdleMs}");
+                        ReopenPastDamage(path, run.ResumeMs, atJunk, toFfmpegDecoder: false);
+                    }
+                }
             }
             var runs = Mp3FrameScan.FindDamage(path)
                 // Junk is left out of what is served, not switched past on FFmpeg's decoder.
@@ -5721,6 +5801,25 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
                     string.Equals(input.Item2, path, Helpers.PathComparison.Comparison))
                     input.Item1.DamageAhead = runs;
         });
+    }
+
+    // How far either side of a run of junk a stalled input counts as at it (a block is ~26 ms).
+    private const int JunkReachedLeadMs = 100;
+
+    /// <summary>
+    /// The run of junk an input's decoder has reached and is not getting past: its write end lies
+    /// at the run (within the lead either side: VLC's timeline and the walk's differ by a frame
+    /// or so, and FFmpeg's decoder writes a block of priming zeros first) and nothing lands (no
+    /// block yet, or none for a wedge's idle time). Null when it is elsewhere or still writing.
+    /// Pure; internal for tests.
+    /// </summary>
+    internal static Mp3FrameScan.Damage? JunkRunAtWriteEnd(long writeEndMs, long writeIdleMs, Mp3FrameScan.Damage[] runs)
+    {
+        if (writeIdleMs >= 0 && writeIdleMs < DecoderWedgeWriterIdleMs) return null;
+        foreach (var r in runs)
+            if (writeEndMs >= r.CutMs - JunkReachedLeadMs && writeEndMs < r.ResumeMs + JunkReachedLeadMs)
+                return r;
+        return null;
     }
 
     private Mp3FrameScan.Damage[]? KnownMp3Damage(string path) =>
@@ -5877,6 +5976,12 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             return vlcLengthMs;
         if (inputEnded)
             return deliveredMs;
+        // No length from VLC at all (a FLAC whose header has no sample count, as a streaming
+        // encoder writes it) is no estimate to correct: the ring plus the lead read as the length
+        // told the view model the song ended ~3 s ahead on every tick, so it staged the next song
+        // at once (field log 12-21: 137 s before the seam) and showed a wrong length.
+        if (vlcLengthMs <= 0)
+            return vlcLengthMs;
         return deliveredMs > vlcLengthMs + EngineLengthSlackMs
             ? deliveredMs + EngineLengthUnderReportLeadMs
             : vlcLengthMs;
@@ -8118,6 +8223,8 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             {
                 try { standbySeg!.Abandon(); } catch { }
             }
+            // A held staged input is stopped below, not resumed.
+            if (ReferenceEquals(_engineHeldStandby, _standbyPlayer)) _engineHeldStandby = null;
         }
         try { _standbyPlayer.Stop(); } catch { }
         SetPlayerVolumeGuarded(_standbyPlayer, 0);
