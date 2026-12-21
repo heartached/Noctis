@@ -175,6 +175,39 @@ public class StorageSizesLoadingTests : IDisposable
         }
     }
 
+    /// <summary>Library Size said "0 MB" until the Statistics tab had been opened once (it showed
+    /// the Statistics pass's TotalFileSize). The Advanced tab counts the music files' size itself,
+    /// off the UI thread: the row shows it with Statistics never opened.</summary>
+    [AvaloniaFact]
+    public async Task LibrarySize_IsCountedByTheAdvancedTab_WithStatisticsNeverOpened()
+    {
+        Seed();
+        ArtistOverviewShotsTests.EnsureAppStyles();
+        var library = new FakeLibraryService();
+        for (var i = 0; i < 3; i++)
+            library.TrackList.Add(new Track { Title = $"Song {i}", FilePath = $"C:/Music/{i}.flac", FileSize = 1L << 20 });
+        var vm = new SettingsViewModel(new PersistenceService(_root), library, new NoPlays());
+        await vm.LoadAsync();
+        var view = new SettingsView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1200, Content = view };
+        window.Show();
+        try
+        {
+            vm.SelectedSettingsTab = SettingsViewModel.TabAdvanced;
+            ArtistOverviewShotsTests.Pump(100);
+            for (var i = 0; i < 100 && (vm.IsStorageCounting || vm.StorageLibrarySize == null); i++)
+            { await Task.Delay(20); ArtistOverviewShotsTests.Pump(20); }
+
+            Assert.Equal("3 MB", vm.StorageLibrarySize);
+            Assert.Equal("3 MB", NumberOf(StorageSpinners(view)[0]).Text);
+            Assert.Equal("0 MB", vm.TotalFileSize); // the Statistics pass never ran
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     internal static List<Ellipse> StorageSpinners(SettingsView view)
     {
         var advanced = view.GetVisualDescendants().OfType<StackPanel>().First(p => p.Name == "AdvancedTabPanel");
