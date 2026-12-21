@@ -110,6 +110,70 @@ public class UiScaleTests : IDisposable
         Assert.Equal(1.25, UiScale.Effective(1.25, room, new Size(double.NaN, 500)));
     }
 
+    /// <summary>
+    /// 200% pushed the window off its screen: the minimum doubled (1560 x 1000) and the window grew
+    /// right and down from where it stood, its close button out of reach. The fit keeps the whole
+    /// frame in the working area: moved back first, made smaller only when it cannot fit.
+    /// </summary>
+    [Fact]
+    public void FitInWorkingArea_MovesThenShrinksTheFrameIntoTheWorkingArea()
+    {
+        var area = new PixelRect(0, 0, 1920, 1040);
+        // Fits already: untouched.
+        Assert.Equal((new PixelPoint(100, 50), new Size(1280, 800)),
+            UiScale.FitInWorkingArea(new PixelPoint(100, 50), new Size(1280, 800), default, 1.0, area));
+        // Grown to 1560 x 1000 at (600, 300): moved left and up, size kept.
+        Assert.Equal((new PixelPoint(360, 40), new Size(1560, 1000)),
+            UiScale.FitInWorkingArea(new PixelPoint(600, 300), new Size(1560, 1000), default, 1.0, area));
+        // A title bar of 31 and borders of 8 count: the frame fits, not only the client area.
+        Assert.Equal((new PixelPoint(0, 0), new Size(1904, 1001)),
+            UiScale.FitInWorkingArea(new PixelPoint(-50, 20), new Size(2000, 1100), new Size(16, 39), 1.0, area));
+        // 150% screen: DIPs times the scaling, a second monitor's offset kept.
+        var right = new PixelRect(1920, 0, 2560, 1400);
+        Assert.Equal((new PixelPoint(1920 + 2560 - 1800, 0), new Size(1200, 800)),
+            UiScale.FitInWorkingArea(new PixelPoint(4000, -10), new Size(1200, 800), default, 1.5, right));
+    }
+
+    /// <summary>The same through the real host: a window at (1000, 600) on the headless screen
+    /// goes to 200% and ends inside the working area, and so does one opened there.</summary>
+    [AvaloniaFact]
+    public void Scale_KeepsTheWindowInsideItsScreen()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        var w = Track(new Window { MinWidth = 780, MinHeight = 500, Width = 900, Height = 600 });
+        w.WindowStartupLocation = WindowStartupLocation.Manual;
+        w.Position = new PixelPoint(1000, 600);
+        w.Show();
+        Pump();
+        var screen = w.Screens.ScreenFromWindow(w);
+        Assert.NotNull(screen);
+        var area = screen!.WorkingArea;
+
+        UiScale.SetFactor(2.0);
+        Pump();
+        Assert.Equal(1560, w.MinWidth);
+        AssertInside(w, area);
+
+        // Opened at 200%: the start-up check does the same.
+        UiScale.SetFactor(1.0);
+        Pump();
+        UiScale.SetFactor(2.0);
+        var opened = Track(new Window { MinWidth = 780, MinHeight = 500, Width = 900, Height = 600 });
+        opened.WindowStartupLocation = WindowStartupLocation.Manual;
+        opened.Position = new PixelPoint(area.Right - 300, area.Bottom - 200);
+        opened.Show();
+        Pump();
+        AssertInside(opened, area);
+
+        static void AssertInside(Window w, PixelRect area)
+        {
+            var frame = w.FrameSize ?? w.ClientSize;
+            var rect = new PixelRect(w.Position, PixelSize.FromSize(frame, w.RenderScaling));
+            Assert.True(area.Contains(rect), $"window {rect} outside the working area {area}");
+            Assert.True(w.ClientSize.Width >= w.MinWidth - 0.5, $"client {w.ClientSize} under the minimum {w.MinWidth}");
+        }
+    }
+
     /// <summary>100% must be pixel-identical: the real Settings ▸ Appearance page laid out in a
     /// window with the host and in one opted out of it gives the same box for every element.</summary>
     [AvaloniaFact]

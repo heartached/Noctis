@@ -341,14 +341,16 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         var confirmed = await Confirm(question + "\n\n" + L("DuplicateFinder.ConfirmKeepNote"));
         if (!confirmed) return;
 
-        // Each deleted copy's playlist places go to the copy its group keeps (the suggested
-        // one when it is kept, else the first kept); a group deleted whole hands them nowhere.
+        // Each deleted copy's playlist places go to the copy its group keeps (a kept copy of the
+        // same explicitness first, then the suggested one when it is kept, else the first kept);
+        // a group deleted whole hands them nowhere.
         var keptCopyOf = new Dictionary<Guid, Guid>();
         foreach (var g in Groups)
         {
-            var kept = g.Rows.Where(r => !r.Delete).OrderByDescending(r => r.IsSuggestedKeep).FirstOrDefault();
-            if (kept == null) continue;
-            foreach (var r in g.Rows.Where(r => r.Delete)) keptCopyOf[r.TrackId] = kept.TrackId;
+            var kept = g.Rows.Where(r => !r.Delete).OrderByDescending(r => r.IsSuggestedKeep).ToList();
+            if (kept.Count == 0) continue;
+            foreach (var r in g.Rows.Where(r => r.Delete))
+                keptCopyOf[r.TrackId] = (kept.FirstOrDefault(k => k.IsExplicit == r.IsExplicit) ?? kept[0]).TrackId;
         }
 
         IsBusy = true;
@@ -381,8 +383,14 @@ public partial class DuplicateFinderViewModel : ViewModelBase
             // alone is no difference worth a column.
             var showFormat = model.Tracks.Select(t => t.SampleRate).Where(r => r > 0).Distinct().Count() > 1
                           || model.Tracks.Select(t => t.BitsPerSample).Where(b => b > 0).Distinct().Count() > 1;
+            // An explicit copy and a clean one share the group (the key has no explicit mark) but are
+            // not the same file to the user: nothing is pre-ticked across that difference. Each side
+            // keeps its best copy (the suggested one on its own side); the rest of a side is pre-ticked.
+            var keptByDefault = model.Tracks.GroupBy(t => t.IsExplicit)
+                .Select(side => side.Any(t => t.Id == model.SuggestedKeepId) ? model.SuggestedKeepId : DuplicateMatcher.PickKeep(side).Id)
+                .ToHashSet();
             foreach (var t in model.Tracks)
-                Rows.Add(new DupRow(t, t.Id == model.SuggestedKeepId, showFormat) { Changed = onChanged });
+                Rows.Add(new DupRow(t, t.Id == model.SuggestedKeepId, showFormat, keptByDefault.Contains(t.Id)) { Changed = onChanged });
         }
 
         public string Title { get; }
@@ -394,9 +402,10 @@ public partial class DuplicateFinderViewModel : ViewModelBase
 
     public partial class DupRow : ObservableObject
     {
-        public DupRow(Track t, bool suggestedKeep, bool showFormat = false)
+        public DupRow(Track t, bool suggestedKeep, bool showFormat = false, bool? keptByDefault = null)
         {
             TrackId = t.Id;
+            IsExplicit = t.IsExplicit;
             FileName = Path.GetFileName(t.FilePath);
             FilePathFull = t.FilePath;
             FolderPathFull = Path.GetDirectoryName(t.FilePath) ?? string.Empty;
@@ -404,8 +413,11 @@ public partial class DuplicateFinderViewModel : ViewModelBase
             Location = DisplayPath.MiddleEllipsis(t.FilePath, 80);
             Quality = BuildQuality(t, showFormat);
             IsSuggestedKeep = suggestedKeep;
-            _delete = !suggestedKeep; // default: keep the best copy, delete the rest
+            _delete = !(keptByDefault ?? suggestedKeep); // default: keep the best copy, delete the rest
         }
+
+        /// <summary>The copy is marked explicit (a mixed group keeps one copy of each side).</summary>
+        internal bool IsExplicit { get; }
 
         public Guid TrackId { get; }
         public string FileName { get; }

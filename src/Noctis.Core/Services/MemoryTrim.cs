@@ -95,6 +95,7 @@ public static class MemoryTrim
             _deferred = false;
             _holdAfterStop = false;
             _compactWanted = false;
+            _longIdleOwed = false;
             ApplyLatencyModeLocked();
         }
     }
@@ -145,6 +146,7 @@ public static class MemoryTrim
 
     private static bool _compactedThisIdle; // one compacting collection per idle stretch (guarded by Gate)
     private static bool _compactWanted; // a large release asked for one more (guarded by Gate)
+    private static bool _longIdleOwed;  // a stop's trim a minute on has not run yet (guarded by Gate)
 
     /// <summary>
     /// As <see cref="RequestAfterIdle(string)"/>, after a large release (a view of tens of MB let
@@ -208,7 +210,11 @@ public static class MemoryTrim
         // for LongIdle, and are checked again when it fires. Quiet on top so the timer never
         // lands a clock tick short of it.
         bool desktop;
-        lock (Gate) desktop = _appInBackground is not null;
+        lock (Gate)
+        {
+            desktop = _appInBackground is not null;
+            _longIdleOwed = !playing && (runDeferred || desktop);
+        }
         if (!playing && (runDeferred || desktop))
             RequestAfterIdle(runDeferred ? "playback stopped (deferred trim)" : "playback stopped", LongIdle + Quiet);
     }
@@ -280,6 +286,7 @@ public static class MemoryTrim
                 custom(trimWorkingSet);
                 if (Compactor != null) CompactWhenSilent();
                 ReleaseHoldIfIdle();
+                AskAgainAtLongIdle();
                 return;
             }
             bool longIdle;
@@ -334,11 +341,36 @@ public static class MemoryTrim
                 }
             }
             DebugLog.Write("Memory", line);
+            AskAgainAtLongIdle();
         }
         catch
         {
             // A trim is best effort; never let it surface.
         }
+    }
+
+    /// <summary>
+    /// One request is pending at a time, the latest: a short one made inside the minute after
+    /// playback stopped (the Settings view let go, a scan) took the place of the stop's request
+    /// for the minute, ran too early for the compaction, the low-latency mode put back and the
+    /// owed working-set trim, and nothing asked again (12-01 Settings release). On the desktop,
+    /// with playback still stopped short of <see cref="LongIdle"/>, the minute is asked for again.
+    /// </summary>
+    private static void AskAgainAtLongIdle()
+    {
+        long wait;
+        lock (Gate)
+        {
+            if (!_longIdleOwed) return;
+            wait = (long)LongIdle.TotalMilliseconds - (Now() - _idleSince);
+            if (AudioPlaying || wait <= 0)
+            {
+                // Playing again (the next stop asks anew), or this run was the minute's.
+                _longIdleOwed = false;
+                return;
+            }
+        }
+        RequestAfterIdle("playback stopped (asked again)", TimeSpan.FromMilliseconds(wait) + Quiet);
     }
 
     /// <summary>

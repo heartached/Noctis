@@ -827,6 +827,13 @@ public partial class MainWindowViewModel : ViewModelBase
         Track.SetQualityText(Loc.T);
         Loc.Instance.CultureChanged += (_, _) =>
         {
+            // The language can be switched off the UI thread (a test's clean-up did, with the
+            // window up): what follows feeds the window, so it runs on the window's thread.
+            if (Dispatcher.UIThread.CheckAccess()) OnCultureChanged();
+            else Dispatcher.UIThread.Post(OnCultureChanged);
+        };
+        void OnCultureChanged()
+        {
             TopBar.RefreshLocalizedTitles();
             RefreshBackButton();
             Album.SetSongCountFormat(n => Loc.Plural("Count.Songs", n));
@@ -843,7 +850,7 @@ public partial class MainWindowViewModel : ViewModelBase
             if (_genresVm is { } genres) TopBar.GenreSortLabel = genres.SortLabel;
             if (_foldersVm is { } folders) TopBar.FoldersSortLabel = folders.SortLabel;
             if (_playlistsVm is { } playlists) TopBar.PlaylistSortLabel = playlists.SortLabel;
-        };
+        }
         Sidebar.SetAudioCdSectionVisible(audioCd.HasDrive);
         audioCd.DriveStateChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {

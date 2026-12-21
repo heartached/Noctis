@@ -20,6 +20,54 @@ public class MemoryTrimCompactRequestTests
             await Task.Delay(10);
     }
 
+    /// <summary>
+    /// Playback stopped asks for the idle trim a minute on; a Settings release inside that minute
+    /// asked for one after the quiet period, which took the minute's place (one pending request).
+    /// It ran too early to compact, so the compaction, the low-latency mode put back and the
+    /// release's own compaction were all lost until some later request.
+    /// </summary>
+    [Fact]
+    public async Task ReleaseWithinTheMinuteAfterStopping_StillCompactsOnceTheMinuteIsUp()
+    {
+        var quiet = MemoryTrim.Quiet;
+        var longIdle = MemoryTrim.LongIdle;
+        var now = MemoryTrim.Now;
+        var original = System.Runtime.GCSettings.LatencyMode;
+        var trims = 0;
+        var compactions = 0;
+        MemoryTrim.Collector = _ => Interlocked.Increment(ref trims);
+        MemoryTrim.Compactor = () => Interlocked.Increment(ref compactions);
+        MemoryTrim.Now = () => Environment.TickCount64; // the real clock: the minute is 600 ms here
+        MemoryTrim.Quiet = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.LongIdle = TimeSpan.FromMilliseconds(600);
+            MemoryTrim.SetAppInBackground(false);
+            MemoryTrim.SetAudioPlaying(true);
+            MemoryTrim.SetAudioPlaying(false); // the idle trim, LongIdle + Quiet on
+            MemoryTrim.RequestCompactAfterIdle("Settings released");
+            await WaitUntil(() => Volatile.Read(ref trims) >= 1);
+            Assert.Equal(0, Volatile.Read(ref compactions)); // inside the minute: not yet
+
+            await WaitUntil(() => Volatile.Read(ref compactions) >= 1);
+            Assert.Equal(1, Volatile.Read(ref compactions));
+            Assert.False(MemoryTrim.CompactWantedForTests);
+            Assert.False(MemoryTrim.HoldingAfterStop);
+        }
+        finally
+        {
+            MemoryTrim.SetAudioPlaying(false);
+            MemoryTrim.ForgetAppState();
+            MemoryTrim.Collector = null;
+            MemoryTrim.Compactor = null;
+            MemoryTrim.Now = now;
+            MemoryTrim.Quiet = quiet;
+            MemoryTrim.LongIdle = longIdle;
+            System.Runtime.GCSettings.LatencyMode = original;
+        }
+    }
+
     [Fact]
     public async Task ReleaseRequest_CompactsAgain_InTheSameIdleStretch_ButNotWhilePlaying()
     {

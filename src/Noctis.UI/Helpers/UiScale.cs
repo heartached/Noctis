@@ -151,6 +151,27 @@ public static class UiScale
         return Math.Round(Math.Max(eff, floor), 2);
     }
 
+    /// <summary>
+    /// Where a window goes, and the client size it gets, so its whole frame (the client area plus
+    /// <paramref name="frameExtra"/>, the title bar and borders, in DIPs) lies inside
+    /// <paramref name="workingArea"/> (pixels, at <paramref name="scaling"/>): moved back first,
+    /// made smaller only when it cannot fit. Interface Size 200% doubled the minimum and the
+    /// window grew right and down from where it stood, off its screen (GitHub #145).
+    /// </summary>
+    public static (PixelPoint Position, Size ClientSize) FitInWorkingArea(PixelPoint position, Size clientSize,
+        Size frameExtra, double scaling, PixelRect workingArea)
+    {
+        if (!(scaling > 0) || workingArea.Width <= 0 || workingArea.Height <= 0) return (position, clientSize);
+        var width = Math.Max(1, Math.Min(clientSize.Width, workingArea.Width / scaling - frameExtra.Width));
+        var height = Math.Max(1, Math.Min(clientSize.Height, workingArea.Height / scaling - frameExtra.Height));
+        // Hair of tolerance: 1200 x 1.5 is 1800 px, not 1801.
+        var frameWidth = (int)Math.Ceiling((width + frameExtra.Width) * scaling - 1e-6);
+        var frameHeight = (int)Math.Ceiling((height + frameExtra.Height) * scaling - 1e-6);
+        var x = Math.Max(workingArea.X, Math.Min(position.X, workingArea.Right - frameWidth));
+        var y = Math.Max(workingArea.Y, Math.Min(position.Y, workingArea.Bottom - frameHeight));
+        return (new PixelPoint(x, y), new Size(width, height));
+    }
+
     private static void OnWindowTemplateApplied(Window window, TemplateAppliedEventArgs e)
     {
         if (GetExclude(window)) return;
