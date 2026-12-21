@@ -5976,10 +5976,11 @@ public class VlcAudioPlayer : IAudioPlayer, IOpenFileHolder
             return vlcLengthMs;
         if (inputEnded)
             return deliveredMs;
-        // No length from VLC at all (a FLAC whose header has no sample count, as a streaming
-        // encoder writes it) is no estimate to correct: the ring plus the lead read as the length
-        // told the view model the song ended ~3 s ahead on every tick, so it staged the next song
-        // at once (field log 12-21: 137 s before the seam) and showed a wrong length.
+        // No length from VLC (the input is not open yet, or a FLAC whose header has no sample
+        // count) is no estimate to correct. A song started at a position (resumed after a restart
+        // at 19.8 s in the field log of 12-21) has that position as "delivered" before VLC knows
+        // anything: position + lead read as the length told the view model the song ended 2 s
+        // ahead, so it staged the next song at once, 137 s before the seam.
         if (vlcLengthMs <= 0)
             return vlcLengthMs;
         return deliveredMs > vlcLengthMs + EngineLengthSlackMs
