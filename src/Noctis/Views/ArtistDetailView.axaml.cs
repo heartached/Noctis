@@ -612,6 +612,7 @@ public partial class ArtistDetailView : UserControl
     {
         if (sender is not MenuFlyout menu) return;
         PluginLibraryMenu.BindArtistMenu(menu, (DataContext as ArtistDetailViewModel)?.ArtistName);
+        (DataContext as ArtistDetailViewModel)?.RefreshUpgradeLyricsHeader();
         MenuV2.RefreshLayout(menu.Items);
     }
 

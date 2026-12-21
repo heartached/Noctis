@@ -263,6 +263,41 @@ public static class MetadataHelper
         await ShowDialogOwned(new BulkLyricsDialog(vm));
     }
 
+    /// <summary>
+    /// GitHub #326: the artist page's Upgrade Lyrics. The Find Lyrics dialog over <paramref name="tracks"/>,
+    /// started at once with "Also upgrade" on for this run (<see cref="NewUpgradeRun"/>); Hide keeps it
+    /// going, Stop ends it. A Find Lyrics run the user hasn't finished with comes back instead (#214).
+    /// </summary>
+    public static async Task OpenUpgradeLyricsDialog(IReadOnlyList<Track> tracks)
+    {
+        if (tracks == null || tracks.Count == 0) return;
+        if (ReusableSelectionRun(_selectionLyricsRun, remove: false) is { } pending)
+        {
+            await ShowDialogOwned(new BulkLyricsDialog(pending));
+            return;
+        }
+        var service = App.Services!.GetRequiredService<Services.Lyrics.ILyricsBulkService>();
+        var vm = NewUpgradeRun(tracks, service, LyricsOptionPrefs());
+        _selectionLyricsRun = vm;
+        await ShowDialogOwned(new BulkLyricsDialog(vm));
+    }
+
+    /// <summary>
+    /// GitHub #326: a Find Lyrics run with <see cref="BulkLyricsViewModel.UpgradeExisting"/> on, already
+    /// started. The bulk service then saves a find only when it is richer than what the song has
+    /// (plain → synced, line-synced → word-synced; never equal, never less) and never over a lyrics
+    /// file the app did not write. The user's ticked options are kept as they are: this run's
+    /// "upgrade" is not saved as their choice. Internal for tests.
+    /// </summary>
+    internal static BulkLyricsViewModel NewUpgradeRun(IReadOnlyList<Track> tracks, Services.Lyrics.ILyricsBulkService service,
+        BulkLyricsOptionPrefs? prefs, AppSettings? settings = null)
+    {
+        var vm = new BulkLyricsViewModel(tracks, service, remove: false, openStudio: OpenLyricsStudio,
+            prefs: (prefs ?? new BulkLyricsOptionPrefs(false, false, false)) with { Upgrade = true }, settings: settings);
+        _ = vm.StartCommand.ExecuteAsync(null);
+        return vm;
+    }
+
     /// <summary>GitHub #214: the last album / selection Find Lyrics run, kept while the user isn't done with it.</summary>
     private static BulkLyricsViewModel? _selectionLyricsRun;
 
