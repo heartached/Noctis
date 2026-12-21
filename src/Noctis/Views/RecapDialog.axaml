@@ -77,7 +77,7 @@
             </Transitions>
         </Panel.Transitions>
 
-        <controls:RecapView x:Name="StoryView" CornerRadius="0" />
+        <controls:RecapView x:Name="StoryView" />
 
         <!-- While the story is built: the spinner alone (owner 12-20: nothing extra on this screen). -->
         <Ellipse Classes="loading-spinner" HorizontalAlignment="Center" VerticalAlignment="Center"

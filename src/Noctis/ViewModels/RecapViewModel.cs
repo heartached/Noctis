@@ -123,10 +123,6 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     /// <summary>On the end card with everything shown: Play / Pause plays the story again.</summary>
     [ObservableProperty] private bool _isFinished;
 
-    /// <summary>The song playing now (bottom left), or null when nothing plays.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasNowPlaying))] private RecapClip? _nowPlaying;
-    public bool HasNowPlaying => NowPlaying != null;
-
     public RecapViewModel(IPlayHistoryService playHistory, ILibraryService library,
         IWrapArchiveService? archive = null, WrapPeriod? start = null, Func<string, string?>? artistImage = null,
         IRecapAudio? audio = null, DateTime? today = null, SKColor? accent = null, RecapCoverLookup? covers = null,
@@ -369,7 +365,6 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         IsOnEndCard = story != null && story.Slides[index].Kind == RecapSlideKind.End;
         if (story != null) _audio.Cue(story.Slides[index].Clip, story.Slides[index].Duration, index + 1 < story.Slides.Count ? story.Slides[index + 1].Clip : null);
         IsFinished = Playback?.Finished == true;
-        UpdateNowPlaying();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -378,34 +373,10 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
     {
         Playback?.Advance(ms);
         IsFinished = Playback?.Finished == true;
-        UpdateNowPlaying();
-    }
-
-    /// <summary>The song playing now: the slide's song while it sounds (not muted, not on the end
-    /// card, not silent: a missing file, Exclusive Mode); null otherwise, and the corner is empty.</summary>
-    public void UpdateNowPlaying()
-    {
-        var story = Story;
-        RecapClip? clip = null;
-        if (story != null && !IsMuted && _audio.State == RecapMusicState.Playing
-            && CurrentIndex >= 0 && CurrentIndex < story.Slides.Count && story.Slides[CurrentIndex].Kind != RecapSlideKind.End)
-            clip = story.Slides[CurrentIndex].Clip;
-        if (!Equals(clip, NowPlaying)) NowPlaying = clip;
     }
 
     /// <summary>Whether the clock still moves (the view keeps asking for frames only then).</summary>
     public bool IsAnimating => Playback is { } p && !p.IsStopped && !p.Finished;
-
-    public RecapChrome Chrome(double clockMs) =>
-        new(Playback?.Fills() ?? Array.Empty<double>(), IsPaused || Playback?.Held == true, IsMuted, clockMs, CanSaveVideo) { ChipNote = ChipNote() };
-
-    /// <summary>The now-playing chip's words when it does not name the song playing.</summary>
-    public string? ChipNote() => IsMuted ? Loc.T("Recap.MusicMuted") : _audio.State switch
-    {
-        RecapMusicState.Exclusive => Loc.T("Recap.MusicOffExclusive"),
-        RecapMusicState.Silent => Loc.T("Recap.NothingPlaying"),
-        _ => null,
-    };
 
     partial void OnSpeedChanged(double value)
     {
@@ -418,7 +389,6 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         _sessionMuted = value;
         RecapMusicApp.RememberMuted(value);
         _audio.SetMuted(value);
-        UpdateNowPlaying();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -478,7 +448,7 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    // ── Images: the same painter, each slide in its built pose ──
+    // ── Images: the same painter as the screen, each slide in its built pose, 1920 x 1080 ──
 
     private static string Safe(string text)
     {
@@ -495,12 +465,17 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
         return Safe($"{label} {index + 1:00} {Loc.T("Recap.Slide." + story.Slides[index].Kind)}") + ".png";
     }
 
-    /// <summary>The PNG of slide <paramref name="index"/> (1080 x 1920); call off the UI thread.</summary>
+    /// <summary>The PNG of slide <paramref name="index"/> (1920 x 1080); call off the UI thread.
+    /// Its pictures are made apart from the window's (it may be drawing at another size).</summary>
     public byte[]? RenderPng(int index)
     {
         var assets = Assets;
         if (assets == null || !assets.TryRetain()) return null;
-        try { return RecapPainter.RenderPng(assets, Math.Clamp(index, 0, assets.Story.Slides.Count - 1)); }
+        try
+        {
+            using var pictures = assets.NewPictures();
+            return RecapPainter.RenderPng(assets, Math.Clamp(index, 0, assets.Story.Slides.Count - 1), pictures: pictures);
+        }
         finally { assets.Release(); }
     }
 
@@ -515,10 +490,11 @@ public partial class RecapViewModel : ViewModelBase, IDisposable
             return await Task.Run(() =>
             {
                 var written = new List<string>();
+                using var pictures = assets.NewPictures();
                 for (var i = 0; i < assets.Story.Slides.Count; i++)
                 {
                     var path = Path.Combine(folder, names[i]);
-                    File.WriteAllBytes(path, RecapPainter.RenderPng(assets, i));
+                    File.WriteAllBytes(path, RecapPainter.RenderPng(assets, i, pictures: pictures));
                     written.Add(path);
                 }
                 return (IReadOnlyList<string>)written;

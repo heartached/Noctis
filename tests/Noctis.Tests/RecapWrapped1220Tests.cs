@@ -338,7 +338,6 @@ public class RecapWrapped1220Tests : IDisposable
         Assert.Contains(seen, o => o > 0.02 && o < 0.98); // a fade, not a cut
         Assert.True(PumpUntil(() => vm.HasStory && win.StoryView.Bounds.Width > 0));
         Assert.Equal(win.ClientSize, win.StoryView.Bounds.Size);
-        Assert.Equal(0, win.StoryView.CornerRadius);
         Assert.Equal(Brushes.Black, win.Root.Background);
         CloseQuietly(new Rig(win, vm, host));
     }
@@ -601,7 +600,7 @@ public class RecapWrapped1220Tests : IDisposable
                 Assert.True(done());
             }
 
-            // Save image: the slide on screen, 1080 x 1920, under the story's name.
+            // Save image: the slide on screen, 1920 x 1080 in the screen's look (12-20d), under the story's name.
             byte[]? saved = null;
             string? savedName = null;
             w.SavePng = async (_, png, fileName) => { saved = await png; savedName = fileName; return "Saved"; };
@@ -610,8 +609,8 @@ public class RecapWrapped1220Tests : IDisposable
             await Until(() => saved != null);
             using (var codec = SKCodec.Create(new MemoryStream(saved!)))
             {
-                Assert.Equal(1080, codec.Info.Width);
-                Assert.Equal(1920, codec.Info.Height);
+                Assert.Equal(1920, codec.Info.Width);
+                Assert.Equal(1080, codec.Info.Height);
             }
             Assert.Equal(vm.FileNameFor(1), savedName);
             Assert.StartsWith("2026 Wrapped 02", savedName);
@@ -625,12 +624,17 @@ public class RecapWrapped1220Tests : IDisposable
             Press("SaveAllItem");
             await Until(() => Directory.GetFiles(folder, "*.png").Length == vm.Story!.Slides.Count && vm.StatusLine.Length > 0 && vm.StatusLine != "Saved");
             Assert.Equal(Loc.Plural("Recap.SavedImages", vm.Story!.Slides.Count), vm.StatusLine);
+            foreach (var file in Directory.GetFiles(folder, "*.png"))
+                using (var codec = SKCodec.Create(file))
+                    Assert.Equal((1920, 1080), (codec.Info.Width, codec.Info.Height));
 
             // Copy image: the slide on screen to the clipboard.
             byte[]? copied = null;
             w.CopyPng = (_, png, _) => { copied = png; return Task.FromResult<string?>("Copied"); };
             Press("CopyItem");
             await Until(() => copied != null && vm.StatusLine == "Copied");
+            using (var codec = SKCodec.Create(new MemoryStream(copied!)))
+                Assert.Equal((1920, 1080), (codec.Info.Width, codec.Info.Height));
 
             // Save video: with the songs; Save video without music: silent ("-an").
             var ffmpeg = Path.Combine(_dir, "ffmpeg.exe");
@@ -650,6 +654,7 @@ public class RecapWrapped1220Tests : IDisposable
                 Assert.False(w.ShareButton.IsVisible);
                 Assert.True(w.VideoProgressBox.IsVisible);
                 Assert.Equal(silent, started[^1].Args.Contains("-an"));
+                Assert.Equal("1920x1080", started[^1].Args[started[^1].Args.IndexOf("-video_size") + 1]);
                 vm.CancelVideoCommand.Execute(null);
                 await Until(() => !vm.IsSavingVideo);
                 Assert.True(w.ShareButton.IsVisible);

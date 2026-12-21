@@ -77,10 +77,11 @@ public interface IRecapEncoder : IDisposable
 }
 
 /// <summary>
-/// "Save video" for the recap story: every frame drawn by <see cref="RecapPainter"/> exactly as the
-/// story plays (no player chrome, full motion), piped as raw RGBA into ffmpeg, which mixes the
-/// story's song parts straight from the user's files and writes an H.264 / AAC MP4 (1080 x 1920,
-/// 30 fps, faststart). One frame buffer, no temp images; the frames are drawn on a below-normal
+/// "Save video" for the recap story: every frame drawn by <see cref="RecapPainter.Draw"/>, the
+/// screen's own drawing, at the story time the live story shows it (no controls, full motion,
+/// the bands' sweep between slides), piped as raw RGBA into ffmpeg, which mixes the story's song
+/// parts straight from the user's files and writes an H.264 / AAC MP4 (1920 x 1080, 30 fps,
+/// faststart). One frame buffer, no temp images; the frames are drawn on a below-normal
 /// thread and ffmpeg runs below normal priority. The file is written next to the one the user
 /// picked and replaces it only once complete; a cancel or a failure deletes it.
 /// </summary>
@@ -212,8 +213,8 @@ public sealed class RecapVideo
         args.AddRange(new[]
         {
             // CRF 20: the story is soft gradients and type; 18 (the lyric clip's) only made the file bigger.
-            // A 10-frame lookahead (x264's default is 40): ffmpeg's peak memory 580 -> 369 MB at
-            // 1080 x 1920 (measured 12-19).
+            // A 10-frame lookahead (x264's default is 40): ffmpeg's peak memory 580 -> 369 MB
+            // (measured 12-19 on a frame of the same size, then 1080 x 1920).
             "-c:v", "libx264", "-crf", "20", "-rc-lookahead", "10", "-pix_fmt", "yuv420p",
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
         });
@@ -300,6 +301,8 @@ public sealed class RecapVideo
     {
         using var bitmap = new SKBitmap(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
         using var canvas = new SKCanvas(bitmap);
+        // Its own pictures at the video's size: the window's (at the screen's size) stay as they are.
+        using var pictures = assets.NewPictures();
         var input = encoder.Input;
         var n = schedule.FrameCount;
         var reported = 0;
@@ -308,7 +311,7 @@ public sealed class RecapVideo
             ct.ThrowIfCancellationRequested();
             canvas.Clear(SKColors.Black);
             // Reduced motion never applies here: the video has the story's full motion.
-            RecapPainter.Draw(canvas, assets, schedule.FrameAt(k), Width, Height);
+            RecapPainter.Draw(canvas, assets, schedule.FrameAt(k), Width, Height, pictures: pictures);
             canvas.Flush();
             try { input.Write(bitmap.GetPixelSpan()); }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException)

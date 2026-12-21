@@ -199,6 +199,9 @@ public class RecapVideo1219Tests : IDisposable
         private readonly TaskCompletionSource<int> _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public readonly List<string> Args;
         public readonly List<byte[]> FrameHashes = new();
+        /// <summary>Frames whose raw bytes are kept (by index), in <see cref="Kept"/>.</summary>
+        public readonly HashSet<int> Keep = new();
+        public readonly Dictionary<int, byte[]> Kept = new();
         public int FailAfterFrames = -1;
         public int FrameDelayMs;
         public bool Killed;
@@ -223,6 +226,7 @@ public class RecapVideo1219Tests : IDisposable
             private readonly FakeEncoder _e;
             private IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             private long _inFrame;
+            private MemoryStream? _keep;
             public Sink(FakeEncoder e) => _e = e;
 
             public override void Write(ReadOnlySpan<byte> buffer)
@@ -232,9 +236,11 @@ public class RecapVideo1219Tests : IDisposable
                 {
                     var take = (int)Math.Min(buffer.Length, FrameBytes - _inFrame);
                     _hash.AppendData(buffer[..take]);
+                    if (_e.Keep.Contains(_e.FrameHashes.Count)) (_keep ??= new MemoryStream()).Write(buffer[..take]);
                     _inFrame += take;
                     buffer = buffer[take..];
                     if (_inFrame < FrameBytes) continue;
+                    if (_keep != null) { _e.Kept[_e.FrameHashes.Count] = _keep.ToArray(); _keep = null; }
                     _e.FrameHashes.Add(_hash.GetHashAndReset());
                     _inFrame = 0;
                     if (_e.FrameDelayMs > 0) Thread.Sleep(_e.FrameDelayMs);
@@ -319,12 +325,59 @@ public class RecapVideo1219Tests : IDisposable
         Assert.NotEqual(hashes[0][45], hashes[0][89]);
     }
 
+    /// <summary>
+    /// 12-20d: the video is the screen's story, not a separate look: 1920 x 1080 frames drawn by
+    /// the screen's own Draw at the story times the live player reaches, so a frame of the video
+    /// is byte for byte the screen's picture of that moment. At the sweep's middle (band one
+    /// covering its row from 45 % to 55 % of its 820 ms) the bands cover the top fifth in the new
+    /// slide's colour.
+    /// </summary>
+    [Fact]
+    public async Task Video_IsTheScreensStory_At1920x1080_TheSweepAtItsMiddle()
+    {
+        var assets = AssetsOf(TinyStory());
+        try
+        {
+            var schedule = new RecapVideoSchedule(assets.Story.Slides.Select(x => x.Duration).ToList());
+            var change = schedule.FirstFrameOf(1);
+            var sweep = change + (int)Math.Round(RecapPainter.WipeBandMs / 2 / 1000 * RecapVideo.Fps);
+            var quiet = 15; // the opening, half a second in
+            var (video, started) = FakeVideo(e => { e.Keep.Add(sweep); e.Keep.Add(quiet); });
+            var result = await video.ExportAsync(assets, "ffmpeg", Path.Combine(_dir, "screen.mp4"), false, null, CancellationToken.None);
+            Assert.Equal(RecapVideoOutcome.Saved, result.Outcome);
+            var e = started[0];
+            Assert.Equal("1920x1080", e.Args[e.Args.IndexOf("-video_size") + 1]);
+            Assert.Equal(90, e.FrameHashes.Count);
+
+            // The live player at that frame: the same moment.
+            var player = new RecapPlayback(assets.Story.Slides.Select(x => x.Duration).ToList());
+            for (var k = 0; k < sweep; k++) player.Advance(1000.0 / RecapVideo.Fps);
+            var at = schedule.FrameAt(sweep);
+            Assert.Equal((at.Slide, at.From), (player.Frame.Slide, player.Frame.From));
+            Assert.InRange(player.Frame.T - at.T, -1e-6, 1e-6);
+            Assert.InRange(at.T, RecapPainter.WipeBandMs * 0.45, RecapPainter.WipeBandMs * 0.55);
+
+            foreach (var k in new[] { quiet, sweep })
+            {
+                using var screen = RecapPainter.RenderBitmap(assets, schedule.FrameAt(k), 1920, 1080);
+                Assert.True(screen.GetPixelSpan().SequenceEqual(e.Kept[k]), $"frame {k} is the screen's picture of that moment");
+            }
+            var frame = e.Kept[sweep];
+            var band = assets.WipeColor(1);
+            SKColor Px(int x, int y) { var o = (y * 1920 + x) * 4; return new SKColor(frame[o], frame[o + 1], frame[o + 2], frame[o + 3]); }
+            foreach (var x in new[] { 2, 960, 1917 })
+                Assert.Equal(band, Px(x, 108)); // the first band covers its row edge to edge
+            Assert.NotEqual(band, Px(1917, 1000)); // the last band, from the left, has not reached the far edge yet
+        }
+        finally { assets.Release(); }
+    }
+
     // ── ffmpeg's arguments ──
 
     private static List<string> VideoHead() => new()
     {
         "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "rawvideo", "-pix_fmt", "rgba", "-video_size", "1080x1920", "-framerate", "30", "-i", "pipe:0",
+        "-f", "rawvideo", "-pix_fmt", "rgba", "-video_size", "1920x1080", "-framerate", "30", "-i", "pipe:0",
     };
 
     private static readonly string[] VideoCodec =
@@ -540,7 +593,6 @@ public class RecapVideo1219Tests : IDisposable
         var vm = await OpenAsync();
         try
         {
-            Assert.True(vm.Chrome(0).CanSaveVideo);
             Assert.Equal(Loc.T("Recap.LabelFormat", Loc.T("Recap.Name"), Year2026.Label(Loc.Instance.Culture)) + ".mp4", vm.VideoFileName);
 
             var (video, started) = FakeVideo(e => e.FrameDelayMs = 0);
@@ -550,7 +602,6 @@ public class RecapVideo1219Tests : IDisposable
             var saving = vm.SaveVideoAsync(output, withMusic: false);
             Assert.True(vm.IsSavingVideo);
             Assert.False(vm.IsVideoIdle);
-            Assert.False(vm.Chrome(0).CanSaveVideo);
             await saving;
 
             Assert.Contains("-an", started[0].Args);
@@ -755,8 +806,9 @@ public class RecapVideo1219Tests : IDisposable
             var streams = doc.RootElement.GetProperty("streams").EnumerateArray().ToList();
             var v = streams.Single(s => s.GetProperty("codec_type").GetString() == "video");
             Assert.Equal("h264", v.GetProperty("codec_name").GetString());
-            Assert.Equal(1080, v.GetProperty("width").GetInt32());
-            Assert.Equal(1920, v.GetProperty("height").GetInt32());
+            // What the screen shows: landscape, the bands look (12-20d), not the old portrait card.
+            Assert.Equal(1920, v.GetProperty("width").GetInt32());
+            Assert.Equal(1080, v.GetProperty("height").GetInt32());
             Assert.Equal("yuv420p", v.GetProperty("pix_fmt").GetString());
             Assert.Equal("30/1", v.GetProperty("r_frame_rate").GetString());
             Assert.Equal("30/1", v.GetProperty("avg_frame_rate").GetString());

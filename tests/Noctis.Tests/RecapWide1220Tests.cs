@@ -291,19 +291,22 @@ public class RecapWide1220Tests : IDisposable
         }
     }
 
+    /// <summary>12-20d: one layout at every size, no painted label or controls anywhere (the
+    /// portrait card and its label are gone): the saved pictures are clean.</summary>
     [Fact]
-    public void Wide_HasNoLabelNorChrome_PortraitKeepsThem()
+    public void NoLabelNorControls_AtAnySize()
     {
         var (story, _) = Story();
         using var h = new AssetsHolder(story);
-        var chrome = new RecapChrome(new double[story.Slides.Count], false, false, 0);
         var label = new RecapTexts(story).Label;
-        var wide = new List<RecapTextBox>();
-        RecapPainter.RenderBitmap(h.A, new RecapFrame(1, 6000), 1920, 1080, chrome: chrome, textLog: wide).Dispose();
-        Assert.DoesNotContain(wide, b => b.Text == label);
-        var tall = new List<RecapTextBox>();
-        RecapPainter.RenderBitmap(h.A, new RecapFrame(1, 6000), 1080, 1920, chrome: chrome, textLog: tall).Dispose();
-        Assert.Contains(tall, b => b.Text == label);
+        foreach (var (w, ht) in new[] { (1920, 1080), (1080, 1920), (1000, 1000) })
+        for (var i = 0; i < story.Slides.Count; i++)
+        {
+            var log = new List<RecapTextBox>();
+            RecapPainter.RenderBitmap(h.A, new RecapFrame(i, RecapPainter.BuiltPose(story, i)), w, ht, textLog: log).Dispose();
+            // The summary card's own white pill names the story; nothing else does.
+            Assert.Equal(story.Slides[i].Kind == RecapSlideKind.End ? 1 : 0, log.Count(b => b.Text == label));
+        }
     }
 
     [Fact]
