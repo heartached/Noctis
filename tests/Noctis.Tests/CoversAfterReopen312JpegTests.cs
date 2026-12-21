@@ -170,7 +170,8 @@ public class CoversAfterReopen312JpegTests : IDisposable
             CoverCacheMigration.Run(Path.Combine(DataDir, "artwork"), CancellationToken.None);
         SharedTrackCovers.Run(Path.Combine(DataDir, "artwork"), CancellationToken.None);
         AssertEveryAlbumShowsItsCover(next, 2);
-        Assert.Null(CoverCacheStamp.ReadFile(held));
+        // Only Windows refuses to replace a file that is open; elsewhere the held cover is converted too.
+        if (OperatingSystem.IsWindows()) Assert.Null(CoverCacheStamp.ReadFile(held));
         Assert.NotNull(CoverCacheStamp.ReadFile(next.Albums[1].ArtworkPath!));
 
         var last = await RunSessionAsync();

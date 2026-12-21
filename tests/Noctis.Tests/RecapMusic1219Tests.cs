@@ -72,7 +72,10 @@ public class RecapMusic1219Tests
     }
 
     private static RecapClip Clip(string name, int offsetSeconds = 60, bool fadeOut = false) =>
-        new(GuidOf(name), name, "Artist", $@"C:\music\{name}.flac", TimeSpan.FromSeconds(offsetSeconds), fadeOut);
+        new(GuidOf(name), name, "Artist", Path.Combine(MusicRoot, name + ".flac"), TimeSpan.FromSeconds(offsetSeconds), fadeOut);
+
+    // A folder path in the running system's own form (a Windows path is one file name elsewhere).
+    private static readonly string MusicRoot = OperatingSystem.IsWindows() ? @"C:\music" : "/music";
 
     private static Guid GuidOf(string name)
     {
@@ -113,7 +116,7 @@ public class RecapMusic1219Tests
         music.Cue(Clip("A", 50), Slide);
         Assert.Equal(1, main.Pauses);
         var a = voices.Last;
-        Assert.Equal(@"C:\music\A.flac", a.Path);
+        Assert.Equal(Path.Combine(MusicRoot, "A.flac"), a.Path);
         Assert.Equal(TimeSpan.FromSeconds(50), a.Start);
         Assert.Equal(0f, a.Gain);
 
@@ -365,7 +368,7 @@ public class RecapMusic1219Tests
     public void UnreadableFile_SilencesItsSlide_TheNextSongPlays()
     {
         var (music, voices, _, clock) = Make();
-        voices.Unreadable.Add(@"C:\music\A.flac");
+        voices.Unreadable.Add(Path.Combine(MusicRoot, "A.flac"));
         music.Cue(Clip("A"), Slide);
         Run(music, clock, 50);
         Assert.Equal(0, voices.Open);
@@ -416,11 +419,11 @@ public class RecapMusic1219Tests
         var (music, voices, _, clock) = Make();
         music.Cue(Clip("A"), Slide);
         Run(music, clock, 700);
-        var gone = music.Release(@"C:\music\A.flac");
+        var gone = music.Release(Path.Combine(MusicRoot, "A.flac"));
         Assert.Single(gone);
         Assert.True(gone[0].WaitReleased(TimeSpan.Zero));
         Assert.Equal(RecapMusicState.Silent, music.State);
-        Assert.Empty(music.Release(@"C:\music\Other.flac"));
+        Assert.Empty(music.Release(Path.Combine(MusicRoot, "Other.flac")));
     }
 
     // ── With the real player view model: nothing of the main player changes but pause / resume ──
