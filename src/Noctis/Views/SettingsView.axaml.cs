@@ -685,6 +685,7 @@ public partial class SettingsView : UserControl
 
         if (DataContext is not SettingsViewModel vm) return;
         var counts = index.CountByTab(query);
+        SettingsSearchNoResults.IsVisible = query.Trim().Length > 0 && counts.Count == 0;
         foreach (var section in vm.Sections)
             section.MatchCount = counts.TryGetValue(section.Key, out var n) ? n : 0;
 

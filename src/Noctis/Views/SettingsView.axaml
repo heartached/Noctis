@@ -2587,6 +2587,17 @@
                   VerticalScrollBarVisibility="Visible">
         <StackPanel Margin="28,8,40,28" HorizontalAlignment="Stretch" Spacing="4">
 
+            <!-- A search that matches nothing on any tab: said so, as the other searchable pages
+                 do, instead of a blank page (code-behind ApplySearch shows it). -->
+            <TextBlock x:Name="SettingsSearchNoResults"
+                       Text="{loc:T LibraryPlaylists.NoResults}"
+                       IsVisible="False"
+                       FontSize="18"
+                       Opacity="0.5"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Margin="0,48,0,0" />
+
             <StackPanel x:Name="GeneralTabPanel" Classes="tab-page" IsVisible="{Binding IsGeneralTabVisible}" Spacing="4">
             <!-- Layout B (owner 12-19): one page in four named sections (Basics, Startup and window,
                  Sidebar, Files); Start page moved up from Sidebar, the taskbar rows in from Appearance. -->
