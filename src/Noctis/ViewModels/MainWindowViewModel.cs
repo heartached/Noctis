@@ -299,6 +299,11 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private ViewModelBase? _tintSourcePage;
 
+    /// <summary>Settings ▸ Lyrics ▸ Upgrade lyrics' one-song lookup (GitHub #194): synced finds only;
+    /// GitHub #326: with "To word-synced" line-synced lyrics are looked up too. Internal for tests.</summary>
+    internal static Services.Lyrics.LyricsBulkOptions UpgradeOnOpenOptions(bool lineSynced) =>
+        new(Upgrade: lineSynced, SyncedOnly: true);
+
     /// <summary>The window tint for <paramref name="view"/>: its page colour when it is a
     /// tinted album page or the lyrics page (#142) and the option is on, else null.
     /// Internal for tests.</summary>
@@ -1133,9 +1138,10 @@ public partial class MainWindowViewModel : ViewModelBase
         _lyricsVm.PluginLyricsSources = () => Plugins.LyricsProviders;
         LyricsBackground = new LyricsBackgroundViewModel(_lyricsVm, Player, Settings);
         // GitHub #194: plain lyrics → the bulk lookup over the same sources, saving synced finds only.
+        // GitHub #326: "To word-synced" also looks up line-synced lyrics (Upgrade), saving only a richer find.
         if (App.Services?.GetService<Services.Lyrics.ILyricsBulkService>() is { } lyricsBulk)
             _lyricsVm.UpgradePlainLyrics = async (track, ct) =>
-                (await lyricsBulk.FetchAsync(new[] { track }, new Services.Lyrics.LyricsBulkOptions(SyncedOnly: true), null, ct)).Synced > 0;
+                (await lyricsBulk.FetchAsync(new[] { track }, UpgradeOnOpenOptions(Player.LyricsUpgradeLineSynced), null, ct)).Synced > 0;
         // Musixmatch, lrc.red, Unison, Kugou and YouTube Music (issue #113): searched when switched
         // on in Settings, and always offered by the lyrics page's Choose Source dialog.
         if (App.Services?.GetService<IMusixmatchService>() is { } musixmatch

@@ -7968,8 +7968,12 @@ LRCLIB قاعدة بيانات عامة لكلمات الأغاني. تُحفظ 
   <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>يحفظ كلمات للأغاني التي لا تملكها.</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredType" xml:space="preserve"><value>نوع الكلمات المفضّل</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredTypeHint" xml:space="preserve"><value>يحدد نوع الكلمات الذي يختاره Noctis عندما يجدها لك.</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>تحسين الكلمات العادية</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>يبحث عن كلمات متزامنة عندما لا تملك الأغنية سوى كلمات عادية.</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>تحسين الكلمات</value><comment>Settings ▸ Lyrics (GitHub #194, #326 a choice), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>يبحث عن كلمات أفضل عند عرض كلمات أغنية.</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgrade.Off" xml:space="preserve"><value>إيقاف</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: no lookup</comment></data>
+  <data name="Settings.LyricsUpgrade.Synced" xml:space="preserve"><value>من العادية إلى المتزامنة</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: songs with plain lyrics only (what the old switch did)</comment></data>
+  <data name="Settings.LyricsUpgrade.WordSynced" xml:space="preserve"><value>إلى المتزامنة كلمةً بكلمة</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: line-synced lyrics too, replaced only by word-synced ones</comment></data>
+  <data name="ArtistDetail.UpgradeLyrics" xml:space="preserve"><value>تحسين الكلمات</value><comment>Artist page ⋯ menu (GitHub #326): Find Lyrics over every song of the artist, upgrading plain and line-synced lyrics</comment></data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve"><value>البحث عن كلمات للأغاني الجديدة</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>يبحث عن كلمات للأغاني التي تضيفها.</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>البحث عن كلمات للمكتبة كلها</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>

@@ -3579,7 +3579,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
         {
             MaybeAutoDownloadLyrics();
         }
-        else if (e.PropertyName == nameof(PlayerViewModel.LyricsUpgradePlain))
+        else if (e.PropertyName is nameof(PlayerViewModel.LyricsUpgradePlain) or nameof(PlayerViewModel.LyricsUpgradeLineSynced))
         {
             MaybeUpgradePlainLyrics();
         }
@@ -4224,15 +4224,20 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     /// own plain lyrics (tags, store or a lyrics file) and the preferred type is synced, look for
     /// synced lyrics in the background. A synced find is saved per "Save lyrics to" and the page
     /// reloads onto it; no find, a plain find or a failure leaves the plain lyrics as they are.
+    /// GitHub #326: with "To word-synced" (<see cref="PlayerViewModel.LyricsUpgradeLineSynced"/>, word-synced
+    /// preferred) the song's own line-synced lyrics are looked up too; only a word-synced find replaces them.
     /// </summary>
     private void MaybeUpgradePlainLyrics()
     {
         if (!_player.LyricsUpgradePlain || UpgradePlainLyrics is not { } upgrade || !IsAnyLyricsSurfaceVisible) return;
-        if (LyricsSaveOptions.ParsePreferredType(_player.LyricsPreferredType) == Models.LyricsPreferredType.Plain) return;
+        var preferred = LyricsSaveOptions.ParsePreferredType(_player.LyricsPreferredType);
+        if (preferred == Models.LyricsPreferredType.Plain) return;
         if (_currentTrack is not { } track || track.NoLyrics) return;
-        // Only plain lyrics on screen that came from the song itself, not from an online search
-        // (that search already picked the richest answer) or a Lyrics Studio preview.
-        if (_hasSyncedLyrics || ShowSearchButton || IsSearching || IsPreviewActive || _currentOnlineResult != null) return;
+        var lineToWord = _hasSyncedLyrics && _player.LyricsUpgradeLineSynced
+                         && preferred == Models.LyricsPreferredType.WordSynced && !LyricLines.Any(l => l.HasWords);
+        // Only plain (or, above, line-synced) lyrics on screen that came from the song itself, not from an
+        // online search (that search already picked the richest answer) or a Lyrics Studio preview.
+        if ((_hasSyncedLyrics && !lineToWord) || ShowSearchButton || IsSearching || IsPreviewActive || _currentOnlineResult != null) return;
         if (LyricLines.Count == 0 && UnsyncedLines.Count == 0) return;
         if (track.SourceType != SourceType.Local || string.IsNullOrWhiteSpace(track.FilePath)) return;
         if (!_upgradeTried.Add(track.Id)) return;

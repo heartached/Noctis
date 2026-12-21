@@ -1018,8 +1018,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Settings ▸ Lyrics ▸ Preferred lyrics type (GitHub #135): "WordSynced", "LineSynced" or "Plain".</summary>
     [ObservableProperty] private string _lyricsPreferredType = nameof(Models.LyricsPreferredType.WordSynced);
 
-    /// <summary>Settings ▸ Lyrics ▸ Upgrade plain lyrics (GitHub #194).</summary>
+    /// <summary>Settings ▸ Lyrics ▸ Upgrade lyrics (GitHub #194): on = at least plain → synced.</summary>
     [ObservableProperty] private bool _lyricsUpgradePlain;
+    /// <summary>GitHub #326: the same row's "To word-synced": line-synced lyrics are looked up too.</summary>
+    [ObservableProperty] private bool _lyricsUpgradeLineSynced;
 
     /// <summary>Settings ▸ Lyrics ▸ Find lyrics for new songs (GitHub #195).</summary>
     [ObservableProperty] private bool _lyricsAutoFindNew;
@@ -1081,6 +1083,37 @@ public partial class SettingsViewModel : ViewModelBase
         {
             if (value is null) return;
             LyricsPreferredType = value.Value;
+        }
+    }
+
+    /// <summary>GitHub #326: Upgrade lyrics' choices, over the two saved switches (older files keep
+    /// their meaning: <see cref="LyricsUpgradePlain"/> alone is "Plain to synced").</summary>
+    internal const string LyricsUpgradeOff = "Off", LyricsUpgradeSynced = "Synced", LyricsUpgradeWordSynced = "WordSynced";
+
+    public IReadOnlyList<LyricsChoiceOption> LyricsUpgradeOptions
+    {
+        get => _lyricsUpgradeOptions;
+        private set => SetProperty(ref _lyricsUpgradeOptions, value);
+    }
+    private IReadOnlyList<LyricsChoiceOption> _lyricsUpgradeOptions = BuildLyricsUpgradeOptions();
+
+    private static IReadOnlyList<LyricsChoiceOption> BuildLyricsUpgradeOptions() =>
+        new[] { LyricsUpgradeOff, LyricsUpgradeSynced, LyricsUpgradeWordSynced }
+            .Select(v => new LyricsChoiceOption(v, Loc.T($"Settings.LyricsUpgrade.{v}")))
+            .ToList();
+
+    public LyricsChoiceOption? SelectedLyricsUpgradeOption
+    {
+        get
+        {
+            var current = !LyricsUpgradePlain ? LyricsUpgradeOff : LyricsUpgradeLineSynced ? LyricsUpgradeWordSynced : LyricsUpgradeSynced;
+            return LyricsUpgradeOptions.FirstOrDefault(o => o.Value == current);
+        }
+        set
+        {
+            if (value is null) return;
+            LyricsUpgradeLineSynced = value.Value == LyricsUpgradeWordSynced;
+            LyricsUpgradePlain = value.Value != LyricsUpgradeOff;
         }
     }
 
@@ -1236,6 +1269,14 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnLyricsUpgradePlainChanged(bool value)
     {
+        OnPropertyChanged(nameof(SelectedLyricsUpgradeOption));
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    partial void OnLyricsUpgradeLineSyncedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SelectedLyricsUpgradeOption));
         ApplyPlayerSettings();
         if (_settingsLoaded) _ = SaveAsync();
     }
@@ -1859,6 +1900,8 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedMiniPlayerLayerOption));
         LyricsPreferredTypeOptions = BuildLyricsPreferredTypeOptions();
         OnPropertyChanged(nameof(SelectedLyricsPreferredTypeOption));
+        LyricsUpgradeOptions = BuildLyricsUpgradeOptions();
+        OnPropertyChanged(nameof(SelectedLyricsUpgradeOption));
         DiscordStatusDisplayOptions = BuildDiscordStatusDisplayOptions();
         OnPropertyChanged(nameof(SelectedDiscordStatusDisplayOption));
         QueueLine1Options = BuildQueueFieldOptions(QueueRowLayout.Line1Choices);
@@ -4578,6 +4621,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsAutoDownload = _settings.LyricsAutoDownload;
             LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(_settings.LyricsPreferredType).ToString();
             LyricsUpgradePlain = _settings.LyricsUpgradePlain;
+            LyricsUpgradeLineSynced = _settings.LyricsUpgradeLineSynced;
             LyricsAutoFindNew = _settings.LyricsAutoFindNew;
             LyricsAutoFindLibrary = _settings.LyricsAutoFindLibrary;
             LyricsShowTranslations = _settings.LyricsShowTranslations;
@@ -5284,6 +5328,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsAutoDownload = LyricsAutoDownload;
         _settings.LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(LyricsPreferredType).ToString();
         _settings.LyricsUpgradePlain = LyricsUpgradePlain;
+        _settings.LyricsUpgradeLineSynced = LyricsUpgradeLineSynced;
         _settings.LyricsAutoFindNew = LyricsAutoFindNew;
         _settings.LyricsAutoFindLibrary = LyricsAutoFindLibrary;
         _settings.LyricsShowTranslations = LyricsShowTranslations;
@@ -5838,6 +5883,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.LyricsAutoDownload = LyricsAutoDownload;
         _player.LyricsPreferredType = LyricsPreferredType;
         _player.LyricsUpgradePlain = LyricsUpgradePlain;
+        _player.LyricsUpgradeLineSynced = LyricsUpgradeLineSynced;
         _player.LyricsShowTranslations = LyricsShowTranslations;
         _player.LyricsShowRomanization = LyricsShowRomanization;
         _player.LyricsShowBackgroundVocals = LyricsShowBackgroundVocals;
@@ -10513,6 +10559,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsAutoDownload = defaultSettings.LyricsAutoDownload;
             LyricsPreferredType = defaultSettings.LyricsPreferredType;
             LyricsUpgradePlain = defaultSettings.LyricsUpgradePlain;
+            LyricsUpgradeLineSynced = defaultSettings.LyricsUpgradeLineSynced;
             LyricsAutoFindNew = defaultSettings.LyricsAutoFindNew;
             LyricsAutoFindLibrary = defaultSettings.LyricsAutoFindLibrary;
             LyricsShowTranslations = defaultSettings.LyricsShowTranslations;

@@ -1545,6 +1545,24 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [RelayCommand]
     private Task SendArtistToFolder() => MetadataHelper.OpenSendToFolderDialog(GetAllTracks());
 
+    /// <summary>GitHub #326: every song of the artist → Find Lyrics with "upgrade" on, started at once
+    /// (<see cref="MetadataHelper.OpenUpgradeLyricsDialog"/>). Test seam: what the row opens.</summary>
+    internal Func<IReadOnlyList<Track>, Task> OpenUpgradeLyrics { get; set; } = MetadataHelper.OpenUpgradeLyricsDialog;
+
+    [RelayCommand]
+    private Task UpgradeArtistLyrics()
+    {
+        var tracks = GetAllTracks();
+        return tracks.Count == 0 ? Task.CompletedTask : OpenUpgradeLyrics(tracks);
+    }
+
+    /// <summary>The row's label: "Upgrade Lyrics", or the way back to a Find Lyrics run still open
+    /// (GitHub #214: that run comes back instead of a new one). Read as the menu opens.</summary>
+    [ObservableProperty] private string _upgradeLyricsHeader = Loc.T("ArtistDetail.UpgradeLyrics");
+
+    internal void RefreshUpgradeLyricsHeader() =>
+        UpgradeLyricsHeader = MetadataHelper.PendingFindLyricsMenuHeader() ?? Loc.T("ArtistDetail.UpgradeLyrics");
+
     [RelayCommand]
     private void PlayAll()
     {

@@ -1919,6 +1919,10 @@ public class AppSettings : IJsonOnDeserializing
     /// type is synced, look for synced lyrics and save them if found; otherwise the plain lyrics stay.</summary>
     public bool LyricsUpgradePlain { get; set; }
 
+    /// <summary>GitHub #326: with <see cref="LyricsUpgradePlain"/> on and word-synced preferred, line-synced
+    /// lyrics are looked up too and replaced only by word-synced ones. Off (and absent in older files): plain only.</summary>
+    public bool LyricsUpgradeLineSynced { get; set; }
+
     /// <summary>GitHub #195: songs new to the library go through a background bulk lyrics run.</summary>
     public bool LyricsAutoFindNew { get; set; }
 

@@ -7968,8 +7968,12 @@ LRCLIB は公開の歌詞データベースです。歌詞は {1} · {2} とし�
   <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>歌詞のない曲の歌詞を保存します。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredType" xml:space="preserve"><value>優先する歌詞の種類</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredTypeHint" xml:space="preserve"><value>Noctis が歌詞を見つけたときに優先する種類を選びます。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>通常の歌詞をアップグレード</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>曲に通常の歌詞しかないとき、同期歌詞を探します。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>歌詞をアップグレード</value><comment>Settings ▸ Lyrics (GitHub #194, #326 a choice), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>曲の歌詞を表示したとき、より良い歌詞を探します。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgrade.Off" xml:space="preserve"><value>オフ</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: no lookup</comment></data>
+  <data name="Settings.LyricsUpgrade.Synced" xml:space="preserve"><value>通常から同期へ</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: songs with plain lyrics only (what the old switch did)</comment></data>
+  <data name="Settings.LyricsUpgrade.WordSynced" xml:space="preserve"><value>単語同期まで</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: line-synced lyrics too, replaced only by word-synced ones</comment></data>
+  <data name="ArtistDetail.UpgradeLyrics" xml:space="preserve"><value>歌詞をアップグレード</value><comment>Artist page ⋯ menu (GitHub #326): Find Lyrics over every song of the artist, upgrading plain and line-synced lyrics</comment></data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve"><value>新しい曲の歌詞を探す</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>追加した曲の歌詞を探します。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>ライブラリ全体の歌詞を探す</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>

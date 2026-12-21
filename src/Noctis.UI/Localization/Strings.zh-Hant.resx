@@ -7968,8 +7968,12 @@ LRCLIB 是公開的歌詞資料庫。歌詞會歸檔在 {1} · {2} 之下，任�
   <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve"><value>為沒有歌詞的歌曲儲存歌詞。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredType" xml:space="preserve"><value>偏好的歌詞類型</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsPreferredTypeHint" xml:space="preserve"><value>選擇 Noctis 為你尋找歌詞時優先使用的類型。</value><comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>升級純文字歌詞</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
-  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>歌曲只有純文字歌詞時尋找同步歌詞。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlain" xml:space="preserve"><value>升級歌詞</value><comment>Settings ▸ Lyrics (GitHub #194, #326 a choice), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve"><value>顯示歌曲歌詞時尋找更好的歌詞。</value><comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment></data>
+  <data name="Settings.LyricsUpgrade.Off" xml:space="preserve"><value>關閉</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: no lookup</comment></data>
+  <data name="Settings.LyricsUpgrade.Synced" xml:space="preserve"><value>純文字升至同步</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: songs with plain lyrics only (what the old switch did)</comment></data>
+  <data name="Settings.LyricsUpgrade.WordSynced" xml:space="preserve"><value>升至逐字同步</value><comment>Settings ▸ Lyrics ▸ Upgrade lyrics choice (GitHub #326), SettingsViewModel: line-synced lyrics too, replaced only by word-synced ones</comment></data>
+  <data name="ArtistDetail.UpgradeLyrics" xml:space="preserve"><value>升級歌詞</value><comment>Artist page ⋯ menu (GitHub #326): Find Lyrics over every song of the artist, upgrading plain and line-synced lyrics</comment></data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve"><value>為新歌曲尋找歌詞</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve"><value>為你加入的歌曲尋找歌詞。</value><comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment></data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve"><value>為整個資料庫尋找歌詞</value><comment>Settings ▸ Lyrics (GitHub #219), SettingsView.axaml</comment></data>
