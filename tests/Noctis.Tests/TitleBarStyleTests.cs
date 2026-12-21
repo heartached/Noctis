@@ -201,6 +201,9 @@ public class TitleBarStyleTests : IDisposable
     [InlineData("Mac", 2.0, 1920, 1080)]
     public void NoPageControl_SitsUnderTheWindowButtons(string style, double scale, int width, int height)
     {
+        // The buttons Noctis draws (and the Windows style at all) exist on Windows only: macOS
+        // keeps its own traffic lights, Linux has no choice (WindowTitleBar).
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Noctis draws the window's buttons on Windows only");
         UiScale.Install();
         UiScale.SetFactor(scale);
         using var b = ArtistAboutSheetTests.Start(width, height);
@@ -300,6 +303,9 @@ public class TitleBarStyleTests : IDisposable
     [AvaloniaFact]
     public void TheWindowDrags_FromTheBarsBackgroundAndTitle_NotFromItsButtons()
     {
+        // The buttons Noctis draws (and the Windows style at all) exist on Windows only: macOS
+        // keeps its own traffic lights, Linux has no choice (WindowTitleBar).
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Noctis draws the window's buttons on Windows only");
         using var b = ArtistAboutSheetTests.Start(1280, 800);
         b.Window.DataTemplates.Insert(0, new CachedViewLocator(new Dictionary<Type, Func<Control>>
         {
@@ -388,5 +394,19 @@ public class TitleBarStyleTests : IDisposable
         b.Vm.Settings.TitleBarStyle = "Mac";
         ArtistAboutSheetTests.PumpFor(200);
         Assert.Equal(WindowTitleBar.MacBand, ArtistAboutSheetTests.Named<Control>(b, "SidebarWrapper").Margin.Top);
+    }
+
+    /// <summary>macOS 12-21: a double-click in the Mac style's band zoomed the window by the
+    /// system and Noctis toggled it straight back, so nothing happened. The second press arrives
+    /// with the state the system already gave the window.</summary>
+    [Theory]
+    [InlineData(WindowState.Normal, WindowState.Maximized, true)]   // the system zoomed it
+    [InlineData(WindowState.Maximized, WindowState.Normal, true)]   // the system put it back
+    [InlineData(WindowState.Normal, WindowState.Minimized, true)]   // "Minimize" in System Settings
+    [InlineData(WindowState.Normal, WindowState.Normal, false)]     // a drag area the system left alone
+    [InlineData(WindowState.Maximized, WindowState.Maximized, false)]
+    public void ADoubleClickTheSystemAnswered_IsNotToggledAgain(WindowState first, WindowState second, bool answered)
+    {
+        Assert.Equal(answered, WindowTitleBar.SystemAnsweredDoubleClick(first, second));
     }
 }
