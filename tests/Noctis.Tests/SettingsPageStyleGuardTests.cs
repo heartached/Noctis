@@ -102,6 +102,12 @@ public class SettingsPageStyleGuardTests
             var integrations = view.FindControl<Control>("IntegrationPopupCard")!;
             vm.OpenIntegrationPopupCommand.Execute(SettingsViewModel.IntegrationServers);
             await Settle();
+            // The pop-up puts the focus in its first field, whose shell then wears the accent ring
+            // (:focus-within); it is closed at the last comparison, so the look at rest is the one to keep.
+            integrations.Focus();
+            Pump();
+            Assert.DoesNotContain(integrations.GetVisualDescendants().OfType<Border>(),
+                b => b.Classes.Contains("server-pill-shell") && b.IsKeyboardFocusWithin);
             var before = StyledValues(about).Concat(StyledValues(integrations)).ToDictionary(kv => kv.Key, kv => kv.Value);
             Assert.NotEmpty(StyledValues(about));
             Assert.NotEmpty(StyledValues(integrations));

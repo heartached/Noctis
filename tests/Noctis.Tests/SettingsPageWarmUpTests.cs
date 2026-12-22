@@ -210,6 +210,22 @@ public class SettingsPageWarmUpTests : IDisposable
             {
                 warmVm.SelectedSettingsTab = tab;
                 Pump(10);
+                if (tab == SettingsViewModel.TabStatistics)
+                {
+                    // The figures are computed off the UI thread on each visit, after the warm-up, and
+                    // a list makes its rows when it is shown: the format chip (three FLAC songs, one
+                    // chip) is there once its sub-tab is picked, as on the first visit.
+                    for (var i = 0; i < 500 && (coldVm.StatsFormats.Count == 0 || warmVm.StatsFormats.Count == 0); i++) Pump(10);
+                    var chips = warmView.FindControl<ItemsControl>("StatsFormatChips")!;
+                    var subs = warmVm.SubTabsOf(tab);
+                    foreach (var sub in subs.Skip(1).Concat(subs.Take(1)))
+                    {
+                        warmVm.SelectSubTab(tab, sub.Key);
+                        Pump(10);
+                        if (chips.IsEffectivelyVisible) Assert.Single(chips.GetRealizedContainers());
+                    }
+                    Assert.Single(chips.GetRealizedContainers());
+                }
                 Assert.Equal(Shape(Page(coldView, tab)), Shape(Page(warmView, tab)));
             }
             warmVm.SelectedSettingsTab = SettingsViewModel.TabAudio;

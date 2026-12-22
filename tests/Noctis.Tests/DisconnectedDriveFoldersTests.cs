@@ -766,6 +766,8 @@ public class DisconnectedDriveFoldersTests : IDisposable
     [InlineData("/Users/me/nas/Music", false)]           // a share mounted in the home folder
     public void MacStartupVolume_IsToldFromTheMountTable(string folder, bool expected)
     {
+        // Asked on a Mac only. Windows makes C:\Volumes\CARD of these paths (Path.GetFullPath).
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix paths");
         var mounts = new[] { "/", "/System/Volumes/Data", "/System/Volumes/VM", "/dev", "/Volumes/CARD/", "/Users/me/nas" };
 
         Assert.Equal(expected, LocalFolderAvailabilityProbe.IsOnMacStartupVolume(folder, mounts));
