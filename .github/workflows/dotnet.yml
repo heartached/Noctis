@@ -612,7 +612,6 @@ jobs:
   tests-other:
     name: tests-${{ matrix.name }}
     runs-on: ${{ matrix.runs-on }}
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -646,12 +645,19 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # On the step, not the job: a failed job puts a red X on the commit even when the run passes.
       - name: Run tests
+        id: tests
+        continue-on-error: true
         timeout-minutes: 100
         shell: bash
         env:
           FILTER: ${{ matrix.filter }}
         run: bash .github/scripts/run-tests.sh "$FILTER"
+
+      - name: Report failed tests
+        if: steps.tests.outcome == 'failure'
+        run: echo "::warning::Some tests failed on ${{ matrix.name }} (informational, see the Run tests step)."
 
   # Windows installer + portable zip, built from the SAME payload the windows-x64 job
   # just published (ffmpeg included), so the Setup.exe can never drift from CI.
