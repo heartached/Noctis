@@ -276,9 +276,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>封面流</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>封面拼贴</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>在{0}中搜索</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -415,10 +412,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>将合并结果保存到文件</value>
     <comment>Text in SettingsView.axaml (GitHub #190)</comment>
   </data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve">
-    <value>将合并结果写入文件，让其他播放器也显示为一张专辑。这会修改你的文件。</value>
-    <comment>Text in SettingsView.axaml (GitHub #190)</comment>
-  </data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve">
     <value>正在合并专辑…</value>
     <comment>Settings status line (GitHub #193/#190)</comment>
@@ -459,10 +452,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>立即保存到文件</value>
     <comment>Button in SettingsView.axaml (GitHub #201)</comment>
   </data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve">
-    <value>将之前合并的专辑一次性写入其文件，让其他播放器也显示为一张专辑。</value>
-    <comment>Text in SettingsView.axaml (GitHub #201)</comment>
-  </data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve">
     <value>所有已合并的文件都已保存其专辑信息。</value>
     <comment>Settings status line (GitHub #201)</comment>
@@ -473,10 +462,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>按标签原样显示艺人</value>
-    <comment>Text in SettingsView.axaml (GitHub #187)</comment>
-  </data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve">
-    <value>完全按标签中的写法显示艺人，例如“Kraak &amp; Smaak”或“A feat. B”。</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
@@ -509,10 +494,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Settings.ArtistTagSeparators" xml:space="preserve">
     <value>艺人标签分隔符</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>将一个艺人标签拆分为多个。删除某个分隔符可让“Simon &amp; Garfunkel”这类名称保持完整。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -587,14 +568,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>自动更新</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve">
-    <value>在后台下载更新，并在下次打开 Noctis 时安装。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve">
-    <value>在后台下载更新。准备好后点击“安装并重启”。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Postpone" xml:space="preserve">
     <value>稍后</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -606,10 +579,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>查看最近的版本</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>右键点击歌曲或专辑，可为其单独设置视频。</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>随播放暂停视频</value>
@@ -995,10 +964,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>移到回收站</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve">
-    <value>添加一个按钮，将正在播放的歌曲移到下方的回收文件夹，或系统回收站。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ChaptersButton" xml:space="preserve">
     <value>章节</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
@@ -1018,10 +983,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>回收文件夹</value>
     <comment>Text in SettingsView.axaml; also the folder picker title</comment>
-  </data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve">
-    <value>请选择音乐文件夹以外的文件夹，否则下次扫描时会重新添加这些歌曲。</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve">
     <value>未设置：使用回收站</value>
@@ -1046,10 +1007,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve">
     <value>全屏歌词</value>
     <comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment>
-  </data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve">
-    <value>歌词按钮已隐藏。选择“歌词页面”或“全屏歌词”即可从这里打开歌词。</value>
-    <comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.IdleQueuePill" xml:space="preserve">
     <value>空闲时的队列胶囊</value>
@@ -1203,10 +1160,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>默认视频</value>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
-  <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>无。没有自己视频的歌曲会显示模糊的封面。</value>
-    <comment>Picker: no default clip</comment>
-  </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
     <value>选择视频</value>
     <comment>Picker: pick a file</comment>
@@ -1226,10 +1179,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="LyricsBackground.PromptTitle" xml:space="preserve">
     <value>还没有歌曲或专辑设置专属视频</value>
     <comment>Picker: empty state</comment>
-  </data>
-  <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>在上方搜索，为任意歌曲或专辑选择视频。其他内容都播放默认视频。</value>
-    <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
     <value>使用默认视频</value>
@@ -1435,10 +1384,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>磨砂背景</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve">
-    <value>Windows 透明效果已关闭，因此桌面不会模糊。请在 Windows 设置 &gt; 个性化 &gt; 颜色中开启，或提高迷你播放器不透明度以保持文字清晰可读。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>播放</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1578,10 +1523,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.OutputDeviceDisconnected" xml:space="preserve">
     <value>未连接</value>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
-  </data>
-  <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>所选设备当前未连接。在它重新连接之前，播放将使用系统默认设备。</value>
-    <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
     <value>独占模式</value>
@@ -1747,20 +1688,12 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>如果手机提示链接不安全，请点按“继续”。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.OPENPHONE" xml:space="preserve">
-    <value>在手机上打开</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve">
     <value>复制包含访问密钥的完整链接</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Copy" xml:space="preserve">
     <value>复制</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>正在等待手机。点按二维码即可放大。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1773,14 +1706,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Settings.LocalApiDesc" xml:space="preserve">
     <value>让这台电脑上的应用（如 Stream Deck 或 OBS）控制 Noctis。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve">
-    <value>地址</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiToken" xml:space="preserve">
-    <value>令牌</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve">
@@ -1798,10 +1723,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve">
     <value>生成新令牌。使用旧令牌的应用将无法继续使用。</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>任何持有此令牌的应用都能控制 Noctis。请只分享给你信任的应用。</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
     <value>应用也可以从 Noctis 数据文件夹中的 local-api.json 读取令牌。</value>
@@ -1867,10 +1788,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>使用 ListenBrainz 请留空，或粘贴你自己的服务器地址。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve">
-    <value>服务器</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve">
     <value>请输入有效的 http:// 或 https:// URL。</value>
     <comment>ListenBrainz Connect error in SettingsViewModel</comment>
@@ -1903,29 +1820,13 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>服务器</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve">
-    <value>服务器类型</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve">
-    <value>服务器地址</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve">
     <value>https://music.example.com</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.USERNAME" xml:space="preserve">
-    <value>用户名</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.UsernameWatermark" xml:space="preserve">
     <value>用户名</value>
     <comment>Watermark in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PASSWORD" xml:space="preserve">
-    <value>密码</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PasswordWatermark" xml:space="preserve">
     <value>密码</value>
@@ -2153,10 +2054,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Settings.KeyboardShortcuts" xml:space="preserve">
     <value>键盘快捷键</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>点击按键即可更改。Esc 取消，Backspace 清除。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetAll" xml:space="preserve">
@@ -2555,10 +2452,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>下一首播放</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>收藏</value>
-    <comment>Header in AlbumDetailView.axaml</comment>
-  </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
     <value>从收藏中移除</value>
     <comment>Header in AlbumDetailView.axaml</comment>
@@ -2607,10 +2500,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve">
     <value>添加到播放列表</value>
-    <comment>Header in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>收藏</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2765,26 +2654,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>流派</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>发行作品</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>歌曲</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>总长度</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>最常播放</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>加入资料库时间</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>不在你的资料库中</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2799,14 +2668,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve">
     <value>未找到相似艺人。</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>正在查找艺人…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>暂未找到这位艺人的介绍。</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
@@ -3106,10 +2967,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>正在播放</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>接下来</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>没有正在播放的内容</value>
     <comment>Text in CoverFlowView.axaml</comment>
@@ -3402,10 +3259,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>无文件夹</value>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
-  <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>选择现有文件夹,或输入新名称,在侧边栏中给播放列表分组。</value>
-    <comment>Text in EditPlaylistDialog.axaml</comment>
-  </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
     <value>星标 — 固定在侧边栏顶部</value>
     <comment>Content in EditPlaylistDialog.axaml</comment>
@@ -3488,10 +3341,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>隐藏或显示此栏目</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>最常播放</value>
     <comment>Home chart header</comment>
@@ -3520,21 +3369,9 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>热门艺人</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>专辑</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve">
-    <value>资料库新增</value>
-    <comment>Home section header: newest albums by date added (GitHub #159)</comment>
-  </data>
   <data name="Home.ShowCount" xml:space="preserve">
     <value>显示</value>
     <comment>Home album row size pill, followed by the number ("Show 10")</comment>
-  </data>
-  <data name="Home.AlbumCountTip" xml:space="preserve">
-    <value>此行显示的专辑数量</value>
-    <comment>Home album row size pill tooltip / accessible name</comment>
   </data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>播放</value>
@@ -3556,14 +3393,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>久别重逢的旋律</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>歌曲</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>选项</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>继续收听</value>
     <comment>Home hero kicker above the last played track</comment>
@@ -3580,17 +3409,9 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>播放专辑</value>
     <comment>Home hero secondary button</comment>
   </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>剩余 {0}</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
-  </data>
   <data name="Home.LibraryEmpty" xml:space="preserve">
     <value>你的资料库是空的</value>
     <comment>Home empty-library state title</comment>
-  </data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve">
-    <value>Noctis 播放这台电脑上文件夹中的音乐。添加一个文件夹即可开始。</value>
-    <comment>Home empty-library state body</comment>
   </data>
   <data name="Home.AddMusicFolder" xml:space="preserve">
     <value>添加音乐文件夹</value>
@@ -3657,10 +3478,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>添加到播放列表</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>收藏</value>
-    <comment>Header in LibraryAlbumsView.axaml</comment>
-  </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
     <value>从收藏中移除</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
@@ -3702,10 +3519,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment>
   </data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>设为收藏</value>
-    <comment>Header in LibraryArtistsView.axaml</comment>
-  </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
     <value>从收藏中移除</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
@@ -3811,10 +3624,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>已从资料库中隐藏</value>
     <comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment>
   </data>
-  <data name="Inbox.Subtitle" xml:space="preserve">
-    <value>在音乐文件夹中发现的新歌曲。检查后将其添加到资料库或删除。</value>
-    <comment>InboxView.axaml header</comment>
-  </data>
   <data name="Inbox.SongCountOne" xml:space="preserve">
     <value>1 首歌曲</value>
     <comment>InboxView.axaml header count</comment>
@@ -3834,10 +3643,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Inbox.Delete" xml:space="preserve">
     <value>删除…</value>
     <comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment>
-  </data>
-  <data name="Inbox.Empty" xml:space="preserve">
-    <value>暂无待处理项目。在音乐文件夹中发现的新歌曲会显示在这里。</value>
-    <comment>InboxView.axaml empty state</comment>
   </data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
@@ -4001,10 +3806,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve">
     <value>清除时间戳</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
-  </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>取消</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
   </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>保存</value>
@@ -4253,18 +4054,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>渐变</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>模糊的专辑封面</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>跟随每首歌的封面。动态效果在“设置”的“歌词”中调整。</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>背景视频已开启，会显示在此背景之上。</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Lyrics.SearchLyrics" xml:space="preserve">
     <value>搜索歌词</value>
     <comment>Text in LyricsView.axaml</comment>
@@ -4436,10 +4225,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve">
     <value>音频文件内嵌的歌词</value>
     <comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment>
-  </data>
-  <data name="Lyrics.Saved" xml:space="preserve">
-    <value>歌词已保存</value>
-    <comment>Lyrics page status after Save Lyrics to File</comment>
   </data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve">
     <value>已保存 · 旧歌词文件无法移到回收站，已保留</value>
@@ -4761,9 +4546,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="QuickPlaylist.Title" xml:space="preserve">
     <value>按流派或艺人创建播放列表</value>
   </data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve">
-    <value>包含其所有歌曲，或从资料库中挑选相似歌曲组成混合歌单。在本机生成，不会发送任何数据。</value>
-  </data>
   <data name="QuickPlaylist.Genres" xml:space="preserve">
     <value>流派</value>
   </data>
@@ -4868,14 +4650,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Main.FilterTip" xml:space="preserve">
     <value>筛选器</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
-  </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>切换到 Cover Flow</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>切换到资料库</value>
-    <comment>Top-right view-mode icon tooltip</comment>
   </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve">
     <value>切换为列表</value>
@@ -5033,10 +4807,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="MetadataFinder.FindMetadata" xml:space="preserve">
     <value>查找元数据</value>
     <comment>Title in MetadataFinderDialog.axaml</comment>
-  </data>
-  <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>修复缺失或错误的标签。应用前请先检查。</value>
-    <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
     <value>全部识别</value>
@@ -5535,20 +5305,12 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>值</value>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>其他标签页未涵盖的标签显示在这里。添加自定义键值对可存储任何元数据。</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Artwork" xml:space="preserve">
     <value>封面</value>
     <comment>Header in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve">
     <value>选择封面</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>来自 Apple Music</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Standard" xml:space="preserve">
@@ -5743,10 +5505,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>搜索歌词</value>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>还没有同步歌词。用"搜索歌词"来添加。</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
     <value>为歌词加时间戳</value>
     <comment>Header in MetadataWindow.axaml</comment>
@@ -5782,10 +5540,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Metadata.MoveEveryLineSTip2" xml:space="preserve">
     <value>把每一行的时间戳延后这么多秒</value>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>还没有同步歌词。在"同步歌词"标签页用"搜索歌词"来添加。</value>
-    <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
     <value>输入时间戳 (mm:ss.xx);留空则清除</value>
@@ -6341,10 +6095,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>添加到播放列表</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>收藏</value>
-    <comment>Header in MoreByArtistView.axaml</comment>
-  </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
     <value>从收藏中移除</value>
     <comment>Header in MoreByArtistView.axaml</comment>
@@ -6615,10 +6365,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>添加到播放列表</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>收藏</value>
-    <comment>Header in PlaybackBarView.axaml</comment>
-  </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
     <value>从收藏中移除</value>
     <comment>Header in PlaybackBarView.axaml</comment>
@@ -6822,10 +6568,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>查看播放列表简介</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>添加简介…</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
     <value>播放</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
@@ -6926,16 +6668,8 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>取消</value>
     <comment>Text in BadgeNameDialog.axaml</comment>
   </data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve">
-    <value>精选艺人</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.Text2" xml:space="preserve">
     <value></value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve">
-    <value>推荐</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve">
@@ -6973,10 +6707,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Playlist.Text4" xml:space="preserve">
     <value></value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>播放列表</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>从这里开始播放</value>
@@ -7033,10 +6763,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Playlist.Remove" xml:space="preserve">
     <value>移除</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>清除选择</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.Text5" xml:space="preserve">
     <value>✕</value>
@@ -7262,10 +6988,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>未连接服务器</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
-  <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>在设置 → 集成中连接 Jellyfin 或兼容 Subsonic 的服务器 (Navidrome、Airsonic、Gonic…),即可在这里串流它的音乐。</value>
-    <comment>Text in ServerView.axaml</comment>
-  </data>
   <data name="Server.Loading" xml:space="preserve">
     <value>加载中…</value>
     <comment>Text in ServerView.axaml</comment>
@@ -7482,10 +7204,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve">
     <value>恢复默认</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>完成</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve">
@@ -7936,10 +7654,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>主题编辑器</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>取消</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>保存</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -7990,10 +7704,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>播放列表</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>预览</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8246,9 +7956,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Plugins.CommunityTitle" xml:space="preserve">
     <value>社区插件</value>
-  </data>
-  <data name="Plugins.CommunityLine" xml:space="preserve">
-    <value>允许运行他人制作的插件。官方插件不受此影响。</value>
   </data>
   <data name="Plugins.CustomTitle" xml:space="preserve">
     <value>自定义类别</value>
@@ -8521,14 +8228,8 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Plugins.Make.Title" xml:space="preserve">
     <value>制作你自己的插件</value>
   </data>
-  <data name="Plugins.Make.Line" xml:space="preserve">
-    <value>开发插件并分享。通过审核后，它会显示在“社区”下。</value>
-  </data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve">
     <value>开发</value>
-  </data>
-  <data name="Plugins.Make.Step1" xml:space="preserve">
-    <value>按照指南操作。你需要免费的 .NET SDK 和一个代码编辑器。</value>
   </data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve">
     <value>提交</value>
@@ -8728,9 +8429,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Server.ApiKeyFor" xml:space="preserve">
     <value>API 密钥归属</value>
   </data>
-  <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>请立即复制。之后将无法再次查看。</value>
-  </data>
   <data name="Server.Done" xml:space="preserve">
     <value>完成</value>
   </data>
@@ -8750,10 +8448,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.TidalDescription" xml:space="preserve">
     <value>登录后可通过链接导入 TIDAL 播放列表。</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>关闭</value>
-    <comment>Flowing-background picker row</comment>
   </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>漂移</value>
@@ -9209,10 +8903,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>耳机环绕声</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>让 5.1 和 7.1 文件在耳机中听起来像环绕声。立体声歌曲保持不变。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
     <value>重新启动 Noctis 以应用此更改。</value>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
@@ -9241,10 +8931,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>创建你的账户</value>
     <comment>No-account state title</comment>
   </data>
-  <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>你的手机用这个账户登录。密码不会离开这台电脑。</value>
-    <comment>No-account state help</comment>
-  </data>
   <data name="AccountSync.Name" xml:space="preserve">
     <value>名称</value>
     <comment>Create form watermark</comment>
@@ -9256,10 +8942,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="AccountSync.Create" xml:space="preserve">
     <value>创建</value>
     <comment>Create form button</comment>
-  </data>
-  <data name="AccountSync.Since" xml:space="preserve">
-    <value>自 {0} 起</value>
-    <comment>Under the profile name: when the account was made; {0} = month and year</comment>
   </data>
   <data name="AccountSync.PairDevice" xml:space="preserve">
     <value>连接手机</value>
@@ -9321,10 +9003,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>{0} 后更新代码</value>
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
-  <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>任何扫描此代码的人都能登录你的账户。只给你自己的手机看。</value>
-    <comment>Under the sign-in QR code: who can use it and for how long</comment>
-  </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
     <value>登录二维码</value>
     <comment>Screen-reader name of the sign-in QR code image</comment>
@@ -9373,14 +9051,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>新代码</value>
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
-  <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>暂时无法显示二维码。请先在上方创建账户，或使用“手动输入”。</value>
-    <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve">
-    <value>你的手机</value>
-    <comment>Account card list label</comment>
-  </data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve">
     <value>还没有连接手机。</value>
     <comment>Account card list empty state</comment>
@@ -9388,10 +9058,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Sync.Title" xml:space="preserve">
     <value>与手机同步</value>
     <comment>Sync card title</comment>
-  </data>
-  <data name="Sync.Description" xml:space="preserve">
-    <value>收藏、评分、播放次数和播放列表在手机和电脑上保持一致。</value>
-    <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
     <value>这台电脑的名称</value>
@@ -9501,10 +9167,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>歌词工作室</value>
     <comment>Dialog title</comment>
   </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve">
-    <value>让歌词与录音对齐计时。没有歌词的歌曲可粘贴歌词。</value>
-    <comment>Dialog subtitle</comment>
-  </data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>模型</value>
     <comment>Footer label</comment>
@@ -9569,10 +9231,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>停止</value>
     <comment>Footer button</comment>
   </data>
-  <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>解码音频需要 ffmpeg。请在“设置 › 高级 › 辅助程序”中设置其路径。</value>
-    <comment>Banner</comment>
-  </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
     <value>歌词页面背景</value>
     <comment>Header disclosure in LyricsStudioView.axaml</comment>
@@ -9629,10 +9287,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>搜索歌曲或专辑</value>
     <comment>Picker empty state</comment>
   </data>
-  <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>所有本地歌曲都已是此格式。添加专辑会加入其中的每首歌；歌曲上的标签显示其当前状态。</value>
-    <comment>Picker empty state (also shown when nothing is missing)</comment>
-  </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
     <value>添加到工作室</value>
     <comment>Picker confirm button</comment>
@@ -9683,10 +9337,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="LyricsStudio.ReviewEmptyTitle" xml:space="preserve">
     <value>还没有要审查的内容</value>
-    <comment>Review pane empty state</comment>
-  </data>
-  <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>在列表中选择一首歌曲。按“开始”后，有歌词的歌曲会被计时；没有歌词的歌曲会打开一个文本框供你粘贴歌词。</value>
     <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
@@ -9800,10 +9450,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve">
     <value>检查下方歌词，每行对应一句演唱，然后按“对齐歌词”。</value>
     <comment>Lyrics box hint when text is present</comment>
-  </data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve">
-    <value>实验性转录。演唱的人声常常转录不准，请先修正下方的文字，再按“对齐歌词”进行计时。</value>
-    <comment>Lyrics box banner after a transcription</comment>
   </data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve">
     <value>在此粘贴歌词，每行对应一句演唱…</value>
@@ -10257,18 +9903,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>循环热播</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
-    <value>最近播放的专辑</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
-    <value>资料库新增</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
-    <value>资料库新增优先</value>
-    <comment>Appearance › Home toggle</comment>
-  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>任务栏</value>
     <comment>Settings section label</comment>
@@ -10316,10 +9950,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.LyricsPreferredType" xml:space="preserve">
     <value>首选歌词类型</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve">
-    <value>升级纯文本歌词</value>
-    <comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve">
     <value>为新歌曲查找歌词</value>
@@ -10375,10 +10005,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Settings.Section.Tools" xml:space="preserve">
     <value>工具</value>
-    <comment>Settings section label</comment>
-  </data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>隐藏曲目</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -10464,10 +10090,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.RemovePictureTip" xml:space="preserve">
     <value>移除图片</value>
     <comment>Profile avatar X tooltip</comment>
-  </data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>选择三种颜色。预览会实时更新。</value>
-    <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">
     <value>常规</value>
@@ -10913,10 +10535,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>搜索艺人信息</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
-  <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>选择正确的艺人。图片、粉丝数和简介将随之更新。</value>
-    <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
-  </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
     <value>正在搜索…</value>
     <comment>Status in ArtistInfoSearchDialog.axaml</comment>
@@ -11039,10 +10657,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   </data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve">
     <value>开启独占模式时不可用，独占模式会以比特级精确方式播放文件。</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve">
-    <value>当前音频输出不支持此功能。重启 Noctis 可恢复。</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve">
@@ -11185,10 +10799,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>加宽间距</value>
     <comment>Albums view menu: wider spacing between albums (Settings toggle)</comment>
   </data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve">
-    <value>正在播放 Cover Flow</value>
-    <comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment>
-  </data>
   <data name="Main.ViewList" xml:space="preserve">
     <value>列表</value>
     <comment>Artists view menu: list rows</comment>
@@ -11208,10 +10818,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Main.CarouselCassette" xml:space="preserve">
     <value>磁带</value>
     <comment>Albums view menu: carousel case style</comment>
-  </data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve">
-    <value>轮播样式（仅限轮播视图）</value>
-    <comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment>
   </data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve">
     <value>以轮播显示</value>
@@ -11264,10 +10870,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.PlayCountImport.Title" xml:space="preserve">
     <value>导入播放次数</value>
     <comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment>
-  </data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve">
-    <value>将你的收听历史导入 Noctis 的播放次数。不会回传任何数据。</value>
-    <comment>Settings › Integrations: what Import Play Counts does</comment>
   </data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve">
     <value>导入</value>
@@ -11546,10 +11148,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>在电脑上打开 Noctis ›“设置”›“账户与设备”</value>
     <comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment>
   </data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve">
-    <value>打开“在手机上使用 Noctis”，然后点击“连接手机”</value>
-    <comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment>
-  </data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve">
     <value>轻点“扫描二维码”，将相机对准二维码</value>
     <comment>Sign-in step 3 (QR)</comment>
@@ -11561,10 +11159,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve">
     <value>手动输入</value>
     <comment>Account page section header</comment>
-  </data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve">
-    <value>在电脑上点击“连接手机”，然后点击“手动输入”</value>
-    <comment>Manual sign-in step 1</comment>
   </data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve">
     <value>输入电脑上显示的地址、你的电子邮件和密码</value>
@@ -14063,10 +13657,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>{0} 繁忙，请稍后再试</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve">
-    <value>用其他艺人名称搜索。不会更改你的标签。</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
-  </data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve">
     <value>将 {0} 搜索为</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
@@ -14134,10 +13724,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="Settings.HideSmallArtists" xml:space="preserve">
     <value>隐藏小众艺人</value>
     <comment>Settings &gt; Library &gt; Artists toggle (GitHub #233)</comment>
-  </data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve">
-    <value>在艺人页面中隐藏歌曲很少的艺人。搜索仍能找到他们。</value>
-    <comment>Description under Hide small artists</comment>
   </data>
   <data name="Settings.HideArtistsFewerThan" xml:space="preserve">
     <value>隐藏歌曲少于以下数量的艺人</value>
@@ -14771,10 +14357,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
     <value>混合歌单与推荐</value>
     <comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment>
   </data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve">
-    <value>根据你的 Last.fm 在主页上显示混合歌单和可发现的艺人。不会回传任何数据。</value>
-    <comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment>
-  </data>
   <data name="Mobile.LastFm.Title" xml:space="preserve">
     <value>来自你的 Last.fm</value>
     <comment>Home section title (GitHub #177)</comment>
@@ -15101,10 +14683,6 @@ Deezer 和 TIDAL：粘贴链接。</value>
   <data name="MoveToAlbum.AlbumArtist" xml:space="preserve">
     <value>专辑艺人</value>
     <comment>Field label</comment>
-  </data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve">
-    <value>专辑来自歌曲的标签，因此新专辑由你移入的歌曲组成。</value>
-    <comment>Hint under the new album fields</comment>
   </data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve">
     <value>选择一张专辑，或新建一张。</value>
