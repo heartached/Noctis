@@ -778,7 +778,8 @@ public partial class CoverFlowView : UserControl
             PileViewbox.HorizontalAlignment = HorizontalAlignment.Center;
             PileViewbox.Margin = new Thickness(0, -PageInsetTop, 0, 0);
             InfoStack.HorizontalAlignment = HorizontalAlignment.Center;
-            InfoStack.Margin = new Thickness(24, 12, 24, 8);
+            // Match CollageViewbox's bottom margin so the stacked text clears the floating playback bar.
+            InfoStack.Margin = new Thickness(24, 12, 24, 140);
         }
         else
         {
