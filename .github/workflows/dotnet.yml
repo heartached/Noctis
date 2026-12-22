@@ -364,6 +364,14 @@ jobs:
           # In subcomponent: *.dll", because codesign then treats the flat
           # managed assemblies in Contents/MacOS as unsigned nested code.
           echo "Ad-hoc code-signing ${APP}"
+          # The .NET files arrive signed by Microsoft. codesign reads that signature before it
+          # replaces it, and exits 1 on one whose signing time and timestamp are too far apart:
+          # libclrgc.dylib of the 10.0.16 arm64 runtime, "timestamps differ by 182 seconds -
+          # check your system clock". Taken off first, there is nothing left to compare.
+          find "$APP/Contents/MacOS" -maxdepth 1 -type f \
+            \( -name "libclr*.dylib" -o -name "libcoreclr.dylib" -o -name "libhost*.dylib" \
+               -o -name "libmscord*.dylib" -o -name "libSystem.*.dylib" \) \
+            -exec codesign --remove-signature {} \;
           find "$APP/Contents/MacOS" -type f \
             \( -name "*.dylib" -o -name "ffmpeg" -o -name "createdump" \) \
             -exec codesign --force --timestamp=none --sign - {} +
