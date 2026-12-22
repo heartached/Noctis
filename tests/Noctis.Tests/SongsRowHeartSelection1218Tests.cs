@@ -43,8 +43,8 @@ public class SongsRowHeartSelection1218Tests
 
             // Rows 0-2 selected, a "..." menu opened on row 0 and closed again.
             Click(win, CentreIn(TimeOf(0), win));
-            Click(win, CentreIn(TimeOf(1), win), RawInputModifiers.Control);
-            Click(win, CentreIn(TimeOf(2), win), RawInputModifiers.Control);
+            Click(win, CentreIn(TimeOf(1), win), TestKeys.Primary);
+            Click(win, CentreIn(TimeOf(2), win), TestKeys.Primary);
             Assert.Equal(3, view.GetSelectedTracks().Count);
             var dots = (Button)Cell(rows[0].GetVisualDescendants().OfType<ColumnsPanel>().First(), "More");
             dots.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -66,7 +66,7 @@ public class SongsRowHeartSelection1218Tests
 
             // A heart on a row of the selection still does the whole selection.
             Click(win, CentreIn(TimeOf(6), win));
-            Click(win, CentreIn(TimeOf(7), win), RawInputModifiers.Control);
+            Click(win, CentreIn(TimeOf(7), win), TestKeys.Primary);
             var heart6 = rows[6].GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("row-heart"));
             Click(win, CentreIn(heart6, win));
             Assert.True(TrackOf(6).IsFavorite);

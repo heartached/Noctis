@@ -141,10 +141,24 @@ public partial class MainWindow
             || !IsTitleBarElement(e.Source as Visual)) return;
         e.Handled = true;
         if (e.ClickCount == 2)
+        {
+            // macOS zooms (or minimizes, as System Settings says) on a double-click inside the
+            // extended title bar band by itself, before the press gets here: toggling again would
+            // put the window straight back (measured 12-21: the second press arrived with the
+            // state already Maximized and the window never changed size). Only a double-click the
+            // system left alone, on a drag area below its band, is answered here.
+            if (WindowTitleBar.SystemAnsweredDoubleClick(_titleBarStateAtFirstPress, WindowState)) return;
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
         else
+        {
+            _titleBarStateAtFirstPress = WindowState;
             BeginMoveDrag(e);
+        }
     }
+
+    /// <summary>The window's state at the first press of a double-click on a drag area.</summary>
+    private WindowState _titleBarStateAtFirstPress;
 
     /// <summary>The role Avalonia's hit test gives a point: the nearest one set on the visual or
     /// an ancestor (PresentationSource.GetChromeRoleFromVisual).</summary>

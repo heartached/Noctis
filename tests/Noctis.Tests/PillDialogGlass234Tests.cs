@@ -325,6 +325,7 @@ public class PillDialogGlass234Tests
             ["MiniPlayerWindow"] = "its own frosted player (MiniPlayerFrostedBackground)",
             ["ArtworkViewerDialog"] = "a full-window artwork viewer, no card",
             ["LrcEditorDialog"] = "no blurred backdrop to frost (plain dim overlay)",
+            ["RecapDialog"] = "the Wrapped story: a stage over the whole screen, no card",
         };
         var others = Directory.GetFiles(ViewsDir(), "*.axaml")
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"^\s*<Window\b", RegexOptions.Multiline))

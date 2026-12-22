@@ -96,7 +96,7 @@ public class SelectionLookTests
 
     private static void CtrlA(Window win)
     {
-        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control);
+        win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary);
         Pump(2);
     }
 
@@ -150,7 +150,7 @@ public class SelectionLookTests
         var (_, view, win) = await MountAlbums(3); // one partial row
         var last = Tiles(view)[^1];
         var beside = last.TranslatePoint(new Point(last.Bounds.Width + 40, last.Bounds.Height / 2), win)!.Value;
-        foreach (var mods in new[] { RawInputModifiers.None, RawInputModifiers.Control, RawInputModifiers.Shift })
+        foreach (var mods in new[] { RawInputModifiers.None, TestKeys.Primary, RawInputModifiers.Shift })
         {
             win.MouseDown(beside, MouseButton.Left, mods); win.MouseUp(beside, MouseButton.Left, mods); Pump(2);
             var rows = view.FindControl<ListBox>("AlbumListBox")!.GetVisualDescendants().OfType<ListBoxItem>().ToList();
@@ -168,7 +168,7 @@ public class SelectionLookTests
 
         // A Ctrl press on empty space leaves it alone.
         var empty = new Point(700, 820);
-        win.MouseDown(empty, MouseButton.Left, RawInputModifiers.Control); win.MouseUp(empty, MouseButton.Left, RawInputModifiers.Control); Pump(2);
+        win.MouseDown(empty, MouseButton.Left, TestKeys.Primary); win.MouseUp(empty, MouseButton.Left, TestKeys.Primary); Pump(2);
         Assert.All(Tiles(view), t => Assert.True(t.Classes.Contains("ctrl-selected")));
 
         win.MouseDown(empty, MouseButton.Left); win.MouseUp(empty, MouseButton.Left); Pump(2);

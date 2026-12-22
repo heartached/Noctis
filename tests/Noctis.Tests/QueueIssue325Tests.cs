@@ -143,7 +143,7 @@ public class QueueIssue325Tests
     private static void Select(Panel p, params int[] rows)
     {
         Click(p.Main, p.List, rows[0], RawInputModifiers.None);
-        foreach (var r in rows.Skip(1)) Click(p.Main, p.List, r, RawInputModifiers.Control);
+        foreach (var r in rows.Skip(1)) Click(p.Main, p.List, r, TestKeys.Primary);
         Assert.Equal(rows.Order(), p.Selection.Snapshot());
     }
 

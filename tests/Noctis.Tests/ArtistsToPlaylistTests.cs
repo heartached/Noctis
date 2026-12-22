@@ -342,7 +342,7 @@ public class ArtistsToPlaylistTests : IDisposable
             Artist? opened = null;
             vm.ArtistOpened += (_, a) => opened = a;
 
-            Click(win, Centre(Tile(view, "Artist 001"), win), RawInputModifiers.Control);
+            Click(win, Centre(Tile(view, "Artist 001"), win), TestKeys.Primary);
             Assert.Equal(new[] { "Artist 001" }, Selected(vm));
             Assert.True(Painted(Tile(view, "Artist 001")));
             Assert.Null(opened);
@@ -356,19 +356,19 @@ public class ArtistsToPlaylistTests : IDisposable
             Assert.Null(opened);
 
             // Ctrl+click on a selected one takes it out.
-            Click(win, Centre(Tile(view, "Artist 002"), win), RawInputModifiers.Control);
+            Click(win, Centre(Tile(view, "Artist 002"), win), TestKeys.Primary);
             Assert.Equal(new[] { "Artist 001", "Artist 003", "Artist 004" }, Selected(vm));
             Assert.False(Painted(Tile(view, "Artist 002")));
 
             // Ctrl+A: every artist, also the ones scrolled out of view; Esc clears.
-            win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+            win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary); Pump(2);
             Assert.Equal(30, vm.SelectedArtists.Count);
             win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None); Pump(2);
             Assert.Empty(vm.SelectedArtists);
             Assert.False(Painted(Tile(view, "Artist 001")));
 
             // A plain click opens the artist and drops the selection.
-            Click(win, Centre(Tile(view, "Artist 001"), win), RawInputModifiers.Control);
+            Click(win, Centre(Tile(view, "Artist 001"), win), TestKeys.Primary);
             Click(win, Centre(Tile(view, "Artist 005"), win));
             Assert.Equal("Artist 005", opened?.Name);
             Assert.Empty(vm.SelectedArtists);
@@ -431,8 +431,8 @@ public class ArtistsToPlaylistTests : IDisposable
                 : Tile(view, name);
             void SelectTwo()
             {
-                Click(win, Centre(Item("Artist 000"), win), RawInputModifiers.Control);
-                Click(win, Centre(Item("Artist 001"), win), RawInputModifiers.Control);
+                Click(win, Centre(Item("Artist 000"), win), TestKeys.Primary);
+                Click(win, Centre(Item("Artist 001"), win), TestKeys.Primary);
                 Assert.True(vm.Selection.IsBarShown);
             }
 
@@ -457,8 +457,8 @@ public class ArtistsToPlaylistTests : IDisposable
         var (vm, view, win, _) = await Mount(20);
         try
         {
-            Click(win, Centre(Tile(view, "Artist 003"), win), RawInputModifiers.Control);
-            Click(win, Centre(Tile(view, "Artist 007"), win), RawInputModifiers.Control);
+            Click(win, Centre(Tile(view, "Artist 003"), win), TestKeys.Primary);
+            Click(win, Centre(Tile(view, "Artist 007"), win), TestKeys.Primary);
 
             vm.ToggleFavoriteArtist(Shown(vm, "Artist 007"));
             await PumpUntil(() => vm.ShownArtists[0].Name == "Artist 007");
@@ -478,8 +478,8 @@ public class ArtistsToPlaylistTests : IDisposable
         var (vm, view, win, opened) = await Mount(10);
         try
         {
-            Click(win, Centre(Tile(view, "Artist 001"), win), RawInputModifiers.Control);
-            Click(win, Centre(Tile(view, "Artist 002"), win), RawInputModifiers.Control);
+            Click(win, Centre(Tile(view, "Artist 001"), win), TestKeys.Primary);
+            Click(win, Centre(Tile(view, "Artist 002"), win), TestKeys.Primary);
 
             var tile = Tile(view, "Artist 002");
             var p = Centre(tile, win);
@@ -522,7 +522,7 @@ public class ArtistsToPlaylistTests : IDisposable
 
             Click(win, Centre(Row("Artist 005"), win), RawInputModifiers.Shift);
             Assert.Equal(new[] { "Artist 002", "Artist 003", "Artist 004", "Artist 005" }, Selected(vm));
-            Click(win, Centre(Row("Artist 009"), win), RawInputModifiers.Control);
+            Click(win, Centre(Row("Artist 009"), win), TestKeys.Primary);
             Assert.Equal(5, vm.SelectedArtists.Count);
             Assert.True(RowPainted("Artist 009"));
             Assert.True(vm.Selection.IsBarShown);
@@ -551,7 +551,7 @@ public class ArtistsToPlaylistTests : IDisposable
             Assert.DoesNotContain("sel-multi", view.ArtistTable.Classes); // one row: the quiet fill alone
             Assert.True(RowPainted("Artist 002"));
             Assert.False(RowPainted("Artist 001"));
-            win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+            win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary); Pump(2);
             Assert.Equal(40, vm.SelectedArtists.Count);
             win.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None); Pump(2);
             Assert.Empty(vm.SelectedArtists);

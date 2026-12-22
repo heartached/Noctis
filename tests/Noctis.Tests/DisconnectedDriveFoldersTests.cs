@@ -750,4 +750,47 @@ public class DisconnectedDriveFoldersTests : IDisposable
         public void RecordSkip(Track track) { }
         public Task FlushAsync() => Task.CompletedTask;
     }
+
+    // ── macOS: the startup disk is a fixed drive ──
+
+    /// <summary>macOS 12-21: with no drive type and no volume id on a Mac, a folder on the Mac's
+    /// own disk whose songs were all moved outside the app was "another card": away at every
+    /// start, its new files never scanned. The startup disk is told from the mount table.</summary>
+    [Theory]
+    [InlineData("/Users/me/Music/Incoming", true)]
+    [InlineData("/private/tmp/music", true)]
+    [InlineData("/System/Volumes/Data/Users/me/Music", true)]
+    [InlineData("/Volumes/CARD/Music", false)]          // a card, a USB disk, a disk image
+    [InlineData("/Volumes/CARD", false)]
+    [InlineData("/Volumes/Gone/Music", true)]            // not mounted: a plain folder on the startup disk
+    [InlineData("/Users/me/nas/Music", false)]           // a share mounted in the home folder
+    public void MacStartupVolume_IsToldFromTheMountTable(string folder, bool expected)
+    {
+        var mounts = new[] { "/", "/System/Volumes/Data", "/System/Volumes/VM", "/dev", "/Volumes/CARD/", "/Users/me/nas" };
+
+        Assert.Equal(expected, LocalFolderAvailabilityProbe.IsOnMacStartupVolume(folder, mounts));
+    }
+
+    [Fact]
+    public void MacStartupVolume_NoMountTable_IsNotAssumed() =>
+        Assert.False(LocalFolderAvailabilityProbe.IsOnMacStartupVolume("/Users/me/Music", Array.Empty<string>()));
+
+    /// <summary>The rule end to end with the real probe's answer for a fixed drive: every known
+    /// song gone, other files there, no volume id: the folder is there and gets scanned.</summary>
+    [Fact]
+    public void AReorganisedFolderOnAFixedDrive_WithNoVolumeId_IsPresent()
+    {
+        var folder = Path.Combine(_root, "reorganised");
+        Directory.CreateDirectory(Path.Combine(folder, "Sorted"));
+        File.WriteAllText(Path.Combine(folder, "Sorted", "new.mp3"), "x");
+        var known = new[] { Path.Combine(folder, "old-1.mp3"), Path.Combine(folder, "old-2.mp3") };
+
+        var onMac = new VolumeProbe { Volume = null, Card = folder, Fixed = true };
+        var before = new VolumeProbe { Volume = null, Card = folder, Fixed = false };
+
+        Assert.Equal(FolderPresence.State.Present, FolderPresence.Check(onMac, folder, known));
+        Assert.Equal(FolderPresence.State.Other, FolderPresence.Check(before, folder, known));
+        if (OperatingSystem.IsMacOS())
+            Assert.True(LocalFolderAvailabilityProbe.Instance.IsOnFixedDrive(folder));
+    }
 }

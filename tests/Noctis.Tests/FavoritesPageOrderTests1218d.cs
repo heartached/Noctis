@@ -221,8 +221,8 @@ public class FavoritesPageOrderTests1218d
             win.MouseUp(p, Avalonia.Input.MouseButton.Left, mods); Pump(2);
         }
 
-        Click(Centre(TileOf(0)), Avalonia.Input.RawInputModifiers.Control);
-        Click(Centre(TileOf(1)), Avalonia.Input.RawInputModifiers.Control);
+        Click(Centre(TileOf(0)), TestKeys.Primary);
+        Click(Centre(TileOf(1)), TestKeys.Primary);
         Assert.Equal(2, view.GetSelectedTracks().Count);
 
         var dots = TileOf(1).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("tile-more"));

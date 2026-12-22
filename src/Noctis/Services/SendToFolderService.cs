@@ -567,7 +567,7 @@ public sealed class SendToFolderService : ISendToFolderService
             var b = Path.GetFullPath(target);
             if (OperatingSystem.IsWindows())
                 return string.Equals(Path.GetPathRoot(a), Path.GetPathRoot(b), StringComparison.OrdinalIgnoreCase);
-            var mounts = DriveInfo.GetDrives().Select(d => d.RootDirectory.FullName).ToList();
+            var mounts = Noctis.Helpers.MountTable.Drives().Select(d => d.RootDirectory.FullName).ToList();
             return string.Equals(MountOf(a, mounts), MountOf(b, mounts), StringComparison.Ordinal);
         }
         catch { return false; }

@@ -328,7 +328,8 @@ public class SettingsStatisticsTabB1220ViewTests : IDisposable
         Assert.Equal(11, rows.Count);
         Assert.All(rows, r => Assert.Equal(46, r.Bounds.Height, 1));
         Assert.Equal("Two", rows[0].GetVisualDescendants().OfType<TextBlock>().First().Text);
-        Assert.Equal("7:40 PM", rows[0].GetVisualDescendants().OfType<TextBlock>().Last().Text);
+        // macOS writes the time with a narrow no-break space before PM.
+        Assert.Equal("7:40 PM", rows[0].GetVisualDescendants().OfType<TextBlock>().Last().Text?.Replace('\u202F', ' '));
         var clear = Named<Button>(panel, "StatsClearHistoryButton");
         Assert.True(clear.IsEffectivelyVisible);
         Assert.InRange(In(panel, panel).Right - In(clear, panel).Right, -0.5, 0.5);

@@ -427,10 +427,15 @@ public class SameSongRuleTests
         int disc = 1, bool isExplicit = false, int bitrate = 320, string codec = "mp3")
         => new()
         {
-            Id = Guid.NewGuid(), FilePath = path, Artist = "Adele", Title = title, Album = album,
+            Id = Guid.NewGuid(), FilePath = Local(path), Artist = "Adele", Title = title, Album = album,
             Duration = TimeSpan.FromSeconds(seconds), DiscNumber = disc, IsExplicit = isExplicit,
             Bitrate = bitrate, SampleRate = 44100, Codec = codec, FileSize = 1000,
         };
+
+    // The tests name files the Windows way; elsewhere "C:\A\a.mp3" is one file name with no
+    // folder, and the rules that judge by folder saw every song in the same one.
+    private static string Local(string path) =>
+        OperatingSystem.IsWindows() ? path : "/" + path.Replace(":", "").Replace('\\', '/');
 
     [Fact]
     public void SameSong_SameRelease_AnotherEditionName_Matches()

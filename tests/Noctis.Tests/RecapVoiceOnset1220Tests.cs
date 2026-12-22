@@ -139,6 +139,11 @@ public class RecapVoiceOnset1220Tests : IDisposable
         public VlcRecapVoice? Voice;
     }
 
+    private sealed class AtExit(Action action) : IDisposable
+    {
+        public void Dispose() => action();
+    }
+
     private sealed class Factory : IRecapVoiceFactory
     {
         private readonly LibVLC _lib;
@@ -215,11 +220,24 @@ public class RecapVoiceOnset1220Tests : IDisposable
     {
         var file = Encode(name, codec);
         Assert.SkipWhen(file == null, "ffmpeg missing or cannot encode " + name);
-        using var lib = AppLibVlc();
+        var lib = AppLibVlc();
         var clock = Stopwatch.StartNew();
         var factory = new Factory(lib, clock);
         var music = new RecapMusic(factory, null, () => clock.Elapsed.TotalMilliseconds);
         var pumping = true;
+        // LibVLC goes only once every clip has let go of it, also when an assertion below fails:
+        // disposed under a clip still opening or closing on the thread pool, the clip's next call
+        // lands in a freed LibVLC and the whole test process dies (macOS 12-21, a segfault in
+        // libvlc_retain right after "released" failed under load). A clip that never lets go
+        // leaves the instance alive instead.
+        using var teardown = new AtExit(() =>
+        {
+            try { music.Dispose(); } catch { }
+            Volatile.Write(ref pumping, false);
+            List<Entry> made;
+            lock (factory.Made) made = factory.Made.ToList();
+            if (made.All(m => m.Voice == null || m.Voice.WaitReleased(TimeSpan.FromSeconds(60)))) lib.Dispose();
+        });
         var pump = new Thread(() => { while (Volatile.Read(ref pumping)) { music.Pump(); Thread.Sleep(25); } }) { IsBackground = true };
         pump.Start();
 

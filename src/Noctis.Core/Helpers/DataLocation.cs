@@ -263,7 +263,7 @@ public static class DataLocation
             // mounted under /media or /Volumes is its own volume, not "/".
             DriveInfo? best = null;
             var bestLength = -1;
-            foreach (var d in DriveInfo.GetDrives())
+            foreach (var d in MountTable.Drives())
             {
                 try
                 {

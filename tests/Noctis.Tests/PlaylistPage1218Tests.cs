@@ -269,8 +269,8 @@ public class PlaylistPage1218Tests
                 Frame();
             }
             Click(1, RawInputModifiers.None);
-            Click(3, RawInputModifiers.Control);
-            Click(5, RawInputModifiers.Control);
+            Click(3, TestKeys.Primary);
+            Click(5, TestKeys.Primary);
             var pitch = Row(list, 2).Bounds.Height;
 
             var start = Grip(win, Row(list, 3));

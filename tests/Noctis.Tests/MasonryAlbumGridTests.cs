@@ -147,7 +147,7 @@ public class MasonryAlbumGridTests
 
         // Ctrl+A, then scroll far down: the tiles that come into view are new albums on
         // recycled tiles and must show the selection, at once.
-        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+        win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary); Pump(2);
         var sv = view.FindControl<ScrollViewer>("MasonryScroller")!;
         var sw = Stopwatch.StartNew();
         sv.Offset = new Vector(0, panel.Bounds.Height / 2);

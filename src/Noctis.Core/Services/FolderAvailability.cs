@@ -30,7 +30,8 @@ public interface IFolderAvailabilityProbe
     /// UUID. Null when it cannot be told cheaply (macOS, a Linux device without a UUID).</summary>
     string? VolumeId(string folder) => null;
 
-    /// <summary>The folder is on a fixed (internal or external, not removable) drive.</summary>
+    /// <summary>The folder is on a fixed (internal or external, not removable) drive. macOS: on
+    /// the startup disk.</summary>
     bool IsOnFixedDrive(string folder) => false;
 
     /// <summary>The folder holds anything at all (one directory read).</summary>
@@ -50,7 +51,7 @@ public sealed class LocalFolderAvailabilityProbe : IFolderAvailabilityProbe
     // network letter stays while its share is down). Linux: /proc/self/mountinfo. macOS: getmntinfo.
     public IReadOnlyCollection<string> MountedVolumes()
     {
-        try { return DriveInfo.GetDrives().Select(d => d.Name).ToArray(); }
+        try { return MountTable.Drives().Select(d => d.Name).ToArray(); }
         catch { return Array.Empty<string>(); }
     }
 
@@ -58,7 +59,34 @@ public sealed class LocalFolderAvailabilityProbe : IFolderAvailabilityProbe
     // (elsewhere the mount table already changes when a card leaves).
     public bool IsOnRemovableDrive(string folder) => DriveTypeOf(folder) == DriveType.Removable;
 
-    public bool IsOnFixedDrive(string folder) => DriveTypeOf(folder) == DriveType.Fixed;
+    // macOS has no drive types to ask (DriveTypeOf) and no volume id here, so without this a
+    // folder on the Mac's own disk whose songs were all moved or renamed outside the app read as
+    // "another card": kept away for good, its new files never scanned (seen 12-21).
+    public bool IsOnFixedDrive(string folder) => OperatingSystem.IsMacOS()
+        ? IsOnMacStartupVolume(folder, MountedVolumes())
+        : DriveTypeOf(folder) == DriveType.Fixed;
+
+    /// <summary>
+    /// macOS: the folder is on the startup disk, which is never unplugged. Told from the mount
+    /// table alone: the deepest mount point the path lies under is "/" (or the startup disk's
+    /// data volume). Every other disk, card, share or disk image is mounted somewhere below
+    /// (/Volumes/Name), and stays judged by its songs.
+    /// </summary>
+    internal static bool IsOnMacStartupVolume(string folder, IEnumerable<string> mountPoints)
+    {
+        string full;
+        try { full = Path.GetFullPath(folder); }
+        catch { return false; }
+        string? deepest = null;
+        foreach (var point in mountPoints)
+        {
+            var mount = point.Length > 1 ? point.TrimEnd('/') : point;
+            if (mount.Length == 0) continue;
+            if (mount != "/" && !FolderPathMatch.IsSame(full, mount) && !FolderPathMatch.IsInside(full, mount)) continue;
+            if (deepest == null || mount.Length > deepest.Length) deepest = mount;
+        }
+        return deepest is "/" or "/System/Volumes/Data";
+    }
 
     public bool HasEntries(string folder)
     {

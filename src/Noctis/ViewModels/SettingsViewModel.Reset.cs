@@ -215,6 +215,16 @@ public partial class SettingsViewModel
         await StepSync("play count import marks", () => PlayCountImportMarks.For(_persistence.DataDirectory).Clear());
         // Favorite artists are held by the Artists page: MainWindowViewModel clears them on SettingsReset.
 
+        // A backup restore staged for the next launch (Restore Backup, not restarted yet) would be
+        // swapped in then and bring back everything this reset clears.
+        await StepSync("staged backup restore", () =>
+        {
+            DataBackup.CancelPendingRestore(root);
+            if (!IsBackupRestoreRestartNeeded) return;
+            IsBackupRestoreRestartNeeded = false;
+            SetBackupStatus(string.Empty, error: false);
+        });
+
         // Then the folder. Task.Run: recursive deletes scale with the library (one cover per
         // album) and blocked the UI thread for their whole duration on slow disks.
         await Task.Run(() =>
