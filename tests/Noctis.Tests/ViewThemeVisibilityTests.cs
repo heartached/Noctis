@@ -316,7 +316,9 @@ public class ViewThemeVisibilityTests
             ("src/Noctis/Views/FavoritesView.axaml", "CornerRadius=\"6\"\n                                                    ClipToBounds=\"True\"\n                                                    Background="),
             ("src/Noctis/Views/MoreByArtistView.axaml", "CornerRadius=\"6\"\n                                        ClipToBounds=\"True\"\n                                        Background="),
             ("src/Noctis/Views/LibrarySongsView.axaml", "Margin=\"0,0,10,0\"\n                                    VerticalAlignment=\"Center\"\n                                    Background="),
-            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background="),
+            // The list's row and the rows a selection drag adds to the card (GitHub #325).
+            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background=@1"),
+            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background=@2"),
             ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                                Background="),
             ("src/Noctis/Views/ServerView.axaml", "<Border Width=\"164\" Height=\"164\" CornerRadius=\"6\" ClipToBounds=\"True\""),
             ("src/Noctis/Views/ServerView.axaml", "<Border Grid.Column=\"0\" Width=\"140\" Height=\"140\" CornerRadius=\"8\" ClipToBounds=\"True\""),
@@ -388,8 +390,11 @@ public class ViewThemeVisibilityTests
         string[] card = { f + "|x:Name=\"PlaylistDragPreview\"|Background" };
         AssertReadable(new[]
         {
+            // The rows a selection drag adds (GitHub #325, PlaylistDragCardRow), then the held row.
             new Case(f, "Text=\"{Binding TitleDisplay}\"@2", "Foreground", 4.5, card),
-            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                       FontSize=\"12\"", "Foreground", 3.0, card, 0.6),
+            new Case(f, "Text=\"{Binding TitleDisplay}\"@3", "Foreground", 4.5, card),
+            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                               FontSize=\"12\"@2", "Foreground", 3.0, card, 0.6),
+            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                           FontSize=\"12\"", "Foreground", 3.0, card, 0.6),
             new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).plain-track-links controls|HighlightTextBlock.accent-link, :is(Window).plain-track-links TextBlock.accent-link\"", "Foreground", 3.0, card),
         });
     }

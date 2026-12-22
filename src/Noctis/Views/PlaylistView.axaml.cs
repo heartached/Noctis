@@ -51,6 +51,9 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     /// among them), lifted out together as the queue's are (LiquidReorder.SourceRows); null for
     /// a one-row drag.</summary>
     private int[]? _dragBlock;
+    /// <summary>GitHub #325: how far the card reaches above the held row (the carried rows before
+    /// it in the list): the card's top is the held row's top less this.</summary>
+    private double _dragCardLead;
     private double _dragRowOffsetY;
     /// <summary>Last pointer during a drag, in the page scroller's coordinates (they don't scroll).</summary>
     private Point _dragPointer;
@@ -826,6 +829,16 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
 
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
+        // Escape during a row drag cancels it, as the queue's does (GitHub #325): the rows go back,
+        // nothing moves and the selection stays. It cleared the selection and the drop still moved the rows.
+        if (e.Key == Key.Escape && _dragActive)
+        {
+            _selectOnRelease = null;
+            ResetPlaylistDragState();
+            e.Handled = true;
+            return;
+        }
+
         // Checkbox mode owns Up / Down / Space / Enter / Esc (Space would play / pause).
         if (_checkMode.HandleKey(e)) return;
 
@@ -1185,7 +1198,11 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
             if (_liquid != null) return _liquid;
             var preview = this.FindControl<Border>("PlaylistDragPreview");
             if (preview == null) return null;
-            return _liquid = new LiquidReorder(this, TrackList, preview, () => preview.DataContext = null);
+            return _liquid = new LiquidReorder(this, TrackList, preview, () =>
+            {
+                preview.DataContext = null;
+                ClearPlaylistDragCardRows();
+            });
         }
     }
 
@@ -1279,7 +1296,7 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
     {
         if (PageScrollViewer.TranslatePoint(_dragPointer, TrackListWrapper) is not { } pointer) return;
         var cardTop = pointer.Y - _dragRowOffsetY;
-        liquid.MoveCardTo(cardTop);
+        liquid.MoveCardTo(cardTop - _dragCardLead);
         var target = LiquidReorder.NearestSlot(TrackList, TrackListWrapper, cardTop + liquid.Pitch / 2, RowBodySlot);
         if (target >= 0) liquid.TargetIndex = PlaylistDropIndex(target);
     }
@@ -1420,9 +1437,8 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         PlaylistDragCountText.Text = carried > 1 ? Noctis.Localization.Loc.Plural("Playlist.DragCount", carried) : null;
 
         var body = RowBodySlot(rowItem);
-        // The card is the row lifted: exactly the row's height (its cells are the row's).
-        preview.Height = body.Height;
         liquid.Pitch = RowPitch(rowItem);
+        _dragCardLead = FillPlaylistDragCard(preview, body.Height, liquid.Pitch);
         liquid.SourceIndex = _dragSourceIndex;
         liquid.SourceRows = _dragBlock;
         // Before the first move the block keeps its place (contiguous rows don't shift).
@@ -1430,7 +1446,51 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         // Start exactly over the grabbed row's body so the lift reads as the row rising.
         var rowTop = rowItem.TranslatePoint(new Point(0, body.Y), TrackListWrapper)?.Y
                      ?? e.GetPosition(TrackListWrapper).Y - _dragRowOffsetY;
-        liquid.Begin(rowTop);
+        liquid.Begin(rowTop - _dragCardLead);
+    }
+
+    /// <summary>
+    /// The card is the row lifted: exactly the row's height (its cells are the row's). GitHub #325:
+    /// with a selection it carries every row of the block, in list order, stacked at the list's row
+    /// pitch, so each song sits over its own slot of the gap (only the held row showed, the rest of
+    /// the gap read as empty space). Rows farther from the held one than the page is tall are left
+    /// out, as on the queue's card. Returns how far the card reaches above the held row.
+    /// </summary>
+    private double FillPlaylistDragCard(Border preview, double bodyHeight, double pitch)
+    {
+        ClearPlaylistDragCardRows();
+        var slot = Math.Max(0, bodyHeight - preview.Padding.Top - preview.Padding.Bottom);
+        var rowHeight = Math.Max(0, slot - PlaylistDragRow.Margin.Top - PlaylistDragRow.Margin.Bottom);
+        PlaylistDragRow.Height = rowHeight;
+        preview.Height = bodyHeight;
+        if (_dragBlock is not { } block || pitch <= 0 || DataContext is not PlaylistViewModel vm
+            || preview.Resources["PlaylistDragCardRow"] is not Avalonia.Controls.Templates.IDataTemplate template)
+            return 0;
+        var rank = Array.IndexOf(block, _dragSourceIndex);
+        if (rank < 0) return 0;
+        PlaylistDragRows.Spacing = Math.Max(0, pitch - slot);
+        var reach = (int)Math.Ceiling(PageScrollViewer.Viewport.Height / pitch) + 1;
+        var first = Math.Max(0, rank - reach);
+        var last = Math.Min(block.Length - 1, rank + reach);
+        for (var k = first; k <= last; k++)
+        {
+            if (k == rank) continue;
+            var song = vm.PageTracks[block[k]];
+            if (template.Build(song) is not { } row) continue;
+            row.DataContext = song;
+            row.Height = rowHeight;
+            if (k < rank) PlaylistDragRows.Children.Insert(k - first, row);
+            else PlaylistDragRows.Children.Add(row);
+        }
+        preview.Height = bodyHeight + (last - first) * pitch;
+        return (rank - first) * pitch;
+    }
+
+    /// <summary>Takes the carried rows off the card, leaving the held row.</summary>
+    private void ClearPlaylistDragCardRows()
+    {
+        for (var i = PlaylistDragRows.Children.Count - 1; i >= 0; i--)
+            if (!ReferenceEquals(PlaylistDragRows.Children[i], PlaylistDragRow)) PlaylistDragRows.Children.RemoveAt(i);
     }
 
     /// <summary>Release: glide the card into the open gap; the move commits when it lands.</summary>
@@ -1478,7 +1538,10 @@ public partial class PlaylistView : UserControl, ITrackSelectionSource
         }
         liquid.SourceIndex = from;
 
-        var landing = LiquidReorder.SlotTop(TrackList, landingRow, TrackListWrapper, RowBodySlot) ?? liquid.CardY;
+        // GitHub #325: the card reaches above the held row by the carried rows before it.
+        var landing = LiquidReorder.SlotTop(TrackList, landingRow, TrackListWrapper, RowBodySlot) is { } top
+            ? top - _dragCardLead
+            : liquid.CardY;
         _dragActive = false;
         _dragTrack = null;
         _dragSourceIndex = -1;
