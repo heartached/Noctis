@@ -276,9 +276,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>Kapak Kolajı</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>{0} içinde ara</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -415,10 +412,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Gruplamayı Dosyalara Kaydet</value>
     <comment>Text in SettingsView.axaml (GitHub #190)</comment>
   </data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve">
-    <value>Gruplamayı dosyalara kaydeder, böylece diğer oynatıcılar da tek albüm gösterir. Bu, dosyalarını değiştirir.</value>
-    <comment>Text in SettingsView.axaml (GitHub #190)</comment>
-  </data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve">
     <value>Albümler gruplanıyor…</value>
     <comment>Settings status line (GitHub #193/#190)</comment>
@@ -459,10 +452,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Şimdi Dosyalara Kaydet</value>
     <comment>Button in SettingsView.axaml (GitHub #201)</comment>
   </data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve">
-    <value>Daha önce grupladığın albümleri bir kez dosyalarına yazar, böylece diğer oynatıcılar da onları tek albüm olarak gösterir.</value>
-    <comment>Text in SettingsView.axaml (GitHub #201)</comment>
-  </data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve">
     <value>Gruplanmış her dosyada albüm zaten kayıtlı.</value>
     <comment>Settings status line (GitHub #201)</comment>
@@ -473,10 +462,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>Sanatçıları Etiketlerde Yazıldığı Gibi Göster</value>
-    <comment>Text in SettingsView.axaml (GitHub #187)</comment>
-  </data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve">
-    <value>Sanatçıları etiketlerde yazıldığı gibi gösterir, örneğin "Kraak &amp; Smaak" veya "A feat. B".</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
@@ -509,10 +494,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   </data>
   <data name="Settings.ArtistTagSeparators" xml:space="preserve">
     <value>Sanatçı Etiketi Ayırıcıları</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>Bir sanatçı etiketini birkaç sanatçıya böler. "Simon &amp; Garfunkel" gibi adları bütün tutmak için birini kaldır.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -587,14 +568,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Otomatik güncelle</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve">
-    <value>Güncellemeleri arka planda indirir ve Noctis'i bir sonraki açışında kurar.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve">
-    <value>Güncellemeleri arka planda indirir. Hazır olduğunda Kur ve Yeniden Başlat'a tıkla.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Postpone" xml:space="preserve">
     <value>Ertele</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -606,10 +579,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>Son yayınları gör</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>Bir şarkıya veya albüme kendi videosunu vermek için sağ tıkla.</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>Videoyu Oynatmayla Birlikte Duraklat</value>
@@ -991,10 +960,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Çöpe Taşı</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve">
-    <value>Çalan şarkıyı aşağıdaki Çöp klasörüne veya Geri Dönüşüm Kutusu'na gönderen bir düğme ekler.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ChaptersButton" xml:space="preserve">
     <value>Bölümler</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
@@ -1014,10 +979,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>Çöp klasörü</value>
     <comment>Text in SettingsView.axaml; also the folder picker title</comment>
-  </data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve">
-    <value>Müzik klasörlerinin dışında bir klasör seç, yoksa bir sonraki tarama şarkıları geri ekler.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve">
     <value>Ayarlanmadı: Geri Dönüşüm Kutusu / Çöp</value>
@@ -1042,10 +1003,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve">
     <value>Tam Ekran Sözler</value>
     <comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment>
-  </data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve">
-    <value>Sözler düğmesi gizli. Sözleri buradan açmak için Söz Sayfası veya Tam Ekran Sözler'i seç.</value>
-    <comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.IdleQueuePill" xml:space="preserve">
     <value>Boştayken kuyruk kapsülü</value>
@@ -1195,10 +1152,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Varsayılan video</value>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
-  <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>Yok. Kendi videosu olmayan şarkılar bulanık kapağı gösterir.</value>
-    <comment>Picker: no default clip</comment>
-  </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
     <value>Video seç</value>
     <comment>Picker: pick a file</comment>
@@ -1218,10 +1171,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="LyricsBackground.PromptTitle" xml:space="preserve">
     <value>Henüz hiçbir şarkı veya albümün kendi videosu yok</value>
     <comment>Picker: empty state</comment>
-  </data>
-  <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>Yukarıda ara ve herhangi bir şarkı ya da albüm için video seç. Geri kalanı varsayılanı oynatır.</value>
-    <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
     <value>Varsayılan videoyu kullanır</value>
@@ -1431,10 +1380,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Buzlu Arka Plan</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve">
-    <value>Windows saydamlık efektleri kapalı, bu yüzden masaüstü bulanıklaşmıyor. Bunları Windows Ayarları &gt; Kişiselleştirme &gt; Renkler'den aç ya da metnin okunur kalması için Mini Oynatıcı Opaklığı'nı artır.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>OYNATMA</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1578,10 +1523,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="Settings.OutputDeviceDisconnected" xml:space="preserve">
     <value>bağlı değil</value>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
-  </data>
-  <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>Seçili aygıt şu anda bağlı değil. Yeniden bağlanana kadar çalma, sistem varsayılanını kullanır.</value>
-    <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
     <value>Özel Mod</value>
@@ -1747,20 +1688,12 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Telefonun bağlantının güvenli olmadığını söylerse Devam'a dokun.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.OPENPHONE" xml:space="preserve">
-    <value>TELEFONUNDA AÇ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve">
     <value>Erişim anahtarı dahil tam bağlantıyı kopyala</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Copy" xml:space="preserve">
     <value>Kopyala</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>Telefon bekleniyor. Büyütmek için koda dokun.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1773,14 +1706,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   </data>
   <data name="Settings.LocalApiDesc" xml:space="preserve">
     <value>Stream Deck veya OBS gibi bu bilgisayardaki uygulamaların Noctis'i yönetmesini sağlar.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve">
-    <value>ADRES</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiToken" xml:space="preserve">
-    <value>BELİRTEÇ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve">
@@ -1798,10 +1723,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve">
     <value>Yeni bir belirteç oluşturur. Eskisini kullanan uygulamalar çalışmayı durdurur.</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>Bu belirteci olan her uygulama Noctis'i yönetebilir. Yalnızca güvendiğin uygulamalarla paylaş.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
     <value>Uygulamalar bunu Noctis veri klasöründeki local-api.json dosyasından da okuyabilir.</value>
@@ -1867,10 +1788,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>ListenBrainz için boş bırak ya da kendi sunucunun adresini yapıştır.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve">
-    <value>SUNUCU</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve">
     <value>Geçerli bir http:// veya https:// URL'si gir.</value>
     <comment>ListenBrainz Connect error in SettingsViewModel</comment>
@@ -1903,29 +1820,13 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>SUNUCU</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve">
-    <value>SUNUCU TÜRÜ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve">
-    <value>SUNUCU ADRESİ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve">
     <value>https://music.example.com</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.USERNAME" xml:space="preserve">
-    <value>KULLANICI ADI</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.UsernameWatermark" xml:space="preserve">
     <value>Kullanıcı adı</value>
     <comment>Watermark in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PASSWORD" xml:space="preserve">
-    <value>PAROLA</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PasswordWatermark" xml:space="preserve">
     <value>Parola</value>
@@ -2149,10 +2050,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   </data>
   <data name="Settings.KeyboardShortcuts" xml:space="preserve">
     <value>Klavye kısayolları</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>Değiştirmek için bir tuşa tıkla. Esc iptal eder, Backspace temizler.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetAll" xml:space="preserve">
@@ -2551,10 +2448,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Sonraki Çal</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>Favoriler</value>
-    <comment>Header in AlbumDetailView.axaml</comment>
-  </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
     <value>Favorilerden Kaldır</value>
     <comment>Header in AlbumDetailView.axaml</comment>
@@ -2603,10 +2496,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   </data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve">
     <value>Çalma Listesine Ekle</value>
-    <comment>Header in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>Favoriler</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2761,26 +2650,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>TÜR</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>Yayınlar</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>Şarkılar</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>Toplam süre</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>En çok çalınan</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>Kitaplığa eklenme</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>Kitaplığında değil</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2795,14 +2664,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   </data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve">
     <value>Benzer sanatçı bulunamadı.</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>Sanatçı aranıyor…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>Bu sanatçı için henüz biyografi bulunamadı.</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
@@ -3102,10 +2963,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>ŞİMDİ ÇALIYOR</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>SIRADAKİ</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>Hiçbir şey çalmıyor</value>
     <comment>Text in CoverFlowView.axaml</comment>
@@ -3398,10 +3255,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Klasör yok</value>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
-  <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>Çalma listelerini kenar çubuğunda gruplamak için var olan bir klasör seç veya yeni bir ad yaz.</value>
-    <comment>Text in EditPlaylistDialog.axaml</comment>
-  </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
     <value>Yıldızla — kenar çubuğunun en üstünde tut</value>
     <comment>Content in EditPlaylistDialog.axaml</comment>
@@ -3484,10 +3337,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>Bu bölümü gizle veya göster</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>En Çok Çalınan</value>
     <comment>Home chart header</comment>
@@ -3516,21 +3365,9 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>En Çok Dinlenen Sanatçılar</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>Albümler</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve">
-    <value>Kitaplıkta Yeni</value>
-    <comment>Home section header: newest albums by date added (GitHub #159)</comment>
-  </data>
   <data name="Home.ShowCount" xml:space="preserve">
     <value>Göster</value>
     <comment>Home album row size pill, followed by the number ("Show 10")</comment>
-  </data>
-  <data name="Home.AlbumCountTip" xml:space="preserve">
-    <value>Bu satırın kaç albüm göstereceği</value>
-    <comment>Home album row size pill tooltip / accessible name</comment>
   </data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>Çal</value>
@@ -3552,14 +3389,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Uzun bir aradan sonra yeniden kulaklarında</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>şarkı</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>Seçenekler</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>Dinlemeye devam et</value>
     <comment>Home hero kicker above the last played track</comment>
@@ -3576,17 +3405,9 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Albümü çal</value>
     <comment>Home hero secondary button</comment>
   </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>{0} kaldı</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
-  </data>
   <data name="Home.LibraryEmpty" xml:space="preserve">
     <value>Kitaplığın boş</value>
     <comment>Home empty-library state title</comment>
-  </data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve">
-    <value>Noctis bu bilgisayardaki klasörlerden müzik çalar. Başlamak için bir klasör ekle.</value>
-    <comment>Home empty-library state body</comment>
   </data>
   <data name="Home.AddMusicFolder" xml:space="preserve">
     <value>Müzik Klasörü Ekle</value>
@@ -3653,10 +3474,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Çalma Listesine Ekle</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>Favoriler</value>
-    <comment>Header in LibraryAlbumsView.axaml</comment>
-  </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
     <value>Favorilerden Kaldır</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
@@ -3698,10 +3515,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment>
   </data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>Favori Olarak Ayarla</value>
-    <comment>Header in LibraryArtistsView.axaml</comment>
-  </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
     <value>Favorilerden Kaldır</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
@@ -3807,10 +3620,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Kitaplıktan gizlendi</value>
     <comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment>
   </data>
-  <data name="Inbox.Subtitle" xml:space="preserve">
-    <value>Müzik klasörlerinde bulunan yeni şarkılar. Onları kontrol et, sonra kitaplığına ekle veya sil.</value>
-    <comment>InboxView.axaml header</comment>
-  </data>
   <data name="Inbox.SongCountOne" xml:space="preserve">
     <value>1 şarkı</value>
     <comment>InboxView.axaml header count</comment>
@@ -3830,10 +3639,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="Inbox.Delete" xml:space="preserve">
     <value>Sil…</value>
     <comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment>
-  </data>
-  <data name="Inbox.Empty" xml:space="preserve">
-    <value>Bekleyen bir şey yok. Müzik klasörlerinde bulunan yeni şarkılar burada görünür.</value>
-    <comment>InboxView.axaml empty state</comment>
   </data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
@@ -3997,10 +3802,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve">
     <value>Zaman damgasını temizle</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
-  </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>İptal</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
   </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>Kaydet</value>
@@ -4245,18 +4046,6 @@ Deezer ve TIDAL: bağlantıyı yapıştır.</value>
     <value>Gradyanlar</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>Bulanık albüm kapağı</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>Her şarkının kapağını izler. Hareketi Ayarlar'da, Şarkı Sözleri altında ayarlanır.</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>Bir arka plan videosu açık ve bu arka planın üzerinde görünüyor.</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Lyrics.SearchLyrics" xml:space="preserve">
     <value>Söz Ara</value>
     <comment>Text in LyricsView.axaml</comment>
@@ -4428,10 +4217,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve">
     <value>ses dosyasının içindeki sözler</value>
     <comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment>
-  </data>
-  <data name="Lyrics.Saved" xml:space="preserve">
-    <value>Sözler Kaydedildi</value>
-    <comment>Lyrics page status after Save Lyrics to File</comment>
   </data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve">
     <value>Kaydedildi · eski bir söz dosyası tutuldu, Geri Dönüşüm Kutusu'na taşınamadı</value>
@@ -4749,9 +4534,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="QuickPlaylist.Title" xml:space="preserve">
     <value>Bir Tür veya Sanatçıdan Çalma Listesi</value>
   </data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve">
-    <value>Tüm şarkıları ya da kitaplığındaki benzer şarkılardan bir miks. Bu bilgisayarda oluşturulur, hiçbir yere bir şey gönderilmez.</value>
-  </data>
   <data name="QuickPlaylist.Genres" xml:space="preserve">
     <value>Türler</value>
   </data>
@@ -4856,14 +4638,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Main.FilterTip" xml:space="preserve">
     <value>Filtre</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
-  </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>Cover Flow'a Geç</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>Kitaplığa Geç</value>
-    <comment>Top-right view-mode icon tooltip</comment>
   </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve">
     <value>Listeye Geç</value>
@@ -5021,10 +4795,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="MetadataFinder.FindMetadata" xml:space="preserve">
     <value>Meta Veri Bul</value>
     <comment>Title in MetadataFinderDialog.axaml</comment>
-  </data>
-  <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>Eksik veya yanlış etiketleri düzelt. Uygulamadan önce gözden geçir.</value>
-    <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
     <value>Tümünü tanımla</value>
@@ -5523,20 +5293,12 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Değer</value>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>Diğer sekmelerde yer almayan etiketler burada gösterilir. Herhangi bir meta veriyi saklamak için özel anahtar-değer çiftleri ekle.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Artwork" xml:space="preserve">
     <value>Kapak</value>
     <comment>Header in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve">
     <value>Kapak Seç</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>Apple Music'ten</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Standard" xml:space="preserve">
@@ -5731,10 +5493,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Söz ara</value>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>Henüz senkronize söz yok. Eklemek için “Söz ara”yı kullan.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
     <value>Sözleri Zamanla</value>
     <comment>Header in MetadataWindow.axaml</comment>
@@ -5770,10 +5528,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Metadata.MoveEveryLineSTip2" xml:space="preserve">
     <value>Her satırın zaman damgasını bu kadar saniye geriye al</value>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>Henüz senkronize söz yok. Eklemek için Senkronize Sözler sekmesindeki “Söz ara”yı kullan.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
     <value>Bir zaman damgası yaz (dd:ss.xx); boş bırakmak temizler</value>
@@ -6329,10 +6083,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Çalma Listesine Ekle</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>Favoriler</value>
-    <comment>Header in MoreByArtistView.axaml</comment>
-  </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
     <value>Favorilerden Kaldır</value>
     <comment>Header in MoreByArtistView.axaml</comment>
@@ -6603,10 +6353,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Çalma Listesine Ekle</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>Favoriler</value>
-    <comment>Header in PlaybackBarView.axaml</comment>
-  </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
     <value>Favorilerden Kaldır</value>
     <comment>Header in PlaybackBarView.axaml</comment>
@@ -6810,10 +6556,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Çalma listesi açıklamasını görüntüle</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>Bir açıklama ekle…</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
     <value>Çal</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
@@ -6910,14 +6652,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>İptal</value>
     <comment>Text in BadgeNameDialog.axaml</comment>
   </data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve">
-    <value>ÖNE ÇIKAN SANATÇILAR</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve">
-    <value>ÖNERİLEN</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve">
     <value>Kitaplığından, bu çalma listesindeki sanatçılara göre</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
@@ -6945,10 +6679,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Playlist.Time" xml:space="preserve">
     <value>Süre</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>ÇALMA LİSTESİ</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>Buradan çal</value>
@@ -7005,10 +6735,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
   <data name="Playlist.Remove" xml:space="preserve">
     <value>Kaldır</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>Seçimi temizle</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.Text5" xml:space="preserve">
     <value>✕</value>
@@ -7234,10 +6960,6 @@ Kaydetmek bunları ekrandaki sözlerle değiştirir. Noctis'in yazmadığı bir 
     <value>Bağlı sunucu yok</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
-  <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>Müziğini burada dinlemek için Ayarlar → Entegrasyonlar'dan bir Jellyfin veya Subsonic uyumlu sunucu (Navidrome, Airsonic, Gonic…) bağla.</value>
-    <comment>Text in ServerView.axaml</comment>
-  </data>
   <data name="Server.Loading" xml:space="preserve">
     <value>Yükleniyor…</value>
     <comment>Text in ServerView.axaml</comment>
@@ -7454,10 +7176,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve">
     <value>Varsayılanları Geri Yükle</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>Bitti</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve">
@@ -7908,10 +7626,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Tema Düzenleyici</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>İptal</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>Kaydet</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -7962,10 +7676,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>Çalma Listeleri</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>Önizleme</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8218,9 +7928,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="Plugins.CommunityTitle" xml:space="preserve">
     <value>Topluluk eklentileri</value>
-  </data>
-  <data name="Plugins.CommunityLine" xml:space="preserve">
-    <value>Başkalarının yaptığı eklentilerin çalışmasına izin verir. Resmi eklentiler her durumda çalışır.</value>
   </data>
   <data name="Plugins.CustomTitle" xml:space="preserve">
     <value>Özel Kategori</value>
@@ -8493,14 +8200,8 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   <data name="Plugins.Make.Title" xml:space="preserve">
     <value>Kendi eklentini yap</value>
   </data>
-  <data name="Plugins.Make.Line" xml:space="preserve">
-    <value>Bir eklenti yap ve paylaş. İncelemeden geçerse Topluluk altında görünür.</value>
-  </data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve">
     <value>Yap</value>
-  </data>
-  <data name="Plugins.Make.Step1" xml:space="preserve">
-    <value>Kılavuzu izle. Ücretsiz .NET SDK'ye ve bir kod düzenleyiciye ihtiyacın var.</value>
   </data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve">
     <value>Gönder</value>
@@ -8697,9 +8398,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   <data name="Server.ApiKeyFor" xml:space="preserve">
     <value>API anahtarı:</value>
   </data>
-  <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>Şimdi kopyala. Bir daha göremezsin.</value>
-  </data>
   <data name="Server.Done" xml:space="preserve">
     <value>Bitti</value>
   </data>
@@ -8719,10 +8417,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   <data name="Settings.TidalDescription" xml:space="preserve">
     <value>TIDAL çalma listelerini bağlantıyla içe aktarmak için oturum aç.</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>Kapalı</value>
-    <comment>Flowing-background picker row</comment>
   </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>Sürüklenme</value>
@@ -9178,10 +8872,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Kulaklık Surround</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>5.1 ve 7.1 dosyalarını kulaklıkta surround gibi duyurur. Stereo şarkılar değişmez.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
     <value>Bu değişikliği uygulamak için Noctis'i yeniden başlat.</value>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
@@ -9210,10 +8900,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Hesabını oluştur</value>
     <comment>No-account state title</comment>
   </data>
-  <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>Telefonun bu hesapla oturum açar. Parolan bu bilgisayardan hiç çıkmaz.</value>
-    <comment>No-account state help</comment>
-  </data>
   <data name="AccountSync.Name" xml:space="preserve">
     <value>Ad</value>
     <comment>Create form watermark</comment>
@@ -9225,10 +8911,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   <data name="AccountSync.Create" xml:space="preserve">
     <value>Oluştur</value>
     <comment>Create form button</comment>
-  </data>
-  <data name="AccountSync.Since" xml:space="preserve">
-    <value>{0} tarihinden beri</value>
-    <comment>Under the profile name: when the account was made; {0} = month and year</comment>
   </data>
   <data name="AccountSync.PairDevice" xml:space="preserve">
     <value>Telefon bağla</value>
@@ -9290,10 +8972,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>{0} içinde yeni kod</value>
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
-  <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>Bu kodu tarayan herkes hesabına giriş yapabilir. Yalnızca kendi telefonuna göster.</value>
-    <comment>Under the sign-in QR code: who can use it and for how long</comment>
-  </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
     <value>Giriş QR kodu</value>
     <comment>Screen-reader name of the sign-in QR code image</comment>
@@ -9342,14 +9020,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Yeni kod</value>
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
-  <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>QR kodu şu anda gösterilemiyor. Hesabını oluştur veya Elle gir’i kullan.</value>
-    <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve">
-    <value>TELEFONLARIN</value>
-    <comment>Account card list label</comment>
-  </data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve">
     <value>Henüz bağlı telefon yok.</value>
     <comment>Account card list empty state</comment>
@@ -9357,10 +9027,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   <data name="Sync.Title" xml:space="preserve">
     <value>Telefonunla eşitle</value>
     <comment>Sync card title</comment>
-  </data>
-  <data name="Sync.Description" xml:space="preserve">
-    <value>Favoriler, puanlar, çalma sayıları ve çalma listeleri telefonunda ve bilgisayarında aynı kalır.</value>
-    <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
     <value>Bu bilgisayarın adı</value>
@@ -9470,10 +9136,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Söz Stüdyosu</value>
     <comment>Dialog title</comment>
   </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve">
-    <value>Sözleri kayda göre zamanlar. Sözü olmayan şarkılar için sözleri yapıştır.</value>
-    <comment>Dialog subtitle</comment>
-  </data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>Model</value>
     <comment>Footer label</comment>
@@ -9538,10 +9200,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Durdur</value>
     <comment>Footer button</comment>
   </data>
-  <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>Sesi çözmek için ffmpeg gerekir. Yolunu Ayarlar › Gelişmiş › Yardımcı programlar'dan ayarla.</value>
-    <comment>Banner</comment>
-  </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
     <value>Söz sayfası arka planları</value>
     <comment>Header disclosure in LyricsStudioView.axaml</comment>
@@ -9598,10 +9256,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
     <value>Bir şarkı veya albüm ara</value>
     <comment>Picker empty state</comment>
   </data>
-  <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>Her yerel şarkı zaten bu biçimde. Bir albüm içindeki her şarkıyı ekler; şarkıdaki etiket şu anda ne olduğunu gösterir.</value>
-    <comment>Picker empty state (also shown when nothing is missing)</comment>
-  </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
     <value>Stüdyoya Ekle</value>
     <comment>Picker confirm button</comment>
@@ -9652,10 +9306,6 @@ Yıllar: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="LyricsStudio.ReviewEmptyTitle" xml:space="preserve">
     <value>Henüz incelenecek bir şey yok</value>
-    <comment>Review pane empty state</comment>
-  </data>
-  <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>Listeden bir şarkı seç. Sözü olan şarkılar Başlat'a bastığında zamanlanır; sözü olmayanlar için yapıştırma kutusu açılır.</value>
     <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
@@ -9769,10 +9419,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve">
     <value>Aşağıdaki sözleri kontrol et, söylenen her satır için bir satır; ardından Sözleri hizala'ya bas.</value>
     <comment>Lyrics box hint when text is present</comment>
-  </data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve">
-    <value>Deneysel döküm. Söylenen vokaller genellikle kötü yazıya dökülür, bu yüzden aşağıdaki kelimeleri düzelt, ardından zamanlamak için Sözleri hizala'ya bas.</value>
-    <comment>Lyrics box banner after a transcription</comment>
   </data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve">
     <value>Sözleri buraya yapıştır, söylenen her satır için bir satır…</value>
@@ -10226,18 +9872,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
     <value>Sık Dinlenenler</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
-    <value>Son Çalınan Albümler</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
-    <value>Kitaplıkta Yeni</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
-    <value>Önce Kitaplıkta Yeni</value>
-    <comment>Appearance › Home toggle</comment>
-  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>Görev çubuğu</value>
     <comment>Settings section label</comment>
@@ -10285,10 +9919,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.LyricsPreferredType" xml:space="preserve">
     <value>Tercih edilen söz türü</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve">
-    <value>Düz sözleri yükselt</value>
-    <comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve">
     <value>Yeni şarkılar için söz bul</value>
@@ -10344,10 +9974,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   </data>
   <data name="Settings.Section.Tools" xml:space="preserve">
     <value>Araçlar</value>
-    <comment>Settings section label</comment>
-  </data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>Gizli parçalar</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -10433,10 +10059,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.RemovePictureTip" xml:space="preserve">
     <value>Resmi kaldır</value>
     <comment>Profile avatar X tooltip</comment>
-  </data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>Üç renk seç. Önizleme anında güncellenir.</value>
-    <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">
     <value>Genel</value>
@@ -10882,10 +10504,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
     <value>Sanatçı Bilgisi Ara</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
-  <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>Doğru sanatçıyı seç. Resim, hayranlar ve Hakkında seçimini izler.</value>
-    <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
-  </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
     <value>Aranıyor…</value>
     <comment>Status in ArtistInfoSearchDialog.axaml</comment>
@@ -11004,10 +10622,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   </data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve">
     <value>Dosyaları bit-perfect çalan Özel Mod açıkken kapalıdır.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve">
-    <value>Geçerli ses çıkışında kullanılamıyor. Geri getirmek için Noctis'i yeniden başlat.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve">
@@ -11150,10 +10764,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
     <value>Daha Geniş Aralık</value>
     <comment>Albums view menu: wider spacing between albums (Settings toggle)</comment>
   </data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve">
-    <value>Şimdi Çalıyor Cover Flow</value>
-    <comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment>
-  </data>
   <data name="Main.ViewList" xml:space="preserve">
     <value>Liste</value>
     <comment>Artists view menu: list rows</comment>
@@ -11173,10 +10783,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Main.CarouselCassette" xml:space="preserve">
     <value>Kaset</value>
     <comment>Albums view menu: carousel case style</comment>
-  </data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve">
-    <value>Atlıkarınca stili (yalnızca Atlıkarınca görünümünde)</value>
-    <comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment>
   </data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve">
     <value>Atlıkarınca olarak göster</value>
@@ -11229,10 +10835,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Settings.PlayCountImport.Title" xml:space="preserve">
     <value>Çalma Sayılarını İçe Aktar</value>
     <comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment>
-  </data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve">
-    <value>Dinleme geçmişini Noctis çalma sayılarına aktarır. Geriye hiçbir şey gönderilmez.</value>
-    <comment>Settings › Integrations: what Import Play Counts does</comment>
   </data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve">
     <value>İçe aktar</value>
@@ -11511,10 +11113,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
     <value>Bilgisayarında Noctis › Ayarlar › Hesap ve Cihazlar’ı aç</value>
     <comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment>
   </data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve">
-    <value>“Telefonunda Noctis” seçeneğini aç ve “Telefon bağla”ya tıkla</value>
-    <comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment>
-  </data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve">
     <value>QR Kodu Tara’ya dokun ve kamerayı koda doğrult</value>
     <comment>Sign-in step 3 (QR)</comment>
@@ -11526,10 +11124,6 @@ Satırlar ve zamanlamaları atılır ve kendi sözlerin için boş bir söz kutu
   <data name="Mobile.Account.ManualHeader" xml:space="preserve">
     <value>Elle gir</value>
     <comment>Account page section header</comment>
-  </data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve">
-    <value>Bilgisayarında Telefon bağla’ya, ardından Elle gir’e tıkla</value>
-    <comment>Manual sign-in step 1</comment>
   </data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve">
     <value>Gösterilen adresi, e-posta adresini ve parolanı yaz</value>
@@ -14008,10 +13602,6 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value>
     <value>{0} meşgul, daha sonra tekrar dene</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve">
-    <value>Farklı bir sanatçı adıyla ara. Etiketlerin değişmez.</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
-  </data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve">
     <value>{0} için şu adla ara</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
@@ -14079,10 +13669,6 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value>
   <data name="Settings.HideSmallArtists" xml:space="preserve">
     <value>Küçük sanatçıları gizle</value>
     <comment>Settings &gt; Library &gt; Artists toggle (GitHub #233)</comment>
-  </data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve">
-    <value>Yalnızca birkaç şarkısı olan sanatçıları Sanatçılar sayfasından gizler. Arama onları yine bulur.</value>
-    <comment>Description under Hide small artists</comment>
   </data>
   <data name="Settings.HideArtistsFewerThan" xml:space="preserve">
     <value>Şundan az şarkısı olan sanatçıları gizle</value>
@@ -14716,10 +14302,6 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value>
     <value>Miksler ve Öneriler</value>
     <comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment>
   </data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve">
-    <value>Last.fm'ine göre Ana Sayfa'da miksler ve keşfedilecek sanatçılar gösterir. Geriye hiçbir şey gönderilmez.</value>
-    <comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment>
-  </data>
   <data name="Mobile.LastFm.Title" xml:space="preserve">
     <value>Last.fm’inden</value>
     <comment>Home section title (GitHub #177)</comment>
@@ -15046,10 +14628,6 @@ Bu parçalarla "{0}" adlı bir çalma listesi oluşturulsun mu?</value>
   <data name="MoveToAlbum.AlbumArtist" xml:space="preserve">
     <value>Albüm sanatçısı</value>
     <comment>Field label</comment>
-  </data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve">
-    <value>Albümler şarkıların etiketlerinden oluşur, bu yüzden albüm içine taşıdığın şarkılarla başlar.</value>
-    <comment>Hint under the new album fields</comment>
   </data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve">
     <value>Bir albüm seç veya yeni bir tane başlat.</value>
