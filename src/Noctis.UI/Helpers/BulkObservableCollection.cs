@@ -147,4 +147,44 @@ public class BulkObservableCollection<T> : ObservableCollection<T>
 
         ReplaceAll(items);
     }
+
+    /// <summary>
+    /// Makes the collection hold <paramref name="items"/> by the smallest edits it finds, matched
+    /// by <paramref name="keyOf"/>: an item already held (same reference) stays put and raises
+    /// nothing, an item whose key is held at that place under another reference is a Replace of
+    /// that one slot, keys no longer wanted are Removes, new ones Inserts. A list kept this way
+    /// keeps its rows, hover, selection and scroll through a rebuild that changed nothing or a
+    /// few items; <see cref="ReplaceAll"/>'s Reset hands every row a new item. The first fill
+    /// (empty collection) is one <see cref="ReplaceAll"/>. Keys must be unique in
+    /// <paramref name="items"/>.
+    /// </summary>
+    public void SyncTo<TKey>(IReadOnlyList<T> items, Func<T, TKey> keyOf, IEqualityComparer<TKey>? comparer = null)
+        where TKey : notnull
+    {
+        if (Items.Count == 0)
+        {
+            if (items.Count > 0) ReplaceAll(items);
+            return;
+        }
+        comparer ??= EqualityComparer<TKey>.Default;
+        var wanted = new HashSet<TKey>(comparer);
+        foreach (var item in items) wanted.Add(keyOf(item));
+
+        var i = 0;
+        while (i < items.Count)
+        {
+            var item = items[i];
+            if (i < Items.Count)
+            {
+                var current = Items[i];
+                if (ReferenceEquals(current, item)) { i++; continue; }
+                var currentKey = keyOf(current);
+                if (comparer.Equals(currentKey, keyOf(item))) { this[i] = item; i++; continue; }
+                if (!wanted.Contains(currentKey)) { RemoveAt(i); continue; }
+            }
+            Insert(i, item);
+            i++;
+        }
+        if (Items.Count > items.Count) RemoveRange(items.Count, Items.Count - items.Count);
+    }
 }

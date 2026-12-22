@@ -599,6 +599,7 @@ public class AccessibleNamesSweepTests
         var tracks = new[] { Song("Head Like A Hole"), Song("Terrible Lie") };
         var vm = new LyricsStudioViewModel(tracks, new LyricsStudioModelDownloadTests.ModelOnlyEngine(new WhisperModelManager(root)),
             new LyricsWriter(null!, null), new FakeLibraryService(), null, () => new AppSettings(), _ => { });
+        vm.Step = StudioStep.Pick; // the list of songs is step 1's (owner 12-16)
         var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = true };
         var window = Show(panel, 1200, 850);
         try

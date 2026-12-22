@@ -49,13 +49,11 @@ public class ArtistAboutSheetTests
         var raised = 0;
         page.AboutRequested += (_, _) => raised++;
 
-        // Nothing loaded yet (the lookup still running): a plain title.
-        page.IsAboutLoading = true;
+        // Nothing loaded yet (the lookup still running): the ⓘ is dimmed.
         Assert.False(page.CanOpenAbout);
         Assert.False(page.OpenAboutCommand.CanExecute(null));
 
         // The lookup found nothing.
-        page.IsAboutLoading = false;
         page.About = new ArtistInfo { Name = "x", Found = false };
         Assert.False(page.CanOpenAbout);
 
@@ -89,62 +87,8 @@ public class ArtistAboutSheetTests
             Loc.Instance.SetCulture("de");
             Assert.Equal("GEBOREN", Loc.T("ArtistDetail.BORN"));
             Assert.Equal("GEGRÜNDET", Loc.T("ArtistDetail.FORMED"));
-            Assert.Equal("Mehr lesen", Loc.T("ArtistDetail.ReadMore"));
         }
         finally { Loc.Instance.SetCulture("en"); }
-    }
-
-    [AvaloniaFact]
-    public void Card_IsOneButton_OnlyWhenItCanOpen_AndBornFollowsTheLanguage()
-    {
-        ArtistOverviewShotsTests.EnsureAppStyles();
-        var page = Page();
-        var view = new ArtistDetailView { DataContext = page };
-        var win = new Window { Width = 1700, Height = 900, Content = view };
-        win.Show();
-        try
-        {
-            Dispatcher.UIThread.RunJobs();
-            var title = view.FindControl<Button>("AboutCardButton")!;
-            Assert.False(title.IsEffectivelyEnabled);
-            Assert.Equal("About Gracie Abrams", Avalonia.Automation.AutomationProperties.GetName(title));
-
-            page.About = ArtistOverviewShotsTests.FullAbout();
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(title.IsEffectivelyEnabled);
-            Assert.True(title.Focusable);
-            Assert.Equal(new Cursor(StandardCursorType.Hand).ToString(), title.Cursor?.ToString());
-            var raised = 0;
-            page.AboutRequested += (_, _) => raised++;
-            // Enter / Space on a focused Button run its command; the click path is the same.
-            title.Command!.Execute(title.CommandParameter);
-            Assert.Equal(1, raised);
-
-            // Owner 12-06: the card is a preview and one button. No arrow by the title, no
-            // genres and no links on it (the pop-up has them), so nothing inside it takes a click.
-            var card = view.FindControl<Border>("AboutCard")!;
-            Assert.Same(title, Assert.Single(card.GetVisualDescendants().OfType<Button>()));
-            Assert.Empty(card.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
-            Assert.True(page.HasGenreFact);
-            Assert.True(page.About!.HasLinks);
-            var cardLabels = card.GetVisualDescendants().OfType<TextBlock>()
-                .Where(t => t.Classes.Contains("fact-label") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-            Assert.Equal(new[] { "FROM", "BORN" }, cardLabels);
-            Assert.DoesNotContain(card.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Links");
-
-            // "BORN" was the model's English label in every language.
-            Loc.Instance.SetCulture("de");
-            Dispatcher.UIThread.RunJobs();
-            var labels = view.GetVisualDescendants().OfType<TextBlock>()
-                .Where(t => t.Classes.Contains("fact-label") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-            Assert.Contains("GEBOREN", labels);
-            Assert.DoesNotContain("BORN", labels);
-        }
-        finally
-        {
-            Loc.Instance.SetCulture("en");
-            win.Close();
-        }
     }
 
     // ── In the window ──
@@ -273,7 +217,7 @@ public class ArtistAboutSheetTests
             .Invoke(b.Vm, [name]);
         var page = Assert.IsType<ArtistDetailViewModel>(b.Vm.CurrentView);
         PumpUntil(() => b.Window.GetVisualDescendants().OfType<ArtistDetailView>().Any(v => v.IsEffectivelyVisible));
-        PumpUntil(() => !page.IsAboutLoading);
+        PumpUntil(() => page.AboutTask is not { IsCompleted: false });
         page.About = about ?? ArtistOverviewShotsTests.FullAbout();
         Pump();
         return page;
@@ -297,10 +241,11 @@ public class ArtistAboutSheetTests
     internal static Point CentreOf(Boot b, Visual v) =>
         v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), b.Window)!.Value;
 
-    /// <summary>The About card on the page, clicked in its middle the way a user does.</summary>
+    /// <summary>The header's ⓘ, clicked in its middle the way a user does (the About card at the end
+    /// of the page, which opened it too, is gone since 12-17).</summary>
     internal static void ClickTitle(Boot b)
     {
-        var title = b.Window.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "AboutCardButton" && x.IsEffectivelyVisible);
+        var title = b.Window.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "HeroAboutButton" && x.IsEffectivelyVisible);
         Assert.True(title.IsEffectivelyEnabled);
         title.BringIntoView();
         Pump();
@@ -400,7 +345,8 @@ public class ArtistAboutSheetTests
         ClickTitle(b);
         page.OpenGenreCommand.Execute("Pop");
         AssertClosed(b, page);
-        Assert.IsType<LibraryAlbumsViewModel>(b.Vm.CurrentView);
+        // 12-16: a genre opens its own page (design C), no longer the narrowed Albums grid.
+        Assert.IsType<GenreDetailViewModel>(b.Vm.CurrentView);
     }
 
     [AvaloniaFact]

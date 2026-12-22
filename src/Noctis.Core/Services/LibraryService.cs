@@ -9,9 +9,9 @@ namespace Noctis.Services;
 /// and maintains indexed collections of tracks, albums, and artists.
 /// All data is persisted to JSON via IPersistenceService.
 /// </summary>
-public class LibraryService : ILibraryService
+public partial class LibraryService : ILibraryService
 {
-    private const int CurrentMetadataSchemaVersion = 15;
+    private const int CurrentMetadataSchemaVersion = 16;
     // v3: album track order normalized (disc 0 → 1, missing track numbers last)
     private const int CurrentIndexCacheVersion = 3;
     // Throttle scan progress so a large library (tens of thousands of files)
@@ -38,8 +38,18 @@ public class LibraryService : ILibraryService
     // SetFolderHiddenAsync, so a reader always sees one consistent array.
     private string[] _hiddenFolders = Array.Empty<string>();
 
+    // Music folders whose drive is away right now (AppSettings.HideSongsOnDisconnectedDrives,
+    // Discord jfoifs): their songs leave every list like a hidden folder's, but this is never
+    // saved anywhere, so a crash, the switch turned off or an update leaves nothing hidden.
+    // Replaced (never mutated) by SetOfflineFoldersAsync and the load.
+    private string[] _offlineFolders = Array.Empty<string>();
+
     // AppSettings.InboxEnabled as LoadAsync read it: off releases any marked songs on load.
     private bool _inboxEnabledAtLoad;
+
+    // AppSettings.HideSongsOnDisconnectedDrives as LoadAsync read it: on, the load looks for the
+    // music folders that are away before the first lists are built.
+    private bool _hideOfflineAtLoad;
 
     // GitHub #193 / #190: AppSettings.AlbumGroupingEnabled / AlbumGroupingWriteTags, read with
     // the hidden folders before the first index build and switched by SetAlbumGrouping*Async.
@@ -52,13 +62,17 @@ public class LibraryService : ILibraryService
     private volatile List<AlbumLink> _albumLinks = new();
     // AppSettings.AlbumSongLinks (single songs listed from another release, Discord 12-13).
     private volatile List<AlbumSongLink> _albumSongLinks = new();
+    // AppSettings.LinkedReleases (releases kept by their song links after their last own file
+    // went, Discord 12-17: LinkedReleaseAlbums).
+    private volatile List<LinkedRelease> _linkedReleases = new();
     private readonly SemaphoreSlim _groupingWriteGate = new(1, 1);
 
     // Last VisibleTracks result, keyed by the exact _tracks list and hidden array it came
     // from (both are swapped, never edited in place), so Tracks costs one filter per change.
     // The Inbox split rides along: every change to a track's IsInInbox swaps _tracks too.
     private sealed record VisibleSnapshot(List<Track> Source, string[] Hidden, List<Track> Visible,
-        List<Track> Inbox, Dictionary<Guid, Track>? InboxIndex);
+        List<Track> Inbox, Dictionary<Guid, Track>? InboxIndex, string[] Offline, List<Track> OfflineTracks,
+        Dictionary<Guid, Track>? OfflineIndex);
     private volatile VisibleSnapshot? _visible;
     private List<Artist> _artists = new();
 
@@ -99,6 +113,9 @@ public class LibraryService : ILibraryService
     public IReadOnlyList<Track> Tracks => VisibleTracks(_tracks);
     public IReadOnlyList<Track> AllTracks => _tracks;
     public IReadOnlyList<string> HiddenFolders => _hiddenFolders;
+    public IReadOnlyList<string> OfflineFolders => _offlineFolders;
+    public IReadOnlyList<Track> OfflineTracks => Snapshot(_tracks).OfflineTracks;
+    public bool IsOffline(Guid trackId) => Snapshot(_tracks).OfflineIndex?.ContainsKey(trackId) == true;
     public IReadOnlyList<Track> InboxTracks => Snapshot(_tracks).Inbox;
     public IReadOnlyList<Album> Albums => _albums;
     public IReadOnlyList<Artist> Artists => _artists;
@@ -238,7 +255,13 @@ public class LibraryService : ILibraryService
     /// </summary>
     public bool ScanPastUnavailableFolders { get; init; }
 
-    public async Task ScanAsync(IEnumerable<string> folders, CancellationToken ct = default)
+    public Task ScanAsync(IEnumerable<string> folders, CancellationToken ct = default) => ScanGatedAsync(folders, null, ct);
+
+    /// <inheritdoc />
+    public Task RescanFolderAsync(IEnumerable<string> folders, string folder, CancellationToken ct = default)
+        => string.IsNullOrWhiteSpace(folder) ? Task.CompletedTask : ScanGatedAsync(folders, new[] { folder }, ct);
+
+    private async Task ScanGatedAsync(IEnumerable<string> folders, IReadOnlyList<string>? onlyRoots, CancellationToken ct)
     {
         // Register this scan so a graceful shutdown can cancel it and flush a
         // checkpoint (see PauseActiveScanForShutdownAsync). The linked source lets
@@ -252,7 +275,7 @@ public class LibraryService : ILibraryService
         _scanning = true;
         try
         {
-            await ScanCoreAsync(folders, linkedCts.Token);
+            await ScanCoreAsync(folders, linkedCts.Token, onlyRoots);
         }
         finally
         {
@@ -267,7 +290,9 @@ public class LibraryService : ILibraryService
         }
     }
 
-    private async Task ScanCoreAsync(IEnumerable<string> folders, CancellationToken ct)
+    /// <param name="onlyRoots">Walk only these music folders (a drive come back); every song
+    /// outside them is kept exactly as it is. Null: the whole library.</param>
+    private async Task ScanCoreAsync(IEnumerable<string> folders, CancellationToken ct, IReadOnlyList<string>? onlyRoots = null)
     {
         var scanStarted = Environment.TickCount64;
         var phaseSpan = ScanSpans.Start();
@@ -276,6 +301,15 @@ public class LibraryService : ILibraryService
         // scan that starts before SettingsViewModel finishes loading honors it.
         MetadataService.UseEmbeddedArtwork = settings.UseEmbeddedArtwork;
         var includeRoots = BuildIncludeRoots(folders, settings).ToList();
+        // Hide songs when their drive is disconnected: a folder that is away (or holds none of
+        // the songs known from it: another card in the slot) keeps its songs as they are and the
+        // rest of the scan applies, as on the phone. Off, the desktop's rule below (abandon).
+        var hideOffline = settings.HideSongsOnDisconnectedDrives;
+        var scanPastUnavailable = ScanPastUnavailableFolders || hideOffline;
+        var walkedRoots = new List<string>();
+        var heldBackRoots = new List<string>();
+        // A folder taken out of the music folders: its volume is forgotten.
+        if (onlyRoots == null) FolderVolumes.KeepOnly(includeRoots);
         // Mirror the roots so folder-derived metadata (untagged files) never
         // credits a library root folder itself as an artist or album.
         MetadataService.MusicRootFolders = includeRoots.ToArray();
@@ -365,6 +399,13 @@ public class LibraryService : ILibraryService
         // Inbox (opt-in): a file first found under a music folder that already held songs is
         // a new arrival. A new folder's songs and a fresh library's first scan are an import.
         var inboxRoots = settings.InboxEnabled ? RootsHoldingTracks(includeRoots, originalTracks) : Array.Empty<string>();
+        // "Skip songs you already have" (LibraryService.SkipKnownSongs.cs), null while it is off:
+        // new files that are the same song as one the scan has wait here, decided after the walk.
+        var skipPass = settings.SkipKnownSongs
+            ? new KnownSongPass(VisibleTracks(originalTracks), _persistence.DataDirectory, useLedger: true)
+            : null;
+        // Songs added on their own whose file could not be reached: kept, but not "found on disk".
+        var carriedUnreachable = new ConcurrentDictionary<Guid, byte>();
 
         void RestoreOriginalLibrary()
         {
@@ -475,6 +516,13 @@ public class LibraryService : ILibraryService
                         }
                     }
 
+                    // A file skipped before and unchanged: matched by its remembered tags, not opened.
+                    if (existing == null && skipPass != null && skipPass.HoldRemembered(entry, ComputeFileId(filePath)))
+                    {
+                        ReportProgress(Interlocked.Increment(ref fileCount));
+                        return;
+                    }
+
                     // Read metadata (and the embedded cover, already in memory) for new/changed files
                     tagOpen.Note(filePath);
                     // Every song's picture is fingerprinted (per-track covers), but its bytes are
@@ -489,6 +537,13 @@ public class LibraryService : ILibraryService
                     {
                         // Use file path hash as stable ID so rescans don't create duplicates
                         track.Id = ComputeFileId(filePath);
+
+                        // A new file the scan has the song of already: decided after the walk.
+                        if (existing == null && skipPass != null && skipPass.Hold(track, entry, artFingerprint))
+                        {
+                            ReportProgress(Interlocked.Increment(ref fileCount));
+                            return;
+                        }
 
                         // Preserve user data (favorites, play count, etc.) from the
                         // old track when a file's metadata/size has changed on disk.
@@ -562,11 +617,30 @@ public class LibraryService : ILibraryService
 
             foreach (var folder in includeRoots)
             {
+                if (onlyRoots != null && !onlyRoots.Any(r => FolderPathMatch.IsSame(r, folder) || FolderPathMatch.IsInside(folder, r)))
+                    continue;
                 if (!_fileSystem.RootExists(folder))
                 {
                     unavailableRoots.Add(folder);
                     continue;
                 }
+                if (hideOffline && !IsUriRoot(folder))
+                {
+                    var state = FolderPresence.Check(FolderProbe, folder, KnownFilesUnder(originalTracks, folder), FolderVolumes);
+                    if (state != FolderPresence.State.Present)
+                    {
+                        // Another card in the slot (FolderPresence): kept away, its songs as they are.
+                        if (state == FolderPresence.State.Other) heldBackRoots.Add(folder);
+                        unavailableRoots.Add(folder);
+                        continue;
+                    }
+                }
+                else if (!IsUriRoot(folder))
+                {
+                    // Walked as the folder it is now: that is the volume it is on from here on.
+                    try { FolderVolumes.Remember(folder, FolderProbe.VolumeId(folder)); } catch { }
+                }
+                walkedRoots.Add(folder);
 
                 // Enumerate recursively with folder rules, excluding removed files.
                 // Stream files into processing as they're discovered (no up-front
@@ -581,13 +655,35 @@ public class LibraryService : ILibraryService
                 Parallel.ForEach(partitioner, options, ProcessEntry);
             }
 
+            if (onlyRoots != null)
+            {
+                // Some folders alone: every song outside the folders walked (and outside the
+                // unavailable ones, carried below) stays exactly as it was, the songs added on
+                // their own too. A song under a folder walked and not found is gone, as in a full scan.
+                var walked = walkedRoots.ToArray();
+                var unavailable = unavailableRoots.ToArray();
+                var seen = new HashSet<Guid>(newTracks.Select(t => t.Id));
+                foreach (var t in originalTracks)
+                {
+                    if (IsServerTrack(t) || seen.Contains(t.Id)) continue;
+                    if (IsUnderAnyRoot(t.FilePath, unavailable)) continue;
+                    if (IsUnderAnyRoot(t.FilePath, walked)) continue;
+                    newTracks.Add(t);
+                    seen.Add(t.Id);
+                    unchangedCount++;
+                    // On another drive that is away: kept, but no copy to skip a new file for.
+                    if (FolderPathMatch.IsInOrSameAsAny(t.FilePath, _offlineFolders)) carriedUnreachable.TryAdd(t.Id, 0);
+                }
+            }
+
             walkedTrackCount = newTracks.Count;
 
             // GitHub #108: the tracks added on their own from outside every music folder. No
             // root walk reaches their files, so each is visited by path — unless a walk just
             // covered it (its folder became a music folder) or it was excluded since.
+            // Some folders alone: carried above already.
             var covered = new HashSet<Guid>(newTracks.Select(t => t.Id));
-            var addedTracks = originalTracks
+            var addedTracks = onlyRoots != null ? new List<Track>() : originalTracks
                 .Where(t => t.AddedIndividually && !excludedFiles.Contains(t.FilePath) && covered.Add(t.Id))
                 .ToList();
 
@@ -603,11 +699,48 @@ public class LibraryService : ILibraryService
                         // Its folder or drive isn't reachable: "unavailable", not "deleted" —
                         // keep the track as it is, the same rule as a missing root.
                         newTracks.Add(known);
+                        carriedUnreachable.TryAdd(known.Id, 0);
                         Interlocked.Increment(ref unchangedCount);
                         break;
                     // Gone: its folder lists fine without it — it drops out like a deleted file.
                 }
             });
+
+            // Skip songs you already have: each held file against the songs this walk found on
+            // disk. One whose copy was not found (a moved file's old path, a copy removed or on a
+            // drive that is away) goes in; two new copies leave the better one in.
+            if (skipPass != null && !ct.IsCancellationRequested)
+            {
+                var before = newTracks.Count;
+                var dropped = skipPass.Resolve(
+                    newTracks.Where(t => !carriedUnreachable.ContainsKey(t.Id)).ToList(),
+                    t => trackIndexSnapshot.ContainsKey(t.Id),
+                    held =>
+                    {
+                        var track = held.Track;
+                        track.SourceType = SourceType.Local;
+                        track.IsInInbox = IsUnderAnyRoot(track.FilePath, inboxRoots);
+                        RestoreReturningUserState(track, journal);
+                        firstSeen.Add(track);
+                        track.ArtworkHash = held.ArtworkHash;
+                        freshlyRead.TryAdd(track.Id, 0);
+                        newTracks.Add(track);
+                        Interlocked.Increment(ref changedCount);
+                    },
+                    held =>
+                    {
+                        // Only its tags were remembered: read it now, as any new file.
+                        ProcessEntry(held.Entry);
+                        Interlocked.Decrement(ref fileCount);
+                    });
+                if (dropped.Count > 0)
+                {
+                    newTracks = new ConcurrentBag<Track>(newTracks.Where(t => !dropped.Contains(t.Id)));
+                    firstSeen = new ConcurrentBag<Track>(firstSeen.Where(t => !dropped.Contains(t.Id)));
+                    Interlocked.Add(ref changedCount, -dropped.Count);
+                }
+                walkedTrackCount += newTracks.Count - before;
+            }
         }, ct);
         }
         catch (OperationCanceledException)
@@ -653,7 +786,7 @@ public class LibraryService : ILibraryService
         {
             var strandedTracks = originalTracks.Count(t => unavailableRoots.Any(root => PathIsUnder(t.FilePath, root)));
 
-            if (strandedTracks > 0 && ScanPastUnavailableFolders)
+            if (strandedTracks > 0 && scanPastUnavailable)
             {
                 // The phone: a removed or added folder elsewhere used to wait for the card to come
                 // back (the abort below restored the old library). The unreachable folder's songs
@@ -682,6 +815,7 @@ public class LibraryService : ILibraryService
                         ["tracksCarriedForward"] = carried.Count.ToString()
                     }
                 }, ct);
+                if (heldBackRoots.Count > 0) FoldersHeldBack?.Invoke(this, heldBackRoots.ToArray());
                 ScanAborted?.Invoke(this, unavailableRoots.ToArray());
             }
             else if (strandedTracks > 0)
@@ -768,6 +902,18 @@ public class LibraryService : ILibraryService
                 $"Scan produced no tracks while {originalTrackCount} are already in the library — " +
                 "keeping the existing library.");
             return;
+        }
+
+        // What Skip songs you already have left out: remembered (with the entries this scan could
+        // not look at), named in the session log, and told to Settings for its status line.
+        if (skipPass != null)
+        {
+            var unavailable = unavailableRoots.ToArray();
+            var unlisted = failedDirs.ToArray();
+            var walked = walkedRoots.ToArray();
+            RaiseKnownSongsSkipped(skipPass.Finish(path =>
+                IsUnderAnyRoot(path, unavailable) || IsUnderAnyRoot(path, unlisted)
+                || (onlyRoots != null && !IsUnderAnyRoot(path, walked))));
         }
 
         // Fast path: every existing track was found and unchanged, and no new or
@@ -1008,7 +1154,8 @@ public class LibraryService : ILibraryService
             // SaveArtwork refuses the shared "Unknown Album" bucket, so probing its
             // representative would re-read the same file on every pass for nothing.
             .Where(g => g.Key != Track.UnknownAlbumBucketId)
-            .Where(g => !File.Exists(_persistence.GetArtworkPath(g.Key)))
+            // An empty cover file (a write cut off by a power loss) is no cover: GitHub #312.
+            .Where(g => !IsCoverFile(_persistence.GetArtworkPath(g.Key)))
             .ToList();
         if (artGroups.Count == 0) return 0;
 
@@ -1139,6 +1286,46 @@ public class LibraryService : ILibraryService
         _persistence.SaveArtwork(albumId, freshBytes);
         ArtworkFileReplaced?.Invoke(artPath);
         return true;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> RepairCoverAsync(string coverPath)
+    {
+        if (string.IsNullOrEmpty(coverPath)) return Task.FromResult(false);
+        var artworkDir = Path.GetDirectoryName(_persistence.GetArtworkPath(Guid.Empty));
+        if (!Guid.TryParse(Path.GetFileNameWithoutExtension(coverPath), out var albumId)
+            || albumId == Track.UnknownAlbumBucketId
+            || !string.Equals(Path.GetDirectoryName(coverPath), artworkDir, StringComparison.OrdinalIgnoreCase)
+            || !_albumIndex.TryGetValue(albumId, out var album))
+            return Task.FromResult(false);
+        var tracks = album.Tracks.Where(t => t.SourceType == SourceType.Local).ToList();
+        return Task.Run(() =>
+        {
+            try
+            {
+                if (Album.SelectArtworkRepresentative(tracks) is not { } rep) return false;
+                var fresh = _metadata.ExtractAlbumArt(rep.FilePath);
+                if (fresh is not { Length: > 0 }) return false;
+                // The same bytes again (a picture in the song that cannot be decoded either): leave it.
+                var path = _persistence.GetArtworkPath(albumId);
+                try
+                {
+                    var info = new FileInfo(path);
+                    if (info.Exists && info.Length == fresh.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(fresh))
+                        return false;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* rewritten below */ }
+                _persistence.SaveArtwork(albumId, fresh);
+                ArtworkFileReplaced?.Invoke(path);
+                DebugLog.Write("Library", $"artwork: {album.Name}: the cached cover could not be read, written again from its song");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Write("Library", $"artwork: repair of {album.Name} failed: {ex.Message}");
+                return false;
+            }
+        });
     }
 
     /// <summary>
@@ -1403,9 +1590,8 @@ public class LibraryService : ILibraryService
                     total += extracted;
                     if (extracted > 0 && !linked.Token.IsCancellationRequested)
                     {
-                        // Persist the rebuilt indexes: the launch fast path restores each
-                        // album's ArtworkPath straight from the index cache without checking
-                        // disk, so an unpersisted heal would look lost again on next start.
+                        // Persist the rebuilt indexes, so the next launch's fast path starts
+                        // from them (it reads which covers exist from the folder, GitHub #312).
                         await RebuildIndexesAsync(reuseUnchangedAlbums: true);
                         LibraryUpdated?.Invoke(this, EventArgs.Empty);
                     }
@@ -1438,7 +1624,7 @@ public class LibraryService : ILibraryService
         await _scanGate.WaitAsync(ct);
         try
         {
-            await ImportFilesCoreAsync(filePaths, ct, progress, discovered: false);
+            await ImportFilesCoreAsync(filePaths, ct, progress, discovered: false, mayskip: false);
         }
         finally
         {
@@ -1452,7 +1638,7 @@ public class LibraryService : ILibraryService
         await _scanGate.WaitAsync(ct);
         try
         {
-            await ImportFilesCoreAsync(filePaths, ct, progress: null, discovered: true);
+            await ImportFilesCoreAsync(filePaths, ct, progress: null, discovered: true, mayskip: true);
         }
         finally
         {
@@ -1460,8 +1646,11 @@ public class LibraryService : ILibraryService
         }
     }
 
-    private async Task ImportFilesCoreAsync(IEnumerable<string> filePaths, CancellationToken ct, IProgress<int>? progress,
-        bool discovered)
+    /// <param name="mayskip">The folder watcher's files and drops: "Skip songs you already have"
+    /// applies (a download, conversion or Add back the user asked for always goes in).</param>
+    /// <returns>The files Skip songs you already have left out, each with the copy it stayed out for.</returns>
+    private async Task<IReadOnlyDictionary<string, string>> ImportFilesCoreAsync(IEnumerable<string> filePaths, CancellationToken ct, IProgress<int>? progress,
+        bool discovered, bool mayskip)
     {
         var files = (filePaths ?? Array.Empty<string>())
             .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -1478,7 +1667,7 @@ public class LibraryService : ILibraryService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (files.Count == 0) return;
+        if (files.Count == 0) return new Dictionary<string, string>();
 
         // Clear exclusions for files being explicitly re-imported
         var settings = await _persistence.LoadSettingsAsync();
@@ -1496,6 +1685,10 @@ public class LibraryService : ILibraryService
 
         var trackById = _tracks.ToDictionary(t => t.Id);
         var changed = false;
+        // Skip songs you already have (LibraryService.SkipKnownSongs.cs): null while off.
+        var skipPass = mayskip && settings.SkipKnownSongs
+            ? new KnownSongPass(VisibleTracks(_tracks), _persistence.DataDirectory, useLedger: true)
+            : null;
         // Inbox: only a file the folder watcher found, under a music folder that already held
         // songs (the same rule as a scan). A drop, download or conversion is the user's own add.
         var inboxRoots = discovered && settings.InboxEnabled
@@ -1618,6 +1811,27 @@ public class LibraryService : ILibraryService
             }
 
             track.Id = trackId;
+            if (existing == null && skipPass != null)
+            {
+                // Skip songs you already have: decided once every file of this import is read.
+                skipPass.Defer(track, TrackArtwork.Fingerprint(embeddedArt));
+                continue;
+            }
+            Take(track, existing, filePath, TrackArtwork.Fingerprint(embeddedArt));
+        }
+
+        if (skipPass != null)
+        {
+            foreach (var (track, artworkHash) in skipPass.ResolveDeferred())
+            {
+                ct.ThrowIfCancellationRequested();
+                Take(track, null, track.FilePath, artworkHash);
+            }
+        }
+
+        // A file read for this import goes into the library.
+        void Take(Track track, Track? existing, string filePath, string? artworkHash)
+        {
             if (existing != null)
             {
                 CopyMutableTrackState(existing, track);
@@ -1634,7 +1848,7 @@ public class LibraryService : ILibraryService
                 RestoreReturningUserState(track, journal);
                 firstSeen.Add(track);
             }
-            track.ArtworkHash = TrackArtwork.Fingerprint(embeddedArt);
+            track.ArtworkHash = artworkHash;
 
             var artPath = _persistence.GetArtworkPath(track.AlbumId);
             if (!File.Exists(artPath))
@@ -1674,6 +1888,9 @@ public class LibraryService : ILibraryService
             ct.ThrowIfCancellationRequested();
         }
 
+        RaiseKnownSongsSkipped(skipPass?.Finish(_ => true) ?? 0);
+        IReadOnlyDictionary<string, string> skippedKnown = skipPass?.KeptCopies() ?? new Dictionary<string, string>();
+
         // GitHub #108: a file no folder walk reaches is in the library only because it was
         // added on its own. Mark its track, or the next full scan drops it (and it leaves
         // every playlist) — drops with "Import dropped files" off, downloads and
@@ -1696,7 +1913,7 @@ public class LibraryService : ILibraryService
         {
             // Nothing re-read, but a known track may have just been marked (#108).
             if (newlyMarked > 0) await SaveAsync();
-            return;
+            return skippedKnown;
         }
 
         _tracks = trackById.Values
@@ -1716,6 +1933,7 @@ public class LibraryService : ILibraryService
         await _sqliteIndex.UpsertTracksAsync(imported, ct);
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         RaiseTracksAdded(firstSeen);
+        return skippedKnown;
     }
 
     /// <summary>Raises <see cref="TracksAdded"/> for the new files that made it into the
@@ -1743,22 +1961,33 @@ public class LibraryService : ILibraryService
     private VisibleSnapshot Snapshot(List<Track> all)
     {
         var hidden = _hiddenFolders;
+        var offline = _offlineFolders;
         var cached = _visible;
-        if (cached != null && ReferenceEquals(cached.Source, all) && ReferenceEquals(cached.Hidden, hidden))
+        if (cached != null && ReferenceEquals(cached.Source, all) && ReferenceEquals(cached.Hidden, hidden)
+            && ReferenceEquals(cached.Offline, offline))
             return cached;
 
         VisibleSnapshot snapshot;
-        if (hidden.Length == 0 && !all.Any(t => t.IsInInbox))
+        if (hidden.Length == 0 && offline.Length == 0 && !all.Any(t => t.IsInInbox))
         {
-            snapshot = new VisibleSnapshot(all, hidden, all, new List<Track>(), null);
+            snapshot = new VisibleSnapshot(all, hidden, all, new List<Track>(), null, offline, new List<Track>(), null);
         }
         else
         {
             var visible = new List<Track>(all.Count);
             var inbox = new List<Track>();
+            var away = new List<Track>();
             foreach (var t in all)
             {
                 if (hidden.Length > 0 && FolderPathMatch.IsInOrSameAsAny(t.FilePath, hidden)) continue;
+                // A drive that is away: out of every list, still found by id (GetTrackById), so the
+                // queue, playlists and sync never take it for a deleted song. The phone's desktop
+                // songs are no files here.
+                if (offline.Length > 0 && !IsServerTrack(t) && FolderPathMatch.IsInOrSameAsAny(t.FilePath, offline))
+                {
+                    away.Add(t);
+                    continue;
+                }
                 if (t.IsInInbox) inbox.Add(t);
                 else visible.Add(t);
             }
@@ -1768,7 +1997,13 @@ public class LibraryService : ILibraryService
                 inboxIndex = new Dictionary<Guid, Track>(inbox.Count);
                 foreach (var t in inbox) inboxIndex.TryAdd(t.Id, t);
             }
-            snapshot = new VisibleSnapshot(all, hidden, visible, inbox, inboxIndex);
+            Dictionary<Guid, Track>? offlineIndex = null;
+            if (away.Count > 0)
+            {
+                offlineIndex = new Dictionary<Guid, Track>(away.Count);
+                foreach (var t in away) offlineIndex.TryAdd(t.Id, t);
+            }
+            snapshot = new VisibleSnapshot(all, hidden, visible, inbox, inboxIndex, offline, away, offlineIndex);
         }
         _visible = snapshot;
         return snapshot;
@@ -1802,6 +2037,66 @@ public class LibraryService : ILibraryService
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <inheritdoc />
+    public async Task SetOfflineFoldersAsync(IReadOnlyCollection<string> folders)
+    {
+        var updated = (folders ?? Array.Empty<string>())
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Distinct(PathComparison.Comparer)
+            .ToArray();
+        var current = _offlineFolders;
+        if (updated.Length == current.Length && updated.All(f => current.Any(c => FolderPathMatch.IsSame(c, f))))
+            return;
+        // Nothing is written: the songs, their state and library.json stay as they are, only
+        // what the lists show changes (the same batch rebuild a scan publishes with).
+        _offlineFolders = updated;
+        DebugLog.Write("Library", updated.Length == 0
+            ? "drives: every music folder is there"
+            : $"drives: {updated.Length} music folder(s) away, their songs out of the lists: {string.Join(", ", updated)}");
+        await RebuildIndexesAsync(reuseUnchangedAlbums: true).ConfigureAwait(false);
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The music folders that are away as the library loads (Hide songs when their drive is
+    /// disconnected): the first lists built already leave them out. Each folder is looked at with
+    /// <see cref="FolderPresence.CheckAsync"/>, side by side, time-limited.
+    /// </summary>
+    private async Task<string[]> FindOfflineFoldersAtLoadAsync(AppSettings settings, List<Track> tracks)
+    {
+        var roots = BuildIncludeRoots(settings.MusicFolders, settings).Where(r => !IsUriRoot(r)).ToList();
+        if (roots.Count == 0) return Array.Empty<string>();
+        var probe = FolderProbe;
+        var states = await Task.WhenAll(roots.Select(root => FolderPresence.CheckAsync(probe, root,
+            KnownFilesUnder(tracks, root), FolderProbeTimeout, volumes: FolderVolumes))).ConfigureAwait(false);
+        return roots.Where((_, i) => states[i] != FolderPresence.State.Present).ToArray();
+    }
+
+    /// <summary>The files of the library's own songs under <paramref name="folder"/> (the
+    /// same-folder check of <see cref="FolderPresence"/>).</summary>
+    public IReadOnlyList<string> KnownFilesUnder(string folder) => KnownFilesUnder(_tracks, folder);
+
+    private static IReadOnlyList<string> KnownFilesUnder(List<Track> tracks, string folder)
+    {
+        var files = new List<string>();
+        foreach (var t in tracks)
+            if (!IsServerTrack(t) && (FolderPathMatch.IsInside(t.FilePath, folder) || FolderPathMatch.IsSame(t.FilePath, folder)))
+                files.Add(t.FilePath);
+        return files;
+    }
+
+    /// <summary>Where the drive checks look (tests swap it).</summary>
+    public IFolderAvailabilityProbe FolderProbe { get; set; } = LocalFolderAvailabilityProbe.Instance;
+
+    /// <inheritdoc />
+    public FolderVolumes FolderVolumes => _folderVolumes ??= new FolderVolumes(Path.Combine(_persistence.DataDirectory, FolderVolumes.FileName));
+    private FolderVolumes? _folderVolumes;
+
+    /// <inheritdoc />
+    public event EventHandler<string[]>? FoldersHeldBack;
+
+    internal static readonly TimeSpan FolderProbeTimeout = TimeSpan.FromSeconds(2);
 
     /// <inheritdoc />
     public async Task AcceptInboxTracksAsync(IEnumerable<Guid> ids)
@@ -1847,9 +2142,11 @@ public class LibraryService : ILibraryService
     {
         if (_trackIndex.TryGetValue(id, out var track)) return track;
         // Inbox songs play, queue and restore like any other: the player drops a queued
-        // track this misses as "deleted".
-        var inboxIndex = Snapshot(_tracks).InboxIndex;
-        return inboxIndex != null && inboxIndex.TryGetValue(id, out track) ? track : null;
+        // track this misses as "deleted". So are songs on a drive that is away: the queue keeps
+        // them (marked missing), playlists and sync keep their places and plays.
+        var snapshot = Snapshot(_tracks);
+        if (snapshot.InboxIndex != null && snapshot.InboxIndex.TryGetValue(id, out track)) return track;
+        return snapshot.OfflineIndex != null && snapshot.OfflineIndex.TryGetValue(id, out track) ? track : null;
     }
 
     public Album? GetAlbumById(Guid id)
@@ -1930,25 +2227,220 @@ public class LibraryService : ILibraryService
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<LinkedRelease> LinkedReleases => _linkedReleases;
+
+    /// <inheritdoc />
+    public byte[]? ReadAlbumCover(Guid albumId)
+    {
+        if (albumId == Guid.Empty || albumId == Track.UnknownAlbumBucketId) return null;
+        try
+        {
+            var cached = _persistence.GetArtworkPath(albumId);
+            if (IsCoverFile(cached)) return File.ReadAllBytes(cached);
+            if (!_albumIndex.TryGetValue(albumId, out var album)) return null;
+            var rep = Album.SelectArtworkRepresentative(album.Tracks.Where(t => t.SourceType == SourceType.Local).ToList());
+            return rep == null ? null : _metadata.ExtractAlbumArt(rep.FilePath);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"kept release: cover of {albumId} not read: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveTracksKeepingReleasesAsync(IReadOnlyCollection<Guid> ids, IReadOnlyList<LinkedRelease> releases,
+        IReadOnlyList<AlbumSongLink> links, IReadOnlyDictionary<Guid, byte[]>? covers = null)
+    {
+        var idSet = new HashSet<Guid>(ids);
+        var current = _tracks;
+        var removedTracks = current.Where(t => idSet.Contains(t.Id)).ToList();
+        var keep = new HashSet<Guid>(releases.Select(r => r.AlbumId));
+
+        // The facts and the cover first: the removal below must see the releases as kept (their
+        // covers and links stay), and the cover must be on disk before anything can delete it.
+        foreach (var r in releases)
+            if (covers != null && covers.TryGetValue(r.AlbumId, out var bytes) && bytes is { Length: > 0 })
+                KeepLinkedReleaseCover(r.AlbumId, bytes);
+        _linkedReleases = LinkedReleaseAlbums.With(_linkedReleases, releases);
+        await SaveLinkedReleasesAsync(_linkedReleases);
+
+        if (removedTracks.Count > 0)
+        {
+            _tracks = current.Where(t => !idSet.Contains(t.Id)).ToList();
+            DeleteOrphanedArtwork(removedTracks);
+            await ExcludeFilePathsAndCleanFoldersAsync(removedTracks.Select(t => t.FilePath));
+            await DropSongLinksOfAsync(removedTracks, keep);
+        }
+        var next = Services.AlbumLinks.WithSongs(_albumSongLinks, links);
+        if (!Services.AlbumLinks.SameSongLinks(next, _albumSongLinks))
+        {
+            _albumSongLinks = next;
+            await SaveAlbumSongLinksAsync(next);
+        }
+        // A kept release that ends up listing nothing (its links named songs that went too) is
+        // not kept: it could never show.
+        var pruned = LinkedReleaseAlbums.WithoutUnlinked(_linkedReleases, _albumSongLinks, _albumLinks);
+        if (pruned != null) await ChangeLinkedReleasesAsync(pruned);
+        DebugLog.Write("Library", $"kept {releases.Count} release(s) by their links after their last own file went");
+
+        await RebuildIndexesAsync();
+        await SaveAsync();
+        if (removedTracks.Count > 0) await _sqliteIndex.DeleteTracksAsync(idSet);
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public async Task ForgetLinkedReleasesAsync(IReadOnlyCollection<Guid> albumIds)
+    {
+        var ids = new HashSet<Guid>(albumIds);
+        if (ids.Count == 0 || !_linkedReleases.Any(r => ids.Contains(r.AlbumId))) return;
+        // Its links go with it, so it cannot come back; the songs it listed stay on their own
+        // releases and no file is touched.
+        var songLinks = _albumSongLinks.Where(l => !ids.Contains(l.AlbumId)).ToList();
+        if (songLinks.Count != _albumSongLinks.Count)
+        {
+            _albumSongLinks = songLinks;
+            await SaveAlbumSongLinksAsync(songLinks);
+        }
+        var albumLinks = _albumLinks.Where(l => !ids.Contains(l.AlbumId)).ToList();
+        if (albumLinks.Count != _albumLinks.Count)
+        {
+            _albumLinks = albumLinks;
+            await SaveAlbumLinksAsync(albumLinks);
+        }
+        await ChangeLinkedReleasesAsync(_linkedReleases.Where(r => !ids.Contains(r.AlbumId)).ToList());
+        foreach (var id in ids)
+        {
+            try { if (File.Exists(_persistence.GetArtworkPath(id))) File.Delete(_persistence.GetArtworkPath(id)); }
+            catch { /* cache only */ }
+        }
+        DebugLog.Write("Library", $"forgot {ids.Count} release(s) kept by their links");
+        await RebuildIndexesAsync();
+        LibraryUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Sets the kept releases, saves them, and deletes the kept covers of those that went.</summary>
+    private async Task ChangeLinkedReleasesAsync(List<LinkedRelease> next)
+    {
+        var gone = _linkedReleases.Where(r => next.All(n => n.AlbumId != r.AlbumId)).Select(r => r.AlbumId).ToList();
+        _linkedReleases = next;
+        await SaveLinkedReleasesAsync(next).ConfigureAwait(false);
+        foreach (var id in gone)
+        {
+            try { var path = LinkedReleaseCoverPath(_persistence, id); if (File.Exists(path)) File.Delete(path); }
+            catch { /* a stray copy lingers: harmless */ }
+        }
+    }
+
+    private async Task SaveLinkedReleasesAsync(List<LinkedRelease> releases)
+    {
+        try
+        {
+            var copy = releases.ToList();
+            await _persistence.UpdateSettingsAsync(s => s.LinkedReleases = copy).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"Kept releases not saved: {ex.Message}");
+        }
+    }
+
+    /// <summary>Where a kept release's own copy of its cover lives: beside the data, not in the
+    /// artwork cache (Clear Artwork Cache empties that, and no file of the release can give the
+    /// cover back). Reset Everything deletes it with the library.</summary>
+    internal static string LinkedReleaseCoverPath(IPersistenceService persistence, Guid albumId)
+        => Path.Combine(persistence.DataDirectory, LinkedReleaseCoverFolder, $"{albumId}.jpg");
+
+    /// <summary>The data folder's subfolder of the kept releases' covers.</summary>
+    public const string LinkedReleaseCoverFolder = "linked_releases";
+
+    private void KeepLinkedReleaseCover(Guid albumId, byte[] bytes)
+    {
+        try
+        {
+            var path = LinkedReleaseCoverPath(_persistence, albumId);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            AtomicFileWriter.WriteAllBytes(path, bytes);
+            // The album's cache file too, when it had none (a cover read from the file itself).
+            if (!IsCoverFile(_persistence.GetArtworkPath(albumId))) _persistence.SaveArtwork(albumId, bytes);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"kept release: cover of {albumId} not kept: {ex.Message}");
+        }
+    }
+
+    /// <summary>A kept release's cover in the artwork cache: there already, or put back from its
+    /// own copy (after Clear Artwork Cache); null when it has none.</summary>
+    private static string? LinkedReleaseCover(IPersistenceService persistence, Guid albumId, HashSet<string> coverFiles)
+    {
+        var cached = persistence.GetArtworkPath(albumId);
+        if (coverFiles.Contains(cached)) return cached;
+        try
+        {
+            var own = LinkedReleaseCoverPath(persistence, albumId);
+            if (!IsCoverFile(own)) return null;
+            File.Copy(own, cached, overwrite: true);
+            return cached;
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Library", $"kept release: cover of {albumId} not put back: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The built albums with the stand-ins that list a song, in the albums' order; the
+    /// others leave <paramref name="index"/> again.</summary>
+    private static List<Album> WithStandIns(List<Album> albums, Dictionary<Guid, Album> index, List<Album> standIns)
+    {
+        foreach (var a in standIns.Where(LinkedReleaseAlbums.ListsNothing)) index.Remove(a.Id);
+        var listed = standIns.Where(a => !LinkedReleaseAlbums.ListsNothing(a)).ToList();
+        if (listed.Count == 0) return albums;
+        return albums.Concat(listed)
+            .OrderBy(a => GetPrimaryArtist(a.Artist), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(a => a.Year)
+            .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     /// <summary>Remove from Library took <paramref name="removed"/> out on purpose: the song links
     /// naming one of them go, and so do those of an album none of whose own songs is left (the
     /// album was removed). A song that is only missing (hidden folder, unplugged drive, a rescan
     /// that did not find it) keeps its links: this runs on the removal paths only.</summary>
-    private async Task DropSongLinksOfAsync(IReadOnlyCollection<Track> removed)
+    /// <param name="keep">Releases whose last own files go now but that stay, listing the kept
+    /// songs (Link &amp; Save Space, <see cref="LinkedReleaseAlbums"/>): not removed, their links stay.</param>
+    private async Task DropSongLinksOfAsync(IReadOnlyCollection<Track> removed, IReadOnlySet<Guid>? keep = null)
     {
         var links = _albumSongLinks;
-        if (links.Count == 0 || removed.Count == 0) return;
+        if (removed.Count == 0) return;
         var ids = new HashSet<Guid>(removed.Select(t => t.Id));
         var goneAlbums = new HashSet<Guid>();
         foreach (var albumId in removed.Select(t => t.AlbumId).Distinct())
         {
+            if (keep?.Contains(albumId) == true) continue;
             if (_albumIndex.TryGetValue(albumId, out var album) && album.Tracks.All(t => ids.Contains(t.Id)))
                 goneAlbums.Add(albumId);
         }
         var next = links.Where(l => !ids.Contains(l.TrackId) && !goneAlbums.Contains(l.AlbumId)).ToList();
-        if (next.Count == links.Count) return;
-        _albumSongLinks = next;
-        await SaveAlbumSongLinksAsync(next).ConfigureAwait(false);
+        if (next.Count != links.Count)
+        {
+            _albumSongLinks = next;
+            await SaveAlbumSongLinksAsync(next).ConfigureAwait(false);
+        }
+        // A kept release whose own copy came back and was now removed on purpose goes for good,
+        // and so does one left with no link at all: it can never list a song again. Those being
+        // kept now get their links after this.
+        var releases = _linkedReleases;
+        var remaining = releases.Where(r => !goneAlbums.Contains(r.AlbumId)).ToList();
+        var linked = LinkedReleaseAlbums.WithoutUnlinked(remaining.Where(r => keep?.Contains(r.AlbumId) != true).ToList(),
+            _albumSongLinks, _albumLinks);
+        var pruned = linked == null ? remaining
+            : remaining.Where(r => keep?.Contains(r.AlbumId) == true || linked.Any(l => l.AlbumId == r.AlbumId)).ToList();
+        if (pruned.Count != releases.Count)
+            await ChangeLinkedReleasesAsync(pruned).ConfigureAwait(false);
     }
 
     private static bool IsServerTrack(Track t) => t.SourceType == SourceType.NoctisServer;
@@ -2120,7 +2612,8 @@ public class LibraryService : ILibraryService
             catch { /* cache only — worst case the stale file lingers as before */ }
         }
 
-        foreach (var albumId in SelectOrphanedAlbumIds(removedTracks, _tracks))
+        var kept = new HashSet<Guid>(_linkedReleases.Select(r => r.AlbumId));
+        foreach (var albumId in SelectOrphanedAlbumIds(removedTracks, _tracks).Where(id => !kept.Contains(id)))
         {
             TryDelete(_persistence.GetArtworkPath(albumId));
             foreach (var ext in AnimatedCoverExtensions)
@@ -2155,9 +2648,13 @@ public class LibraryService : ILibraryService
         var relocated = new List<Track>();
         var known = AllTrackIndex(); // a move inside a hidden folder is still a move
         Dictionary<string, Track>? byPath = null;
-        foreach (var (oldPath, newPath) in moves)
+        foreach (var (rawOld, rawNew) in moves)
         {
-            if (string.IsNullOrWhiteSpace(oldPath) || string.IsNullOrWhiteSpace(newPath)) continue;
+            if (string.IsNullOrWhiteSpace(rawOld) || string.IsNullOrWhiteSpace(rawNew)) continue;
+            // An Organize Files undo log written before 12-16 names a whole drive's songs as
+            // "W:Artist\song.mp3"; the library holds them at "W:\Artist\song.mp3" (RootPaths).
+            var oldPath = RootPaths.HealDriveRelative(rawOld);
+            var newPath = RootPaths.HealDriveRelative(rawNew);
 
             // By the path's id first. A track whose stored id isn't its path's hash (a foreign
             // or hand-edited library.json) missed here, and the file moved while the library
@@ -2201,6 +2698,22 @@ public class LibraryService : ILibraryService
         // Marked like a file added on its own (GitHub #108).
         try { MarkAddedIndividually(relocated, await _persistence.LoadSettingsAsync()); }
         catch { /* settings unreadable: the move itself still stands */ }
+
+        // A song another release lists (AlbumSongLink) is listed there under its new id: the
+        // link named the old one, and the release lost the song (a kept release, Discord 12-17,
+        // its only one) when the file moved.
+        if (remap.Count > 0 && _albumSongLinks.Any(l => remap.ContainsKey(l.TrackId)))
+        {
+            var moved = _albumSongLinks.Select(l => remap.TryGetValue(l.TrackId, out var to)
+                ? new AlbumSongLink
+                {
+                    AlbumId = l.AlbumId, TrackId = to, DiscNumber = l.DiscNumber,
+                    TrackNumber = l.TrackNumber, ExtensionData = l.ExtensionData,
+                }
+                : l).ToList();
+            _albumSongLinks = moved;
+            await SaveAlbumSongLinksAsync(moved);
+        }
 
         await RebuildIndexesAsync();
         await SaveAsync();
@@ -2363,6 +2876,20 @@ public class LibraryService : ILibraryService
 
         // Before any index is built or restored: they cover the visible tracks only.
         await Task.Run(LoadHiddenFoldersAsync);
+        // So are the music folders whose drive is away (only with the switch on): the first
+        // lists already leave their songs out, no flash of songs that cannot play.
+        if (_hideOfflineAtLoad && tracks is { Count: > 0 })
+        {
+            try
+            {
+                var settings = await Task.Run(() => _persistence.LoadSettingsAsync());
+                var loaded = tracks;
+                _offlineFolders = await Task.Run(() => FindOfflineFoldersAtLoadAsync(settings, loaded));
+                if (_offlineFolders.Length > 0)
+                    DebugLog.Write("Library", $"drives: {_offlineFolders.Length} music folder(s) away at start: {string.Join(", ", _offlineFolders)}");
+            }
+            catch (Exception ex) { DebugLog.Write("Library", $"drives: checking the music folders at start failed: {ex.Message}"); }
+        }
 
         if (tracks != null && tracks.Count > 0)
         {
@@ -2377,6 +2904,10 @@ public class LibraryService : ILibraryService
             // Overlay journaled user state (ratings, favorites, play counts, ...)
             // on top of the JSON values before anything publishes or saves them.
             await Task.Run(OverlayUserStateFromJournalAsync);
+
+            // A library scanned from a whole drive before 12-16 stored "W:Artist\song.mp3":
+            // full paths and the ids they give, once, before any index is built (DriveRootHeal).
+            await Task.Run(HealDriveRelativePathsAsync);
 
             // Fast path: try restoring pre-computed indexes from cache
             var restored = await Task.Run(TryRestoreFromCacheAsync);
@@ -2407,6 +2938,10 @@ public class LibraryService : ILibraryService
                     // split (", " with "," removed) are re-read once. A no-op while the
                     // recorded join matches the active one.
                     await ApplyArtistCreditJoinAsync();
+
+                    // Discord (Riri 12-15): credits stored split from a "keep together" name
+                    // ("Leo, need" from a slash-split ID3v2.3 frame, "AC, DC") are re-read once.
+                    await RejoinProtectedNamesAsync();
 
                     // GitHub #178: songs indexed before the album-artist source was recorded,
                     // in albums that are split today, are re-read once so the grouping pass
@@ -2439,7 +2974,7 @@ public class LibraryService : ILibraryService
                     // Last and on its own task: the v11 label and v12 genre passes can take many minutes on a
                     // hard disk and nothing above should wait for it.
                     if (_labelBackfillPending || _genreBackfillPending || _mp3LengthBackfillPending || _versionBackfillPending
-                        || _wavPackHybridBackfillPending || _tracks.Any(NeedsReplayGainRead))
+                        || _wavPackHybridBackfillPending || _id3GenreBackfillPending || _tracks.Any(NeedsReplayGainRead))
                         LabelBackfill = Task.Run(RunTagBackfillsAsync);
                 }
                 catch (Exception ex)
@@ -2483,10 +3018,12 @@ public class LibraryService : ILibraryService
                 .Where(f => !string.IsNullOrWhiteSpace(f))
                 .ToArray();
             _inboxEnabledAtLoad = settings.InboxEnabled;
+            _hideOfflineAtLoad = settings.HideSongsOnDisconnectedDrives;
             _albumGroupingEnabled = settings.AlbumGroupingEnabled;
             _albumGroupingWriteTags = settings.AlbumGroupingWriteTags;
             _albumLinks = settings.AlbumLinks?.ToList() ?? new List<AlbumLink>();
             _albumSongLinks = settings.AlbumSongLinks?.ToList() ?? new List<AlbumSongLink>();
+            _linkedReleases = settings.LinkedReleases?.Where(r => r != null).ToList() ?? new List<LinkedRelease>();
         }
         catch (Exception ex)
         {
@@ -2798,8 +3335,11 @@ public class LibraryService : ILibraryService
         // once at load and kept here, they hid the same folders and re-linked the same albums
         // after a rescan, and the next hide/link wrote them back into settings.json.
         _hiddenFolders = Array.Empty<string>();
+        _offlineFolders = Array.Empty<string>();
+        _folderVolumes?.Clear();
         _albumLinks = new List<AlbumLink>();
         _albumSongLinks = new List<AlbumSongLink>();
+        _linkedReleases = new List<LinkedRelease>();
         // GitHub #283: the albums found without art (artwork_none.json, deleted by the reset): forget
         // the loaded copy too, or the next change wrote it back.
         _artlessAlbums = null;
@@ -2893,6 +3433,7 @@ public class LibraryService : ILibraryService
         List<AlbumLink>? remappedLinks = null;
         var songLinks = _albumSongLinks;
         List<AlbumSongLink>? remappedSongLinks = null;
+        var linkedReleases = _linkedReleases;
 
         var (albums, artists, trackIndex, albumIndex, artistGroupingSignature) = await Task.Run(() =>
         {
@@ -2915,6 +3456,10 @@ public class LibraryService : ILibraryService
             if (albumMoves.Count > 0)
                 CarryAlbumKeyedFiles(persistence, albumMoves, allTracks);
 
+            // "Treat Hip-Hop and Hip Hop as one": each genre's shown spelling is the one most
+            // of the visible songs use, picked again as the library changes (a no-op when off).
+            GenreRules.UpdateSpellings(tracks);
+
             // Build track lookup dictionary
             var ti = new Dictionary<Guid, Track>(tracks.Count);
             foreach (var t in tracks)
@@ -2923,13 +3468,7 @@ public class LibraryService : ILibraryService
             // Pre-collect unique album IDs and batch-check artwork existence
             // using a directory listing instead of N individual File.Exists calls
             var albumIds = tracks.Select(t => t.AlbumId).Distinct().ToList();
-            var artworkDir = Path.GetDirectoryName(persistence.GetArtworkPath(Guid.Empty));
-            var existingArtFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (artworkDir != null && Directory.Exists(artworkDir))
-            {
-                foreach (var file in Directory.EnumerateFiles(artworkDir, "*.jpg"))
-                    existingArtFiles.Add(file);
-            }
+            var existingArtFiles = ListCoverFiles(persistence);
 
             var artworkExists = new HashSet<Guid>();
             var artworkPaths = new Dictionary<Guid, string>(albumIds.Count);
@@ -2987,7 +3526,13 @@ public class LibraryService : ILibraryService
             // keeps the own files, so the artwork and artist passes below are unchanged.
             remappedLinks = Services.AlbumLinks.Remap(links, previousAlbumIndex, ti, ai);
             remappedSongLinks = Services.AlbumLinks.RemapSongs(songLinks, previousAlbumIndex, ti, ai);
+            // Releases kept by their links alone (Discord 12-17) join before the links attach.
+            var standIns = LinkedReleaseAlbums.StandIns(linkedReleases, ai, remappedSongLinks ?? songLinks,
+                remappedLinks ?? links, id => LinkedReleaseCover(persistence, id, existingArtFiles));
+            foreach (var a in standIns) ai[a.Id] = a;
             Services.AlbumLinks.Attach(ai, remappedLinks ?? links, remappedSongLinks ?? songLinks, ti);
+            if (standIns.Count > 0)
+                albs = WithStandIns(albs, ai, standIns);
 
             // Aggregate artists by their grouping name only (GitHub #51: the primary
             // track artist, or the primary album artist when Settings says so).
@@ -3115,6 +3660,8 @@ public class LibraryService : ILibraryService
         // No ConfigureAwait(false): LibraryUpdated goes out on the caller's (UI) thread, as
         // RemoveTrackAsync's does.
         await SaveAlbumLinksAsync(next);
+        if (LinkedReleaseAlbums.WithoutUnlinked(_linkedReleases, _albumSongLinks, next) is { } pruned)
+            await ChangeLinkedReleasesAsync(pruned);
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
@@ -3140,6 +3687,9 @@ public class LibraryService : ILibraryService
         _albumSongLinks = next;
         // No ConfigureAwait(false): LibraryUpdated goes out on the caller's (UI) thread.
         await SaveAlbumSongLinksAsync(next);
+        // A kept release with no link left (its last song unlinked) is gone for good.
+        if (LinkedReleaseAlbums.WithoutUnlinked(_linkedReleases, next, _albumLinks) is { } pruned)
+            await ChangeLinkedReleasesAsync(pruned);
         await RebuildIndexesAsync();
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
     }
@@ -3300,7 +3850,11 @@ public class LibraryService : ILibraryService
         await SaveAsync();
         if (changed.Count == 0) return 0;
         foreach (var t in changed) t.NotifyMetadataUpdated();
-        try { await _sqliteIndex.UpsertTracksAsync(changed, CancellationToken.None); }
+        // Off the caller's (UI) thread: Microsoft.Data.Sqlite's async calls run synchronously, and
+        // the 1,520 songs a regroup re-keyed in an 8,000-song library held the UI thread 39-52 ms
+        // right after the Settings switch's fold (SettingsGroupingFold1218Tests's probe). Each call
+        // opens its own connection; LibraryUpdated still goes out on the caller's thread, after it.
+        try { await Task.Run(() => _sqliteIndex.UpsertTracksAsync(changed, CancellationToken.None)); }
         catch (Exception ex) { DebugLog.Write("Library", $"Album grouping: index update failed: {ex.Message}"); }
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         return changed.Count;
@@ -3927,7 +4481,7 @@ public class LibraryService : ILibraryService
             target.MusicalKey = source.MusicalKey;
     }
 
-    private static IEnumerable<string> BuildIncludeRoots(IEnumerable<string> folders, AppSettings settings)
+    internal static IEnumerable<string> BuildIncludeRoots(IEnumerable<string> folders, AppSettings settings)
     {
         var input = folders
             .Where(f => !string.IsNullOrWhiteSpace(f))
@@ -3967,6 +4521,7 @@ public class LibraryService : ILibraryService
         ArtistCredit.Configure(ArtistGroupModes.Parse(settings.ArtistGroupMode), settings.ArtistTagSeparators,
             settings.ArtistProtectedNames ?? ArtistCredit.DefaultProtectedNames.ToList());
         GenreSeparators.Configure(settings.GenreTagSeparators);
+        GenreRules.Configure(settings.GenreAliases ?? new List<GenreAlias>(), settings.MergeGenreSpellings);
         // Only ever switched on here (SettingsViewModel owns the flag and loads first): a
         // default-settings library must not switch off what the settings page turned on.
         if (settings.ShowArtistsAsTagged) ArtistCredit.ShowAsTagged = true;
@@ -4035,6 +4590,8 @@ public class LibraryService : ILibraryService
         _versionBackfillPending = settings.MetadataSchemaVersion < VersionSchemaVersion;
         // v15 (hybrid WavPack files, lossy without their correction file, #281) runs after that.
         _wavPackHybridBackfillPending = settings.MetadataSchemaVersion < WavPackHybridSchemaVersion;
+        // v16 (ID3v2.3 genres TagLib# split at "/", lead 12-16) runs after that.
+        _id3GenreBackfillPending = settings.MetadataSchemaVersion < Id3GenreSchemaVersion;
 
         // Only advance the recorded schema version when the pass actually completed.
         // Cancelling at shutdown mid-backfill and still stamping it done would leave the
@@ -4049,6 +4606,7 @@ public class LibraryService : ILibraryService
             : _mp3LengthBackfillPending ? Mp3LengthSchemaVersion - 1
             : _versionBackfillPending ? VersionSchemaVersion - 1
             : _wavPackHybridBackfillPending ? WavPackHybridSchemaVersion - 1
+            : _id3GenreBackfillPending ? Id3GenreSchemaVersion - 1
             : CurrentMetadataSchemaVersion;
         if (settings.MetadataSchemaVersion < stamp)
         {
@@ -4369,12 +4927,15 @@ public class LibraryService : ILibraryService
     private const int VersionSchemaVersion = 14;
     // The schema version the hybrid WavPack pass stamps (#281 follow-up, 12-13).
     private const int WavPackHybridSchemaVersion = 15;
+    // The schema version the ID3v2.3 genre pass stamps ("Hip-Hop/Rap" kept whole, lead 12-16).
+    private const int Id3GenreSchemaVersion = 16;
     // Set by EnsureMetadataSchemaUpToDateAsync; BackgroundInit then starts the passes last.
     private bool _labelBackfillPending;
     private bool _genreBackfillPending;
     private bool _mp3LengthBackfillPending;
     private bool _versionBackfillPending;
     private bool _wavPackHybridBackfillPending;
+    private bool _id3GenreBackfillPending;
     // A progress line in the session log every this many files.
     private const int LabelBackfillLogInterval = 250;
 
@@ -4479,8 +5040,44 @@ public class LibraryService : ILibraryService
                 NeedsWavPackHybridCheck, path => MetadataService.IsWavPackHybrid(path) ? "1" : string.Empty,
                 (t, _) => { if (NeedsWavPackHybridCheck(t)) t.Codec = (string.IsNullOrWhiteSpace(t.Codec) ? "WavPack" : t.Codec) + MetadataService.WavPackHybridSuffix; },
                 MarkPhoneTracks: false, Reindex: true);
-            await RunTagBackfillAsync(hybrid);
+            if (!await RunTagBackfillAsync(hybrid)) return;
         }
+
+        // Lead 12-16: TagLib# splits an ID3v2.2/2.3 genre frame at every "/", so Apple's
+        // "Hip-Hop/Rap" in an MP3 was stored as two genres ("Hip-Hop; Rap") while a FLAC kept
+        // one; a rescan skips unchanged files. Songs in an ID3 format stored with several
+        // genres are read once for their genres; only a row that is the old split of what the
+        // file now reads changes (a genre typed meanwhile wins).
+        if (_id3GenreBackfillPending)
+        {
+            var id3Genre = new TagBackfill("id3genre", Id3GenreSchemaVersion, "id3genre-backfill.progress",
+                NeedsId3GenreCheck, _metadata.ReadGenres, ApplyId3Genres,
+                MarkPhoneTracks: false, Reindex: true);
+            await RunTagBackfillAsync(id3Genre);
+        }
+    }
+
+    /// <summary>The formats whose tag is ID3v2 (MP3, AIFF, WAV's "id3 " chunk, DSF).</summary>
+    private static readonly string[] Id3Extensions = { ".mp3", ".mp2", ".mp1", ".aif", ".aiff", ".aifc", ".wav", ".dsf" };
+
+    internal static bool NeedsId3GenreCheck(Track t) =>
+        Track.IsFilesystemPath(t.FilePath)
+        && Id3Extensions.Contains(Path.GetExtension(t.FilePath), StringComparer.OrdinalIgnoreCase)
+        && Track.SplitStoredGenres(t.Genre).Length > 1;
+
+    /// <summary>Takes the genres read (<paramref name="value"/>) only when the stored ones are
+    /// their split at "/" and ";" as TagLib# made it: "Hip-Hop; Rap" becomes "Hip-Hop/Rap".</summary>
+    internal static void ApplyId3Genres(Track track, string value)
+    {
+        var read = Track.SplitStoredGenres(value);
+        if (read.Length == 0 || string.Equals(Track.NormalizeGenre(track.Genre), string.Join(Track.GenreSeparator, read), StringComparison.Ordinal))
+            return;
+        var split = read.SelectMany(g => g.Split('/', ';'))
+            .Select(g => g.Trim()).Where(g => g.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var stored = Track.SplitStoredGenres(track.Genre);
+        if (stored.Length == split.Length && stored.All(g => split.Contains(g, StringComparer.OrdinalIgnoreCase)))
+            track.Genre = string.Join(Track.GenreSeparator, read);
     }
 
     private static bool NeedsWavPackHybridCheck(Track t) =>
@@ -5013,91 +5610,9 @@ public class LibraryService : ILibraryService
             bool HasStaleJoin(string? value) =>
                 !string.IsNullOrEmpty(value) && stale.Any(j => value.Contains(j, StringComparison.Ordinal));
 
-            var snapshot = _tracks.ToList();
-            var changed = new List<Track>();
-            var movedTracks = new List<(Guid TrackId, Guid From, Guid To)>();
-
-            // Same shape as the merge-featured un-merge pass: only Artist / AlbumArtist are
-            // taken from the re-read, so favorites, play counts, ratings and lyrics stay.
-            // Server-backed sources have no readable file; their next sync rebuilds them.
-            await Task.Run(() =>
-            {
-                var candidates = snapshot
-                    .Where(t => t.SourceType is SourceType.Local or SourceType.Smb &&
-                                (HasStaleJoin(t.Artist) || HasStaleJoin(t.AlbumArtist)))
-                    .ToList();
-                if (candidates.Count == 0) return;
-
-                try
-                {
-                    Parallel.ForEach(
-                        candidates,
-                        new ParallelOptions
-                        {
-                            MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2),
-                            CancellationToken = token
-                        },
-                        track =>
-                        {
-                            try
-                            {
-                                var refreshed = _metadata.ReadTrackMetadata(track.FilePath);
-                                if (refreshed == null) return;
-                                var artistChanged = !string.Equals(refreshed.Artist, track.Artist, StringComparison.Ordinal);
-                                var albumArtistChanged = !string.Equals(refreshed.AlbumArtist, track.AlbumArtist, StringComparison.Ordinal);
-                                if (!artistChanged && !albumArtistChanged) return;
-
-                                lock (changed)
-                                {
-                                    if (artistChanged)
-                                    {
-                                        track.Artist = refreshed.Artist;
-                                        track.ArtistAsTagged = refreshed.ArtistAsTagged;
-                                    }
-                                    if (albumArtistChanged)
-                                    {
-                                        var oldAlbumId = track.AlbumId;
-                                        track.AlbumArtist = refreshed.AlbumArtist;
-                                        track.AlbumArtistFromTag = refreshed.AlbumArtistFromTag;
-                                        track.AlbumId = Track.ComputeAlbumId(track.AlbumArtist, track.Album);
-                                        if (track.AlbumId != oldAlbumId)
-                                            movedTracks.Add((track.Id, oldAlbumId, track.AlbumId));
-                                    }
-                                    changed.Add(track);
-                                }
-                            }
-                            catch
-                            {
-                                // Non-fatal: keep the stored credit for unreadable files.
-                            }
-                        });
-                }
-                catch (OperationCanceledException) { }
-            }, CancellationToken.None);
-
-            // The album artist is part of the album's key: carry its cached cover (and the
-            // animated ones) over, as the metadata editor does when an edit re-keys an album.
-            // Copied, not moved — tracks of the album that kept the old key still use it.
-            // The loop copies no song can show any more go (GitHub #287), as after a regroup.
-            // Runs even when cancelled: the re-keyed tracks are no longer candidates.
-            if (movedTracks.Count > 0)
-                CarryAlbumKeyedFiles(_persistence,
-                    movedTracks.Select(m => new AlbumGrouping.Move(m.TrackId, m.From, m.To)).ToList(), snapshot);
-
-            // Superseded by shutdown: skip persistence like the merge-featured pass; the
-            // exit flush saves the JSON, and the join stays unrecorded so the next start
-            // finishes the pass.
-            if (token.IsCancellationRequested)
-                return changed.Count;
-
-            if (changed.Count > 0)
-            {
-                await RebuildIndexesAsync();
-                await SaveAsync();
-                try { await _sqliteIndex.UpsertTracksAsync(changed); }
-                catch { /* JSON save above is authoritative; SQLite catches up on the next full sync */ }
-                LibraryUpdated?.Invoke(this, EventArgs.Empty);
-            }
+            var (changedCount, cancelled) = await RereadArtistCreditsAsync(t => HasStaleJoin(t.Artist) || HasStaleJoin(t.AlbumArtist), token);
+            if (cancelled)
+                return changedCount;
 
             try
             {
@@ -5108,12 +5623,131 @@ public class LibraryService : ILibraryService
                 // Non-fatal: the next start repeats the (idempotent) pass.
             }
 
-            return changed.Count;
+            return changedCount;
         }
         finally
         {
             _artistJoinGate.Release();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RejoinProtectedNamesAsync(CancellationToken ct = default)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, ct);
+        var token = cts.Token;
+        try { await _artistJoinGate.WaitAsync(token); }
+        catch (OperationCanceledException) { return 0; }
+
+        try
+        {
+            // A credit that splits into a kept name's pieces in a row can only have come from a
+            // multi-value tag (or a slash-split ID3v2.3 frame) read before the name was kept;
+            // re-reading joins it back. Once joined it no longer matches, so this pass reads no
+            // file at the next start.
+            return (await RereadArtistCreditsAsync(
+                t => ArtistCredit.HasSplitProtectedName(t.Artist) || ArtistCredit.HasSplitProtectedName(t.AlbumArtist), token)).Changed;
+        }
+        finally
+        {
+            _artistJoinGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Re-reads the artist tags of the local songs <paramref name="isCandidate"/> picks and takes
+    /// only Artist / AlbumArtist (and the album key) from the file, then regroups and saves.
+    /// Shared by the GitHub #117 join pass and the "keep together" pass; the caller holds
+    /// <see cref="_artistJoinGate"/>. Cancelled (shutdown or superseded): nothing is saved.
+    /// </summary>
+    private async Task<(int Changed, bool Cancelled)> RereadArtistCreditsAsync(Func<Track, bool> isCandidate, CancellationToken token)
+    {
+        var snapshot = _tracks.ToList();
+        var changed = new List<Track>();
+        var movedTracks = new List<(Guid TrackId, Guid From, Guid To)>();
+
+        // Same shape as the merge-featured un-merge pass: only Artist / AlbumArtist are
+        // taken from the re-read, so favorites, play counts, ratings and lyrics stay.
+        // Server-backed sources have no readable file; their next sync rebuilds them.
+        await Task.Run(() =>
+        {
+            var candidates = snapshot
+                .Where(t => t.SourceType is SourceType.Local or SourceType.Smb && isCandidate(t))
+                .ToList();
+            if (candidates.Count == 0) return;
+
+            try
+            {
+                Parallel.ForEach(
+                    candidates,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2),
+                        CancellationToken = token
+                    },
+                    track =>
+                    {
+                        try
+                        {
+                            var refreshed = _metadata.ReadTrackMetadata(track.FilePath);
+                            if (refreshed == null) return;
+                            var artistChanged = !string.Equals(refreshed.Artist, track.Artist, StringComparison.Ordinal);
+                            var albumArtistChanged = !string.Equals(refreshed.AlbumArtist, track.AlbumArtist, StringComparison.Ordinal);
+                            if (!artistChanged && !albumArtistChanged) return;
+
+                            lock (changed)
+                            {
+                                if (artistChanged)
+                                {
+                                    track.Artist = refreshed.Artist;
+                                    track.ArtistAsTagged = refreshed.ArtistAsTagged;
+                                }
+                                if (albumArtistChanged)
+                                {
+                                    var oldAlbumId = track.AlbumId;
+                                    track.AlbumArtist = refreshed.AlbumArtist;
+                                    track.AlbumArtistFromTag = refreshed.AlbumArtistFromTag;
+                                    track.AlbumId = Track.ComputeAlbumId(track.AlbumArtist, track.Album);
+                                    if (track.AlbumId != oldAlbumId)
+                                        movedTracks.Add((track.Id, oldAlbumId, track.AlbumId));
+                                }
+                                changed.Add(track);
+                            }
+                        }
+                        catch
+                        {
+                            // Non-fatal: keep the stored credit for unreadable files.
+                        }
+                    });
+            }
+            catch (OperationCanceledException) { }
+        }, CancellationToken.None);
+
+        // The album artist is part of the album's key: carry its cached cover (and the
+        // animated ones) over, as the metadata editor does when an edit re-keys an album.
+        // Copied, not moved — tracks of the album that kept the old key still use it.
+        // The loop copies no song can show any more go (GitHub #287), as after a regroup.
+        // Runs even when cancelled: the re-keyed tracks are no longer candidates.
+        if (movedTracks.Count > 0)
+            CarryAlbumKeyedFiles(_persistence,
+                movedTracks.Select(m => new AlbumGrouping.Move(m.TrackId, m.From, m.To)).ToList(), snapshot);
+
+        // Superseded by shutdown: skip persistence like the merge-featured pass; the
+        // exit flush saves the JSON, and the join stays unrecorded so the next start
+        // finishes the pass.
+        if (token.IsCancellationRequested)
+            return (changed.Count, true);
+
+        if (changed.Count > 0)
+        {
+            await RebuildIndexesAsync();
+            await SaveAsync();
+            try { await _sqliteIndex.UpsertTracksAsync(changed); }
+            catch { /* JSON save above is authoritative; SQLite catches up on the next full sync */ }
+            LibraryUpdated?.Invoke(this, EventArgs.Empty);
+        }
+
+        return (changed.Count, false);
     }
 
     /// <summary>GitHub #187: a song indexed before <see cref="Track.ArtistAsTagged"/> existed
@@ -5281,7 +5915,7 @@ public class LibraryService : ILibraryService
     /// True when a root is not a filesystem path (a SAF tree URI on Android). Such roots
     /// are compared as opaque strings: Path.GetFullPath would rewrite them into nonsense.
     /// </summary>
-    private static bool IsUriRoot(string root) => root.Contains("://", StringComparison.Ordinal);
+    internal static bool IsUriRoot(string root) => root.Contains("://", StringComparison.Ordinal);
 
     /// <summary>
     /// Is <paramref name="filePath"/> under <paramref name="root"/>? Filesystem roots are
@@ -5306,16 +5940,18 @@ public class LibraryService : ILibraryService
     {
         if (normalizedPath.Equals(root, PathComparison.Comparison))
             return true;
+        // A drive or file system root keeps its separator ("W:\", "/", NormalizePath).
+        if (root.Length > 0 && (root[^1] == Path.DirectorySeparatorChar || root[^1] == Path.AltDirectorySeparatorChar))
+            return normalizedPath.StartsWith(root, PathComparison.Comparison);
 
         return normalizedPath.StartsWith(root + Path.DirectorySeparatorChar, PathComparison.Comparison) ||
                normalizedPath.StartsWith(root + Path.AltDirectorySeparatorChar, PathComparison.Comparison);
     }
 
-    internal static string NormalizePath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        return full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-    }
+    /// <summary>The full path without a trailing separator, but a root keeps its own: "W:\" stays
+    /// "W:\" (trimmed to "W:", "the current folder on W:", a scan of a whole drive stored
+    /// "W:Artist\song.mp3"), "/" stays "/" (RootPaths).</summary>
+    internal static string NormalizePath(string path) => RootPaths.TrimTrailingSeparators(Path.GetFullPath(path));
 
     private static string? TryNormalizePath(string path)
     {
@@ -5343,6 +5979,37 @@ public class LibraryService : ILibraryService
             h1 ^= BitConverter.ToInt64(bytes, 8);
         }
         return $"{h0:X16}{h1:X16}";
+    }
+
+    /// <summary>
+    /// The album cover files on disk (full paths, as <see cref="IPersistenceService.GetArtworkPath"/>
+    /// gives them): one listing of the cover folder instead of a probe per album.
+    /// </summary>
+    private static HashSet<string> ListCoverFiles(IPersistenceService persistence)
+    {
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var artworkDir = Path.GetDirectoryName(persistence.GetArtworkPath(Guid.Empty));
+        if (artworkDir != null && Directory.Exists(artworkDir))
+        {
+            // Empty files left out (see IsCoverFile): the album then waits for the heal's new one.
+            foreach (var file in new DirectoryInfo(artworkDir).EnumerateFiles("*.jpg"))
+                if (file.Length > 0) files.Add(Path.Combine(artworkDir, file.Name));
+        }
+        return files;
+    }
+
+    /// <summary>A cover file that is there and not empty (one probe, no read).</summary>
+    private static bool IsCoverFile(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists && info.Length > 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -5381,6 +6048,14 @@ public class LibraryService : ILibraryService
             {
                 if (cache.TrackIdHash != ComputeTrackIdHash(tracks))
                     return false;
+
+                // GitHub #312: which albums have a cover is read from the cover folder, as a
+                // rebuild does, not taken from the cache. A cover saved after indexes.json was
+                // last written (the app closed during the artwork heal, or during a scan's cover
+                // pass, while covers were filling in) was on disk while the cache still said
+                // "none": every later start showed that album without its cover, and the heal,
+                // which skips albums whose cover file exists, never rebuilt the index.
+                var coverFiles = ListCoverFiles(_persistence);
 
                 // Cache is valid — restore indexes without expensive rebuild
                 var trackIndex = new Dictionary<Guid, Track>(tracks.Count);
@@ -5424,9 +6099,10 @@ public class LibraryService : ILibraryService
                         TotalDuration = TimeSpan.FromTicks(entry.TotalDurationTicks),
                         // Re-derived, not the cached full path: indexes.json written before a
                         // data folder move (GitHub #165), or on another computer, names the old
-                        // folder, and every cover went blank until a rebuild. The cache only
-                        // says whether the album has art; where it lives is the current folder.
-                        ArtworkPath = entry.ArtworkPath is null ? null : _persistence.GetArtworkPath(entry.Id),
+                        // folder, and every cover went blank until a rebuild. Whether there is
+                        // one is the cover folder's word too (GitHub #312, above).
+                        ArtworkPath = coverFiles.Contains(_persistence.GetArtworkPath(entry.Id))
+                            ? _persistence.GetArtworkPath(entry.Id) : null,
                         Tracks = albumTracks
                     };
 
@@ -5438,7 +6114,12 @@ public class LibraryService : ILibraryService
                         t.AlbumArtworkPath = album.ArtworkPath;
                 }
                 ApplyOwnTrackArtwork(_persistence, tracks);
+                var standIns = LinkedReleaseAlbums.StandIns(_linkedReleases, albumIndex, _albumSongLinks, _albumLinks,
+                    id => LinkedReleaseCover(_persistence, id, coverFiles));
+                foreach (var a in standIns) albumIndex[a.Id] = a;
                 Services.AlbumLinks.Attach(albumIndex, _albumLinks, _albumSongLinks, trackIndex);
+                if (standIns.Count > 0)
+                    albums = WithStandIns(albums, albumIndex, standIns);
 
                 newAlbums = albums
                     .OrderBy(a => GetPrimaryArtist(a.Artist), StringComparer.OrdinalIgnoreCase)
@@ -5490,7 +6171,9 @@ public class LibraryService : ILibraryService
                 ArtistGroupingSignature = artistGroupingSignature
             };
 
-            foreach (var album in albums)
+            // A release kept by its links alone has no own file to check the cache against: every
+            // build adds it again from AppSettings.LinkedReleases.
+            foreach (var album in albums.Where(a => !a.IsLinkedOnly))
             {
                 cache.Albums.Add(new CachedAlbumEntry
                 {

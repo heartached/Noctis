@@ -140,6 +140,39 @@ public class ResetEverythingTests : IDisposable
     }
 
     /// <summary>
+    /// 12-21: a backup restore staged for the next launch survived Reset Everything, so that
+    /// launch swapped the backup in and the reset was undone.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Reset_DropsABackupRestoreStagedForTheNextLaunch()
+    {
+        Directory.CreateDirectory(_root);
+        var persistence = new PersistenceService(_root);
+        var index = new SqliteLibraryIndexService(persistence);
+        var library = new LibraryService(new MetadataService(), persistence, index, new AuditTrailService(persistence));
+        var history = new PlayHistoryService(Path.Combine(_root, "play_history.json"));
+        await persistence.SaveSettingsAsync(new AppSettings { Volume = 30 });
+        var backups = _root + "-backups";
+        try
+        {
+            var zip = DataBackup.Create(_root, backups, DataBackup.BeforeRestorePrefix, automatic: false, "1.0.0", null, DateTime.Now);
+            DataBackup.StageRestore(zip, _root, "1.0.0", null);
+            Assert.True(DataBackup.IsRestorePending(_root));
+
+            var vm = new SettingsViewModel(persistence, library, history);
+            await vm.LoadAsync();
+            await vm.ClearSavedDataAsync();
+
+            Assert.False(DataBackup.IsRestorePending(_root));
+            Assert.Null(DataBackup.ApplyPendingRestore(_root));
+        }
+        finally
+        {
+            try { Directory.Delete(backups, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
     /// The library reads the hidden folders and linked albums once at load. The reset wrote
     /// none to settings.json, but the library kept hiding / linking the old ones after the next
     /// scan, and its next hide wrote the old list back into the file.
@@ -199,7 +232,7 @@ public class ResetEverythingTests : IDisposable
             [".days.json"] = "wrap_archive.days.json (cleared)",
             // Kept on purpose (SettingsViewModel.Reset.cs, KEPT).
             [".instance.lock"] = "kept", ["session.log"] = "kept", ["local-api.json"] = "kept",
-            ["auto-update.json"] = "kept", ["app_written_sidecars.json"] = "kept", ["users.db"] = "kept",
+            ["auto-update.json"] = "kept", ["app_written_sidecars.json"] = "kept", ["session_volume_reset.txt"] = "kept", ["users.db"] = "kept",
             ["server.pfx"] = "kept", ["server.pfx.key"] = "kept", ["sync.db"] = "kept",
             ["yt-dlp-update.json"] = "kept (tools/)", ["plugin.json"] = "kept (plugins/)",
             ["ggml-tiny.bin"] = "kept (models/)", ["ggml-base.bin"] = "kept (models/)",
@@ -211,6 +244,10 @@ public class ResetEverythingTests : IDisposable
             ["noctis_wasapi.log"] = "Desktop", ["noctis_vlc_diag.log"] = "Desktop", ["noctis_memtrace.log"] = "Desktop",
             // The measurement hook's command and answer files, in the folder NOCTIS_DRIVE names.
             ["cmd.txt"] = "NOCTIS_DRIVE folder", ["ack.txt"] = "NOCTIS_DRIVE folder", ["visuals.txt"] = "NOCTIS_DRIVE folder",
+            // A backup's own list inside its zip, and the mark of a restore staged for the next
+            // launch (.noctis-restore/): the reset drops a staged restore (DataBackup.CancelPendingRestore).
+            ["noctis-backup.json"] = "inside a backup zip and .noctis-restore/ (staged restore, dropped)",
+            ["ready.json"] = ".noctis-restore/ (staged restore, dropped)",
             // Not a file at all: an example in a comment of a name Windows refuses (LyricsSidecarLocator, 12-12).
             ["nul.txt"] = "a comment's example",
         };

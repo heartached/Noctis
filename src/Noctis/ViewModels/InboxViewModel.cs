@@ -185,7 +185,7 @@ public partial class InboxViewModel : ViewModelBase, ISearchable
         await MetadataHelper.OpenAudioConverterDialog(new List<Track> { track });
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleFavorite(Track track)
     {
         if (track == null) return;

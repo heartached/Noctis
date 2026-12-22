@@ -81,6 +81,14 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
         // the copy that stays in its stead. After the removal its album may be gone from the
         // index, and its place with it.
         var links = PlannedLinks(targets, keptCopyOf, byId, _library.Albums, _library.AlbumSongLinks);
+        // Discord (Halil, 12-17): a release whose every own file goes and that lists a kept copy
+        // instead stays, listing it (LinkedReleaseAlbums). Its facts and its cover are read now,
+        // while its files are still there; it is kept only if they all really leave.
+        var keeping = ReleasesToKeep(targets, links, _library.Albums, _library.LinkedReleases);
+        var keptCovers = new Dictionary<Guid, byte[]>();
+        foreach (var r in keeping)
+            if (_library.ReadAlbumCover(r.Release.AlbumId) is { Length: > 0 } cover)
+                keptCovers[r.Release.AlbumId] = cover;
         var lyricsTo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (moveLyrics)
             foreach (var t in targets)
@@ -157,15 +165,25 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
             catch (Exception ex) { DebugLog.Write("Duplicates", $"empty folder cleanup skipped: {ex.Message}"); }
         }
 
-        if (removeIds.Count > 0)
-            await _library.RemoveTracksAsync(removeIds);
-
         // Every release that listed a copy that really left lists the kept copy at that place,
         // in one save and one rebuild. A copy the trash refused stays, and so does its listing.
         var left = new HashSet<Guid>(removeIds);
         var songLinks = links.Where(l => left.Contains(l.RemovedId)).Select(l => l.Link).ToList();
-        if (songLinks.Count > 0)
-            await _library.LinkAlbumSongsAsync(songLinks);
+        var stay = keeping.Where(r => r.OwnIds.All(left.Contains)
+                && songLinks.Any(l => l.AlbumId == r.Release.AlbumId))
+            .Select(r => r.Release).ToList();
+        if (stay.Count > 0)
+        {
+            await _library.RemoveTracksKeepingReleasesAsync(removeIds, stay, songLinks,
+                keptCovers.Where(c => stay.Any(r => r.AlbumId == c.Key)).ToDictionary(c => c.Key, c => c.Value));
+        }
+        else
+        {
+            if (removeIds.Count > 0)
+                await _library.RemoveTracksAsync(removeIds);
+            if (songLinks.Count > 0)
+                await _library.LinkAlbumSongsAsync(songLinks);
+        }
 
         var gone = targets.Where(t => left.Contains(t.Id)).ToList();
         await CarryUserStateAsync(gone, keptCopyOf, byId, left);
@@ -247,6 +265,28 @@ public sealed class DuplicateFinderService : IDuplicateFinderService
                     AlbumId = albumId, TrackId = kept.Id, DiscNumber = disc, TrackNumber = Math.Max(0, number),
                 }));
             }
+        }
+        return result;
+    }
+
+    /// <summary>The releases all of whose own files are in <paramref name="removing"/> and that a
+    /// planned link makes list a kept copy instead: their facts as they are now (the newer
+    /// members a kept release of the same album carried, kept), and their own files' ids.</summary>
+    internal static List<(LinkedRelease Release, HashSet<Guid> OwnIds)> ReleasesToKeep(IReadOnlyList<Track> removing,
+        IReadOnlyList<(Guid RemovedId, AlbumSongLink Link)> links, IReadOnlyList<Album> albums, IReadOnlyList<LinkedRelease> existing)
+    {
+        var result = new List<(LinkedRelease, HashSet<Guid>)>();
+        if (links.Count == 0) return result;
+        var going = new HashSet<Guid>(removing.Select(t => t.Id));
+        var now = DateTime.UtcNow;
+        foreach (var albumId in removing.Select(t => t.AlbumId).Distinct())
+        {
+            var album = albums.FirstOrDefault(a => a.Id == albumId);
+            if (album == null || album.Tracks.Count == 0 || !album.Tracks.All(t => going.Contains(t.Id))
+                || !links.Any(l => l.Link.AlbumId == albumId)) continue;
+            var release = LinkedReleaseAlbums.Snapshot(album, now);
+            release.ExtensionData ??= existing.FirstOrDefault(r => r.AlbumId == albumId)?.ExtensionData;
+            result.Add((release, new HashSet<Guid>(album.Tracks.Select(t => t.Id))));
         }
         return result;
     }

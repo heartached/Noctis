@@ -31,11 +31,19 @@ public static class StartupHelper
     /// start hidden in the tray. The app reads this from its args at startup.</summary>
     private const string MinimizedArg = "--minimized";
 
+    /// <summary>A Microsoft Store copy: its HKCU writes land in the package's private
+    /// registry, so a Run value would read back as set while Windows never sees it.
+    /// Windows offers the switch itself (Settings › Apps › Startup, from the package's
+    /// StartupTask), so the toggle reports failure and the caller says where to go.</summary>
+    public static bool IsStoreCopy =>
+        OperatingSystem.IsWindows() && Services.UpdateService.Source == Services.InstallSource.Store;
+
     /// <summary>Whether Noctis is currently registered to launch at login.</summary>
     public static bool IsEnabled()
     {
         try
         {
+            if (IsStoreCopy) return false;
             if (OperatingSystem.IsWindows()) return WindowsIsEnabled();
             if (OperatingSystem.IsMacOS()) return File.Exists(MacAgentPath);
             if (OperatingSystem.IsLinux()) return File.Exists(LinuxDesktopPath);
@@ -60,6 +68,7 @@ public static class StartupHelper
     {
         try
         {
+            if (IsStoreCopy) return false;
             if (OperatingSystem.IsWindows()) return WindowsSet(enabled, startMinimized);
             if (OperatingSystem.IsMacOS()) return MacSet(enabled, startMinimized);
             if (OperatingSystem.IsLinux()) return LinuxSet(enabled, startMinimized);

@@ -196,12 +196,12 @@ public class ContextMenuV2EverywhereTests
         // Awaited, never blocked on: RefreshAsync resumes on the UI thread after its
         // Task.Run (HomeViewModel.RefreshAsync), so .GetResult() here deadlocks the runner.
         await vm.RefreshAsync();
-        if (vm.RecentlyPlayedAlbums.Count == 0) vm.RecentlyPlayedAlbums.Add(album);
         var view = new HomeView { DataContext = vm };
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show();
         Dispatcher.UIThread.RunJobs();
-        return (vm, view, win, top, vm.RecentlyPlayedAlbums[0]);
+        Assert.Same(album, vm.NewestAlbum);
+        return (vm, view, win, top, album);
     }
 
     private static Button HomeChartRow(HomeView view, Track track) =>
@@ -234,11 +234,15 @@ public class ContextMenuV2EverywhereTests
     }
 
     [AvaloniaFact]
-    public async Task Home_AlbumTile_RightClickAndDots_OpenV2AlbumMenu_WithEveryOldCommand()
+    public async Task Home_AlbumCard_RightClick_OpensV2AlbumMenu_WithEveryOldCommand()
     {
+        // Home design E (owner 12-18): the album menu lives on the Recently added and Most played
+        // cards now that the album rows are gone.
         var (vm, view, win, _, album) = await MountHome();
-        var tile = Tiles(view).First(t => t.DataContext == album);
-        var menu = RightClick(tile);
+        vm.CtrlSelectedAlbums = new List<Album> { new() { Name = "stale" } };
+        var card = view.FindControl<Button>("NewestCardButton")!;
+        var menu = RightClick(card);
+        Assert.Empty(vm.CtrlSelectedAlbums);
         AssertV2(menu);
         var reachable = Reachable(menu);
         foreach (var command in new ICommand[]
@@ -252,24 +256,15 @@ public class ContextMenuV2EverywhereTests
             Assert.Contains(command, reachable);
         AssertParameters(menu, album);
         menu.Close();
-
-        // Dots: the same menu, bound again, with the (empty) selection pushed.
-        vm.CtrlSelectedAlbums = new List<Album> { new() { Name = "stale" } };
-        var viaDots = ClickDots(tile);
-        Assert.Same(menu, viaDots);
-        Assert.Empty(vm.CtrlSelectedAlbums);
-        viaDots.Close();
         win.Close();
     }
 
     [AvaloniaFact]
     public async Task Home_Menus_RebuildAfterLanguageSwitch()
     {
-        var (_, view, win, top, album) = await MountHome();
+        var (_, view, win, top, _) = await MountHome();
         AssertRebuildsAfterLanguageSwitch(() => RightClick(HomeChartRow(view, top)));
-        AssertRebuildsAfterLanguageSwitch(() => RightClick(Tiles(view).First(t => t.DataContext == album)));
-        // The dots button follows the switch too (it used to reopen whatever the tile held).
-        AssertRebuildsAfterLanguageSwitch(() => ClickDots(Tiles(view).First(t => t.DataContext == album)));
+        AssertRebuildsAfterLanguageSwitch(() => RightClick(view.FindControl<Button>("NewestCardButton")!));
         win.Close();
     }
 
@@ -308,7 +303,9 @@ public class ContextMenuV2EverywhereTests
         var reachable = Reachable(menu);
         foreach (var command in new ICommand[]
                  {
-                     vm.PlaySongCommand, vm.ShufflePopularCommand, albumsVm.PlayNextTrackCommand, albumsVm.AddTrackToQueueCommand,
+                     // Play is no longer vm.PlaySongCommand: 12-17 it plays the row in its own list, like a
+                     // double click (ArtistSongsTabLag1217eTests covers what it queues).
+                     vm.ShufflePopularCommand, albumsVm.PlayNextTrackCommand, albumsVm.AddTrackToQueueCommand,
                      albumsVm.AddTrackToNewPlaylistCommand, albumsVm.ToggleTrackFavoriteCommand, albumsVm.OpenTrackMetadataCommand,
                      vm.SearchLyricsCommand, albumsVm.ShowInExplorerTrackCommand, albumsVm.RemoveTrackFromLibraryCommand,
                      SpectrogramLauncher.OpenCommand, LyricsBackgroundOverrides.ChooseForTrackCommand,

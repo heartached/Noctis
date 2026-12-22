@@ -15,6 +15,7 @@ namespace Noctis.Tests;
 /// (upmix, shortcuts, accent-follows-artwork, music videos, per-song lyrics clips, the
 /// Songs columns, Lyrics Studio, ...) was written straight back over the defaults.
 /// </summary>
+[Collection("GenreSeparators global configuration")]
 public class SettingsResetTests : IDisposable
 {
     private readonly string _root =
@@ -155,6 +156,9 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.Language)] = _ => "de",
         [nameof(AppSettings.PlaylistsSortMode)] = _ => "name", // GitHub #285: unknown names load as "default"
         [nameof(AppSettings.AppIcon)] = _ => "ruby",
+        [nameof(AppSettings.CoverFlowSource)] = _ => nameof(CoverFlowSource.Albums), // 12-17: unknown names load as "UpNext"
+        [nameof(AppSettings.Borders)] = _ => "Subtle", // unknown names load as "Normal"
+        [nameof(AppSettings.PlayingSongHighlight)] = _ => "TitleOnly", // unknown names load as "FullRow"
         [nameof(AppSettings.PlayCountThresholdPercent)] = _ => 75,
         [nameof(AppSettings.ScrobbleThresholdPercent)] = _ => 75, // GitHub #291: 51 snaps back to the default 50
         [nameof(AppSettings.QueuePanelWidth)] = _ => 400.0,
@@ -169,6 +173,9 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.PlaylistNewBadgeDays)] = _ => 14,
         [nameof(AppSettings.AnimatedArtworkQuality)] = _ => AnimatedArtworkQualities.P2160,
         [nameof(AppSettings.ArtistVideoQuality)] = _ => ArtistVideoQualities.P2160,
+        [nameof(AppSettings.ArtistLogoSource)] = _ => ArtistArtSources.Fanart, // Discord 12-15: "zz" loads as Apple Music
+        [nameof(AppSettings.ArtistLogoFallback)] = _ => ArtistArtSources.TheAudioDb,
+        [nameof(AppSettings.ArtistPictureStyle)] = _ => ArtistPictureStyles.FullWidth,
         [nameof(AppSettings.MusicVideoQuality)] = _ => MusicVideoQualities.P2160,
         [nameof(AppSettings.AlbumPageTintStrength)] = _ => 50,
         [nameof(AppSettings.UpmixMode)] = _ => "Surround",
@@ -177,9 +184,13 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.SleepTimerFadeSeconds)] = _ => 60,
         [nameof(AppSettings.LyricsStudioLanguage)] = _ => "en",
         [nameof(AppSettings.SmallArtistMinSongs)] = _ => 5,
-        [nameof(AppSettings.HomeRecentAlbumsCount)] = _ => 10,
-        [nameof(AppSettings.HomeNewAlbumsCount)] = _ => 20,
+        [nameof(AppSettings.HomeMostPlayedCount)] = _ => 24,
+        // Known section keys only ("zz" loads as nothing): Home design E, owner 12-18.
+        [nameof(AppSettings.HomeSectionOrder)] = _ => new List<string> { "TopArtists", "Highlights", "LastPlayed", "MostPlayed",
+            "TimeRotation", "HeavyRotation", "Rediscovered", "LastFm", "LastFmDiscover" },
+        [nameof(AppSettings.HomeHiddenSections)] = _ => new List<string> { "MostPlayed" },
         [nameof(AppSettings.UiScalePercent)] = _ => 125,
+        [nameof(AppSettings.TitleBarStyle)] = _ => nameof(TitleBarStyle.Mac), // "zz" loads as Default
         [nameof(AppSettings.BackgroundBlurAmount)] = _ => 0.5, // 0.1 * 0.9 + 0.01 is the default again
         [nameof(AppSettings.NowPlayingArtworkStyle)] = _ => nameof(ArtworkMedium.Vinyl),
         [nameof(AppSettings.MiniPlayerStyle)] = _ => nameof(MiniPlayerStyle.Pill),
@@ -199,6 +210,7 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.ArtistGroupMode)] = _ => nameof(ArtistGroupMode.AlbumArtist),
         [nameof(AppSettings.DiscordStatusDisplay)] = _ => nameof(DiscordStatusDisplay.Title),
         [nameof(AppSettings.PlayCountImportMode)] = _ => nameof(PlayCountImportMode.Replace),
+        [nameof(AppSettings.BackupInterval)] = _ => "Day", // GitHub #323: unknown names load as "Week"
         [nameof(AppSettings.LyricsSaveTarget)] = _ => nameof(LyricsSaveTarget.Embedded),
         [nameof(AppSettings.LyricsStudioFiles)] = _ => nameof(LyricsStudioFiles.ElrcOnly),
         [nameof(AppSettings.LyricsPreferredType)] = _ => nameof(LyricsPreferredType.LineSynced),
@@ -216,6 +228,8 @@ public class SettingsResetTests : IDisposable
         [nameof(AppSettings.HiddenEqPresets)] = _ => new List<string> { "Rock" },
         [nameof(AppSettings.AlbumLinks)] = _ => new List<AlbumLink> { new() { AlbumId = Guid.NewGuid(), SourceAlbumId = Guid.NewGuid() } },
         [nameof(AppSettings.AlbumSongLinks)] = _ => new List<AlbumSongLink> { new() { AlbumId = Guid.NewGuid(), TrackId = Guid.NewGuid(), TrackNumber = 3 } },
+        [nameof(AppSettings.LinkedReleases)] = _ => new List<LinkedRelease> { new() { AlbumId = Guid.NewGuid(), Name = "Hit - Single" } },
+        [nameof(AppSettings.GenreAliases)] = _ => new List<GenreAlias> { new("Rap", "Hip-Hop") }, // Discord 12-17
         [nameof(AppSettings.SourceConnections)] = _ => new List<SourceConnection> { new() { Name = "nas", Type = SourceType.Smb, BaseUriOrPath = "nas/music" } },
         // These start a network listener in the test; their reset is a plain assignment.
         [nameof(AppSettings.WebRemoteEnabled)] = _ => false,

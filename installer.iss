@@ -3,7 +3,7 @@
 ; Compile with: ISCC.exe installer.iss
 
 #define MyAppName "Noctis"
-#define MyAppVersion "1.8.0"
+#define MyAppVersion "1.8.1"
 #define MyAppPublisher "heartached"
 #define MyAppExeName "Noctis.exe"
 #define MyAppURL "https://github.com/heartached/Noctis"
@@ -103,6 +103,56 @@ Root: HKA; Subkey: "Software\Classes\.m4b\OpenWithProgids"; ValueType: none; Val
 ; *.pdb is excluded: it ships full source paths and internal symbol names to end users,
 ; and nothing in the app consumes it.
 Source: "publish\win-x64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; #310: after 1.8.0 the payload carries only what an x64 process can load. An upgrade does not
+; remove files the new payload no longer has, so remove them here, exactly these and nothing else:
+; the libvlc and Whisper copies for other architectures (never loaded by this x64 build) ...
+Type: filesandordirs; Name: "{app}\libvlc\win-x86"
+Type: filesandordirs; Name: "{app}\libvlc\win-arm64"
+Type: filesandordirs; Name: "{app}\runtimes\win-x86"
+Type: filesandordirs; Name: "{app}\runtimes\win-arm64"
+Type: filesandordirs; Name: "{app}\runtimes\noavx\win-x86"
+Type: filesandordirs; Name: "{app}\runtimes\noavx\linux-x64"
+; ... and the libvlc files Noctis.csproj leaves out (_NoctisUnusedVlcFile). These must go: a plugin
+; DLL left in the plugins folder no longer matches the plugins cache built at publish, and the first
+; start would rebuild it (VlcPluginCache, about 13 s on a slow disk). WindowsPayloadTests keeps this
+; list equal to the csproj's.
+Type: files; Name: "{app}\libvlc\win-x64\libvlc.lib"
+Type: files; Name: "{app}\libvlc\win-x64\libvlccore.lib"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_dummy_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_http_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_livehttp_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_rist_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_shout_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_srt_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\access_output\libaccess_output_udp_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_autodel_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_bridge_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_chromaprint_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_chromecast_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_delay_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_description_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_display_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_dummy_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_duplicate_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_es_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_gather_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_mosaic_bridge_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_record_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_setid_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_smem_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\stream_out\libstream_out_stats_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\services_discovery\libmicrodns_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\services_discovery\libupnp_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\services_discovery\libwindrive_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\visualization\libglspectrum_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\visualization\libgoom_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\visualization\libprojectm_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\visualization\libvisual_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\video_splitter\libclone_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\video_splitter\libpanoramix_plugin.dll"
+Type: files; Name: "{app}\libvlc\win-x64\plugins\video_splitter\libwall_plugin.dll"
 
 [UninstallDelete]
 ; libvlc's plugins cache, written by the app on first start (Services/VlcPluginCache.cs).

@@ -66,17 +66,17 @@ public partial class AlbumDetailViewModel
     }
 
     /// <summary>The header's loop file went (the start-up merge moved a song's copy into the album's
-    /// loop, or deleted it as a copy of that): read the loop again. Nothing when it is still there.</summary>
+    /// loop, or deleted it as a copy of that): read the loop again. The same loop when it is still
+    /// there; looked up rather than checked here, as it may sit beside the music (12-16).</summary>
     internal void ResolveAnimatedCoverIfGone()
     {
-        if (AnimatedCoverPath is not { Length: > 0 } path || File.Exists(path)) return;
-        AnimatedCoverPath = ResolveAlbumAnimatedCover();
+        if (AnimatedCoverPath is { Length: > 0 }) LookUpAnimatedCover();
     }
 
     /// <summary>Re-reads the loop for the header and, when this album plays, the player.</summary>
     private void ShowStoredAnimatedCover()
     {
-        AnimatedCoverPath = ResolveAlbumAnimatedCover();
+        LookUpAnimatedCover();
         OnPropertyChanged(nameof(CanRemoveAnimatedArtwork));
         if (_player.CurrentTrack?.AlbumId == Album.Id)
             _player.RefreshAnimatedCover();

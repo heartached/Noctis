@@ -47,6 +47,12 @@
         <Style Selector="RadioButton.stats-seg:pointerover">
             <Setter Property="Opacity" Value="0.85" />
         </Style>
+        <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+             sets its hover / pressed colour on this template part, which turned the picked label
+             into the unpicked colour, white on the white pill (owner 12-18). -->
+        <Style Selector="RadioButton.stats-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.stats-seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+        </Style>
         <Style Selector="RadioButton.stats-seg:checked">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
@@ -253,6 +259,12 @@
         <Style Selector="Button.stats-format:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
         </Style>
+        <!-- No hover grow (Discord, Halil 12-15): a row is as wide as its column, so the app-wide
+             Button:pointerover scale(1.045) pushed it ~13 px past each side, over the quality bar
+             beside it, and the grown text was cut at the column's edges. The fill is the hover. -->
+        <Style Selector="Button.stats-format:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
 
         <Style Selector="Border.bar-fill.neutral">
             <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
@@ -292,6 +304,17 @@
                         <!-- Its own glyph: the camera is Share Lyrics (an image card) and the profile photo. -->
                         <controls:LineIcon Data="{DynamicResource PageLineRecap}" Width="15" Height="15" VerticalAlignment="Center" />
                         <TextBlock Text="{loc:T Statistics.NoctisWrap}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <!-- The recap as a story (12-19): "2026 Wrapped", its year by RecapSeason.StoryYear (12-20). -->
+                <Button x:Name="RecapButton"
+                        Classes="stats-wrap"
+                        Command="{Binding OpenRecapCommand}"
+                        ToolTip.Tip="{loc:T Recap.OpenTip}"
+                        AutomationProperties.Name="{loc:T Recap.OpenTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name, Source={x:Static vm:RecapOffer.Instance}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Border Classes="seg-well">

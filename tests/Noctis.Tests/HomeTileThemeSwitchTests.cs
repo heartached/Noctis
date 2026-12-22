@@ -48,18 +48,28 @@ public class HomeTileThemeSwitchTests
     private static async Task<(Window Win, ContentPresenter Presenter)> MountChartRow()
     {
         EnsureAppStyles();
+        // Home design E (owner 12-18): the Most Played rows lost their resting fill; the history
+        // pills keep HomeCardBackground, so a Heavy rotation row is the tile under test.
         var lib = new FakeLibraryService();
-        lib.TrackList.AddRange(new[] { T("a", 5), T("b", 4) });
+        var log = new FakeHistoryLog();
+        for (var i = 0; i < 4; i++)
+        {
+            var t = T("h" + i, 0);
+            lib.TrackList.Add(t);
+            for (var p = 0; p < 3; p++) log.Seed(t, DateTime.UtcNow.AddHours(-(i * 3 + p + 1)));
+        }
+        log.EventList.Sort((x, y) => x.PlayedAtUtc.CompareTo(y.PlayedAtUtc));
         var persistence = new TestPersistenceService();
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
-        var vm = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib));
+        var vm = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib), playHistory: log);
         await vm.RefreshAsync();
+        Assert.NotEmpty(vm.HeavyRotationTracks);
         var view = new HomeView { DataContext = vm };
         // Dark variant: that is where HomeCardBackground is the translucent white (#18FFFFFF).
         var win = new Window { Width = 1400, Height = 900, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
         win.Show();
         Dispatcher.UIThread.RunJobs();
-        var row = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("home-chart-row"));
+        var row = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("home-history-pill"));
         var presenter = row.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
         // Warm the tick/sample path before measuring so the first real frames after the swap
         // are not lost to JIT (the evidence test needs several samples inside the 80ms lerp).

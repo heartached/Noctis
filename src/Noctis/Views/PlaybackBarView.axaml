@@ -19,6 +19,7 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
+        <StyleInclude Source="avares://Noctis/Views/IslandSurfaceStyles.axaml" />
         <!-- Pill-shaped playback button style -->
         <Style Selector="Button.pill-btn">
             <Setter Property="Background" Value="Transparent"/>
@@ -470,11 +471,10 @@
              snaps cleanly along the straight top/bottom edges but anti-aliases to partial
              coverage around the rounded ends, so the corners looked faded. 1.5px gives the
              curve enough width to read at the same strength as the edges. -->
+        <!-- island-surface (IslandSurfaceStyles.axaml): the ring, the glass panel and the wash below are the
+             rules the selection bar wears too (owner 12-17). -->
         <Border x:Name="IslandBorder"
-                Classes="island"
-                BorderBrush="{DynamicResource IslandOutlineBrush}"
-                BorderThickness="1.5"
-                CornerRadius="999"
+                Classes="island island-surface"
                 Padding="12,0,12,0"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
@@ -499,7 +499,7 @@
                  Border's 12px padding so the fill covers the whole pill as before. -->
             <!-- GitHub #253: no glass edge of its own. The island already has its ring (IslandBorder);
                  with Liquid Glass on the two stacked into a stroke far heavier than the sidebar's. -->
-            <controls:GlassPanel x:Name="IslandGlass" CornerRadius="999" Margin="-12,0" Padding="12,0" BlurRadius="14" EdgeThickness="0">
+            <controls:GlassPanel x:Name="IslandGlass" Classes="island-surface" Margin="-12,0" Padding="12,0">
               <controls:GlassPanel.Background>
                 <SolidColorBrush Color="{DynamicResource IslandBackgroundColor}" Opacity="{Binding IslandBackgroundOpacity}"/>
               </controls:GlassPanel.Background>
@@ -508,10 +508,8 @@
                  so the pill reads a shade lighter than the page at any Glass Opacity. Transparent
                  on the Light theme. The margin reaches back across the glass's 12px padding. -->
             <Border x:Name="IslandLift"
-                    Margin="-12,0"
-                    CornerRadius="999"
-                    Background="{DynamicResource IslandLiftBrush}"
-                    IsHitTestVisible="False"/>
+                    Classes="island-lift"
+                    Margin="-12,0"/>
             <Grid x:Name="IslandContentGrid" HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/> <!-- Playback controls -->
@@ -1461,16 +1459,21 @@
                          stay reachable there. IsVisible is code-managed
                          (UpdateTrackInfoVisibility), the inverse of TrackInfoPanel. -->
                     <Button x:Name="OptionsButton"
-                            Classes="secondary-btn"
+                            Classes="secondary-btn save-tick"
+                            Classes.ticked="{Binding IsSaveTickOnButton}"
                             ToolTip.Tip="{loc:T PlaybackBar.OptionsTip}"
                             IsVisible="False"
                             Width="34" Height="34">
-                        <Viewbox Width="16" Height="16">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource IslandIconFill}"
-                                      Data="{StaticResource MoreDotsIcon}" />
-                            </Canvas>
-                        </Viewbox>
+                        <Panel>
+                            <Viewbox Classes="tick-off" Width="16" Height="16">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource IslandIconFill}"
+                                          Data="{StaticResource MoreDotsIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                            <!-- "Saved" after Save Lyrics to File when its menu had to close first. -->
+                            <Path Classes="tick-check" Stroke="{DynamicResource IslandIconFill}"/>
+                        </Panel>
                         <Button.Flyout>
                             <MenuFlyout Placement="TopEdgeAlignedLeft"
                                         PlacementConstraintAdjustment="FlipY"
@@ -1489,6 +1492,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{loc:T PlaybackBar.Favorites}"
+                                          StaysOpenOnClick="True"
                                           Command="{Binding ToggleCurrentTrackFavoriteCommand}"
                                           IsVisible="{Binding CurrentTrack.IsFavorite, Converter={x:Static BoolConverters.Not}, FallbackValue=True}">
                                     <MenuItem.Icon>
@@ -1496,6 +1500,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{loc:T PlaybackBar.RemoveFromFavorites}"
+                                          StaysOpenOnClick="True"
                                           Command="{Binding ToggleCurrentTrackFavoriteCommand}"
                                           IsVisible="{Binding CurrentTrack.IsFavorite, FallbackValue=False}">
                                     <MenuItem.Icon>
@@ -1569,18 +1574,40 @@
                                         <MenuItem.Icon>
                                             <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSave}"/>
                                         </MenuItem.Icon>
-                                        <MenuItem Header="{loc:T PlaybackBar.SaveLyricsLrc}"
+                                        <MenuItem Classes="save-tick" Classes.ticked="{Binding IsLrcSaveTicked}"
+                                                  AutomationProperties.Name="{loc:T PlaybackBar.SaveLyricsLrc}"
                                                   Command="{Binding SaveCurrentTrackLyricsCommand}"
-                                                  IsVisible="{Binding CanSaveLyricsToFile}">
+                                                  StaysOpenOnClick="True"
+                                                  IsVisible="{Binding ShowSaveLyricsLrc}">
+                                            <MenuItem.Header>
+                                                <Panel>
+                                                    <TextBlock Classes="tick-off" Text="{loc:T PlaybackBar.SaveLyricsLrc}"/>
+                                                    <TextBlock Classes="tick-on" Text="{loc:T ShareLyrics.Saved}"/>
+                                                </Panel>
+                                            </MenuItem.Header>
                                             <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineText}"/>
+                                                <Panel>
+                                                    <controls:LineIcon Classes="mv2-icon tick-off" Data="{StaticResource MenuLineText}"/>
+                                                    <Path Classes="tick-check"/>
+                                                </Panel>
                                             </MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T PlaybackBar.SaveLyricsTtml}"
+                                        <MenuItem Classes="save-tick" Classes.ticked="{Binding IsTtmlSaveTicked}"
+                                                  AutomationProperties.Name="{loc:T PlaybackBar.SaveLyricsTtml}"
                                                   Command="{Binding SaveCurrentTrackLyricsAsTtmlCommand}"
-                                                  IsEnabled="{Binding CanSaveLyricsAsTtml}">
+                                                  StaysOpenOnClick="True"
+                                                  IsEnabled="{Binding EnableSaveLyricsTtml}">
+                                            <MenuItem.Header>
+                                                <Panel>
+                                                    <TextBlock Classes="tick-off" Text="{loc:T PlaybackBar.SaveLyricsTtml}"/>
+                                                    <TextBlock Classes="tick-on" Text="{loc:T ShareLyrics.Saved}"/>
+                                                </Panel>
+                                            </MenuItem.Header>
                                             <MenuItem.Icon>
-                                                <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineLyrics}"/>
+                                                <Panel>
+                                                    <controls:LineIcon Classes="mv2-icon tick-off" Data="{StaticResource MenuLineLyrics}"/>
+                                                    <Path Classes="tick-check"/>
+                                                </Panel>
                                             </MenuItem.Icon>
                                         </MenuItem>
                                     </MenuItem>
@@ -1788,21 +1815,11 @@
                                         </MenuItem.Icon>
                                     </MenuItem>
                                 </MenuItem>
-                                <MenuItem Header="{loc:T PlaybackBar.BackgroundColor}"
+                                <MenuItem Header="{loc:T LyricsBg.Title}"
                                           Command="{Binding OpenLyricsBackgroundColorCommand}"
                                           IsVisible="{Binding IsLyricsPageActive}">
                                     <MenuItem.Icon>
                                         <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePalette}"/>
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <!-- Discord 11-29: every background option (colour, flowing style, video,
-                                     music videos) is in Settings › Lyrics › Lyrics background; one step there. -->
-                                <MenuItem x:Name="LyricsBackgroundSettingsMenuItem"
-                                          Header="{loc:T PlaybackBar.LyricsBackgroundSettings}"
-                                          Command="{Binding OpenLyricsBackgroundSettingsCommand}"
-                                          IsVisible="{Binding IsLyricsPageActive}">
-                                    <MenuItem.Icon>
-                                        <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEqualizer}"/>
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{loc:T PlaybackBar.MusicVideo}"
@@ -2059,19 +2076,15 @@
                                ShouldUseOverlayLayer="True"
                                WindowManagerAddShadowHint="False">
                             <Panel x:Name="VolumeFlyoutRoot" Width="136" Height="34">
-                                <!-- 12-13: the output device's name (Discord 12-10) was only in the
-                                     Volume button's tip, which never got to show: the pop-up opens
-                                     over the button after 110 ms and switches that tip off (#96).
-                                     The pop-up itself names it, above the capsule. -->
+                                <!-- No tip on the open capsule (owner 12-17): the output device's name
+                                     got in the way there. The lyrics page and, with the slider on the
+                                     island, the speaker's tip name it. -->
                                 <Border x:Name="VolumeCapsule"
                                         HorizontalAlignment="Right"
                                         Width="34"
                                         Height="34"
                                         CornerRadius="17"
                                         ClipToBounds="True"
-                                        ToolTip.Tip="{Binding OutputDeviceName}"
-                                        ToolTip.Placement="Top"
-                                        ToolTip.ServiceEnabled="{Binding OutputDeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                         PointerEntered="OnVolumeFlyoutPointerEntered"
                                         PointerExited="OnVolumeFlyoutPointerExited"
                                         PointerWheelChanged="OnVolumeWheelChanged">

@@ -23,6 +23,8 @@ internal static class TagLibFileTypes
             "taglib/aifc" => new TagLib.Aiff.File(new AifcAsAiff(abstraction), style),
             _ => null!,
         });
+        // An ID3v2.3 genre frame keeps "Hip-Hop/Rap" as one genre (lead 12-16).
+        Id3v23Genres.EnsureRegistered();
     }
 
     /// <summary>

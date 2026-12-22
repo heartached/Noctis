@@ -82,6 +82,20 @@ public partial class LyricsSearchViewModel : ViewModelBase
         AddOwnLyrics?.Invoke();
     }
 
+    /// <summary>GitHub #317: opens Lyrics Studio on this song, to time or fix its lyrics. Set by
+    /// the lyrics page; null: not offered.</summary>
+    internal Action? OpenStudio { get; init; }
+
+    public bool CanOpenStudio => OpenStudio != null;
+
+    /// <summary>Closes the search, then opens Lyrics Studio on the song.</summary>
+    [RelayCommand]
+    private void OpenInStudio()
+    {
+        Close();
+        OpenStudio?.Invoke();
+    }
+
     /// <summary>"No Lyrics" / "Has Lyrics": marks or unmarks the song, then closes.</summary>
     [RelayCommand]
     private void ToggleNoLyrics()

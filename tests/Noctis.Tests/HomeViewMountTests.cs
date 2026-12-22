@@ -13,9 +13,9 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Headless mount of the Home page after the 09-13 "Continue listening" layout: pins
-/// that the XAML resolves its resources/bindings at runtime and that the hero, the two
-/// side-by-side charts and the compact rows realize.
+/// Headless mount of the Home page (owner 12-18, Home design E): pins that the XAML resolves
+/// its resources/bindings at runtime and that the Highlights cards, the Last Played covers and
+/// the Most Played rows realize.
 /// </summary>
 public class HomeViewMountTests
 {
@@ -43,7 +43,7 @@ public class HomeViewMountTests
     };
 
     [AvaloniaFact]
-    public async Task HomePage_MountsHeroAndSideBySideCharts()
+    public async Task HomePage_MountsHighlightsAndShelves()
     {
         EnsureAppStyles();
         var lib = new FakeLibraryService();
@@ -72,34 +72,33 @@ public class HomeViewMountTests
         Assert.Same(a, vm.ContinueTrack);
         Assert.Equal(" · Un Verano Sin Ti", vm.ContinueDetail);
         Assert.False(vm.IsContinuePlaying);
-        var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+        Assert.Contains("Highlights", texts);
         Assert.Contains("Continue listening", texts);
         Assert.Contains("Resume", texts);
         Assert.Contains("Most Played", texts);
         Assert.Contains("Last Played", texts);
-        var hero = view.FindControl<Border>("ContinueHero");
-        Assert.NotNull(hero);
-        Assert.True(hero!.IsVisible);
+        Assert.Contains("Top Artists", texts);
+        // Home design E without Albums, More from and New in Library (owner 12-18).
+        Assert.DoesNotContain("Albums", texts);
+        Assert.DoesNotContain("New in Library", texts);
+        Assert.Empty(view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("album-tile")));
+        var card = view.FindControl<Panel>("ContinueCard")!;
+        Assert.True(card.IsEffectivelyVisible);
+        // A tall card: 3 : 4, never narrower than 300.
+        Assert.True(card.Bounds.Width >= 300);
+        Assert.Equal(card.Bounds.Width * 4 / 3, card.Bounds.Height, 1.0);
+        // The caption, title, line and buttons sit at the card's bottom.
+        var text = view.FindControl<StackPanel>("ContinueText")!;
+        var bottom = text.TranslatePoint(new Avalonia.Point(0, text.Bounds.Height), card)!.Value.Y;
+        Assert.InRange(card.Bounds.Height - bottom, 20, 32);
 
-        // Charts sit side by side (two star columns) at this width.
-        var grid = view.FindControl<Grid>("HeroGrid")!;
-        Assert.True(grid.ColumnDefinitions[2].Width.IsStar);
-        Assert.Equal(2, Grid.GetColumn(view.FindControl<StackPanel>("LastPlayedPanel")!));
-
-        // Albums row: one recently played album; covers use the Albums-page maths (Auto =
-        // five across the row's own measured width, budgeted for layout rounding) and carry the hover overlay.
-        var row = view.FindControl<ItemsControl>("AlbumsRow")!;
-        Assert.True(row.Bounds.Width > 0);
-        Assert.Equal(Noctis.Helpers.AlbumGridMetrics.ComputeWrappedTileSize(row.Bounds.Width, 5, false, 1), vm.AlbumTileSize, precision: 0);
-        // The Albums row's own tiles (New in Library, GitHub #159, lists the same album below).
-        var tiles = row.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("album-tile")).ToList();
-        Assert.Single(tiles);
-        Assert.Single(tiles[0].GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("tile-play"));
-        Assert.Single(tiles[0].GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("tile-more"));
-
-        // Compact rows: 3 Most Played + 2 Last Played, none with a dots button.
+        // Last Played: one square cover per song; Most Played: the numbered rows (no dots).
+        var covers = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("home-lp-tile")).ToList();
+        Assert.Equal(2, covers.Count);
+        Assert.All(covers, c => Assert.Equal(vm.Shelf.SquareTile, c.Bounds.Width, 1.0));
         var rows = view.GetVisualDescendants().OfType<Button>().Where(r => r.Classes.Contains("home-chart-row")).ToList();
-        Assert.Equal(5, rows.Count);
+        Assert.Equal(3, rows.Count);
         Assert.Equal(0, rows.Sum(r => r.GetVisualDescendants().OfType<Button>().Count(x => x.Classes.Contains("chart-dots"))));
     }
 
@@ -143,7 +142,7 @@ public class HomeViewMountTests
         foreach (var body in playing)
         {
             Assert.Same(accentFill, body.Background);
-            Assert.Equal(new Avalonia.CornerRadius(6), body.CornerRadius);
+            Assert.Equal(new Avalonia.CornerRadius(8), body.CornerRadius);
             var title = body.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("chart-title"));
             Assert.Same(rowForeground, title.Foreground);
             var heart = body.GetVisualDescendants().OfType<HeartIcon>().Single();

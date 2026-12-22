@@ -204,6 +204,7 @@ public class LanguageLiveSwitchTests
     [InlineData("ru", "Русский (Russian)")]
     [InlineData("tr", "Türkçe (Turkish)")]
     [InlineData("fa", "فارسی (Persian)")]
+    [InlineData("nl", "Nederlands (Dutch)")]
     public void LanguageEntries_ShowNativeThenEnglishName(string code, string expected)
         => Assert.Equal(expected, SettingsViewModel.DescribeCulture(code));
 

@@ -104,6 +104,12 @@
         <Style Selector="RadioButton.wr-seg:pointerover">
             <Setter Property="Opacity" Value="0.85" />
         </Style>
+        <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+             sets its hover / pressed colour on this template part, which turned the picked label
+             into the unpicked colour, white on the white pill (owner 12-18). -->
+        <Style Selector="RadioButton.wr-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.wr-seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+        </Style>
         <Style Selector="RadioButton.wr-seg:checked">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
@@ -164,7 +170,7 @@
                 Padding="28,20,20,16"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="56,16,*,Auto,10,Auto,14,Auto">
+            <Grid ColumnDefinitions="56,16,*,Auto,10,Auto,10,Auto,14,Auto">
                 <Border Grid.Column="0" Width="56" Height="56" CornerRadius="18" Classes="pill-well">
                     <controls:LineIcon x:Name="HeaderIcon" Data="{DynamicResource PageLineRecap}" Width="22" Height="22" Opacity="0.6"
                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -219,9 +225,24 @@
                     </Button>
                 </StackPanel>
 
+                <!-- The story, "2026 Wrapped" (12-20: its year by RecapSeason.StoryYear, as everywhere). -->
+                <Button x:Name="RecapButton"
+                        Grid.Column="7"
+                        Classes="pill-secondary"
+                        Height="40" MinHeight="40" Padding="14,0"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="{loc:T Recap.OpenTip}"
+                        AutomationProperties.Name="{loc:T Recap.OpenTip}"
+                        Click="OnRecapClick">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <PathIcon Data="{StaticResource PlayIcon}" Width="11" Height="11" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name, Source={x:Static vm:RecapOffer.Instance}}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Solid accent like the Settings sheet's X (owner 10-09: "match that"). -->
                 <Button x:Name="CloseButton"
-                        Grid.Column="7"
+                        Grid.Column="9"
                         Classes="pill-primary"
                         Width="36" Height="36" MinHeight="36" Padding="0"
                         VerticalAlignment="Top"

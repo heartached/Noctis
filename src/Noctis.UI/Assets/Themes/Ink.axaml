@@ -45,6 +45,8 @@
     <!-- GitHub #209: the Ctrl-selection plate and outline; App.SetAccent re-derives both. -->
     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
     <SolidColorBrush x:Key="SelectionStrokeBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.9" />
+    <!-- The one-row fill (no outline): App.SetAccent derives it (AccentPalette). -->
+    <SolidColorBrush x:Key="SelectionQuietFillBrush" Color="#40FFFFFF" />
     <!-- GitHub #218: the soft shadow under a hovered album (Album Hover Zoom); dark and tight
          (Discord 11-25), see Styles.axaml. -->
     <BoxShadows x:Key="AlbumHoverGlow">0 1 3 0 #B3000000</BoxShadows>
@@ -150,6 +152,13 @@
     <SolidColorBrush x:Key="QueueDrawerForeground" Color="#F2F2F2" />
     <!-- Context menu v2 (ContextMenu.v2, 10-09): translucent tints over the menu card. -->
     <SolidColorBrush x:Key="MenuV2BorderBrush" Color="#17FFFFFF" />
+    <!-- Pop-up card rim (PillDialog.axaml), 1px: brighter along the top edge, as
+         light catching the card. Settings › Appearance › Borders scales it. -->
+    <LinearGradientBrush x:Key="PillDialogRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#38FFFFFF" />
+        <GradientStop Offset="0.25" Color="#14FFFFFF" />
+        <GradientStop Offset="1" Color="#0AFFFFFF" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#A6FFFFFF" />

@@ -386,9 +386,16 @@ public class LyricsSaveOnlineTests
         {
             await ShowPickOverOwnTtmlAsync(h, Result(synced: Elrc));
             Assert.True(h.Vm.CanSaveTtmlToFile);
+            // The menu row says "Saved" (owner 12-16): told before the reload ends the offer, and no text on the page.
+            var steps = new List<(LyricsSaveStep Step, bool Ttml, bool CanSave)>();
+            h.Vm.LyricsSaveStepChanged += (step, ttml) => steps.Add((step, ttml, h.Vm.CanSaveToFile));
 
             await h.Vm.SaveLyricsAsTtmlCommand.ExecuteAsync(null);
             await DrainWriterLaneAsync();
+            Assert.Equal(new[] { LyricsSaveStep.Asking, LyricsSaveStep.Saved, LyricsSaveStep.Ended }, steps.Select(s => s.Step));
+            Assert.All(steps, s => Assert.True(s.Ttml));
+            Assert.True(steps[1].CanSave);
+            Assert.True(string.IsNullOrEmpty(h.Vm.SaveStatusText));
 
             // The song's own, different .ttml is named, then trashed before the new one lands.
             var prompt = Assert.Single(h.Prompts);
@@ -621,5 +628,109 @@ public class LyricsSaveOnlineTests
         Assert.False(player.CanSaveLyricsToFile);
         player.SaveCurrentTrackLyricsCommand.Execute(null);
         Assert.Equal(1, saved);
+    }
+
+    // ── The page after a save (owner 12-16: the whole column went blank for a moment) ──
+
+    private sealed record PageState(string? Source, bool CanSave, bool CanSaveTtml, bool CanRemove, bool Search,
+        string SourceName, bool Alternate, bool Synced, int Lines);
+
+    private static PageState State(LyricsViewModel vm) => new(vm.LastAppliedSource, vm.CanSaveToFile, vm.CanSaveTtmlToFile,
+        vm.CanRemoveLyrics, vm.ShowSearchButton, vm.LyricsSourceName, vm.HasAlternateLyrics, vm.IsSynced, vm.LyricLines.Count);
+
+    /// <summary>The lines saved are the lines shown: they stay (same line objects, no fade or swap,
+    /// the active line kept), and the page's state is the one a full reload gives.</summary>
+    [AvaloniaTheory]
+    [InlineData("lrc")]
+    [InlineData("elrc")]
+    [InlineData("lyricsfile")]
+    public async Task Save_OfTheLinesOnScreen_KeepsThemInPlace_AndEndsInTheReloadsState(string kind)
+    {
+        var h = Mount();
+        try
+        {
+            var pick = kind switch { "lrc" => Result(synced: Lrc), "elrc" => Result(synced: Elrc), _ => LrclibWordResult() };
+            await ShowPickOverOwnTtmlAsync(h, pick);
+            var shown = h.Vm.LyricLines.ToList();
+            Assert.NotEmpty(shown);
+            var active = h.Vm.ActiveLineIndex;
+            var swaps = 0;
+            h.Vm.LyricsSwapPending += (_, _) => swaps++;
+            h.Vm.LyricsSwapped += (_, _) => swaps++;
+            var replaced = 0;
+            h.Vm.LyricLines.CollectionChanged += (_, _) => replaced++;
+
+            await h.Vm.SaveLyricsToFileCommand.ExecuteAsync(null);
+            await DrainWriterLaneAsync();
+            await PumpUntilAsync(() => h.Vm.LastAppliedSource is "Sidecar:Elrc" or "Sidecar:Lrc");
+            await PumpUntilAsync(() => false, 150);
+
+            Assert.Equal(0, swaps);
+            Assert.Equal(0, replaced);
+            Assert.Equal(shown, h.Vm.LyricLines);
+            Assert.Equal(active, h.Vm.ActiveLineIndex);
+            var kept = State(h.Vm);
+            Assert.False(kept.CanSave);
+            Assert.True(kept.CanSaveTtml); // the song's own synced lyrics now
+
+            // A full reload of the same files gives the same state.
+            h.Vm.SearchLyricsForTrack(h.Track);
+            await PumpUntilAsync(() => swaps >= 2);
+            Assert.Equal(State(h.Vm), kept);
+        }
+        finally { Cleanup(h.Track); }
+    }
+
+    /// <summary>Save as TTML (live 12-16: the lyrics still dipped): the .ttml reads back without the
+    /// soft wraps of a long line, and its times came out 0.0001 ms short ("39.160" as 39.1599999).</summary>
+    [AvaloniaFact]
+    public async Task SaveAsTtml_OfTheLinesOnScreen_KeepsThemInPlace()
+    {
+        const string words = "[00:38.46]<00:38.46>I'm <00:38.67>going <00:38.97>through <00:39.16>withdrawals <00:39.80>\n"
+            + "[00:41.41]<00:41.41>You <00:41.63>don't <00:41.83>even <00:42.14>have <00:42.40>to <00:42.60>do <00:42.90>too <00:43.10>much <00:43.50>tonight <00:44.16>\n"
+            + "[02:19.61]<02:19.61>I'm <02:19.89>just <02:20.05>calling <02:20.35>back <02:20.72>to <02:20.90>let <02:21.22>you <02:21.44>know<02:22.26>\n"
+            + "[02:21.72]<02:21.72>(Back <02:22.15>to <02:22.29>let <02:22.70>you <02:22.88>know)<02:23.80>\n"; // backing vocals past the line's own end
+        var h = Mount();
+        try
+        {
+            await ShowPickOverOwnTtmlAsync(h, Result(synced: words));
+            var shown = h.Vm.LyricLines.ToList();
+            var swaps = 0;
+            h.Vm.LyricsSwapPending += (_, _) => swaps++;
+
+            await h.Vm.SaveLyricsAsTtmlCommand.ExecuteAsync(null);
+            await DrainWriterLaneAsync();
+            await PumpUntilAsync(() => h.Vm.LastAppliedSource == "Sidecar:Ttml");
+            await PumpUntilAsync(() => false, 150);
+
+            Assert.Equal("Sidecar:Ttml", h.Vm.LastAppliedSource);
+            Assert.Equal(0, swaps);
+            Assert.Equal(shown, h.Vm.LyricLines);
+        }
+        finally { Cleanup(h.Track); }
+    }
+
+    /// <summary>When the files read otherwise than the lines shown, the page reloads as before
+    /// (here the song was marked as having no lyrics while the save asked).</summary>
+    [AvaloniaFact]
+    public async Task Save_ThatReadsBackOtherwise_ReloadsAsBefore()
+    {
+        var h = Mount();
+        try
+        {
+            await ShowPickOverOwnTtmlAsync(h, Result(synced: Lrc));
+            var swaps = 0;
+            h.Vm.LyricsSwapPending += (_, _) => swaps++;
+            h.Vm.ConfirmReplaceLyrics = _ => { h.Track.NoLyrics = true; return Task.FromResult(true); };
+
+            await h.Vm.SaveLyricsToFileCommand.ExecuteAsync(null);
+            await DrainWriterLaneAsync();
+            await PumpUntilAsync(() => h.Vm.IsMarkedNoLyrics);
+
+            Assert.True(h.Vm.IsMarkedNoLyrics);
+            Assert.Empty(h.Vm.LyricLines);
+            Assert.True(swaps > 0);
+        }
+        finally { Cleanup(h.Track); }
     }
 }

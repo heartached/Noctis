@@ -230,6 +230,7 @@ public sealed class SearchQuery
              || Text(t.Album, t.SearchAlbumKey, term)
              || Text(t.AlbumArtist, t.SearchAlbumArtistKey, term)
              || Text(t.Genre, t.SearchGenreKey, term)
+             || ShownGenre(t, term)
              || IsYear(t.Year, term.Text)
              // The song's Version tag ("acoustic"), which the title may not say.
              || (!string.IsNullOrEmpty(t.Version) && Text(t.Version, null, term)),
@@ -260,15 +261,36 @@ public sealed class SearchQuery
         return false;
     }
 
-    /// <summary>A genre list ("Pop; Rock"): exact = one whole genre (<see cref="Track.SplitGenres"/>).</summary>
+    /// <summary>A genre list ("Pop; Rock"): exact = one whole genre (<see cref="Track.SplitGenres"/>).
+    /// With genre renames or merges (<see cref="GenreRules"/>) the shown names match too, so
+    /// "Hip-Hop" finds the songs tagged "Hip Hop" that show under it; the file's text still matches.</summary>
     private static bool Genre(string? source, string? sourceKey, Term term)
     {
         sourceKey ??= SearchText.Normalize(source);
-        if (!SearchText.Matches(source, sourceKey, term.Text, term.Key)) return false;
+        if (!SearchText.Matches(source, sourceKey, term.Text, term.Key))
+        {
+            if (GenreRules.Active == null) return false;
+            foreach (var genre in Track.SplitGenres(source))
+            {
+                var key = SearchText.Normalize(genre);
+                if (SearchText.Matches(genre, key, term.Text, term.Key)
+                    && (!term.Exact || SearchText.MatchesWhole(genre, key, term.Text, term.Key))) return true;
+            }
+            return false;
+        }
         if (!term.Exact || SearchText.MatchesWhole(source, sourceKey, term.Text, term.Key)) return true;
         foreach (var genre in Track.SplitGenres(source))
             if (SearchText.MatchesWhole(genre, SearchText.Normalize(genre), term.Text, term.Key)) return true;
         return false;
+    }
+
+    /// <summary>A free word against the genres as shown, only while a genre rename, merge or the
+    /// one-spelling switch applies (<see cref="GenreRules"/>); cached per song.</summary>
+    private static bool ShownGenre(Track t, Term term)
+    {
+        if (GenreRules.Active == null || string.IsNullOrEmpty(t.Genre)) return false;
+        var (text, key) = t.SearchShownGenre;
+        return Text(text, key, term);
     }
 
     /// <summary>A free word or phrase: exact = whole words in order ("coin" skips "Aucoin").</summary>

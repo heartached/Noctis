@@ -135,9 +135,14 @@ public static class SmartPlaylistEvaluator
             RuleField.Artist => EvaluateString(track.Artist ?? "", rule),
             RuleField.Album => EvaluateString(track.Album ?? "", rule),
             // A multi-genre track ("Rock; Pop", GitHub #123 follow-up) matches "is Pop" too.
-            RuleField.Genre => EvaluateString(track.Genre ?? "", rule)
-                               || (rule.Operator != RuleOperator.DoesNotContain
-                                   && Track.SplitGenres(track.Genre).Any(g => EvaluateString(g, rule))),
+            // Discord 12-17: genres show through renames and merges (GenreRules): "is Rap" after Rap
+            // was renamed Hip-Hop takes the whole Hip-Hop genre, as the genre page does.
+            RuleField.Genre => rule.Operator == RuleOperator.DoesNotContain
+                ? EvaluateString(track.Genre ?? "", rule) && Track.SplitGenres(track.Genre).All(g => EvaluateString(g, rule))
+                : EvaluateString(track.Genre ?? "", rule)
+                  || Track.SplitGenres(track.Genre).Any(g => EvaluateString(g, rule))
+                  || (rule.Operator == RuleOperator.Equals && !string.IsNullOrWhiteSpace(rule.Value)
+                      && GenreRules.Active != null && Track.SharesGenre(new[] { rule.Value.Trim() }, track.Genre)),
             RuleField.Composer => EvaluateString(track.Composer ?? "", rule),
             RuleField.Codec => EvaluateString(track.Codec ?? "", rule),
             RuleField.Year => EvaluateNumeric(track.Year, rule),

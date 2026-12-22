@@ -21,21 +21,10 @@
 
     <Styles.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <!-- The filled field tones (PillFieldBackground*) live app-wide in Styles.axaml
-                     and the theme overlays, shared with the Settings page's pill boxes. -->
-                <ResourceDictionary x:Key="Dark">
-                    <!-- 1px rim: brighter along the top edge, as light catching the card. -->
-                    <LinearGradientBrush x:Key="PillDialogRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-                        <GradientStop Offset="0" Color="#38FFFFFF" />
-                        <GradientStop Offset="0.25" Color="#14FFFFFF" />
-                        <GradientStop Offset="1" Color="#0AFFFFFF" />
-                    </LinearGradientBrush>
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="PillDialogRimBrush" Color="#14000000" />
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
+            <!-- The filled field tones (PillFieldBackground*) live app-wide in Styles.axaml
+                 and the theme overlays, shared with the Settings page's pill boxes. So does the
+                 card's rim (PillDialogRimBrush, 12-16): defined here it hid the level
+                 Settings › Appearance › Borders lays over the app's resources. -->
 
             <!-- Dim over the blurred app: light, the blur does most of the separating.
                  Same strength as the plain overlay the other pop-ups use. -->
@@ -108,7 +97,7 @@
                                               Padding="{TemplateBinding Padding}" />
                         </Border>
                         <Border CornerRadius="{TemplateBinding CornerRadius}"
-                                BorderThickness="1"
+                                BorderThickness="{DynamicResource OutlineThickness}"
                                 BorderBrush="{DynamicResource PillDialogRimBrush}"
                                 IsHitTestVisible="False" />
                     </Panel>
@@ -132,7 +121,8 @@
          lyrics panels). The well's 10px top and bottom padding plus this 10px keeps the bar a
          full corner radius clear of each end, as SettingsScrollViewer does in its card. Pinned
          by LyricsWellScrollbarTests. (Organize Files' preview used this too until its bar moved
-         out to the dialog's right edge, 10-27.) -->
+         out to the dialog's right edge, 10-27.) A scroll area that runs down to the card's own
+         bottom edge uses its sibling card-scroll (Styles.axaml). -->
     <Style Selector="ScrollViewer.well-scroll /template/ ScrollBar:vertical">
         <Setter Property="Margin" Value="2,10,0,10" />
     </Style>
@@ -144,7 +134,7 @@
     <Style Selector="Border.pill-popover">
         <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PillDialogRimBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}" />
         <Setter Property="CornerRadius" Value="24" />
         <Setter Property="BoxShadow" Value="0 10 30 0 #90000000" />
     </Style>

@@ -70,6 +70,10 @@ public interface IYouTubeVideoSource
     /// <summary>A playable video-only stream URL for the id (expires after some hours).</summary>
     Task<string> ResolveStreamUrlAsync(string videoId, int maxHeight, CancellationToken ct);
 
+    /// <summary>The address of the video's smallest audio-only stream (12-16: the music video is
+    /// lined up with the song by its sound), or null when there is none or it cannot be had.</summary>
+    Task<string?> ResolveAudioUrlAsync(string videoId, CancellationToken ct) => Task.FromResult<string?>(null);
+
     /// <summary>One storyboard sheet's image bytes (<see cref="YouTubeStoryboardSheet.Url"/>), or
     /// null when it could not be had. Never throws except for cancellation. Without it the still
     /// picture check (#307) says Unknown and the match stays as before.</summary>

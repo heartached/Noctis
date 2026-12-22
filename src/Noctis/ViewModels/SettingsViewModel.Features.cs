@@ -300,6 +300,9 @@ public partial class SettingsViewModel
     /// the Account &amp; Devices tab is showing (OnFeatureTabOpened starts and stops it).</summary>
     private DispatcherTimer? _phoneDevicesTicker;
 
+    /// <summary>Test hook: the minute ticker is running.</summary>
+    internal bool PhoneDevicesTickerRunningForTests => _phoneDevicesTicker?.IsEnabled == true;
+
     private void SetPhoneDevicesTicker(bool on)
     {
         if (!on) { _phoneDevicesTicker?.Stop(); return; }
@@ -608,6 +611,7 @@ public partial class SettingsViewModel
         {
             OnPropertyChanged(nameof(CheckForUpdatesButtonText));
             OnPropertyChanged(nameof(UpdateButtonText));
+            OnPropertyChanged(nameof(AppVersion));
         }
     }
 }

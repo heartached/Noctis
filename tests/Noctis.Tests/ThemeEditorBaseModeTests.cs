@@ -199,39 +199,5 @@ public class ThemeEditorBaseModeTests
         Assert.Equal(light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark, app.RequestedThemeVariant);
     }
 
-    private static void EnsureAppStyles()
-    {
-        var app = Application.Current!;
-        if (app.Resources.TryGetResource("HeartFillIcon", null, out _)) return;
-        app.Resources["InterSemiBold"] = FontFamily.Default;
-        app.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Icons.axaml") });
-        app.Styles.Add(new StyleInclude(new Uri("avares://Noctis/")) { Source = new Uri("avares://Noctis.UI/Assets/Styles.axaml") });
-    }
-
-    // The colour could only be opened from its 26px swatch; the whole row opens it now.
-    [AvaloniaFact]
-    public void AColourRow_OpensItsPicker()
-    {
-        EnsureAppStyles();
-        var dialog = new ThemeEditorDialog(new ThemeEditorViewModel(null, Array.Empty<string>()));
-        dialog.Show();
-        Dispatcher.UIThread.RunJobs();
-        try
-        {
-            var rows = dialog.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("color-row")).ToList();
-            Assert.Equal(3, rows.Count);
-            var picker = Assert.Single(rows[1].GetVisualDescendants().OfType<ColorPickerFlyout>());
-            Assert.False(picker.IsOpen);
-
-            rows[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.True(picker.IsOpen);
-        }
-        finally
-        {
-            dialog.Close();
-            Dispatcher.UIThread.RunJobs();
-        }
-    }
+    // AColourRow_OpensItsPicker moved to ThemeEditorDesignB1217Tests (the rows became tiles, 12-17).
 }

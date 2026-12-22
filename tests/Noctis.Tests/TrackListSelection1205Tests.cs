@@ -335,9 +335,10 @@ public class TrackListSelection1205Tests
         var p = await Mount(kind);
         ClickRow(p, 1);
         ClickRow(p, 2, TestKeys.Primary);
-        // Below the last row: the list's bottom padding (room for the playback island).
+        // Below the last row: the list's bottom padding (room for the playback island); on the
+        // playlist page (12-17e) the gap before the Featured Artists strip, 40 high.
         var last = p.Row(p.Songs.Count - 1);
-        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 40), p.Win)!.Value);
+        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 20), p.Win)!.Value);
         Assert.Empty(p.Selected);
         p.Win.Close();
     }
@@ -439,6 +440,27 @@ public class TrackListSelection1205Tests
         Key(p, Avalonia.Input.Key.Delete);
         Pump();
         Assert.Equal(6, p.Playlist!.TrackIds.Count);
+        p.Win.Close();
+    }
+
+    /// <summary>12-17: with the caret in an empty box (the search box after a search), Escape still
+    /// puts the selection down; with text in the box the key stays the box's.</summary>
+    [AvaloniaTheory]
+    [InlineData("", true)]
+    [InlineData("abc", false)]
+    public async Task Escape_WhileATextBoxHasFocus_ClearsTheSelectionOnlyWhenTheBoxIsEmpty(string text, bool clears)
+    {
+        var p = await Mount("songs");
+        ClickRow(p, 1);
+        ClickRow(p, 2, TestKeys.Primary);
+        var box = new TextBox { Text = text };
+        ((Panel)p.View.GetVisualDescendants().OfType<Grid>().First()).Children.Add(box);
+        Pump();
+        box.Focus();
+        Pump();
+        Key(p, Avalonia.Input.Key.Escape);
+        Pump();
+        Assert.Equal(clears ? 0 : 2, p.Selected.Count);
         p.Win.Close();
     }
 
@@ -641,6 +663,54 @@ public class TrackListSelection1205Tests
         Assert.True(p.State.IsCheckMode);
         Key(p, Avalonia.Input.Key.Escape);
         Assert.False(p.State.IsCheckMode);
+        Assert.Empty(p.Selected);
+        p.Win.Close();
+    }
+
+    /// <summary>Owner 12-17: the bar lost its X. Every song list still puts it down without it:
+    /// Esc and a click beside the rows (LibrarySongsView / AlbumDetailView / PlaylistView
+    /// OnViewKeyDown through WindowKeyForwarder, and their plain-background press), and in
+    /// checkbox mode Esc, Enter and the bar's Done.</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Lists))]
+    public async Task Bar_HasNoX_EscAClickBesideTheRowsDoneAndEnter_EachPutItDown(string kind)
+    {
+        var p = await Mount(kind);
+        var bar = p.View.GetVisualDescendants().OfType<TrackSelectionBar>().Single();
+        Assert.DoesNotContain(bar.GetVisualDescendants().OfType<Button>(), b => b.Name == "ClearButton");
+        void SelectTwo()
+        {
+            ClickRow(p, 1);
+            ClickRow(p, 2, TestKeys.Primary);
+            Assert.True(p.State.IsBarShown);
+        }
+
+        SelectTwo();
+        Key(p, Avalonia.Input.Key.Escape);
+        Assert.False(p.State.IsBarShown);
+        Assert.Empty(p.Selected);
+
+        SelectTwo();
+        var last = p.Row(p.Songs.Count - 1);
+        Click(p, last.TranslatePoint(new Point(300, last.Bounds.Height + 20), p.Win)!.Value);
+        Assert.False(p.State.IsBarShown);
+        Assert.Empty(p.Selected);
+
+        await StartCheckMode(p, 1);
+        Assert.True(p.State.IsBarShown);
+        Key(p, Avalonia.Input.Key.Escape);
+        Assert.False(p.State.IsBarShown);
+
+        await StartCheckMode(p, 1);
+        Key(p, Avalonia.Input.Key.Enter);
+        Assert.False(p.State.IsBarShown);
+
+        await StartCheckMode(p, 1);
+        var done = bar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DoneButton");
+        Assert.True(done.IsEffectivelyVisible);
+        done.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Pump();
+        Assert.False(p.State.IsBarShown);
         Assert.Empty(p.Selected);
         p.Win.Close();
     }

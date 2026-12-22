@@ -19,6 +19,11 @@ public sealed class SettingsSearchIndex
     public const string CardClass = "setting-card";
     public const string HiddenClass = "search-hidden";
 
+    /// <summary>On a sub-tab's container (SettingsSubTabPage, layout B): hidden because another
+    /// sub-tab is picked, not because the page gates its cards off, so its cards still count
+    /// (the rail's badges count hits in every sub-tab).</summary>
+    public const string SubTabPageClass = "settings-subtab";
+
     /// <summary>On every fold that a switch in the same card opens (Song Transitions, Discord Rich
     /// Presence, Skip Silence, Music Videos, ...): its rows stay searchable while it is shut, so
     /// "AutoMix" or a Discord option finds the card and its switch (12-13: they found nothing
@@ -29,7 +34,19 @@ public sealed class SettingsSearchIndex
     /// every switch-opened fold in SettingsView marked.</summary>
     public const string SearchWhileFoldedClass = "search-while-folded";
 
-    public sealed record Entry(string Tab, Border Card, Control Panel, IReadOnlyList<TextBlock> Blocks)
+    /// <summary>
+    /// What a card stands for that is not inside it (owner 12-17, Integrations design C: a tile's
+    /// options live in its pop-up over the sheet). The body's text counts as the card's own, read
+    /// as the pop-up would show it: the body itself being shut (no pop-up open) does not hide it,
+    /// rows hidden inside it still do (unless marked <see cref="SearchWhileFoldedClass"/>).
+    /// </summary>
+    public static readonly AttachedProperty<Control?> SearchBodyProperty =
+        AvaloniaProperty.RegisterAttached<SettingsSearchIndex, Border, Control?>("SearchBody");
+
+    public static void SetSearchBody(Border card, Control? body) => card.SetValue(SearchBodyProperty, body);
+    public static Control? GetSearchBody(Border card) => card.GetValue(SearchBodyProperty);
+
+    public sealed record Entry(string Tab, Border Card, Control Panel, IReadOnlyList<TextBlock> Blocks, Control? Body = null)
     {
         /// <summary>
         /// Section name plus the text of the rows the page shows right now. Read at query
@@ -38,13 +55,17 @@ public sealed class SettingsSearchIndex
         /// marked <see cref="SearchWhileFoldedClass"/> is the exception: its card's own switch
         /// opens it.
         /// </summary>
-        public string Text => Tab + ' ' + string.Join(' ', Blocks
+        public string Text => Tab + ' ' + TabLabel + ' ' + string.Join(' ', Blocks
             .Where(t => !string.IsNullOrWhiteSpace(t.Text) && IsShownInCard(t))
             .Select(t => t.Text));
 
+        /// <summary>The section's name as the rail shows it, in the UI language: <see cref="Tab"/>
+        /// is the English key, so "Über" found nothing in German while "about" did.</summary>
+        private string TabLabel => Localization.Loc.T(ViewModels.SettingsViewModel.TabLabelKey(Tab));
+
         private bool IsShownInCard(TextBlock block)
         {
-            for (ILogical? v = block; v != null && !ReferenceEquals(v, Card); v = v.LogicalParent)
+            for (ILogical? v = block; v != null && !ReferenceEquals(v, Card) && !ReferenceEquals(v, Body); v = v.LogicalParent)
                 if (v is Visual { IsVisible: false } hidden && !hidden.Classes.Contains(SearchWhileFoldedClass)) return false;
             return true;
         }
@@ -64,6 +85,8 @@ public sealed class SettingsSearchIndex
                     if (visual.IsVisible) continue;
                     // Hidden by us, not by the page: still a real card.
                     if (ReferenceEquals(v, Card) && Card.Classes.Contains(HiddenClass)) continue;
+                    // In a sub-tab that is not picked: still a real card.
+                    if (visual.Classes.Contains(SubTabPageClass)) continue;
                     return false;
                 }
                 return true;
@@ -89,10 +112,13 @@ public sealed class SettingsSearchIndex
                 // The section name is part of the text so "audio" or "about" finds the
                 // section's cards, the way a person would expect. Selectable text (the
                 // Developer session log) is content, not a setting's label.
-                var blocks = card.GetLogicalDescendants().OfType<TextBlock>()
+                var body = GetSearchBody(card);
+                var blocks = card.GetLogicalDescendants()
+                    .Concat(body?.GetLogicalDescendants() ?? Enumerable.Empty<ILogical>())
+                    .OfType<TextBlock>()
                     .Where(t => t is not SelectableTextBlock)
                     .ToList();
-                entries.Add(new Entry(tab, card, panel, blocks));
+                entries.Add(new Entry(tab, card, panel, blocks, body));
             }
         }
         return new SettingsSearchIndex(entries);
@@ -102,7 +128,11 @@ public sealed class SettingsSearchIndex
         => query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private static bool Matches(Entry e, string[] tokens)
-        => tokens.All(t => e.Text.Contains(t, StringComparison.OrdinalIgnoreCase));
+    {
+        // Text is read from the page each time: once per card, not once per word.
+        var text = e.Text;
+        return tokens.All(t => text.Contains(t, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>Cards matching every word of the query; empty query → nothing.</summary>
     public IReadOnlyList<Entry> Query(string query)
@@ -137,22 +167,36 @@ public sealed class SettingsSearchIndex
     /// </summary>
     private void HideEmptySectionTitles(bool searching)
     {
+        foreach (var (title, cards) in _titleGroups ??= TitleGroups())
+        {
+            var hide = searching && cards.Count > 0 && cards.All(c => c.Classes.Contains(HiddenClass) || !c.IsVisible);
+            if (hide) title.Classes.Add(HiddenClass);
+            else title.Classes.Remove(HiddenClass);
+        }
+    }
+
+    // Each section title with the cards it heads, found once (12-19): walking every page's whole
+    // tree for them on each keystroke was most of a keystroke's work (~1 MB of iterators per key
+    // over the thirteen pages). The pages' titles and cards are fixed XAML; only their classes
+    // and visibility change, and those are still read on every query.
+    private List<(TextBlock Title, List<Border> Cards)>? _titleGroups;
+
+    private List<(TextBlock Title, List<Border> Cards)> TitleGroups()
+    {
+        var groups = new List<(TextBlock, List<Border>)>();
         foreach (var panel in _entries.Select(e => e.Panel).Distinct())
         {
             foreach (var title in panel.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(SectionTitleClass)))
             {
-                var hide = false;
-                if (searching && title.Parent is Panel host)
-                {
-                    var cards = host.Children.SkipWhile(c => !ReferenceEquals(c, title)).Skip(1)
+                var cards = title.Parent is Panel host
+                    ? host.Children.SkipWhile(c => !ReferenceEquals(c, title)).Skip(1)
                         .TakeWhile(c => !HasSectionTitle(c))
-                        .SelectMany(CardsOf).ToList();
-                    hide = cards.Count > 0 && cards.All(c => c.Classes.Contains(HiddenClass) || !c.IsVisible);
-                }
-                if (hide) title.Classes.Add(HiddenClass);
-                else title.Classes.Remove(HiddenClass);
+                        .SelectMany(CardsOf).ToList()
+                    : new List<Border>();
+                groups.Add((title, cards));
             }
         }
+        return groups;
     }
 
     private static bool HasSectionTitle(Control c) =>

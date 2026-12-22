@@ -66,7 +66,7 @@ public class SongsViewOptionsDialogTests
         host.Card is { } card && card.Opacity > 0.999 && host.BackdropLayer!.Opacity > 0.999;
 
     /// <summary>The Songs and Settings view models as MainWindowViewModel wires them.</summary>
-    private static (LibrarySongsViewModel songs, SettingsViewModel settings) Shell(IPersistenceService? persistence = null)
+    internal static (LibrarySongsViewModel songs, SettingsViewModel settings) Shell(IPersistenceService? persistence = null)
     {
         var lib = new FakeLibraryService();
         var testPersistence = new TestPersistenceService();
@@ -336,16 +336,19 @@ public class SongsViewOptionsDialogTests
         {
             Id = Guid.NewGuid(), Title = "B low", Artist = "A", AlbumArtist = "A", Album = "A", Genre = "A",
             Duration = TimeSpan.FromMinutes(1), PlayCount = 1, IsFavorite = false, Rating = 1, Year = 1990, Bpm = 90, ReplayGainTrackDb = -9.0,
-            Bitrate = 128, SampleRate = 44100, DateAdded = new DateTime(2020, 1, 1), LastModified = new DateTime(2020, 1, 1),
+            Bitrate = 128, SampleRate = 44100, Codec = "aac", DateAdded = new DateTime(2020, 1, 1), LastModified = new DateTime(2020, 1, 1),
         };
         var high = new Track
         {
             Id = Guid.NewGuid(), Title = "A high", Artist = "Z", AlbumArtist = "Z", Album = "Z", Genre = "Z",
             Duration = TimeSpan.FromMinutes(9), PlayCount = 9, IsFavorite = true, Rating = 5, Year = 2020, Bpm = 180, ReplayGainTrackDb = 1.5,
-            Bitrate = 1411, SampleRate = 96000, DateAdded = new DateTime(2024, 1, 1), LastModified = new DateTime(2024, 1, 1),
+            Bitrate = 1411, SampleRate = 96000, Codec = "flac", DateAdded = new DateTime(2024, 1, 1), LastModified = new DateTime(2024, 1, 1),
         };
         var tracks = new List<Track> { low, high };
-        Assert.Equal(16, vm.SortOptions.Count);
+        // 17 with Format (12-18: its column header sorted by it, but neither this list nor the Sort
+        // menu named it, so the dialog showed Date Added while the list was sorted by Format).
+        Assert.Equal(17, vm.SortOptions.Count);
+        Assert.Contains(vm.SortOptions, o => o.Key == "Format");
         foreach (var option in vm.SortOptions)
         {
             var ascFirst = LibrarySongsViewModel.BuildFilteredAndSortedTracks(tracks, "", option.Key, true, false, "All")[0];
@@ -522,7 +525,7 @@ public class SongsViewOptionsLocalizationTests : IDisposable
             ["Album Artist"] = "Main.AlbumByArtist", ["Genre"] = "Main.Genre", ["Time"] = "Main.Time",
             ["Plays"] = "Main.Plays", ["IsFavorite"] = "Main.Favorite", ["Rating"] = "Main.Rating",
             ["Year"] = "Main.Year", ["Bpm"] = "Main.BPM", ["Bitrate"] = "Main.Bitrate",
-            ["SampleRate"] = "Main.SampleRate", ["ReplayGain"] = "LibrarySongs.ReplayGain",
+            ["SampleRate"] = "Main.SampleRate", ["ReplayGain"] = "LibrarySongs.ReplayGain", ["Format"] = "LibrarySongs.Format",
             ["Date Added"] = "Main.DateAdded", ["Date Modified"] = "Main.DateModified",
         };
         Assert.Equal(menuKeys.Keys.ToHashSet(), vm.SortOptions.Select(o => o.Key).ToHashSet());

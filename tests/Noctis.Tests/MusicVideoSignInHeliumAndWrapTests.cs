@@ -207,9 +207,10 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
         {
             Dispatcher.UIThread.RunJobs();
             var card = win.FindControl<Grid>("CardContent")!;
-            foreach (var name in new[] { "NoVideoButton", saved ? "RemoveSavedButton" : "SaveVideoButton", "AutomaticButton", "CloseButton" })
+            // 12-16: the song's choice is a switch (Automatic | Your pick | Off) beside the save pill.
+            foreach (var name in new[] { "ModeAutomaticSeg", "ModeChosenSeg", "ModeOffSeg", saved ? "RemoveSavedButton" : "SaveVideoButton", "CloseButton" })
             {
-                var button = win.FindControl<Button>(name)!;
+                var button = win.FindControl<Control>(name)!;
                 Assert.True(button.IsEffectivelyVisible, name);
                 var at = button.TranslatePoint(new Point(0, 0), card);
                 Assert.NotNull(at);
@@ -222,13 +223,14 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
         finally { win.Close(); }
     }
 
-    /// <summary>Owner 12-12 (over 12-09's layout): the title left and the X right in the header,
-    /// alone so in the accent (no Close at the bottom); the song's actions as labelled pills on
-    /// their own row; the Results | Link switch right above the pages. Still no song line and no
-    /// "Your choice: …" (owner 12-09). "No video" is a switch: on, it shows the accent fill and
-    /// "Back to automatic" hides (pressing "No video" again is the way back).</summary>
+    /// <summary>12-16 over 12-12's layout (owner: "the labels at the top are very confusing, like
+    /// the No video button and also the buttons below that"): the title left and the X alone right
+    /// in the header (in the accent, no Close at the bottom); what the song plays as one labelled
+    /// choice, Automatic | Your pick | Off, with "Save to computer" beside it; the Search results |
+    /// Paste a link switch right above the pages; "Playing now" on the video that plays. Still no
+    /// song line and no "Your choice: …" (owner 12-09).</summary>
     [AvaloniaFact]
-    public void Dialog_XInTheHeader_LabelledActions_SwitchAboveThePages()
+    public void Dialog_XAloneInTheHeader_TheSongsChoiceIsOneLabelledSwitch_PagesBelow()
     {
         var store = new MusicVideoChoiceStore(Path.Combine(_dir, "choices.json"));
         var service = new MusicVideoStreamService(new NoSource(), store);
@@ -240,8 +242,12 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
             Duration = TimeSpan.FromSeconds(213),
             FilePath = Path.Combine(_dir, "Never Gonna Give You Up.flac"),
         };
-        service.SetUserVideo(track, new YouTubeVideoInfo("dQw4w9WgXcQ", "Rick Astley - Never Gonna Give You Up (Official Video)", "Rick Astley", 213));
+        var picked = new YouTubeVideoInfo("dQw4w9WgXcQ", "Rick Astley - Never Gonna Give You Up (Official Video)", "Rick Astley", 213);
+        service.SetUserVideo(track, picked);
         var vm = new MusicVideoPickerViewModel(track, service);
+        vm.Results.Add(new MusicVideoCandidateRow(picked));
+        vm.Results.Add(new MusicVideoCandidateRow(new YouTubeVideoInfo("LM8dsLtUs2A", "Rick Astley - Never Gonna Give You Up (Lyrics)", "Lyrics", 213)));
+        foreach (var row in vm.Results) row.IsCurrent = row.Info.Id == picked.Id;
         var win = new MusicVideoPickerDialog { DataContext = vm };
         win.Show();
         try
@@ -249,9 +255,9 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             var card = win.FindControl<Grid>("CardContent")!;
             var texts = card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
-            Assert.DoesNotContain(texts, t => (t.Text ?? t.Inlines?.Text ?? string.Empty).Contains("Rick Astley"));
+            Assert.DoesNotContain(texts, t => (t.Text ?? t.Inlines?.Text ?? string.Empty) == "Rick Astley");
 
-            // Header: title at the left edge, the X on its row at the right, in the accent.
+            // Header: title at the left edge, the X alone on its row at the right, in the accent.
             var title = win.FindControl<TextBlock>("TitleText")!;
             var close = win.FindControl<Button>("CloseButton")!;
             var titleAt = title.TranslatePoint(default, card)!.Value;
@@ -261,53 +267,79 @@ public class MusicVideoSignInHeliumAndWrapTests : IDisposable
             Assert.True(Math.Abs(titleAt.Y + title.Bounds.Height / 2 - (closeAt.Y + close.Bounds.Height / 2)) < 4);
             Assert.Contains("pill-round", close.Classes);
             Assert.Contains("pill-primary", close.Classes);
+            Assert.Single(win.FindControl<StackPanel>("HeaderActions")!.Children, c => c.IsVisible);
 RoundGlyphCentring1212Tests.AssertRoundButtonsHaveHoverRoom(win); // owner 12-12: hovered, the circles keep their sides
-            // Nothing else is a Close button: the bottom one is gone.
             Assert.Single(card.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Command == vm.CloseCommand);
 
-            // The actions: each a pill with its name written on it, above the switch.
-            var actions = win.FindControl<WrapPanel>("SongActions")!;
-            // Owner 12-12: "No video" sits beside the X, on the header's line.
-            var noVideoButton = win.FindControl<Button>("NoVideoButton")!;
-            Assert.Same(close.Parent, noVideoButton.Parent);
-            var noVideoAt = noVideoButton.TranslatePoint(default, card)!.Value;
-            Assert.True(Math.Abs(noVideoAt.Y + noVideoButton.Bounds.Height / 2 - (closeAt.Y + close.Bounds.Height / 2)) < 1);
-            Assert.True(noVideoAt.X < closeAt.X);
-            foreach (var name in new[] { "SaveVideoButton", "AutomaticButton" })
-            {
-                var b = win.FindControl<Button>(name)!;
-                Assert.Same(actions, b.Parent);
-                if (!b.IsEffectivelyVisible) continue;
-                Assert.Contains(b.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text));
-            }
-            Assert.True(win.FindControl<Button>("AutomaticButton")!.IsEffectivelyVisible);
-            Assert.Equal(Loc.T("MusicVideo.NoVideoShort"),
-                win.FindControl<Button>("NoVideoButton")!.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            // The song's choice: a labelled switch, its three states written out, under the header.
+            var label = win.FindControl<TextBlock>("ModeLabel")!;
+            Assert.Equal(Loc.T("MusicVideo.ModeLabel"), label.Text);
+            var auto = win.FindControl<RadioButton>("ModeAutomaticSeg")!;
+            var chosen = win.FindControl<RadioButton>("ModeChosenSeg")!;
+            var off = win.FindControl<RadioButton>("ModeOffSeg")!;
+            Assert.Equal(Loc.T("MusicVideo.ModeAutomatic"), auto.Content);
+            Assert.Equal(Loc.T("MusicVideo.ModeChosen"), chosen.Content);
+            Assert.Equal(Loc.T("MusicVideo.ModeOff"), off.Content);
+            Assert.True(chosen.IsEffectivelyVisible && chosen.IsChecked == true);
+            Assert.False(auto.IsChecked == true || off.IsChecked == true);
+            // Owner 12-18: the artist page's switch, its white pill on the pick from the first show.
+            SegmentedPill.AssertSharedLook(chosen);
+            Assert.True(SegmentedPill.PumpUntil(() => SegmentedPill.RestsOn(chosen)));
+            Assert.True(label.TranslatePoint(default, card)!.Value.Y > closeAt.Y + close.Bounds.Height);
+            Assert.Equal(Loc.T("MusicVideo.ModeAutomaticTip", Loc.T("Settings.MusicVideoAutoFind")), ToolTip.GetTip(auto));
+            foreach (var seg in new[] { auto, chosen, off }) Assert.NotNull(ToolTip.GetTip(seg));
 
-            // Results first; Link shows the link box instead of the list. The switch shares the
-            // actions' row, above the pages.
+            // "Save to computer", with its name written on it, beside the switch.
+            var actions = win.FindControl<WrapPanel>("SongActions")!;
+            var save = win.FindControl<Button>("SaveVideoButton")!;
+            Assert.Same(actions, save.Parent);
+            Assert.Null(win.FindControl<Button>("NoVideoButton"));
+            Assert.Null(win.FindControl<Button>("AutomaticButton"));
+
+            // The playing video is marked "Playing now" and has no Use button; the others have one.
+            var rows = card.GetVisualDescendants().OfType<Border>().Where(b => b.Name == "PlayingNowBadge").ToList();
+            Assert.Single(rows, b => b.IsEffectivelyVisible);
+            Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == Loc.T("MusicVideo.Current"));
+            var useButtons = card.GetVisualDescendants().OfType<Button>().Where(b => b.Command == vm.UseCandidateCommand).ToList();
+            Assert.Equal(1, useButtons.Count(b => b.IsEffectivelyVisible));
+
+            // Search results first; Paste a link shows the link box instead of the list. The page
+            // switch sits under the song's choice, right above the pages.
             var link = win.FindControl<TextBox>("LinkBox")!;
-            var seg = win.FindControl<RadioButton>("ResultsPageSeg")!;
+            var seg2 = win.FindControl<RadioButton>("ResultsPageSeg")!;
             Assert.True(vm.IsResultsPage);
             Assert.False(link.IsEffectivelyVisible);
-            win.FindControl<RadioButton>("LinkPageSeg")!.IsChecked = true;
-            Dispatcher.UIThread.RunJobs();
+            Assert.True(seg2.TranslatePoint(default, card)!.Value.Y > off.TranslatePoint(default, card)!.Value.Y + off.Bounds.Height);
+            var linkSeg = win.FindControl<RadioButton>("LinkPageSeg")!;
+            SegmentedPill.AssertSharedLook(linkSeg);
+            Assert.True(SegmentedPill.RestsOn(seg2));
+            SegmentedPill.AssertSlides(seg2, linkSeg, () => linkSeg.IsChecked = true);
             Assert.True(vm.IsLinkPage);
             Assert.True(link.IsEffectivelyVisible);
-            Assert.False(win.FindControl<TextBlock>("SearchStatusText")!.IsEffectivelyVisible);
-            var actionsY = actions.TranslatePoint(default, card)!.Value.Y;
-            var segY = seg.TranslatePoint(default, card)!.Value.Y;
-            Assert.True(Math.Abs(actionsY - segY) < 6, $"actions at {actionsY:0.#}, switch at {segY:0.#}");
-            Assert.True(segY < link.TranslatePoint(default, card)!.Value.Y);
+            Assert.True(seg2.TranslatePoint(default, card)!.Value.Y < link.TranslatePoint(default, card)!.Value.Y);
 
-            var noVideo = win.FindControl<Button>("NoVideoButton")!;
-            Assert.False(noVideo.Classes.Contains("accent-pill"));
+            // Off: no video for the song, at once; the dialog stays on the new state.
+            var closed = false;
+            vm.Closed += (_, _) => closed = true;
+            off.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(MusicVideoChoiceKind.NoVideo, service.GetChoice(track)?.Kind);
+            Assert.True(vm.IsOffMode);
+            Assert.False(chosen.IsEffectivelyVisible); // no pick of the user's left to go back to
+            Assert.False(closed);
+            Assert.DoesNotContain(vm.Results, r => r.IsCurrent);
+
+            // Automatic: the user's choice is forgotten.
+            auto.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(service.GetChoice(track));
+            Assert.True(vm.IsAutomaticMode && !vm.IsOffMode && !vm.IsChosenMode);
+
+            // The commands the menus use still work as before ("No video" toggles).
             vm.NoVideoCommand.Execute(null);
             Assert.Equal(MusicVideoChoiceKind.NoVideo, service.GetChoice(track)?.Kind);
             var again = new MusicVideoPickerViewModel(track, service);
-            Assert.True(again.IsNoVideo);
-            Assert.True(again.HasUserChoice);
-            Assert.False(again.HasUserVideo); // "Back to automatic" hides: "No video" again is the way back
+            Assert.True(again.IsOffMode);
             again.NoVideoCommand.Execute(null);
             Assert.Null(service.GetChoice(track));
         }

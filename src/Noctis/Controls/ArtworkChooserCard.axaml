@@ -162,10 +162,8 @@
             </Style>
         </Border.Styles>
         <StackPanel Spacing="12">
-            <StackPanel Spacing="1">
-                <TextBlock Text="{Binding #Root.Title}" FontSize="14" FontWeight="Bold"/>
-                <TextBlock Text="{Binding #Root.Subtitle}" FontSize="11" Opacity="0.5"/>
-            </StackPanel>
+            <!-- Owner 12-20: no heading ("Choose Animated Artwork" / "From Apple Music") over
+                 the search box; the card starts with the box. Title names it for screen readers. -->
 
             <!-- Refine and search again in place. Empty = the track's tags, which the
                  watermark shows. -->

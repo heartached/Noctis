@@ -773,7 +773,8 @@ public class PluginsGridTests : IDisposable
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         using var m = Mount(withClient: false);
-        m.Vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
+        // Layout B (owner 12-19): Interface Size sits in Appearance › Window and glass.
+        m.Vm.ShowSettingsTab(SettingsViewModel.TabAppearance, SettingsViewModel.SubAppearanceWindow);
         var view = new SettingsView { DataContext = m.Vm };
         var window = new Window { Width = 1100, Height = 900, Content = view };
         try

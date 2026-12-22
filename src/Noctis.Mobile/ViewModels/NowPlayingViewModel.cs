@@ -305,6 +305,11 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     /// starts in its own order and turns Shuffle off.</summary>
     public bool KeepShuffleOn { get; set; }
 
+    /// <summary>Settings › Listening › Previous Restarts the Song (Discord 12-16, the desktop's
+    /// PreviousRestartsSong; set by ShellViewModel). On by default: past 3 seconds Previous starts
+    /// the song over. Off, it goes to the song before, and starts over only with none before.</summary>
+    public bool PreviousRestartsSong { get; set; } = true;
+
     private bool KeepsShuffle => KeepShuffleOn && IsShuffleEnabled;
 
     /// <summary>Replace the queue with <paramref name="tracks"/> and start at <paramref name="startIndex"/>.
@@ -479,7 +484,8 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Previous()
     {
-        if (CurrentTrack != null && Position > TimeSpan.FromSeconds(3))
+        if (CurrentTrack != null && Position > TimeSpan.FromSeconds(3)
+            && (PreviousRestartsSong || _queue.History.Count == 0))
         {
             Seek(TimeSpan.Zero);
             return;
@@ -789,14 +795,16 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
         _player.PrepareNext(upcoming.FilePath);
     }
 
-    private void StopPlayback()
+    /// <param name="keepPlace">The song stays where it was, for the next Play (its computer did not
+    /// answer), instead of going back to its start.</param>
+    private void StopPlayback(bool keepPlace = false)
     {
         _playGeneration++;
         _engineLoaded = false;
         FlushListened();
         _player.Stop();
         IsPlaying = false;
-        Position = TimeSpan.Zero;
+        if (!keepPlace) Position = TimeSpan.Zero;
         SyncUpNext();
         SaveStateNow();
     }
@@ -1028,7 +1036,7 @@ public sealed partial class NowPlayingViewModel : ObservableObject, IDisposable
             }
             else
             {
-                StopPlayback();
+                StopPlayback(keepPlace: NeedsComputer(CurrentTrack));
                 ShowProblem(ComputerUnreachableStopped);
             }
             return;

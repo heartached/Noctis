@@ -17,6 +17,25 @@ public partial class ListeningHistoryPane : UserControl
     {
         InitializeComponent();
         WeekCard.Tapped += OnWeekCardTapped;
+        // First layout, rotation, another language's wider chips.
+        PeriodScroll.ScrollChanged += (_, e) =>
+        {
+            if (e.ExtentDelta != default || e.ViewportDelta != default) ShowSelectedPeriod();
+        };
+    }
+
+    /// <summary>The chosen period whole in its row: All Time, the default, is the last of five chips
+    /// and opened cut off at the right edge (12-17).</summary>
+    private void ShowSelectedPeriod()
+    {
+        if (PeriodChips.Children.FirstOrDefault(c => c.Classes.Contains("selected")) is not { } chip) return;
+        var inset = PeriodChips.Margin.Left;
+        var left = chip.Bounds.X + PeriodChips.Bounds.X - inset;
+        var right = chip.Bounds.Right + PeriodChips.Bounds.X + inset;
+        var x = PeriodScroll.Offset.X;
+        if (right > x + PeriodScroll.Viewport.Width) x = right - PeriodScroll.Viewport.Width;
+        if (left < x) x = left;
+        PeriodScroll.Offset = PeriodScroll.Offset.WithX(x);
     }
 
     private void OnWeekCardTapped(object? sender, TappedEventArgs e)

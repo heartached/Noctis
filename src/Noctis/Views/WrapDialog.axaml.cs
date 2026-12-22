@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Noctis.Helpers;
+using Noctis.Services;
 using Noctis.ViewModels;
 
 namespace Noctis.Views;
@@ -153,6 +154,23 @@ public partial class WrapDialog : Window
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Plays "2026 Wrapped" (the year rule, as every way in), over this dialog.</summary>
+    private async void OnRecapClick(object? sender, RoutedEventArgs e)
+    {
+        // async void: an escaped exception would crash the app.
+        if (Vm is not { } vm) return;
+        try
+        {
+            await RecapMusicApp.LoadMutedAsync();
+            var recap = new RecapViewModel(vm.PlayHistory, vm.Library, vm.Archive, audio: RecapMusicApp.Create(), fileExists: File.Exists);
+            await RecapDialog.ShowAsync(recap, this);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WrapDialog] Recap failed: {ex.Message}");
+        }
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {

@@ -33,7 +33,8 @@ public static class AutoMixTransitionPlanner
         if (IsContentTypeExcluded(current) || IsContentTypeExcluded(next))
             return AutoMixTransitionPlan.None("AutoMix skipped: content type or genre excluded", currentSilence, nextSilence);
 
-        if (options.AvoidAutoMixForAlbums && !options.ShuffleEnabled && IsSequentialAlbumTrack(current, next))
+        if (options.AvoidAutoMixForAlbums && !options.ShuffleEnabled &&
+            (options.SameAlbumSource || IsSequentialAlbumTrack(current, next)))
             return AutoMixTransitionPlan.None("AutoMix skipped: same album sequential track", currentSilence, nextSilence);
 
         var currentSeconds = GetEffectiveDurationSeconds(current);
@@ -166,12 +167,27 @@ public static class AutoMixTransitionPlanner
             usedKey: !missingKey);
     }
 
-    public static bool IsSequentialAlbumTrack(Track current, Track next) =>
-        current.AlbumId != Guid.Empty &&
-        current.AlbumId == next.AlbumId &&
-        current.DiscNumber == next.DiscNumber &&
-        current.TrackNumber > 0 &&
-        next.TrackNumber == current.TrackNumber + 1;
+    /// <summary>
+    /// The next song follows the current one on its album, by the tags: the next number, the same
+    /// number again (a copy, or two sets in one album), both unnumbered, or the first song of the
+    /// next disc. A queue that plays the album itself does not need the tags
+    /// (<see cref="AutoMixPlannerOptions.SameAlbumSource"/>). Songs without an album share one
+    /// album id and are not an album.
+    /// </summary>
+    public static bool IsSequentialAlbumTrack(Track current, Track next)
+    {
+        if (current.AlbumId == Guid.Empty || current.AlbumId != next.AlbumId ||
+            current.AlbumId == Track.UnknownAlbumBucketId)
+            return false;
+
+        // An untagged disc is disc 1.
+        var disc = Math.Max(1, current.DiscNumber);
+        var nextDisc = Math.Max(1, next.DiscNumber);
+        return disc == nextDisc
+            ? next.TrackNumber == current.TrackNumber ||
+              (current.TrackNumber > 0 && next.TrackNumber == current.TrackNumber + 1)
+            : nextDisc == disc + 1 && next.TrackNumber <= 1;
+    }
 
     public static bool IsContentTypeExcluded(Track track)
     {

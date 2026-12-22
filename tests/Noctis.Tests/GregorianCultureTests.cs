@@ -48,6 +48,7 @@ public class GregorianCultureTests
     [InlineData("ar")]
     [InlineData("de")]
     [InlineData("ja")]
+    [InlineData("nl")]
     public void For_LeavesAGregorianCultureAlone(string name)
     {
         var culture = CultureInfo.GetCultureInfo(name);

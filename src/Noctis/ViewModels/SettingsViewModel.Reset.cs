@@ -62,6 +62,8 @@ namespace Noctis.ViewModels;
 ///     are parked, AccountFeatures.Enabled = false, but the pairing is live.)
 ///   app_written_sidecars.json: which files next to the user's music Noctis wrote, so they
 ///     can still be cleaned up later.
+///   session_volume_reset.txt: the output devices whose Windows mixer level was put back to 100 %
+///     once (SessionVolumeReset); forgotten, the user's own mixer level would be overwritten.
 ///   local-api.json, auto-update.json, .instance.lock, session.log: runtime state of this
 ///     session (the Local API token, the updater's queue, already settled by the reset's
 ///     AutoInstallUpdates = false, the single-instance lock, the crash journal).
@@ -97,6 +99,14 @@ public partial class SettingsViewModel
         "artwork_none.json",
         // GitHub #283: songs whose BPM/key analysis found nothing confident (the coordinator forgets its copy below).
         "bpm_key_settled.json",
+        // GitHub #312: the settings an import replaced (Settings › Advanced › Settings File).
+        "settings.before-import.json",
+        // The volume each music folder was last seen on (Hide Songs on Disconnected Drives; LibraryService forgets its copy in ClearAsync).
+        "folder-volumes.json",
+        // The files Skip songs you already have left out (SkippedSongLedger; read afresh by every scan).
+        "skipped_songs.json",
+        // Old to new ids of songs stored without their drive's root (LibraryService.DriveRootHeal): no library, nothing to move.
+        "healed-track-ids.json",
     };
 
     /// <summary>File patterns deleted in the data folder itself (not below it).</summary>
@@ -135,6 +145,8 @@ public partial class SettingsViewModel
         ("animated_covers", true), ("lyrics_cache", true), ("playlist_covers", true), ("cache", true),
         ("audit", true), ("artist_info", true), ("artist_bios", false), ("lyrics_store", false),
         ("lyrics_studio_drafts", false), ("organize_undo", false),
+        // The covers of releases kept by their links (Discord 12-17): they go with the library.
+        (Services.LibraryService.LinkedReleaseCoverFolder, false),
     };
 
     /// <summary>Cleared after the settings reset: their owners let go of them only then.</summary>
@@ -202,6 +214,16 @@ public partial class SettingsViewModel
         await StepSync("wishlist", () => services?.GetService<WishlistService>()?.Clear());
         await StepSync("play count import marks", () => PlayCountImportMarks.For(_persistence.DataDirectory).Clear());
         // Favorite artists are held by the Artists page: MainWindowViewModel clears them on SettingsReset.
+
+        // A backup restore staged for the next launch (Restore Backup, not restarted yet) would be
+        // swapped in then and bring back everything this reset clears.
+        await StepSync("staged backup restore", () =>
+        {
+            DataBackup.CancelPendingRestore(root);
+            if (!IsBackupRestoreRestartNeeded) return;
+            IsBackupRestoreRestartNeeded = false;
+            SetBackupStatus(string.Empty, error: false);
+        });
 
         // Then the folder. Task.Run: recursive deletes scale with the library (one cover per
         // album) and blocked the UI thread for their whole duration on slow disks.

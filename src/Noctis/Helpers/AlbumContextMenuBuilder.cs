@@ -221,6 +221,7 @@ public sealed class AlbumContextMenuBuilder
         Unfavorite = MenuV2.Row(host, Loc.T("LibraryAlbums.RemoveFromFavorites"), "MenuLineHeart");
         MenuV2.IconPath(Unfavorite.Icon)?.Classes.Add("mv2-fav");
         items.Add(Unfavorite);
+        MenuV2.KeepOpen(Favorite, Unfavorite, () => Favorite.CommandParameter is Album { IsAllTracksFavorite: true });
         // Same row and icon as the track menu's Snooze (TrackContextMenuBuilder.BuildV2).
         SnoozeForMonth = MenuV2.Row(host, Loc.T("Menu.Snooze"), "MenuLineSnooze", visible: false);
         items.Add(SnoozeForMonth);
@@ -338,6 +339,11 @@ public sealed class AlbumContextMenuBuilder
         ShowFolder.Command = showInExplorerCommand;
         ShowFolder.CommandParameter = album;
 
+        // A release kept by its links alone has no file of its own to edit, convert, scan or show
+        // (Album.IsLinkedOnly, Discord 12-17), as on the album page's menu.
+        Metadata.IsVisible = ShowFolder.IsVisible = !album.IsLinkedOnly;
+        if (album.IsLinkedOnly) Convert.IsVisible = ScanReplayGain.IsVisible = false;
+
         Remove.Command = removeCommand;
         Remove.CommandParameter = album;
 
@@ -357,7 +363,7 @@ public sealed class AlbumContextMenuBuilder
     /// </summary>
     public void BindSendToFolder(Album album, ICommand? sendToFolderCommand)
     {
-        BindOptional(SendToFolder, sendToFolderCommand, album);
+        BindOptional(SendToFolder, album.IsLinkedOnly ? null : sendToFolderCommand, album);
         if (IsV2) MenuV2.RefreshLayout(Menu.Items);
     }
 
@@ -400,7 +406,7 @@ public sealed class AlbumContextMenuBuilder
     /// </summary>
     public void BindDiscogsGenres(Album album, ICommand? discogsGenresCommand)
     {
-        BindOptional(DiscogsGenres, discogsGenresCommand, album);
+        BindOptional(DiscogsGenres, album.IsLinkedOnly ? null : discogsGenresCommand, album);
         if (IsV2) MenuV2.RefreshLayout(Menu.Items);
     }
 

@@ -313,16 +313,19 @@ public class Genres220Tests : IDisposable
         var (lib, _, _, _) = Library();
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
         using var vm = new GenresViewModel(lib, player);
+        // The list look (12-16: the colour wall is the default; GenreWallTests covers it).
+        vm.ViewMode = "list";
         var view = new GenresView { DataContext = vm };
         var win = new Window { Width = 1100, Height = 700, Content = view };
         win.Show();
         try
         {
             vm.IsActive = true;
-            await PumpUntil(() => view.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4);
-            Assert.Equal(4, view.GetVisualDescendants().OfType<ListBoxItem>().Count());
-            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "3"); // Rock's songs
-            Assert.Equal(8, view.GetVisualDescendants().OfType<Button>().Count()); // Play + Shuffle per row
+            var rows = view.FindControl<ListBox>("GenreList")!;
+            await PumpUntil(() => rows.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4);
+            Assert.Equal(4, rows.GetVisualDescendants().OfType<ListBoxItem>().Count());
+            Assert.Contains(rows.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "3"); // Rock's songs
+            Assert.Equal(8, rows.GetVisualDescendants().OfType<Button>().Count()); // Play + Shuffle per row
 
             string? opened = null;
             vm.GenreOpened += (_, g) => opened = g;
@@ -377,10 +380,11 @@ public class Genres220Tests : IDisposable
         try
         {
             Dispatcher.UIThread.RunJobs();
-            var kicker = view.GetVisualDescendants().OfType<Button>()
-                .First(b => b.Classes.Contains("genre-link") && b.IsVisible);
-            Assert.True(kicker.IsHitTestVisible);
-            kicker.Command!.Execute(kicker.CommandParameter);
+            // The genre opens from the About pop-up's genres (ArtistAboutSheetView binds each link to
+            // OpenGenreCommand with its Genre); the page's own GENRE fact went with Facts (12-17).
+            var link = Assert.Single(vm.GenreFactLinks);
+            Assert.True(link.CanOpen);
+            vm.OpenGenreCommand.Execute(link.Genre);
             Assert.Equal("Rock", opened);
         }
         finally { win.Close(); }

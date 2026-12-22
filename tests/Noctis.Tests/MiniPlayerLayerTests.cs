@@ -69,6 +69,72 @@ public class MiniPlayerLayerTests : IDisposable
     public void Desktop_IsOfferedOnlyWhereItWorks(MiniPlayerLayer layer, bool windows, bool linux, bool expected)
         => Assert.Equal(expected, MiniPlayerLayers.IsSupported(layer, windows, linux));
 
+    // GitHub #315: on GNOME Wayland a desktop-icons window covers the below layer (LinuxBelowLayer).
+    [Theory]
+    [InlineData(MiniPlayerLayer.Desktop, false, true, false, false)] // Linux, layer covered: not offered
+    [InlineData(MiniPlayerLayer.Desktop, true, false, false, true)]  // Windows never asks
+    [InlineData(MiniPlayerLayer.Normal, false, true, false, true)]
+    [InlineData(MiniPlayerLayer.OnTop, false, true, false, true)]
+    public void Desktop_OnLinux_NeedsAReachableBelowLayer(MiniPlayerLayer layer, bool windows, bool linux,
+        bool reachable, bool expected)
+        => Assert.Equal(expected, MiniPlayerLayers.IsSupported(layer, windows, linux, reachable));
+
+    [Theory]
+    [InlineData(MiniPlayerLayer.Desktop, true, MiniPlayerLayer.Desktop)]
+    [InlineData(MiniPlayerLayer.Desktop, false, MiniPlayerLayer.Normal)] // nearest that never covers apps
+    [InlineData(MiniPlayerLayer.Normal, true, MiniPlayerLayer.Normal)]
+    [InlineData(MiniPlayerLayer.OnTop, true, MiniPlayerLayer.OnTop)]
+    public void AStoredDesktop_ThePlatformCannotDo_FallsBackToNormal(MiniPlayerLayer stored, bool supported,
+        MiniPlayerLayer expected)
+        => Assert.Equal(expected, MiniPlayerLayers.Effective(stored, supported));
+
+    [Theory]
+    [InlineData("wayland", "wayland-0", "zorin:GNOME", true)]   // the #315 reporter's desktop
+    [InlineData("wayland", "wayland-0", "ubuntu:GNOME", true)]
+    [InlineData("wayland", null, "GNOME", true)]
+    [InlineData("Wayland", null, "GNOME-Classic:GNOME", true)]
+    [InlineData(null, "wayland-0", "GNOME", true)]              // no session type: the socket decides
+    [InlineData("x11", null, "zorin:GNOME", false)]             // X11 session: icons window is DESKTOP type
+    [InlineData("x11", "wayland-0", "GNOME", false)]
+    [InlineData("wayland", "wayland-0", "KDE", false)]
+    [InlineData("wayland", "wayland-0", "X-Cinnamon", false)]
+    [InlineData("wayland", "wayland-0", null, false)]
+    [InlineData(null, null, "GNOME", false)]
+    public void OnlyGnomeOnWayland_IsChecked(string? sessionType, string? waylandDisplay, string? currentDesktop,
+        bool expected)
+        => Assert.Equal(expected, LinuxBelowLayer.IsGnomeWayland(sessionType, waylandDisplay, currentDesktop));
+
+    public static TheoryData<string, double, bool> ExtensionCases => new()
+    {
+        { "ding@rastersoft.com", 1, true },
+        { "zorin-desktop-icons@zorinos.com", 1, true },
+        { "gtk4-ding@smedius.gitlab.com", 1, true },
+        { "desktop-icons@csoriano", 1, true },
+        { "zorin-desktop-icons@zorinos.com", 2, false }, // installed but disabled
+        { "zorin-taskbar@zorinos.com", 1, false },
+        { "dash-to-dock@micxgx.gmail.com", 1, false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ExtensionCases))]
+    public void ARunningDesktopIconsExtension_CoversTheBelowLayer(string uuid, double state, bool covered)
+    {
+        var list = new[] { new KeyValuePair<string, double>("user-theme@gnome-shell-extensions.gcampax.github.com", 1),
+            new KeyValuePair<string, double>(uuid, state) };
+        Assert.Equal(covered, LinuxBelowLayer.CoveredByDesktopIcons(list));
+        Assert.Equal(!covered, LinuxBelowLayer.Decide(gnomeWayland: true, list, noShell: false));
+    }
+
+    [Fact]
+    public void Decide_OutsideGnomeWayland_OrWithoutTheShell_KeepsDesktop_AndNoAnswerHidesIt()
+    {
+        var icons = new[] { new KeyValuePair<string, double>("ding@rastersoft.com", 1) };
+        Assert.True(LinuxBelowLayer.Decide(gnomeWayland: false, icons, noShell: false));  // X11 / KDE: unchanged
+        Assert.True(LinuxBelowLayer.Decide(gnomeWayland: true, null, noShell: true));      // no gnome-shell on the bus
+        Assert.True(LinuxBelowLayer.Decide(gnomeWayland: true, Array.Empty<KeyValuePair<string, double>>(), noShell: false));
+        Assert.False(LinuxBelowLayer.Decide(gnomeWayland: true, null, noShell: false));    // no answer in time
+    }
+
     [Fact]
     public void OnlyOnTop_IsTopmost_AndTheDesktopWidgetHasNoMinimizeBox()
     {
@@ -174,12 +240,12 @@ public class MiniPlayerLayerTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void AStoredLayerThePlatformCannotDo_OpensOnTop()
+    public void AStoredDesktopThePlatformCannotDo_OpensAsANormalWindow()
     {
         var settings = MakeViewModel().Settings;
         settings.SetMiniPlayerLayer(MiniPlayerLayer.Desktop);
         var vm = MakeViewModel(settings);
-        Assert.Equal(MiniPlayerLayers.IsSupported(MiniPlayerLayer.Desktop) ? MiniPlayerLayer.Desktop : MiniPlayerLayer.OnTop, vm.Layer);
+        Assert.Equal(MiniPlayerLayers.IsSupported(MiniPlayerLayer.Desktop) ? MiniPlayerLayer.Desktop : MiniPlayerLayer.Normal, vm.Layer);
         Assert.Equal(MiniPlayerLayers.IsSupported(MiniPlayerLayer.Desktop), vm.CanUseDesktopLayer);
     }
 

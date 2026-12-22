@@ -34,6 +34,14 @@
         <Style Selector=".wide-album-gap DockPanel.favorites-dock">
             <Setter Property="Margin" Value="12,13,2,8" />
         </Style>
+        <!-- The favorite artists' portraits stay still on hover and press, as on the Artists page
+             (the picture is the affordance). -->
+        <Style Selector="Button.artist-tile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.artist-tile:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="*">
@@ -41,6 +49,77 @@
         <!-- The top margin is moved inside the scroller, room for a first-row cover's hover
              grow (UpdateFirstRowRoom in code-behind). -->
         <DockPanel x:Name="FavoritesDock" Grid.Row="0" Classes="favorites-dock">
+
+        <!-- GitHub #318: the favorite artists (starred on the Artists page or an artist's
+             page), A to Z, as the Artists page's round portraits at a smaller size. A click opens
+             the artist, a right-click gives Add to Playlist / Remove from Favorites. Hidden when
+             there are none (or the search leaves none). Its bottom margin is more than the dock's
+             top margin, which the list below takes back inside its scroller (UpdateFirstRowRoom). -->
+        <ScrollViewer x:Name="FavoriteArtistsStrip"
+                      DockPanel.Dock="Top"
+                      IsVisible="{Binding HasFavoriteArtists}"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled"
+                      Margin="0,0,0,16">
+            <ItemsControl x:Name="FavoriteArtistsList" ItemsSource="{Binding FavoriteArtists}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="m:Artist">
+                        <StackPanel Spacing="8" Width="112" Margin="0,6">
+                            <Button Classes="artist-tile"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    ToolTip.Tip="{Binding Name}"
+                                    Focusable="False"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="0"
+                                    Width="96" Height="96"
+                                    CornerRadius="48"
+                                    HorizontalAlignment="Center"
+                                    Cursor="Hand"
+                                    Command="{Binding $parent[UserControl].((vm:FavoritesViewModel)DataContext).OpenFavoriteArtistCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{Binding}"
+                                    ContextRequested="OnFavoriteArtistContextRequested">
+                                <Button.Clip>
+                                    <EllipseGeometry Center="48,48" RadiusX="48" RadiusY="48" />
+                                </Button.Clip>
+                                <Border Width="96" Height="96"
+                                        CornerRadius="48"
+                                        Background="{DynamicResource ArtworkPlaceholderBackground}"
+                                        ClipToBounds="True">
+                                    <Panel>
+                                        <Path Data="{StaticResource ArtistsIcon}" Stretch="Uniform" Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Height="30"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Opacity="0.35" />
+                                        <controls:CachedImage SourcePath="{Binding ImagePath}"
+                                                              DecodeWidth="256"
+                                                              Stretch="UniformToFill"
+                                                              Width="96"
+                                                              Height="96"
+                                                              IsVisible="{Binding ImagePath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </Panel>
+                                </Border>
+                            </Button>
+                            <controls:HighlightTextBlock DisplayText="{Binding Name}"
+                                                         HighlightText="{Binding $parent[UserControl].((vm:FavoritesViewModel)DataContext).SearchText, FallbackValue=''}"
+                                                         FontSize="13"
+                                                         FontWeight="SemiBold"
+                                                         TextWrapping="NoWrap"
+                                                         MaxLines="1"
+                                                         TextTrimming="CharacterEllipsis"
+                                                         TextAlignment="Center"
+                                                         MaxWidth="112"
+                                                         HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
 
         <!-- Content area with overlay for empty state -->
         <Grid>
@@ -182,6 +261,17 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <!-- Rubber-band selection, as on Albums: placed from code while a drag that began on
+                 empty space (page margins, the gaps between covers) sweeps the grid. -->
+            <Canvas x:Name="BandLayer" IsHitTestVisible="False" ClipToBounds="True">
+                <Border x:Name="BandRect"
+                        IsVisible="False"
+                        CornerRadius="3"
+                        BorderThickness="1"
+                        Background="{DynamicResource SelectionFillBrush}"
+                        BorderBrush="{DynamicResource SelectionStrokeBrush}" />
+            </Canvas>
 
             <!-- Empty state overlay: no favorites at all -->
             <StackPanel IsVisible="{Binding ShowNoFavorites}"

@@ -9,9 +9,11 @@ public static class LyricsTextHelper
     /// <summary>
     /// Normalizes lyric text for display: exotic Unicode spaces (NBSP, en/em/thin
     /// spaces, etc.) become regular spaces, line/paragraph separators become newlines,
-    /// and zero-width / soft-hyphen / replacement characters are dropped. These show
-    /// up as empty "tofu" boxes when a font has no glyph for them — common in embedded
-    /// (iTunes/Musixmatch) and online lyrics.
+    /// and zero-width space / BOM / soft-hyphen / replacement characters are dropped. These
+    /// show up as empty "tofu" boxes when a font has no glyph for them — common in embedded
+    /// (iTunes/Musixmatch) and online lyrics. The zero-width non-joiner and joiner stay: they
+    /// are part of the text (Persian "می‌خواهم", Arabic-script and emoji sequences), the text
+    /// shaping draws them as nothing, and the share card keeps them (SanitizeForRender).
     /// </summary>
     public static string CleanDisplayText(string? text)
     {
@@ -22,9 +24,8 @@ public static class LyricsTextHelper
         {
             int c = ch;
 
-            // Zero-width space/joiner, BOM/ZWNBSP, soft hyphen, replacement char — drop.
-            if (c == 0x200B || c == 0x200C || c == 0x200D ||
-                c == 0xFEFF || c == 0x00AD || c == 0xFFFD)
+            // Zero-width space, BOM/ZWNBSP, soft hyphen, replacement char — drop.
+            if (c == 0x200B || c == 0xFEFF || c == 0x00AD || c == 0xFFFD)
                 continue;
 
             // Unicode line / paragraph separators -> real newline.

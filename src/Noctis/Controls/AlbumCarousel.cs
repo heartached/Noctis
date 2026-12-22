@@ -181,13 +181,16 @@ public sealed class AlbumCarousel : Panel
             MaxLines = 1,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        // "E" beside the title, as on the album page (global explicit-badge styles).
+        // "E" beside the title: the Albums grid's small badge (HighlightTextBlock: compact, an
+        // 8 px glyph, 4 px after the title), centred on the title line. Owner 12-20: the album
+        // page's big one (16 px, nudged up for a 40 px header) sat high and large here.
         _explicit = new Border
         {
-            Classes = { "explicit-badge" },
-            Margin = new Thickness(8, 0, 0, 0),
+            Classes = { "explicit-badge", "compact" },
+            Margin = new Thickness(4, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
             IsVisible = false,
-            Child = new TextBlock { Text = "E", FontSize = 10, Opacity = 0.95, Classes = { "explicit-badge-text" } },
+            Child = new TextBlock { Text = "E", FontSize = 8, Opacity = 0.9, Classes = { "explicit-badge-text", "compact" } },
         };
         var titleRow = new StackPanel
         {
@@ -209,7 +212,8 @@ public sealed class AlbumCarousel : Panel
         _subtitle.Bind(TextBlock.ForegroundProperty, _subtitle.GetResourceObservable("AccentTextExactBrush"));
         // Each name opens its artist, as on an album tile (owner 11-27).
         _subtitle.Bind(CaptionCreditLink.CommandProperty, this.GetObservable(ArtistCommandProperty));
-        // Third row: genre · release date · tracks · length · quality badge (album page line).
+        // Third row: genre · year · quality badge, the album page's line (owner 12-20: the full
+        // date, the track count and the length are gone from it).
         // Discord 12-08: ten genres pushed the date, the counts and the badge off the caption (cut
         // off by the strip's edge at a larger Interface Size). The genres take the room the rest of
         // the row leaves and scroll in it like a long title (Settings > Cover Flow > Animate long
@@ -227,10 +231,15 @@ public sealed class AlbumCarousel : Panel
         _qualityText = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center };
         var waves = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(QualityWavesPath) };
         waves[!Shape.FillProperty] = _qualityText[!TextBlock.ForegroundProperty];
-        // The album page's quality pop-up (owner 11-27: hovering "Lossless" here said nothing).
+        // The album page's quality pop-up (owner 11-27: hovering "Lossless" here said nothing),
+        // in the album page's own brushes (owner 12-20: without them every line took the pop-up's
+        // white, the album page's lines are the theme's high / medium text).
         _qualityTipTitle = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold };
         _qualityTipInfo = new TextBlock { FontSize = 12, Opacity = 0.9 };
         _qualityTipDescription = new TextBlock { FontSize = 11, Opacity = 0.85, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        _qualityTipTitle[!TextBlock.ForegroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SystemControlForegroundBaseHighBrush");
+        _qualityTipInfo[!TextBlock.ForegroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SystemControlForegroundBaseMediumBrush");
+        _qualityTipDescription[!TextBlock.ForegroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SystemControlForegroundBaseMediumBrush");
         _quality = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -293,6 +302,8 @@ public sealed class AlbumCarousel : Panel
     internal string CaptionTitle => _title.Text ?? "";
     internal TextBlock CaptionArtist => _subtitle;
     internal Control CaptionQuality => _quality;
+    internal Border CaptionExplicit => _explicit;
+    internal TextBlock CaptionTitleBlock => _title;
     internal MarqueeTextBlock CaptionGenres => _genres;
     internal TextBlock CaptionFacts => _details;
 
@@ -845,6 +856,12 @@ public sealed class AlbumCarousel : Panel
     /// writes the same card's again.</summary>
     private void OnCultureChanged(object? sender, EventArgs e)
     {
+        // The language can be switched off the UI thread: the caption is set on the carousel's.
+        if (!CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => OnCultureChanged(sender, e));
+            return;
+        }
         _captionIndex = -2;
         UpdateCaption();
     }
@@ -869,8 +886,9 @@ public sealed class AlbumCarousel : Panel
         var genres = album.GenreDisplay;
         _genres.Text = genres;
         _genres.IsVisible = genres.Length > 0;
+        // The year alone, as on the album page (its HeaderYearText).
         _details.Text = (string)MetadataLine.Convert(
-            new object?[] { album.FormatReleaseDate(Noctis.Localization.Loc.Instance.Culture, shortMonth: false), album.TrackCountText, album.HeaderDurationFormatted },
+            new object?[] { album.Year },
             typeof(string), null, System.Globalization.CultureInfo.CurrentCulture);
         _genreDot.IsVisible = _genres.IsVisible && !string.IsNullOrEmpty(_details.Text);
         var badge = album.AudioQualityBadge;

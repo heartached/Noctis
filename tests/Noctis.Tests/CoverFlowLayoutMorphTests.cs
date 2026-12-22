@@ -236,18 +236,27 @@ public class CoverFlowLayoutMorphTests
     }
 
     [AvaloniaFact]
-    public void NothingPlaying_EmptyStateAndCollage_FadeWithoutASharedCover()
+    public void NothingPlaying_EveryLayoutShowsTheEmptyState_AndTheAlbumsFadeInWithoutASharedCover()
     {
         var (view, vm, _) = Open(withQueue: false);
         Assert.Equal(new[] { CoverFlowView.LayerEmpty }, VisibleLayers(view));
 
+        // 12-17: an empty queue is the empty state (with its Show Albums button) in every layout.
         vm.Layout = CoverFlowLayout.Collage;
+        view.FinishLayoutMorph();
+        Assert.Equal(new[] { CoverFlowView.LayerEmpty }, VisibleLayers(view));
+        Assert.True(view.FindControl<Button>("ShowAlbumsButton")!.IsVisible);
+
+        // The button switches to the albums: empty state → collage, no cover to share, so the
+        // collage grows in gently about its centre.
+        var albums = Enumerable.Range(0, 5).Select(i => new Album { Name = $"A{i}", Artist = "X" }).ToList();
+        vm.SetAlbumsProvider(() => albums);
+        view.FindControl<Button>("ShowAlbumsButton")!.Command!.Execute("Albums");
         Assert.True(view.IsMorphing);
         view.ApplyMorphFrame(0);
         var collage = Layer(view, CoverFlowView.LayerCollage);
         var empty = Layer(view, CoverFlowView.LayerEmpty);
         Assert.Equal(0, collage.Opacity, 6);
-        // No cover to share: the collage grows in gently about its centre.
         Assert.Equal(CoverFlowLayoutMorph.FallbackScale, collage.RenderTransform!.Value.M11, 6);
         Assert.Null(empty.RenderTransform);
         view.ApplyMorphFrame(1);
@@ -255,7 +264,8 @@ public class CoverFlowLayoutMorphTests
         view.FinishLayoutMorph();
         Assert.Equal(new[] { CoverFlowView.LayerCollage }, VisibleLayers(view));
 
-        // Collage → Carousel with nothing playing lands on the empty state.
+        // Back to the empty queue: the empty state again, whatever the layout.
+        vm.Source = CoverFlowSource.UpNext;
         vm.Layout = CoverFlowLayout.Carousel;
         view.FinishLayoutMorph();
         Assert.Equal(new[] { CoverFlowView.LayerEmpty }, VisibleLayers(view));

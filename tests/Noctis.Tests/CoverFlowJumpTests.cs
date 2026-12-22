@@ -100,7 +100,7 @@ public class CoverFlowJumpTests
         vm.JumpToCommand.Execute(-2);           // a: the −2 card
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Assert.Same(a, player.CurrentTrack);
-        Assert.Same(a, vm.CenterTrack);
+        Assert.Same(a, vm.FocusedSlot.Track);
         Assert.Contains(-2, steps);
 
         vm.JumpToCommand.Execute(2);            // from a: up next [b, c, d] → c

@@ -20,6 +20,7 @@ public partial class MainWindow
 {
     private GlassPanel? _sidebarGlass;
     private Border? _sidebarScope;
+    private Border? _sidebarLift;
     private GlassPanel? _idleIslandGlass;
     private Panel? _idleIslandScope;
     private bool _sidebarSurfacePosted;
@@ -36,6 +37,7 @@ public partial class MainWindow
         InitializeIdleIslandSurface(vm);
         _sidebarGlass = this.FindControl<GlassPanel>("SidebarGlass");
         _sidebarScope = this.FindControl<Border>("SidebarScope");
+        _sidebarLift = this.FindControl<Border>("SidebarLift");
         if (_sidebarGlass == null || _sidebarScope == null) return;
         AppGlass.Changed += (_, _) => QueueSidebarSurface();
         ActualThemeVariantChanged += (_, _) => QueueSidebarSurface();
@@ -66,8 +68,12 @@ public partial class MainWindow
         if (_sidebarGlass == null || _sidebarScope == null || DataContext is not MainWindowViewModel vm) return;
 
         var page = ResolveThemeColor("AppMainBackground", Color.Parse("#252525"));
-        var fill = this.TryFindResource("IslandBackgroundColor", ActualThemeVariant, out var f) && f is Color fc
-            ? fc : Color.Parse("#202020");
+        // The theme's own rail colour and wash where it has them (Dark, 12-16: the bar's made
+        // its rail a light grey on the black page), the bar's otherwise.
+        var fill = this.TryFindResource("SidebarRailColor", ActualThemeVariant, out var rf) && rf is Color rc
+            ? rc
+            : this.TryFindResource("IslandBackgroundColor", ActualThemeVariant, out var f) && f is Color fc
+                ? fc : Color.Parse("#202020");
         var overPage = IslandContrast.Surface(page, fill, vm.Player.IslandBackgroundOpacity);
 
         // Glass on: the bar's tint (its colour at GlassTintOpacity, bound to Glass Opacity)
@@ -77,7 +83,13 @@ public partial class MainWindow
             _sidebarGlass.Background = brush;
 
         var shown = overPage;
-        if (this.TryFindResource("IslandLiftBrush", ActualThemeVariant, out var l) && l is ISolidColorBrush lift)
+        var lift = this.TryFindResource("SidebarRailLiftBrush", ActualThemeVariant, out var rl) && rl is ISolidColorBrush railLift
+            ? railLift
+            : this.TryFindResource("IslandLiftBrush", ActualThemeVariant, out var l) && l is ISolidColorBrush islandLift
+                ? islandLift : null;
+        if (_sidebarLift != null && !ReferenceEquals(_sidebarLift.Background, lift))
+            _sidebarLift.Background = lift;
+        if (lift != null)
             shown = AlbumTintPalette.Flatten(
                 Color.FromArgb((byte)Math.Round(lift.Color.A * lift.Opacity), lift.Color.R, lift.Color.G, lift.Color.B), shown);
         SidebarSurfaceColor = shown;

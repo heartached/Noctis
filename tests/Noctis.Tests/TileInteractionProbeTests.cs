@@ -20,9 +20,9 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// Pins for the tile interactions fixed 09-13: Home album tiles top-align in their WrapPanel
-/// row, a Home context menu re-opened right after using an option survives the 500 ms
-/// refresh (the row is no longer reset when unchanged), and the Favorites hover Play plays
+/// Pins for the tile interactions fixed 09-13: a Home album menu re-opened right after using an
+/// option survives the 500 ms refresh (on Home design E's Recently added card, owner 12-18),
+/// and the Favorites hover Play plays
 /// without the tile's own Click handler also opening the album.
 /// </summary>
 public class TileInteractionProbeTests
@@ -43,7 +43,7 @@ public class TileInteractionProbeTests
     private static void Pump(int n = 4) { for (var i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 
     [AvaloniaFact]
-    public async Task Home_TileCoverY_And_ContextMenuReopen()
+    public async Task Home_AlbumCardMenu_ReopenSurvivesTheRefresh()
     {
         EnsureAppStyles();
         var lib = new FakeLibraryService();
@@ -63,27 +63,16 @@ public class TileInteractionProbeTests
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show(); Pump();
 
-        var row = view.FindControl<ItemsControl>("AlbumsRow")!;
-        // The Albums row's own tiles (New in Library, GitHub #159, shows the same albums below).
-        var tiles = row.GetVisualDescendants().OfType<Button>().Where(x => x.Classes.Contains("album-tile")).ToList();
-        foreach (var tile in tiles)
-        {
-            var cover = tile.GetVisualDescendants().OfType<Border>().First(bd => bd.Width == vm.AlbumTileSize);
-            var cp = cover.TranslatePoint(new Point(0, 0), row)!.Value;
-            _o.WriteLine($"tile '{((Album)tile.DataContext!).Name.Substring(0, 8)}' h={tile.Bounds.Height:0.#} valign={tile.VerticalAlignment} vcontent={tile.VerticalContentAlignment} cover y={cp.Y:0.##}");
-        }
-        // Covers share one top edge even when one title wraps and the other does not.
-        var coverTops = tiles.Select(t => t.GetVisualDescendants().OfType<Border>().First(bd => bd.Width == vm.AlbumTileSize).TranslatePoint(new Point(0, 0), row)!.Value.Y).ToList();
-        Assert.True(coverTops.Max() - coverTops.Min() < 0.5, $"cover tops differ: {string.Join(",", coverTops)}");
-
+        // Home design E (owner 12-18): Home's album menu opens on the Recently added card (the
+        // album rows are gone); the card is never rebuilt, so a re-opened menu must survive.
+        var card = view.FindControl<Button>("NewestCardButton")!;
         await vm.RefreshAsync(); Pump();
-        tiles = row.GetVisualDescendants().OfType<Button>().Where(x => x.Classes.Contains("album-tile")).ToList();
 
-        // Right-click tile 2, "use" the Play option, right-click again; log the menu's open state.
-        var t2 = tiles[1];
+        // Right-click the card, "use" an option, right-click again; log the menu's open state.
+        var t2 = card;
         var pt = t2.TranslatePoint(new Point(40, 40), win)!.Value;
         var log = new List<string>();
-        Button? Under() { var v = win.GetVisualAt(pt) as Visual; while (v != null && !(v is Button b && b.Classes.Contains("album-tile"))) v = v.GetVisualParent(); return v as Button; }
+        Button? Under() { var v = win.GetVisualAt(pt) as Visual; while (v != null && !ReferenceEquals(v, card)) v = v.GetVisualParent(); return v as Button; }
         string St() { var u = Under(); return u == null ? "no-tile" : $"tile#{u.GetHashCode() % 1000} ctx={(u.ContextMenu == null ? "null" : u.ContextMenu.IsOpen ? "OPEN" : "closed")}"; }
         void RightClick(string tag)
         {
@@ -97,20 +86,18 @@ public class TileInteractionProbeTests
         Assert.NotNull(menu);
         menu!.Opened += (_, _) => log.Add("  event Opened");
         menu.Closed += (_, _) => log.Add("  event Closed");
-        // Use the "Favorites" option the way a click would, then let the 500 ms Home refresh run.
-        var fav = menu.Items.OfType<MenuItem>().First(m => (m.Header as string) == "Favorites");
+        // Use the "Add to Favorites" option the way a click would, then let the 500 ms Home refresh run.
+        var fav = menu.Items.OfType<MenuItem>().First(m => (m.Header as string) == "Add to Favorites");
         fav.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        for (var i = 0; i < 4; i++) { Pump(1); log.Add($"after option +{i}: {(menu.IsOpen ? "OPEN" : "closed")} {St()} fav={((Album)t2.DataContext!).HasFavoriteTrack}"); }
+        for (var i = 0; i < 4; i++) { Pump(1); log.Add($"after option +{i}: {(menu.IsOpen ? "OPEN" : "closed")} {St()} fav={((Album)t2.Tag!).HasFavoriteTrack}"); }
         RightClick("rc2");
-        log.Add($"rc2 menu.IsOpen={menu.IsOpen} tilesAlive={tiles.Count(t => t.IsAttachedToVisualTree())}");
+        log.Add($"rc2 menu.IsOpen={menu.IsOpen} cardAlive={card.IsAttachedToVisualTree()}");
         // The 500 ms Home refresh debounce fires now (the option's FavoritesChanged).
         await Task.Delay(700); Pump(3);
-        var newTiles = row.GetVisualDescendants().OfType<Button>().Where(x => x.Classes.Contains("album-tile")).ToList();
-        log.Add($"after 700ms refresh: menu.IsOpen={menu.IsOpen} oldTilesAlive={tiles.Count(t => t.IsAttachedToVisualTree())} sameTiles={newTiles.SequenceEqual(tiles)}");
+        log.Add($"after 700ms refresh: menu.IsOpen={menu.IsOpen} cardAlive={card.IsAttachedToVisualTree()}");
         RightClick("rc3");
         foreach (var l in log) _o.WriteLine(l);
-        // The refresh must leave the (unchanged) row's tiles alone so the re-opened menu survives.
-        Assert.True(newTiles.SequenceEqual(tiles), "album tiles were rebuilt by the refresh");
+        Assert.True(card.IsAttachedToVisualTree(), "the card was rebuilt by the refresh");
         Assert.True(log.Any(l => l.StartsWith("after 700ms refresh: menu.IsOpen=True")), "menu closed by the refresh");
     }
 

@@ -61,10 +61,10 @@
                 </ControlTemplate>
             </Setter>
             <Setter Property="ContentTemplate">
-                <DataTemplate x:DataType="m:Track">
+                <DataTemplate x:DataType="vm:CoverFlowRowSlot">
                     <Panel>
                         <Border Background="#2A2A31"/>
-                        <ctrl:CachedImage SourcePath="{Binding AlbumArtworkPath}" Stretch="UniformToFill"/>
+                        <ctrl:CachedImage SourcePath="{Binding ArtworkPath}" Stretch="UniformToFill"/>
                         <!-- Long names scroll like the player bar's (Cover Flow text-animation
                              settings); the caption is hidden off-hover, which also pauses them. -->
                         <Border Classes="collage-caption">
@@ -72,13 +72,14 @@
                                 <ctrl:MarqueeTextBlock Text="{Binding TitleDisplay}" HorizontalAlignment="Left" FontSize="13" FontWeight="SemiBold"
                                                        Foreground="White" IsCoverFlow="True">
                                     <ctrl:MarqueeTextBlock.InlineContent>
-                                        <Border Classes="explicit-badge compact" VerticalAlignment="Center"
+                                        <!-- Margin -2: the marquee's own 6 px gap becomes the Albums tile's 4 (owner 12-20). -->
+                                        <Border Classes="explicit-badge compact" VerticalAlignment="Center" Margin="-2,0,0,0"
                                                 IsVisible="{Binding IsExplicit}">
                                             <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9"/>
                                         </Border>
                                     </ctrl:MarqueeTextBlock.InlineContent>
                                 </ctrl:MarqueeTextBlock>
-                                <ctrl:MarqueeTextBlock Text="{Binding ArtistDisplay}" HorizontalAlignment="Left" FontSize="11"
+                                <ctrl:MarqueeTextBlock Text="{Binding Artist}" HorizontalAlignment="Left" FontSize="11"
                                                        Foreground="White" Opacity="0.8"
                                                        IsCoverFlow="True" IsForArtist="True"/>
                             </StackPanel>
@@ -86,7 +87,7 @@
                         <!-- Size / Margin per tile size: the s* styles below -->
                         <ctrl:HeartIcon ShowWhenOff="False"
                                         HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                        IsFavorite="{Binding IsFavorite}"/>
+                                        IsFavorite="{Binding Track.IsFavorite, FallbackValue=False}"/>
                     </Panel>
                 </DataTemplate>
             </Setter>
@@ -223,219 +224,222 @@
                  A tidy column masonry of up to 32 covers: covers in a column share a width and
                  left edge (so they line up), columns get larger toward the centre and smaller
                  toward the edges. Slots fill from the now-playing track outward through UpNext.
-                 GitHub #153: the playing tile carries an accent ring, a "now playing" mark and
-                 its title/artist; every up-next tile (Button.collage-tile, Tag = its place in
-                 the queue) shows its title/artist on hover and plays that track on click. -->
+                 GitHub #153: the centred tile carries an accent ring and its title/artist (and a
+                 "now playing" mark while it plays); every other tile (Button.collage-tile, Tag =
+                 its place after the centred one, CollageRow) shows its title/artist on hover.
+                 12-17: a click on a tile brings it to the centre, a click on the centre plays it. -->
             <Viewbox x:Name="CollageViewbox"
                      Stretch="Uniform"
                      MaxWidth="1900" MaxHeight="760"
                      Margin="24,24,24,140"
                      IsVisible="False">
-                <Canvas Width="1410" Height="540">
+                <Canvas Width="1410" Height="540" Background="Transparent">
 
                     <!-- ═══ Centre column (200): now-playing + next ═══ -->
                     <Border x:Name="CollageCenterCover" Canvas.Left="604" Canvas.Top="62" Width="200" Height="200" CornerRadius="6" ClipToBounds="True"
-                            BoxShadow="0 8 22 0 #5E000000"
-                            IsVisible="{Binding CenterTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            BoxShadow="0 8 22 0 #5E000000" Cursor="Hand"
+                            IsVisible="{Binding FocusedSlot.HasItem}">
                         <Panel>
                             <Border Background="#2A2A31"/>
-                            <ctrl:CachedImage SourcePath="{Binding CenterTrack.AlbumArtworkPath}" Stretch="UniformToFill"/>
+                            <ctrl:CachedImage SourcePath="{Binding FocusedSlot.ArtworkPath}" Stretch="UniformToFill"/>
                             <!-- Animated cover for the now-playing tile (same control/setting as the carousel) -->
                             <ctrl:AnimatedCoverImage
                                 Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                IsVisible="{Binding FocusedSlot.IsPlaying}"
                                 IsActive="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.EnableAnimatedCovers, FallbackValue=False}" />
                             <!-- GitHub #153: the playing tile says so and names its song -->
                             <Border Classes="collage-caption playing">
                                 <StackPanel Spacing="1">
-                                    <ctrl:MarqueeTextBlock Text="{Binding CenterTrack.TitleDisplay, FallbackValue=''}" HorizontalAlignment="Left" FontSize="14" FontWeight="SemiBold"
+                                    <ctrl:MarqueeTextBlock Text="{Binding FocusedSlot.TitleDisplay}" HorizontalAlignment="Left" FontSize="14" FontWeight="SemiBold"
                                                            Foreground="White" MaxDisplayWidth="184" IsCoverFlow="True">
                                         <ctrl:MarqueeTextBlock.InlineContent>
-                                            <Border Classes="explicit-badge compact" VerticalAlignment="Center"
-                                                    IsVisible="{Binding CenterTrack.IsExplicit, FallbackValue=False}">
+                                            <Border Classes="explicit-badge compact" VerticalAlignment="Center" Margin="-2,0,0,0"
+                                                    IsVisible="{Binding FocusedSlot.IsExplicit}">
                                                 <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9"/>
                                             </Border>
                                         </ctrl:MarqueeTextBlock.InlineContent>
                                     </ctrl:MarqueeTextBlock>
-                                    <ctrl:MarqueeTextBlock Text="{Binding CenterTrack.ArtistDisplay, FallbackValue=''}" HorizontalAlignment="Left" FontSize="12"
+                                    <ctrl:MarqueeTextBlock Text="{Binding FocusedSlot.Artist}" HorizontalAlignment="Left" FontSize="12"
                                                            Foreground="White" Opacity="0.8" MaxDisplayWidth="184"
                                                            IsCoverFlow="True" IsForArtist="True"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{DynamicResource AccentColorBrush}" CornerRadius="8" Padding="7,2"
                                     Margin="8" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    BoxShadow="0 2 8 0 #66000000">
+                                    BoxShadow="0 2 8 0 #66000000"
+                                    IsVisible="{Binding FocusedSlot.IsPlaying}">
                                 <TextBlock Text="{loc:T CoverFlow.NOWPLAYING}" FontSize="9" FontWeight="SemiBold"
                                            LetterSpacing="1.2" Foreground="White"/>
                             </Border>
                             <ctrl:HeartIcon Size="18" ShowWhenOff="False"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,9,0"
-                                            IsFavorite="{Binding CenterTrack.IsFavorite, FallbackValue=False}"/>
+                                            IsFavorite="{Binding FocusedSlot.Track.IsFavorite, FallbackValue=False}"/>
                             <Border CornerRadius="6" BorderThickness="3" BorderBrush="{DynamicResource AccentColorBrush}"/>
                         </Panel>
                     </Border>
                     <Button Classes="collage-tile s200" Tag="1"
                             Canvas.Left="604" Canvas.Top="278" Width="200" Height="200"
-                            Content="{Binding NextTrack}"
-                            AutomationProperties.Name="{Binding NextTrack.Title, FallbackValue=''}"
-                            IsVisible="{Binding NextTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[1]}"
+                            AutomationProperties.Name="{Binding CollageRow[1].Title}"
+                            IsVisible="{Binding CollageRow[1].HasItem}"/>
 
                     <!-- ═══ Inner columns (170) ═══ -->
                     <Button Classes="collage-tile s170" Tag="2"
                             Canvas.Left="418" Canvas.Top="1" Width="170" Height="170"
-                            Content="{Binding FarNextTrack}"
-                            AutomationProperties.Name="{Binding FarNextTrack.Title, FallbackValue=''}"
-                            IsVisible="{Binding FarNextTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[2]}"
+                            AutomationProperties.Name="{Binding CollageRow[2].Title}"
+                            IsVisible="{Binding CollageRow[2].HasItem}"/>
                     <Button Classes="collage-tile s170" Tag="3"
                             Canvas.Left="418" Canvas.Top="185" Width="170" Height="170"
-                            Content="{Binding EdgeNextTrack}"
-                            AutomationProperties.Name="{Binding EdgeNextTrack.Title, FallbackValue=''}"
-                            IsVisible="{Binding EdgeNextTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[3]}"
+                            AutomationProperties.Name="{Binding CollageRow[3].Title}"
+                            IsVisible="{Binding CollageRow[3].HasItem}"/>
                     <Button Classes="collage-tile s170" Tag="4"
                             Canvas.Left="418" Canvas.Top="369" Width="170" Height="170"
-                            Content="{Binding OffNextTrack}"
-                            AutomationProperties.Name="{Binding OffNextTrack.Title, FallbackValue=''}"
-                            IsVisible="{Binding OffNextTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[4]}"
+                            AutomationProperties.Name="{Binding CollageRow[4].Title}"
+                            IsVisible="{Binding CollageRow[4].HasItem}"/>
                     <Button Classes="collage-tile s170" Tag="5"
                             Canvas.Left="820" Canvas.Top="1" Width="170" Height="170"
-                            Content="{Binding Next5Track}"
-                            AutomationProperties.Name="{Binding Next5Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next5Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[5]}"
+                            AutomationProperties.Name="{Binding CollageRow[5].Title}"
+                            IsVisible="{Binding CollageRow[5].HasItem}"/>
                     <Button Classes="collage-tile s170" Tag="6"
                             Canvas.Left="820" Canvas.Top="185" Width="170" Height="170"
-                            Content="{Binding Next6Track}"
-                            AutomationProperties.Name="{Binding Next6Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next6Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[6]}"
+                            AutomationProperties.Name="{Binding CollageRow[6].Title}"
+                            IsVisible="{Binding CollageRow[6].HasItem}"/>
                     <Button Classes="collage-tile s170" Tag="7"
                             Canvas.Left="820" Canvas.Top="369" Width="170" Height="170"
-                            Content="{Binding Next7Track}"
-                            AutomationProperties.Name="{Binding Next7Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next7Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[7]}"
+                            AutomationProperties.Name="{Binding CollageRow[7].Title}"
+                            IsVisible="{Binding CollageRow[7].HasItem}"/>
 
                     <!-- ═══ Mid columns (140) ═══ -->
                     <Button Classes="collage-tile s140" Tag="8"
                             Canvas.Left="262" Canvas.Top="44" Width="140" Height="140"
-                            Content="{Binding Next8Track}"
-                            AutomationProperties.Name="{Binding Next8Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next8Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[8]}"
+                            AutomationProperties.Name="{Binding CollageRow[8].Title}"
+                            IsVisible="{Binding CollageRow[8].HasItem}"/>
                     <Button Classes="collage-tile s140" Tag="9"
                             Canvas.Left="262" Canvas.Top="200" Width="140" Height="140"
-                            Content="{Binding Next9Track}"
-                            AutomationProperties.Name="{Binding Next9Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next9Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[9]}"
+                            AutomationProperties.Name="{Binding CollageRow[9].Title}"
+                            IsVisible="{Binding CollageRow[9].HasItem}"/>
                     <Button Classes="collage-tile s140" Tag="10"
                             Canvas.Left="262" Canvas.Top="356" Width="140" Height="140"
-                            Content="{Binding Next10Track}"
-                            AutomationProperties.Name="{Binding Next10Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next10Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[10]}"
+                            AutomationProperties.Name="{Binding CollageRow[10].Title}"
+                            IsVisible="{Binding CollageRow[10].HasItem}"/>
                     <Button Classes="collage-tile s140" Tag="11"
                             Canvas.Left="1006" Canvas.Top="44" Width="140" Height="140"
-                            Content="{Binding Next11Track}"
-                            AutomationProperties.Name="{Binding Next11Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next11Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[11]}"
+                            AutomationProperties.Name="{Binding CollageRow[11].Title}"
+                            IsVisible="{Binding CollageRow[11].HasItem}"/>
                     <Button Classes="collage-tile s140" Tag="12"
                             Canvas.Left="1006" Canvas.Top="200" Width="140" Height="140"
-                            Content="{Binding Next12Track}"
-                            AutomationProperties.Name="{Binding Next12Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next12Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[12]}"
+                            AutomationProperties.Name="{Binding CollageRow[12].Title}"
+                            IsVisible="{Binding CollageRow[12].HasItem}"/>
                     <Button Classes="collage-tile s140" Tag="13"
                             Canvas.Left="1006" Canvas.Top="356" Width="140" Height="140"
-                            Content="{Binding Next13Track}"
-                            AutomationProperties.Name="{Binding Next13Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next13Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[13]}"
+                            AutomationProperties.Name="{Binding CollageRow[13].Title}"
+                            IsVisible="{Binding CollageRow[13].HasItem}"/>
 
                     <!-- ═══ Outer columns (110) ═══ -->
                     <Button Classes="collage-tile s110" Tag="14"
                             Canvas.Left="136" Canvas.Top="26" Width="110" Height="110"
-                            Content="{Binding Next14Track}"
-                            AutomationProperties.Name="{Binding Next14Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next14Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[14]}"
+                            AutomationProperties.Name="{Binding CollageRow[14].Title}"
+                            IsVisible="{Binding CollageRow[14].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="15"
                             Canvas.Left="136" Canvas.Top="152" Width="110" Height="110"
-                            Content="{Binding Next15Track}"
-                            AutomationProperties.Name="{Binding Next15Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next15Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[15]}"
+                            AutomationProperties.Name="{Binding CollageRow[15].Title}"
+                            IsVisible="{Binding CollageRow[15].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="16"
                             Canvas.Left="136" Canvas.Top="278" Width="110" Height="110"
-                            Content="{Binding Next16Track}"
-                            AutomationProperties.Name="{Binding Next16Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next16Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[16]}"
+                            AutomationProperties.Name="{Binding CollageRow[16].Title}"
+                            IsVisible="{Binding CollageRow[16].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="17"
                             Canvas.Left="136" Canvas.Top="404" Width="110" Height="110"
-                            Content="{Binding Next17Track}"
-                            AutomationProperties.Name="{Binding Next17Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next17Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[17]}"
+                            AutomationProperties.Name="{Binding CollageRow[17].Title}"
+                            IsVisible="{Binding CollageRow[17].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="18"
                             Canvas.Left="1162" Canvas.Top="26" Width="110" Height="110"
-                            Content="{Binding Next18Track}"
-                            AutomationProperties.Name="{Binding Next18Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next18Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[18]}"
+                            AutomationProperties.Name="{Binding CollageRow[18].Title}"
+                            IsVisible="{Binding CollageRow[18].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="19"
                             Canvas.Left="1162" Canvas.Top="152" Width="110" Height="110"
-                            Content="{Binding Next19Track}"
-                            AutomationProperties.Name="{Binding Next19Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next19Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[19]}"
+                            AutomationProperties.Name="{Binding CollageRow[19].Title}"
+                            IsVisible="{Binding CollageRow[19].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="20"
                             Canvas.Left="1162" Canvas.Top="278" Width="110" Height="110"
-                            Content="{Binding Next20Track}"
-                            AutomationProperties.Name="{Binding Next20Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next20Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[20]}"
+                            AutomationProperties.Name="{Binding CollageRow[20].Title}"
+                            IsVisible="{Binding CollageRow[20].HasItem}"/>
                     <Button Classes="collage-tile s110" Tag="21"
                             Canvas.Left="1162" Canvas.Top="404" Width="110" Height="110"
-                            Content="{Binding Next21Track}"
-                            AutomationProperties.Name="{Binding Next21Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next21Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[21]}"
+                            AutomationProperties.Name="{Binding CollageRow[21].Title}"
+                            IsVisible="{Binding CollageRow[21].HasItem}"/>
 
                     <!-- ═══ Edge columns (90) ═══ -->
                     <Button Classes="collage-tile s90" Tag="22"
                             Canvas.Left="30" Canvas.Top="13" Width="90" Height="90"
-                            Content="{Binding Next22Track}"
-                            AutomationProperties.Name="{Binding Next22Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next22Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[22]}"
+                            AutomationProperties.Name="{Binding CollageRow[22].Title}"
+                            IsVisible="{Binding CollageRow[22].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="23"
                             Canvas.Left="30" Canvas.Top="119" Width="90" Height="90"
-                            Content="{Binding Next23Track}"
-                            AutomationProperties.Name="{Binding Next23Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next23Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[23]}"
+                            AutomationProperties.Name="{Binding CollageRow[23].Title}"
+                            IsVisible="{Binding CollageRow[23].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="24"
                             Canvas.Left="30" Canvas.Top="225" Width="90" Height="90"
-                            Content="{Binding Next24Track}"
-                            AutomationProperties.Name="{Binding Next24Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next24Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[24]}"
+                            AutomationProperties.Name="{Binding CollageRow[24].Title}"
+                            IsVisible="{Binding CollageRow[24].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="25"
                             Canvas.Left="30" Canvas.Top="331" Width="90" Height="90"
-                            Content="{Binding Next25Track}"
-                            AutomationProperties.Name="{Binding Next25Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next25Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[25]}"
+                            AutomationProperties.Name="{Binding CollageRow[25].Title}"
+                            IsVisible="{Binding CollageRow[25].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="26"
                             Canvas.Left="30" Canvas.Top="437" Width="90" Height="90"
-                            Content="{Binding Next26Track}"
-                            AutomationProperties.Name="{Binding Next26Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next26Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[26]}"
+                            AutomationProperties.Name="{Binding CollageRow[26].Title}"
+                            IsVisible="{Binding CollageRow[26].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="27"
                             Canvas.Left="1288" Canvas.Top="13" Width="90" Height="90"
-                            Content="{Binding Next27Track}"
-                            AutomationProperties.Name="{Binding Next27Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next27Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[27]}"
+                            AutomationProperties.Name="{Binding CollageRow[27].Title}"
+                            IsVisible="{Binding CollageRow[27].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="28"
                             Canvas.Left="1288" Canvas.Top="119" Width="90" Height="90"
-                            Content="{Binding Next28Track}"
-                            AutomationProperties.Name="{Binding Next28Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next28Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[28]}"
+                            AutomationProperties.Name="{Binding CollageRow[28].Title}"
+                            IsVisible="{Binding CollageRow[28].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="29"
                             Canvas.Left="1288" Canvas.Top="225" Width="90" Height="90"
-                            Content="{Binding Next29Track}"
-                            AutomationProperties.Name="{Binding Next29Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next29Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[29]}"
+                            AutomationProperties.Name="{Binding CollageRow[29].Title}"
+                            IsVisible="{Binding CollageRow[29].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="30"
                             Canvas.Left="1288" Canvas.Top="331" Width="90" Height="90"
-                            Content="{Binding Next30Track}"
-                            AutomationProperties.Name="{Binding Next30Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next30Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[30]}"
+                            AutomationProperties.Name="{Binding CollageRow[30].Title}"
+                            IsVisible="{Binding CollageRow[30].HasItem}"/>
                     <Button Classes="collage-tile s90" Tag="31"
                             Canvas.Left="1288" Canvas.Top="437" Width="90" Height="90"
-                            Content="{Binding Next31Track}"
-                            AutomationProperties.Name="{Binding Next31Track.Title, FallbackValue=''}"
-                            IsVisible="{Binding Next31Track, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            Content="{Binding CollageRow[31]}"
+                            AutomationProperties.Name="{Binding CollageRow[31].Title}"
+                            IsVisible="{Binding CollageRow[31].HasItem}"/>
                 </Canvas>
             </Viewbox>
 
@@ -478,75 +482,75 @@
                                         Classes="flow-card side"
                                         ArtworkSize="300"
                                         DecodeWidth="256"
-                                        ArtworkPath="{Binding Row[0].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[0].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[0].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[0].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[0].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[0].ArtworkPath}"
+                                        Title="{Binding Row[0].Title}"
+                                        Artist="{Binding Row[0].Artist}"
+                                        IsExplicit="{Binding Row[0].IsExplicit}"
+                                        IsVisible="{Binding Row[0].HasItem}"
                                         IsPlaying="{Binding Row[0].IsMarked}" />
                     <ctrl:CoverFlowCard x:Name="SlotPrev6"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
                                         DecodeWidth="256"
-                                        ArtworkPath="{Binding Row[1].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[1].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[1].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[1].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[1].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[1].ArtworkPath}"
+                                        Title="{Binding Row[1].Title}"
+                                        Artist="{Binding Row[1].Artist}"
+                                        IsExplicit="{Binding Row[1].IsExplicit}"
+                                        IsVisible="{Binding Row[1].HasItem}"
                                         IsPlaying="{Binding Row[1].IsMarked}" />
                     <ctrl:CoverFlowCard x:Name="SlotPrev5"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
                                         DecodeWidth="256"
-                                        ArtworkPath="{Binding Row[2].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[2].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[2].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[2].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[2].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[2].ArtworkPath}"
+                                        Title="{Binding Row[2].Title}"
+                                        Artist="{Binding Row[2].Artist}"
+                                        IsExplicit="{Binding Row[2].IsExplicit}"
+                                        IsVisible="{Binding Row[2].HasItem}"
                                         IsPlaying="{Binding Row[2].IsMarked}" />
 
                     <!-- −4 (history) -->
                     <ctrl:CoverFlowCard x:Name="SlotPrev4"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[3].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[3].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[3].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[3].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[3].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[3].ArtworkPath}"
+                                        Title="{Binding Row[3].Title}"
+                                        Artist="{Binding Row[3].Artist}"
+                                        IsExplicit="{Binding Row[3].IsExplicit}"
+                                        IsVisible="{Binding Row[3].HasItem}"
                                         IsPlaying="{Binding Row[3].IsMarked}" />
 
                     <!-- −3 (history) -->
                     <ctrl:CoverFlowCard x:Name="SlotPrev3"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[4].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[4].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[4].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[4].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[4].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[4].ArtworkPath}"
+                                        Title="{Binding Row[4].Title}"
+                                        Artist="{Binding Row[4].Artist}"
+                                        IsExplicit="{Binding Row[4].IsExplicit}"
+                                        IsVisible="{Binding Row[4].HasItem}"
                                         IsPlaying="{Binding Row[4].IsMarked}" />
 
                     <!-- −2 (history) -->
                     <ctrl:CoverFlowCard x:Name="SlotPrev2"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[5].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[5].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[5].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[5].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[5].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[5].ArtworkPath}"
+                                        Title="{Binding Row[5].Title}"
+                                        Artist="{Binding Row[5].Artist}"
+                                        IsExplicit="{Binding Row[5].IsExplicit}"
+                                        IsVisible="{Binding Row[5].HasItem}"
                                         IsPlaying="{Binding Row[5].IsMarked}" />
 
                     <!-- −1 (history) -->
                     <ctrl:CoverFlowCard x:Name="SlotPrev1"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[6].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[6].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[6].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[6].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[6].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[6].ArtworkPath}"
+                                        Title="{Binding Row[6].Title}"
+                                        Artist="{Binding Row[6].Artist}"
+                                        IsExplicit="{Binding Row[6].IsExplicit}"
+                                        IsVisible="{Binding Row[6].HasItem}"
                                         IsPlaying="{Binding Row[6].IsMarked}" />
 
                     <!-- 0 (the centred card: the playing track unless the row was browsed) -->
@@ -554,10 +558,10 @@
                                         Classes="flow-card centre"
                                         ArtworkSize="300"
                                         DecodeWidth="768"
-                                        ArtworkPath="{Binding Row[7].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[7].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[7].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[7].Track.IsExplicit, FallbackValue=False}"
+                                        ArtworkPath="{Binding Row[7].ArtworkPath}"
+                                        Title="{Binding Row[7].Title}"
+                                        Artist="{Binding Row[7].Artist}"
+                                        IsExplicit="{Binding Row[7].IsExplicit}"
                                         TitleToolTip="{loc:T PlaybackBar.ViewAlbumTip}"
                                         ArtistCommand="{Binding GoToFocusedArtistCommand}">
                         <ctrl:CoverFlowCard.Overlay>
@@ -579,44 +583,44 @@
                     <ctrl:CoverFlowCard x:Name="SlotNext1"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[8].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[8].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[8].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[8].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[8].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[8].ArtworkPath}"
+                                        Title="{Binding Row[8].Title}"
+                                        Artist="{Binding Row[8].Artist}"
+                                        IsExplicit="{Binding Row[8].IsExplicit}"
+                                        IsVisible="{Binding Row[8].HasItem}"
                                         IsPlaying="{Binding Row[8].IsMarked}" />
 
                     <!-- +2 (up next) -->
                     <ctrl:CoverFlowCard x:Name="SlotNext2"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[9].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[9].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[9].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[9].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[9].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[9].ArtworkPath}"
+                                        Title="{Binding Row[9].Title}"
+                                        Artist="{Binding Row[9].Artist}"
+                                        IsExplicit="{Binding Row[9].IsExplicit}"
+                                        IsVisible="{Binding Row[9].HasItem}"
                                         IsPlaying="{Binding Row[9].IsMarked}" />
 
                     <!-- +3 (up next) -->
                     <ctrl:CoverFlowCard x:Name="SlotNext3"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[10].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[10].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[10].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[10].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[10].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[10].ArtworkPath}"
+                                        Title="{Binding Row[10].Title}"
+                                        Artist="{Binding Row[10].Artist}"
+                                        IsExplicit="{Binding Row[10].IsExplicit}"
+                                        IsVisible="{Binding Row[10].HasItem}"
                                         IsPlaying="{Binding Row[10].IsMarked}" />
 
                     <!-- +4 (up next) -->
                     <ctrl:CoverFlowCard x:Name="SlotNext4"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
-                                        ArtworkPath="{Binding Row[11].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[11].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[11].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[11].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[11].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[11].ArtworkPath}"
+                                        Title="{Binding Row[11].Title}"
+                                        Artist="{Binding Row[11].Artist}"
+                                        IsExplicit="{Binding Row[11].IsExplicit}"
+                                        IsVisible="{Binding Row[11].HasItem}"
                                         IsPlaying="{Binding Row[11].IsMarked}" />
 
                     <!-- +5..+7 (up next): drawn small, so decoded small -->
@@ -624,31 +628,31 @@
                                         Classes="flow-card side"
                                         ArtworkSize="300"
                                         DecodeWidth="256"
-                                        ArtworkPath="{Binding Row[12].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[12].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[12].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[12].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[12].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[12].ArtworkPath}"
+                                        Title="{Binding Row[12].Title}"
+                                        Artist="{Binding Row[12].Artist}"
+                                        IsExplicit="{Binding Row[12].IsExplicit}"
+                                        IsVisible="{Binding Row[12].HasItem}"
                                         IsPlaying="{Binding Row[12].IsMarked}" />
                     <ctrl:CoverFlowCard x:Name="SlotNext6"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
                                         DecodeWidth="256"
-                                        ArtworkPath="{Binding Row[13].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[13].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[13].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[13].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[13].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[13].ArtworkPath}"
+                                        Title="{Binding Row[13].Title}"
+                                        Artist="{Binding Row[13].Artist}"
+                                        IsExplicit="{Binding Row[13].IsExplicit}"
+                                        IsVisible="{Binding Row[13].HasItem}"
                                         IsPlaying="{Binding Row[13].IsMarked}" />
                     <ctrl:CoverFlowCard x:Name="SlotNext7"
                                         Classes="flow-card side"
                                         ArtworkSize="300"
                                         DecodeWidth="256"
-                                        ArtworkPath="{Binding Row[14].Track.AlbumArtworkPath, FallbackValue={x:Null}}"
-                                        Title="{Binding Row[14].Track.Title, FallbackValue=''}"
-                                        Artist="{Binding Row[14].Track.ArtistDisplay, FallbackValue=''}"
-                                        IsExplicit="{Binding Row[14].Track.IsExplicit, FallbackValue=False}"
-                                        IsVisible="{Binding Row[14].Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ArtworkPath="{Binding Row[14].ArtworkPath}"
+                                        Title="{Binding Row[14].Title}"
+                                        Artist="{Binding Row[14].Artist}"
+                                        IsExplicit="{Binding Row[14].IsExplicit}"
+                                        IsVisible="{Binding Row[14].HasItem}"
                                         IsPlaying="{Binding Row[14].IsMarked}" />
 
 
@@ -669,7 +673,9 @@
                  random. On a skip the code-behind slides every card along the path from
                  the slot it came from to its own (CoverFlowCascadeGeometry, same RAF loop
                  and ease as the carousel; the old Avalonia transitions were removed for
-                 lag). No hover, pile not hit-testable.
+                 lag). No hover. Since 12-17 the pile browses like the other layouts: wheel,
+                 drag, a click on a side card centres it, a click on the centred cover plays it
+                 (the cards bind to the view model's Row, −3..+3).
 
                  Geometry: a 1000×1000 design canvas whose RIGHT edge is the playing
                  cover's right edge, so the text column hugs the cover like the mockup.
@@ -687,35 +693,38 @@
                          Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
                          Stretch="Uniform"
                          HorizontalAlignment="Left" VerticalAlignment="Center"
-                         IsHitTestVisible="False"
                          Margin="0,-24,0,-12">
-                    <Canvas Width="1000" Height="1000">
+                    <!-- Transparent so the wheel and a drag work between the cards too. -->
+                    <Canvas Width="1000" Height="1000" Background="Transparent">
 
                         <!-- ── History: climbs away above the playing cover, off the top ── -->
                         <!-- −3: top-left, mostly out of frame -->
                         <Border x:Name="CascadeSlotM3" Classes="pile-card" Canvas.Left="-31" Canvas.Top="-96" Width="208" Height="208" ZIndex="2"
                                 RenderTransform="rotate(-18deg)"
-                                IsVisible="{Binding EdgePreviousArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                IsVisible="{Binding Row[4].HasItem}">
                             <Panel>
-                                <ctrl:CachedImage SourcePath="{Binding EdgePreviousArtworkPath}" DecodeWidth="256" Stretch="UniformToFill"/>
+                                <Border Background="#2A2A31"/>
+                                <ctrl:CachedImage SourcePath="{Binding Row[4].ArtworkPath}" DecodeWidth="256" Stretch="UniformToFill"/>
                                 <Border x:Name="CascadeWashM3" Background="#000" Opacity="0.30"/>
                             </Panel>
                         </Border>
                         <!-- −2: top, leaning hard, cut by the page edge -->
                         <Border x:Name="CascadeSlotM2" Classes="pile-card" Canvas.Left="198" Canvas.Top="-65" Width="250" Height="250" ZIndex="4"
                                 RenderTransform="rotate(-33deg)"
-                                IsVisible="{Binding FarPreviousArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                IsVisible="{Binding Row[5].HasItem}">
                             <Panel>
-                                <ctrl:CachedImage SourcePath="{Binding FarPreviousArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
+                                <Border Background="#2A2A31"/>
+                                <ctrl:CachedImage SourcePath="{Binding Row[5].ArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
                                 <Border x:Name="CascadeWashM2" Background="#000" Opacity="0.18"/>
                             </Panel>
                         </Border>
                         <!-- −1: tucked under the playing cover's top-left corner -->
                         <Border x:Name="CascadeSlotM1" Classes="pile-card" Canvas.Left="432" Canvas.Top="76" Width="260" Height="260" ZIndex="6"
                                 RenderTransform="rotate(-20deg)"
-                                IsVisible="{Binding PreviousArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                IsVisible="{Binding Row[6].HasItem}">
                             <Panel>
-                                <ctrl:CachedImage SourcePath="{Binding PreviousArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
+                                <Border Background="#2A2A31"/>
+                                <ctrl:CachedImage SourcePath="{Binding Row[6].ArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
                                 <Border x:Name="CascadeWashM1" Background="#000" Opacity="0.08"/>
                             </Panel>
                         </Border>
@@ -724,27 +733,30 @@
                         <!-- +1: tucked under the playing cover's bottom-left corner -->
                         <Border x:Name="CascadeSlotP1" Classes="pile-card" Canvas.Left="427" Canvas.Top="685" Width="250" Height="250" ZIndex="6"
                                 RenderTransform="rotate(25deg)"
-                                IsVisible="{Binding NextArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                IsVisible="{Binding Row[8].HasItem}">
                             <Panel>
-                                <ctrl:CachedImage SourcePath="{Binding NextArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
+                                <Border Background="#2A2A31"/>
+                                <ctrl:CachedImage SourcePath="{Binding Row[8].ArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
                                 <Border x:Name="CascadeWashP1" Background="#000" Opacity="0.08"/>
                             </Panel>
                         </Border>
                         <!-- +2: bottom, drifting left, cut by the page edge -->
                         <Border x:Name="CascadeSlotP2" Classes="pile-card" Canvas.Left="209" Canvas.Top="832" Width="270" Height="270" ZIndex="4"
                                 RenderTransform="rotate(-18deg)"
-                                IsVisible="{Binding FarNextArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                IsVisible="{Binding Row[9].HasItem}">
                             <Panel>
-                                <ctrl:CachedImage SourcePath="{Binding FarNextArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
+                                <Border Background="#2A2A31"/>
+                                <ctrl:CachedImage SourcePath="{Binding Row[9].ArtworkPath}" DecodeWidth="512" Stretch="UniformToFill"/>
                                 <Border x:Name="CascadeWashP2" Background="#000" Opacity="0.18"/>
                             </Panel>
                         </Border>
                         <!-- +3: bottom-left, mostly out of frame -->
                         <Border x:Name="CascadeSlotP3" Classes="pile-card" Canvas.Left="-52" Canvas.Top="873" Width="250" Height="250" ZIndex="2"
                                 RenderTransform="rotate(12deg)"
-                                IsVisible="{Binding EdgeNextArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                IsVisible="{Binding Row[10].HasItem}">
                             <Panel>
-                                <ctrl:CachedImage SourcePath="{Binding EdgeNextArtworkPath}" DecodeWidth="256" Stretch="UniformToFill"/>
+                                <Border Background="#2A2A31"/>
+                                <ctrl:CachedImage SourcePath="{Binding Row[10].ArtworkPath}" DecodeWidth="256" Stretch="UniformToFill"/>
                                 <Border x:Name="CascadeWashP3" Background="#000" Opacity="0.30"/>
                             </Panel>
                         </Border>
@@ -752,7 +764,8 @@
                         <!-- ═══ NOW PLAYING: straight, largest, on top; its right edge IS the canvas edge ═══ -->
                         <Border x:Name="CascadeCenterCover"
                                 Canvas.Left="520" Canvas.Top="268" Width="480" Height="480" ZIndex="15"
-                                CornerRadius="14" ClipToBounds="True"
+                                CornerRadius="14" ClipToBounds="True" Cursor="Hand"
+                                Background="Transparent"
                                 BoxShadow="0 24 70 0 #80000000">
                             <Panel>
                                 <TextBlock Text="{loc:T CoverFlow.Text}"
@@ -760,20 +773,21 @@
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Opacity="0.15"
-                                           IsVisible="{Binding CenterArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                                <ctrl:CachedImage SourcePath="{Binding CenterArtworkPath}"
+                                           IsVisible="{Binding FocusedSlot.ArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                <ctrl:CachedImage SourcePath="{Binding FocusedSlot.ArtworkPath}"
                                                   DecodeWidth="768"
                                                   Stretch="UniformToFill"
                                                   RenderOptions.BitmapInterpolationMode="HighQuality"
-                                                  IsVisible="{Binding CenterArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                  IsVisible="{Binding FocusedSlot.ArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <ctrl:AnimatedCoverImage
                                     Source="{Binding Player.CurrentAnimatedCoverPath}"
+                                    IsVisible="{Binding FocusedSlot.IsPlaying}"
                                     IsActive="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.EnableAnimatedCovers, FallbackValue=False}" />
                                 <Border x:Name="CascadeWash0" Background="#000" Opacity="0" IsHitTestVisible="False"/>
                                 <!-- Favorite heart overlay on the playing cover -->
                                 <ctrl:HeartIcon Size="24" ShowWhenOff="False"
                                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,12"
-                                                IsFavorite="{Binding CenterIsFavorite}" />
+                                                IsFavorite="{Binding FocusedSlot.Track.IsFavorite, FallbackValue=False}" />
                             </Panel>
                         </Border>
                     </Canvas>
@@ -787,21 +801,20 @@
                             MaxWidth="600"
                             Margin="48,0,40,0"
                             Spacing="6">
-                    <TextBlock Text="{loc:T CoverFlow.NOWPLAYING}"
-                               FontSize="11" FontWeight="SemiBold"
-                               LetterSpacing="2" Opacity="0.45"
-                               Margin="1,0,0,6"/>
+                    <!-- Owner 12-20: no "NOW PLAYING" over the title. -->
                     <ctrl:MarqueeTextBlock x:Name="TitleMarquee"
-                                           Text="{Binding CenterTitle}"
+                                           Text="{Binding FocusedSlot.Title}"
                                            FontSize="40"
                                            FontWeight="Bold"
                                            MaxDisplayWidth="540"
                                            HorizontalAlignment="Left"
                                            IsCoverFlow="True">
                         <ctrl:MarqueeTextBlock.InlineContent>
+                            <!-- Margin -2: the marquee's own 6 px gap becomes the Albums tile's 4 (owner 12-20). -->
                             <Border Classes="explicit-badge compact"
                                     VerticalAlignment="Center"
-                                    IsVisible="{Binding CenterIsExplicit}"
+                                    Margin="-2,0,0,0"
+                                    IsVisible="{Binding FocusedSlot.IsExplicit}"
                                     ToolTip.Tip="{loc:T CoverFlow.ExplicitTip}">
                                 <TextBlock Text="E"
                                            Classes="explicit-badge-text compact"
@@ -812,10 +825,10 @@
                     </ctrl:MarqueeTextBlock>
                     <Button x:Name="ArtistLink"
                             Classes="link-btn"
-                            Command="{Binding GoToArtistCommand}"
+                            Command="{Binding GoToFocusedArtistCommand}"
                             HorizontalAlignment="Left"
-                            IsVisible="{Binding CenterArtist, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <ctrl:MarqueeTextBlock Text="{Binding CenterArtist}"
+                            IsVisible="{Binding FocusedSlot.Artist, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ctrl:MarqueeTextBlock Text="{Binding FocusedSlot.Artist}"
                                                FontSize="24"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource AccentColorBrush}"
@@ -827,8 +840,8 @@
                             Classes="link-btn"
                             Command="{Binding GoToAlbumCommand}"
                             HorizontalAlignment="Left"
-                            IsVisible="{Binding CenterAlbum.Length}">
-                        <ctrl:MarqueeTextBlock Text="{Binding CenterAlbum}"
+                            IsVisible="{Binding FocusedSlot.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ctrl:MarqueeTextBlock Text="{Binding FocusedSlot.Subtitle}"
                                                FontSize="17"
                                                Foreground="{DynamicResource AccentColorBrush}"
                                                Opacity="0.85"
@@ -837,21 +850,8 @@
                                                IsForAlbum="True" />
                     </Button>
 
-                    <!-- Up next: the +1 card's track, so the pile has a caption. -->
-                    <StackPanel x:Name="UpNextStack"
-                                Spacing="2" Margin="1,26,0,0"
-                                IsVisible="{Binding NextTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock Text="{loc:T CoverFlow.UPNEXT}"
-                                   FontSize="11" FontWeight="SemiBold"
-                                   LetterSpacing="2" Opacity="0.45"/>
-                        <TextBlock FontSize="14" Opacity="0.75"
-                                   TextTrimming="CharacterEllipsis"
-                                   MaxWidth="540" HorizontalAlignment="Left">
-                            <Run Text="{Binding NextTrack.TitleDisplay, FallbackValue=''}" FontWeight="SemiBold"/>
-                            <Run Text=" · "/>
-                            <Run Text="{Binding NextTrack.ArtistDisplay, FallbackValue=''}"/>
-                        </TextBlock>
-                    </StackPanel>
+                    <!-- Owner 12-20: no next-song line under the album (title · artist of the +1
+                         card): the column is the playing song only. -->
                 </StackPanel>
 
             </Grid>
@@ -866,12 +866,33 @@
                            FontSize="20"
                            Opacity="0.4"
                            HorizontalAlignment="Center"
-                           TextAlignment="Center" />
+                           TextAlignment="Center"
+                           IsVisible="{Binding IsUpNextSource}" />
                 <TextBlock Text="{loc:T CoverFlow.PlaySomeMusicSee}"
                            FontSize="13"
                            Opacity="0.25"
                            HorizontalAlignment="Center"
-                           TextAlignment="Center" />
+                           TextAlignment="Center"
+                           IsVisible="{Binding IsUpNextSource}" />
+                <TextBlock Text="{loc:T CoverFlow.NoAlbums}"
+                           FontSize="20"
+                           Opacity="0.4"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           IsVisible="{Binding IsAlbumsSource}" />
+                <!-- An empty queue offers the library's albums instead (12-17). -->
+                <Button x:Name="ShowAlbumsButton"
+                        Classes="accent-pill"
+                        HorizontalAlignment="Center"
+                        Margin="0,10,0,0"
+                        Padding="16,7"
+                        CornerRadius="999"
+                        Command="{Binding SetSourceCommand}"
+                        CommandParameter="Albums"
+                        IsVisible="{Binding ShowAlbumsHint}">
+                    <TextBlock Text="{loc:T CoverFlow.ShowAlbums}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentForegroundBrush}"/>
+                </Button>
             </StackPanel>
 
         </Grid>

@@ -55,17 +55,18 @@ public class SmallUiConsistency1116Tests
 
     // ── 1. About card links ──
 
-    /// <summary>Owner 12-06: the side About card is a preview, the links are in the About
-    /// pop-up only. An artist with nothing but links still gets a card that opens it.</summary>
+    /// <summary>Owner 12-06: the links are in the About pop-up only. An artist with nothing but
+    /// links still gets the header's ⓘ that opens it (the About card at the end of the page, which
+    /// opened it too, is gone since 12-17).</summary>
     [AvaloniaFact]
-    public void AboutCard_ShowsNoLinks_AndStillOpensThePopUpThatHasThem()
+    public void AboutButton_OpensThePopUp_ForAnArtistWithOnlyLinks()
     {
         EnsureAppStyles();
         var lib = new FakeLibraryService();
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, new TestPersistenceService(), new FakeAnimatedCoverService());
         var vm = new ArtistDetailViewModel("Playboi Carti", lib, player);
         var view = new ArtistDetailView { DataContext = vm };
-        var win = new Window { Width = 1700, Height = 900, Content = view }; // wide: About is the 340 px side card
+        var win = new Window { Width = 1700, Height = 900, Content = view };
         win.Show();
         try
         {
@@ -75,12 +76,9 @@ public class SmallUiConsistency1116Tests
             Pump(100);
             win.UpdateLayout();
 
-            var card = view.FindControl<Border>("AboutCard")!;
-            var open = view.FindControl<Button>("AboutCardButton")!;
-            Assert.Same(open, Assert.Single(card.GetVisualDescendants().OfType<Button>()));
+            Assert.Null(view.FindControl<Border>("AboutCard"));
+            var open = view.FindControl<Button>("HeroAboutButton")!;
             Assert.True(open.IsEffectivelyEnabled);
-            // The button is the whole card, padding included.
-            Assert.Equal(card.Bounds.Size, open.Bounds.Size);
             var raised = 0;
             vm.AboutRequested += (_, _) => raised++;
             open.Command!.Execute(open.CommandParameter);

@@ -32,6 +32,7 @@ public class AlbumQualityBadgeLanguageTests
     [InlineData("fr", "Sans perte", "Hi-Res sans perte", "Mixte")]
     [InlineData("ja", "ロスレス", "ハイレゾロスレス", "混在")]
     [InlineData("fa", "بدون افت کیفیت", "Hi-Res بدون افت کیفیت", "ترکیبی")]
+    [InlineData("nl", "Lossless", "Hi-Res Lossless", "Gemengd")]
     public void Badge_AndTooltip_ReadInTheAppLanguage(string culture, string lossless, string hiRes, string mixed)
     {
         try
@@ -47,7 +48,8 @@ public class AlbumQualityBadgeLanguageTests
             Assert.Equal(Strings.GetString("Statistics.MixedMeaning", CultureInfo.GetCultureInfo(culture)), mixedAlbum.AudioQualityDescription);
             Assert.Contains("2", mixedAlbum.AudioQualityDetailedInfo);
             Assert.Contains("MP3", mixedAlbum.AudioQualityDetailedInfo);
-            Assert.DoesNotContain("lossless", mixedAlbum.AudioQualityDetailedInfo);
+            if (!lossless.Equals("Lossless", StringComparison.OrdinalIgnoreCase)) // Dutch says "lossless" too
+                Assert.DoesNotContain("lossless", mixedAlbum.AudioQualityDetailedInfo);
             // A lossy codec name is a name: the same in every language.
             Assert.Equal("MP3", new Album { Tracks = { Mp3() } }.AudioQualityBadge);
         }

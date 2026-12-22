@@ -150,7 +150,7 @@
              the footnote says so. -->
         <StackPanel Name="StatsSection" DataContext="{Binding Stats}" x:DataType="vm:ListeningStatsViewModel">
             <TextBlock Classes="group-caption" FontWeight="SemiBold" Text="{loc:T Mobile.Stats.Title}" />
-            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
+            <ScrollViewer Name="PeriodScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
                 <StackPanel Name="PeriodChips" Orientation="Horizontal" Spacing="8" Margin="16,0">
                     <Button Name="PeriodDay" Classes="text-chip" Classes.selected="{Binding IsToday}" Content="{loc:T Mobile.Stats.Day}"
                             Command="{Binding SetPeriodCommand}" CommandParameter="{x:Static svc:ListeningPeriod.Today}" />

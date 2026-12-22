@@ -273,7 +273,7 @@
                                 AutomationProperties.Name="{loc:T Mobile.Source.Name}">
                             <PathIcon Data="{DynamicResource PhFilter}" />
                         </Button>
-                        <Button Name="LibraryEditButton" Classes="glass-round" Command="{Binding LibraryRows.EditCommand}"
+                        <Button Name="LibraryEditButton" Classes="glass-round" AutomationProperties.Name="{loc:T Settings.Edit}" Command="{Binding LibraryRows.EditCommand}"
                                 IsVisible="{Binding Library.HasMusic}">
                             <PathIcon Classes="dir" Data="{DynamicResource PhList}" />
                         </Button>
@@ -288,7 +288,7 @@
                 <views:ProfileButton Name="LibraryProfile" AvatarPath="{Binding ProfileAvatarPath}"
                                      Command="{Binding OpenSettingsCommand}" VerticalAlignment="Center" />
             </StackPanel>
-            <Button Grid.Column="1" Name="LibraryEditDoneButton" Classes="edit-done" Command="{Binding LibraryRows.DoneCommand}">
+            <Button Grid.Column="1" Name="LibraryEditDoneButton" Classes="edit-done" AutomationProperties.Name="{loc:T Common.Done}" Command="{Binding LibraryRows.DoneCommand}">
                 <PathIcon Data="{DynamicResource PhRoundCheck}" />
             </Button>
         </Grid>

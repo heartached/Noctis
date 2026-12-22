@@ -357,7 +357,8 @@ public class LyricsStudioPickerDialogTests : IDisposable
             Settle(win);
             Assert.Equal(80, vm.Results.Count);
             var list = Named<ItemsControl>(win, "ResultsList");
-            Assert.IsType<VirtualizingStackPanel>(list.ItemsPanelRoot);
+            // The Songs page's panel (12-17): rows scrolled off are kept and re-bound.
+            Assert.IsType<Noctis.Controls.RetainingVirtualizingStackPanel>(list.ItemsPanelRoot);
             var built = Rows(win).Count;
             Assert.InRange(built, 5, 30);
         }
@@ -489,6 +490,7 @@ public class LyricsStudioPickerDialogTests : IDisposable
     {
         EnsureAppStyles();
         var vm = Studio(new GateEngine(_root), SongWithLrc("Ballin"));
+        vm.Step = StudioStep.Pick; // the format is chosen on step 1 (owner 12-16)
         var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
         var win = new Window { Width = 1200, Height = 800, Content = panel, RequestedThemeVariant = ThemeVariant.Dark };
         win.Show();
@@ -496,8 +498,9 @@ public class LyricsStudioPickerDialogTests : IDisposable
         {
             Settle(win);
             Assert.True(vm.WordTimings);
-            var word = FormatOption(panel, "LyricsStudioPicker.WordTimings");
-            var line = FormatOption(panel, "LyricsStudioPicker.LineTimings");
+            // Design A (owner 12-17): the formats are two cards on step 1.
+            var word = panel.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "WordTimingsSegment");
+            var line = panel.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "LineTimingsSegment");
 
             Click(win, word);
             Assert.True(vm.WordTimings, "a click on the chosen Word timings switched the Studio to line timings");
@@ -553,21 +556,29 @@ public class LyricsStudioPickerDialogTests : IDisposable
 
             // The experimental GPU option exists only in builds with the Vulkan runtime (-p:LyricsGpu=true).
             var options = card.GetVisualDescendants().OfType<CheckBox>().Where(o => o.IsVisible).ToList();
-            Assert.Equal(WhisperGpu.Available ? 6 : 5, options.Count);
+            Assert.Equal(WhisperGpu.Available ? 4 : 3, options.Count);
             Assert.All(options, o => Assert.True(o.Classes.Contains("metadata-pill-checkbox") && o.Classes.Contains("studio-option")));
+            // Owner 12-18: no option in two places. What a save writes (the lyrics files, into the tags, TTML)
+            // is on step 3's "What gets written" row only; the menu keeps the language and the run options.
+            Assert.Equal(new[] { "LyricsStudio.SkipAlreadyTimed", "LyricsStudio.OnlineLyrics", "LyricsStudio.TranscribeOnly" }.Select(k => Noctis.Localization.Loc.T(k)),
+                options.Take(3).Select(o => o.Content as string));
+            Assert.Equal(new[] { "StudioLanguageBox" }, card.GetVisualDescendants().OfType<ComboBox>().Select(c => c.Name));
+            var said = card.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            foreach (var key in new[] { "LyricsStudioSettings.EmbedTags", "LyricsStudioSettings.SaveTtml", "LyricsStudioSettings.LyricsFilesBoth" })
+                Assert.DoesNotContain(Noctis.Localization.Loc.T(key), said);
             flyout.Hide();
         }
         finally { win.Close(); }
     }
 
-    /// <summary>The Studio's neutral pills (Settings, Choose songs, the review's shift pill) are filled, with no 1.5px rim.</summary>
+    /// <summary>The Studio's neutral pills (Settings, Skip song, the review's shift pill) are filled, with no 1.5px rim.</summary>
     [AvaloniaFact]
     public void StudioNeutralPills_AreFilled_WithNoRim()
     {
         EnsureAppStyles();
         var vm = Studio(new GateEngine(_root), SongWithLrc("Ballin"));
         vm.Selected = vm.Queue[0];
-        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false, ShowChooseSongs = true };
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = false };
         var win = new Window { Width = 1400, Height = 800, Content = panel, RequestedThemeVariant = ThemeVariant.Dark };
         win.Show();
         try
@@ -575,17 +586,17 @@ public class LyricsStudioPickerDialogTests : IDisposable
             Settle(win);
             Assert.True(vm.HasReview);
             var settings = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StudioSettingsButton");
-            var choose = panel.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Loc.T("LyricsStudio.ChooseSongs")));
             var preview = panel.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("pill-outline") && b.IsEffectivelyVisible).ToList();
             Assert.NotEmpty(preview);
-            foreach (var b in preview.Append(settings).Append(choose))
+            void AssertFilled(Button b)
             {
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(b.Background));
                 Assert.Equal(default, b.BorderThickness);
                 var presenter = b.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
                 Assert.Equal(PillFill, AccentTestHarness.ColorOf(presenter.Background));
             }
-            var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill"));
+            foreach (var b in preview.Append(settings)) AssertFilled(b);
+            var nudge = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("nudge-pill") && b.IsEffectivelyVisible); // (a low window shows its twin in the card)
             Assert.Equal(PillFill, AccentTestHarness.ColorOf(nudge.Background));
             Assert.Equal(default, nudge.BorderThickness);
         }
@@ -603,6 +614,8 @@ public class LyricsStudioPickerDialogTests : IDisposable
         var engine = new GateEngine(_root);
         var vm = Studio(engine, SongWithLrc("Ballin"));
         var win = new LyricsStudioDialog(vm) { Width = 1200, Height = 860, RequestedThemeVariant = ThemeVariant.Dark };
+        // One song lands on step 2 with its own lyrics open (owner 12-16), so Start re-times it and asks first.
+        vm.Confirm = _ => Task.FromResult(true);
         var closed = 0;
         win.Closed += (_, _) => closed++;
         win.Show();
@@ -668,6 +681,8 @@ public class LyricsStudioPickerDialogTests : IDisposable
         var engine = new GateEngine(_root);
         var vm = Studio(engine, SongWithLrc("Ballin"));
         var win = new LyricsStudioDialog(vm) { Width = 1200, Height = 860, RequestedThemeVariant = ThemeVariant.Dark };
+        // One song lands on step 2 with its own lyrics open (owner 12-16), so Start re-times it and asks first.
+        vm.Confirm = _ => Task.FromResult(true);
         var closed = 0;
         win.Closed += (_, _) => closed++;
         win.Show();

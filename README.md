@@ -112,7 +112,7 @@ problems on that repository.
 - **Duplicate finder and file organizer**, plus a **Wishlist** for albums you don't own yet.
 - **Playlist import and export** — M3U, CSV or JSON files, or a Deezer or TIDAL link.
 - **Command palette** — search the whole library with Ctrl+K.
-- **Listening stats** — with a monthly and yearly Wrap.
+- **Listening stats** — with a Wrap for any period and a yearly Wrapped story you can save as a video.
 
 **Privacy**
 
@@ -131,7 +131,7 @@ problems on that repository.
 
 **Look and feel**
 
-- **Themes and accent colors** — Dark, Gray, Midnight, Light or System, a custom theme editor and Liquid Glass.
+- **Themes and accent colors** — Dark, Gray, Midnight, Ink, Smoke, Light or System, a custom theme editor and Liquid Glass.
 - **Cover Flow and animated covers** — plus vinyl, CD or cassette artwork you can drag like a DJ.
 - **Mini player** — with lyrics, queue and search.
 - **Tray icon** — close or minimize to the tray.
@@ -147,7 +147,7 @@ problems on that repository.
 
 **Languages**
 
-English, Arabic, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
+English, Arabic, Dutch, French, German, Japanese, Korean, Persian, Russian, Spanish, Turkish, Simplified Chinese and Traditional Chinese
 
 </td>
 </tr>

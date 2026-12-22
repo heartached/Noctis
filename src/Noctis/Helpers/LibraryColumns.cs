@@ -1,6 +1,5 @@
 using System;
 using System.ComponentModel;
-using Noctis.Localization;
 using Noctis.ViewModels;
 
 namespace Noctis.Helpers;
@@ -17,39 +16,42 @@ public static class LibraryColumns
     /// <summary>
     /// Songs list columns, in the default order. Keys are the cells' ColumnsPanel.Column
     /// values; sort keys are LibrarySongsViewModel.BuildFilteredAndSortedTracks keys. Widths
-    /// and the Title/Artist/Album stars are the header grid's from before #151.
+    /// and the Title/Artist/Album stars are the header grid's from before #151; a fixed column
+    /// holds its widest everyday value ("18432 kbps", "352.8 kHz") and, centred, room for the
+    /// sort arrow clear of its label (12-18: "2492 kbps" read "2492 kbp", the ReplayGain arrow
+    /// touched its label). SongsColumnFit1218Tests measures both in Inter.
     /// </summary>
     public static ColumnLayout CreateSongs() => new(FitLabels(new[]
     {
-        new ColumnSpec { Key = "Title", Label = Loc.T("LibrarySongs.Title"), Star = 1, MinWidth = 140, CanHide = false, SortKey = "Title" },
-        new ColumnSpec { Key = "Time", Label = Loc.T("LibrarySongs.Time"), Width = 80, MinWidth = 48, SortKey = "Time" },
-        new ColumnSpec { Key = "Artist", Label = Loc.T("LibrarySongs.Artist"), Star = 1, MinWidth = 80, SortKey = "Artist" },
-        new ColumnSpec { Key = "Album", Label = Loc.T("LibrarySongs.Album"), Star = 1, MinWidth = 80, SortKey = "Album" },
-        new ColumnSpec { Key = "Genre", Label = Loc.T("LibrarySongs.Genre"), Width = 110, MinWidth = 60, SortKey = "Genre" },
-        new ColumnSpec { Key = "Favorite", Label = Loc.T("LibrarySongs.Favorites"), Width = 80, MinWidth = 40, SortKey = "IsFavorite" },
-        new ColumnSpec { Key = "Rating", Label = Loc.T("LibrarySongs.Rating"), Width = 84, MinWidth = 72, SortKey = "Rating" },
-        new ColumnSpec { Key = "Plays", Label = Loc.T("LibrarySongs.Plays"), Width = 55, MinWidth = 40, SortKey = "Plays" },
-        new ColumnSpec { Key = "Bpm", Label = Loc.T("LibrarySongs.BPM"), Width = 48, MinWidth = 40, DefaultVisible = false, SortKey = "Bpm" },
-        new ColumnSpec { Key = "Bitrate", Label = Loc.T("LibrarySongs.Bitrate"), Width = 72, MinWidth = 50, DefaultVisible = false, SortKey = "Bitrate" },
-        new ColumnSpec { Key = "SampleRate", Label = Loc.T("LibrarySongs.Sample"), Width = 68, MinWidth = 50, DefaultVisible = false, SortKey = "SampleRate" },
-        new ColumnSpec { Key = "Year", Label = Loc.T("Main.Year"), Width = 56, MinWidth = 44, DefaultVisible = false, SortKey = "Year" },
-        new ColumnSpec { Key = "AlbumArtist", Label = Loc.T("Main.AlbumArtist"), Width = 150, MinWidth = 80, DefaultVisible = false, SortKey = "Album Artist" },
-        new ColumnSpec { Key = "Composer", Label = Loc.T("LibrarySongs.Composer"), Width = 140, MinWidth = 80, DefaultVisible = false },
-        new ColumnSpec { Key = "Format", Label = Loc.T("LibrarySongs.Format"), Width = 64, MinWidth = 44, DefaultVisible = false, SortKey = "Format" },
-        new ColumnSpec { Key = "ReplayGain", Label = Loc.T("LibrarySongs.ReplayGain"), Width = 84, MinWidth = 56, DefaultVisible = false, SortKey = "ReplayGain" },
-        new ColumnSpec { Key = "DateAdded", Label = Loc.T("Main.DateAdded"), Width = 96, MinWidth = 70, DefaultVisible = false, SortKey = "Date Added" },
+        new ColumnSpec { Key = "Title", LabelKey = "LibrarySongs.Title", Star = 1, MinWidth = 140, CanHide = false, SortKey = "Title" },
+        new ColumnSpec { Key = "Time", LabelKey = "LibrarySongs.Time", Width = 80, MinWidth = 48, SortKey = "Time" },
+        new ColumnSpec { Key = "Artist", LabelKey = "LibrarySongs.Artist", Star = 1, MinWidth = 80, SortKey = "Artist" },
+        new ColumnSpec { Key = "Album", LabelKey = "LibrarySongs.Album", Star = 1, MinWidth = 80, SortKey = "Album" },
+        new ColumnSpec { Key = "Genre", LabelKey = "LibrarySongs.Genre", Width = 110, MinWidth = 60, SortKey = "Genre" },
+        new ColumnSpec { Key = "Favorite", LabelKey = "LibrarySongs.Favorites", Width = 80, MinWidth = 40, SortKey = "IsFavorite" },
+        new ColumnSpec { Key = "Rating", LabelKey = "LibrarySongs.Rating", Width = 84, MinWidth = 72, SortKey = "Rating" },
+        new ColumnSpec { Key = "Plays", LabelKey = "LibrarySongs.Plays", Width = 55, MinWidth = 40, SortKey = "Plays" },
+        new ColumnSpec { Key = "Bpm", LabelKey = "LibrarySongs.BPM", Width = 56, MinWidth = 40, DefaultVisible = false, SortKey = "Bpm" },
+        new ColumnSpec { Key = "Bitrate", LabelKey = "LibrarySongs.Bitrate", Width = 82, MinWidth = 50, DefaultVisible = false, SortKey = "Bitrate" },
+        new ColumnSpec { Key = "SampleRate", LabelKey = "LibrarySongs.Sample", Width = 74, MinWidth = 50, DefaultVisible = false, SortKey = "SampleRate" },
+        new ColumnSpec { Key = "Year", LabelKey = "Main.Year", Width = 56, MinWidth = 44, DefaultVisible = false, SortKey = "Year" },
+        new ColumnSpec { Key = "AlbumArtist", LabelKey = "Main.AlbumArtist", Width = 150, MinWidth = 80, DefaultVisible = false, SortKey = "Album Artist" },
+        new ColumnSpec { Key = "Composer", LabelKey = "LibrarySongs.Composer", Width = 140, MinWidth = 80, DefaultVisible = false },
+        new ColumnSpec { Key = "Format", LabelKey = "LibrarySongs.Format", Width = 70, MinWidth = 44, DefaultVisible = false, SortKey = "Format" },
+        new ColumnSpec { Key = "ReplayGain", LabelKey = "LibrarySongs.ReplayGain", Width = 94, MinWidth = 56, DefaultVisible = false, SortKey = "ReplayGain" },
+        new ColumnSpec { Key = "DateAdded", LabelKey = "Main.DateAdded", Width = 96, MinWidth = 70, DefaultVisible = false, SortKey = "Date Added" },
         new ColumnSpec { Key = More, Width = 42, Pinned = true },
     }));
 
     /// <summary>Artists list view columns, in the default order (sort keys: LibraryArtistsViewModel.SortMode).</summary>
     public static ColumnLayout CreateArtists() => new(FitLabels(new[]
     {
-        new ColumnSpec { Key = "Name", Label = Loc.T("LibraryArtists.ColumnArtist"), Star = 1, MinWidth = 140, CanHide = false, SortKey = "name" },
-        new ColumnSpec { Key = "Albums", Label = Loc.T("LibraryArtists.ColumnAlbums"), Width = 80, MinWidth = 50, SortKey = "albums" },
-        new ColumnSpec { Key = "Songs", Label = Loc.T("LibraryArtists.ColumnSongs"), Width = 80, MinWidth = 50, SortKey = "songs" },
-        new ColumnSpec { Key = "Time", Label = Loc.T("LibraryArtists.ColumnTime"), Width = 90, MinWidth = 56, SortKey = "time" },
-        new ColumnSpec { Key = "Plays", Label = Loc.T("LibraryArtists.ColumnPlays"), Width = 70, MinWidth = 44, SortKey = "plays" },
-        new ColumnSpec { Key = "Genre", Label = Loc.T("LibraryArtists.ColumnGenre"), Width = 170, MinWidth = 70, SortKey = "genre" },
+        new ColumnSpec { Key = "Name", LabelKey = "LibraryArtists.ColumnArtist", Star = 1, MinWidth = 140, CanHide = false, SortKey = "name" },
+        new ColumnSpec { Key = "Albums", LabelKey = "LibraryArtists.ColumnAlbums", Width = 80, MinWidth = 50, SortKey = "albums" },
+        new ColumnSpec { Key = "Songs", LabelKey = "LibraryArtists.ColumnSongs", Width = 80, MinWidth = 50, SortKey = "songs" },
+        new ColumnSpec { Key = "Time", LabelKey = "LibraryArtists.ColumnTime", Width = 90, MinWidth = 56, SortKey = "time" },
+        new ColumnSpec { Key = "Plays", LabelKey = "LibraryArtists.ColumnPlays", Width = 70, MinWidth = 44, SortKey = "plays" },
+        new ColumnSpec { Key = "Genre", LabelKey = "LibraryArtists.ColumnGenre", Width = 170, MinWidth = 70, SortKey = "genre" },
         new ColumnSpec { Key = More, Width = 42, Pinned = true },
     }));
 
@@ -69,7 +71,7 @@ public static class LibraryColumns
             if (need > s.Width)
                 specs[i] = new ColumnSpec
                 {
-                    Key = s.Key, Label = s.Label, Width = need, MinWidth = s.MinWidth, Star = s.Star,
+                    Key = s.Key, Label = s.Label, LabelKey = s.LabelKey, Width = need, MinWidth = s.MinWidth, Star = s.Star,
                     DefaultVisible = s.DefaultVisible, CanHide = s.CanHide, Pinned = s.Pinned, SortKey = s.SortKey,
                 };
         }

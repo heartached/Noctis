@@ -150,7 +150,7 @@ internal sealed class FakeLibraryService : ILibraryService
         LibraryUpdated?.Invoke(this, EventArgs.Empty);
         return Task.CompletedTask;
     }
-    public IReadOnlyList<Album> Albums { get; } = new List<Album>();
+    public IReadOnlyList<Album> Albums { get; set; } = new List<Album>();
     public List<Artist> ArtistList { get; } = new();
     public IReadOnlyList<Artist> Artists => ArtistList;
 

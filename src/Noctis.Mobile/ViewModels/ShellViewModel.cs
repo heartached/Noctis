@@ -113,6 +113,15 @@ public sealed partial class ShellViewModel : ObservableObject
     /// typed sign-in.</summary>
     public IQrScanner? QrScanner { get; init; }
 
+    /// <summary>Notifications, asked at run time on Android 13 and later (GitHub #316); null in tests
+    /// unless injected, and below Android 13 nothing is asked.</summary>
+    public INotificationPermission? NotificationPermission { get; set; }
+
+    private NotificationsViewModel? _notifications;
+
+    /// <summary>The start's note on notifications and Settings › Downloads › Notifications.</summary>
+    public NotificationsViewModel Notifications => _notifications ??= new NotificationsViewModel(this);
+
     /// <summary>The album page's description paragraph (Last.fm on Android); null in tests unless
     /// injected, and the paragraph then stays hidden.</summary>
     public IAlbumDescriptionSource? AlbumDescriptions { get; init; }
@@ -440,6 +449,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _songsRoot?.Relabel();
         _albumsRoot?.Relabel();
         _artistsRoot?.Relabel();
+        _notifications?.Relabel();
         foreach (var page in Pages) page.Relabel();
         OnPropertyChanged(nameof(SongRowMarkLabel)); // Settings › Show in Song Rows kept the old language
         OnPropertyChanged(nameof(QueueHistoryToggleText));
@@ -943,6 +953,16 @@ public sealed partial class ShellViewModel : ObservableObject
         SavePlayerBarSettings(nameof(KeepShuffleOn));
     }
 
+    /// <summary>Settings › Listening › Previous Restarts the Song (Discord 12-16): past 3 seconds
+    /// Previous starts the song over (NowPlayingViewModel.PreviousRestartsSong). On by default;
+    /// saved under the desktop's key (AppSettings.PreviousRestartsSong).</summary>
+    [ObservableProperty] private bool _previousRestartsSong = true;
+    partial void OnPreviousRestartsSongChanged(bool value)
+    {
+        Player.PreviousRestartsSong = value;
+        SavePlayerBarSettings(nameof(PreviousRestartsSong));
+    }
+
     /// <summary>Settings › Account › Show Remote on Home (Discord beta 11-22: "you have to go to the
     /// settings/account page to find it"): a Remote button next to the profile picture on Home.
     /// On by default; saved with the player bar's settings (MobileHomeRemote).</summary>
@@ -990,6 +1010,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (!_playerBarSetBeforeLoad.Contains(nameof(ReduceGlass))) ReduceGlass = settings.MobileReduceGlass;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(ShowQueueHistory))) ShowQueueHistory = settings.MobileQueueShowHistory;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(KeepShuffleOn))) KeepShuffleOn = settings.KeepShuffleOn;
+                if (!_playerBarSetBeforeLoad.Contains(nameof(PreviousRestartsSong))) PreviousRestartsSong = settings.PreviousRestartsSong;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(ShowRemoteOnHome))) ShowRemoteOnHome = settings.MobileHomeRemote;
                 if (!_playerBarSetBeforeLoad.Contains(nameof(BarTabs))) BarTabs = TabBarTabs.Decode(settings.MobileTabBar);
                 if (!_playerBarSetBeforeLoad.Contains(nameof(NowPlayingBrightness)))
@@ -1030,6 +1051,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var reduceGlass = ReduceGlass;
         var queueHistory = ShowQueueHistory;
         var keepShuffle = KeepShuffleOn;
+        var previousRestarts = PreviousRestartsSong;
         var homeRemote = ShowRemoteOnHome;
         var tabBar = TabBarTabs.Encode(BarTabs);
         PendingPlayerBarSave = _playerBarSaveChain = _playerBarSaveChain.ContinueWith(async _ =>
@@ -1053,6 +1075,7 @@ public sealed partial class ShellViewModel : ObservableObject
                     settings.MobileReduceGlass = reduceGlass;
                     settings.MobileQueueShowHistory = queueHistory;
                     settings.KeepShuffleOn = keepShuffle;
+                    settings.PreviousRestartsSong = previousRestarts;
                     settings.MobileHomeRemote = homeRemote;
                     settings.MobileTabBar = tabBar;
                 });
@@ -1983,6 +2006,8 @@ public sealed partial class ShellViewModel : ObservableObject
         }
         // Home's Last.fm sections (cached for 12 h: normally no request).
         _ = LastFm.RefreshAsync(force: false);
+        // What notifications are for, once, before Android's own dialog (GitHub #316).
+        Notifications.Start(settings);
     }
 
     /// <returns>Whether the computer answered (a sync already running counts as yes).</returns>
@@ -2047,6 +2072,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Back in front: downloads waiting for the app (or for Wi-Fi) are looked at again.</summary>
     partial void OnIsSuspendedChanged(bool value)
     {
+        if (!value) _notifications?.OnForegrounded();
         if (!value && _downloads is { } downloads) _ = downloads.ResumeWaitingAsync();
     }
 

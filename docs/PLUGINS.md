@@ -585,7 +585,7 @@ separate process, so any format Noctis plays works.
 - From the start of the file, the first audio stream, downmixed to one channel, resampled to
   `sampleRate` (clamped to 8000–48000 Hz), floats in -1..1. `maxDuration` caps the length (20
   minutes at most). Pick the lowest rate your analysis needs: 11025 Hz for 4 minutes is about 10 MB.
-- `IsAvailable` is false when Noctis found no ffmpeg (Settings → Advanced → Helper programs); then
+- `IsAvailable` is false when Noctis found no ffmpeg (Settings → Advanced → Programs and updates); then
   `DecodeMonoAsync` throws `InvalidOperationException`, as it does for a file that is not audio and
   for a decode that runs past 3 minutes. A missing file throws `FileNotFoundException`.
 - Runs off the UI thread; at most two decodes run at once across all plugins (the rest wait).

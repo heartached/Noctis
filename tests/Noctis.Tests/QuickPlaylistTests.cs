@@ -14,6 +14,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Noctis.Controls;
+using Noctis.Localization;
 using Noctis.Models;
 using Noctis.ViewModels;
 using Noctis.Views;
@@ -119,7 +120,8 @@ public class QuickPlaylistTests
             Assert.Single(all.OfType<PillDialogHost>());
             var mixButtons = all.OfType<Button>().Where(b => b.Command == vm.MixCommand).ToList();
             Assert.Equal(3, mixButtons.Count);
-            Assert.True(all.OfType<Button>().Single(b => b.Name == "GenresTab").Classes.Contains("pill-primary"));
+            // Owner 12-18: Genres | Artists is the artist page's segmented switch, Genres picked.
+            Assert.True(all.OfType<RadioButton>().Single(b => b.Name == "GenresTab").IsChecked);
 
             // Owner 12-13: the round X in the header closes; no Cancel bar at the foot, which
             // shows only when there is a message.
@@ -138,6 +140,43 @@ public class QuickPlaylistTests
             vm.Closed += (_, _) => closed = true;
             close.Command!.Execute(null);
             Assert.True(closed);
+        }
+        finally { win.Close(); }
+    }
+
+    /// <summary>Owner 12-18: Genres | Artists is the artist page's switch, one track with a
+    /// white pill that slides to a click, and to a pick made from code; each side still
+    /// switches the list (rows and search hint).</summary>
+    [AvaloniaFact]
+    public void GenresArtists_IsTheSlidingPillSwitch()
+    {
+        EnsureAppStyles();
+        var vm = new QuickPlaylistViewModel(Library(), new Sink().Create);
+        var win = new QuickPlaylistDialog(vm) { RequestedThemeVariant = ThemeVariant.Dark, Width = 1100, Height = 820 };
+        win.Show();
+        try
+        {
+            SegmentedPill.Pump(600);
+            var genres = win.FindControl<RadioButton>("GenresTab")!;
+            var artists = win.FindControl<RadioButton>("ArtistsTab")!;
+            SegmentedPill.AssertSharedLook(genres);
+            Assert.Same(SegmentedPill.StripOf(genres), SegmentedPill.StripOf(artists));
+            Assert.Equal(Loc.T("QuickPlaylist.Genres"), Avalonia.Automation.AutomationProperties.GetName(genres));
+            Assert.Equal(Loc.T("QuickPlaylist.Artists"), Avalonia.Automation.AutomationProperties.GetName(artists));
+            Assert.True(SegmentedPill.RestsOn(genres));
+            SegmentedPill.AssertThemeColours(win, genres);
+            var genreHint = vm.SearchWatermark;
+
+            SegmentedPill.AssertSlides(genres, artists, () => SegmentedPill.Click(win, artists));
+            Assert.True(vm.ShowArtists);
+            Assert.False(genres.IsChecked == true);
+            Assert.NotEqual(genreHint, vm.SearchWatermark);
+
+            SegmentedPill.AssertSlides(artists, genres, () => SegmentedPill.Click(win, genres));
+            Assert.False(vm.ShowArtists);
+
+            SegmentedPill.AssertSlides(genres, artists, () => vm.ShowArtistListCommand.Execute(null));
+            Assert.True(artists.IsChecked);
         }
         finally { win.Close(); }
     }

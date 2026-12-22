@@ -7,129 +7,92 @@ using Noctis.Models;
 namespace Noctis.ViewModels;
 
 /// <summary>
-/// ViewModel for the cover-flow "Up Next" view inside the Albums section.
-/// Shows the currently playing track centered with previous/next covers on the sides,
-/// driven by the real playback queue (normal and shuffle order).
+/// ViewModel for the Cover Flow page. Browses the playback queue (Up Next: history, the
+/// playing track, up next, in normal or shuffle order) or the library's albums (in the
+/// Albums page's order), in one of three layouts.
 /// </summary>
 public partial class CoverFlowViewModel : ViewModelBase, IDisposable
 {
     private readonly PlayerViewModel _player;
     private Action<string>? _viewArtistAction;
     private Action<Track>? _viewAlbumAction;
-    private Track? _subscribedCenterTrack;
+    private Action<Album>? _openAlbumAction;
+    private Func<IReadOnlyList<Album>>? _albumsProvider;
 
     public void SetViewArtistAction(Action<string> action) => _viewArtistAction = action;
     public void SetViewAlbumAction(Action<Track> action) => _viewAlbumAction = action;
+    /// <summary>Opens an album's page (the title link of an album card).</summary>
+    public void SetOpenAlbumAction(Action<Album> action) => _openAlbumAction = action;
+    /// <summary>The albums "Show: Albums" browses, in the Albums page's order. Read when the
+    /// page opens, when the source switches and on <see cref="OnAlbumsChanged"/>; only the
+    /// cards in reach of the centre ever touch an album, so a big library costs nothing more.</summary>
+    public void SetAlbumsProvider(Func<IReadOnlyList<Album>> provider) => _albumsProvider = provider;
 
-    // ── Current carousel state (center + 7 on each side; collage shows up to ±10) ──
-
-    [ObservableProperty] private Track? _centerTrack;
-
-    // Previous side (history, index 0 = most recent)
-    [ObservableProperty] private Track? _previousTrack;      // -1
-    [ObservableProperty] private Track? _farPreviousTrack;   // -2
-    [ObservableProperty] private Track? _edgePreviousTrack;  // -3
-    [ObservableProperty] private Track? _offPreviousTrack;   // -4
-    [ObservableProperty] private Track? _prev5Track;         // -5
-    [ObservableProperty] private Track? _prev6Track;         // -6
-    [ObservableProperty] private Track? _prev7Track;         // -7
-    [ObservableProperty] private Track? _prev8Track;         // -8
-    [ObservableProperty] private Track? _prev9Track;         // -9
-    [ObservableProperty] private Track? _prev10Track;        // -10
-
-    // Next side (UpNext queue)
-    [ObservableProperty] private Track? _nextTrack;          // +1
-    [ObservableProperty] private Track? _farNextTrack;       // +2
-    [ObservableProperty] private Track? _edgeNextTrack;      // +3
-    [ObservableProperty] private Track? _offNextTrack;       // +4
-    [ObservableProperty] private Track? _next5Track;         // +5
-    [ObservableProperty] private Track? _next6Track;         // +6
-    [ObservableProperty] private Track? _next7Track;         // +7
-    [ObservableProperty] private Track? _next8Track;         // +8
-    [ObservableProperty] private Track? _next9Track;         // +9
-    [ObservableProperty] private Track? _next10Track;        // +10
-    [ObservableProperty] private Track? _next11Track;        // +11 (collage 12th slot)
-    // Extra collage-only slots (+12..+23) so the constellation can show up to 24 covers.
-    [ObservableProperty] private Track? _next12Track;        // +12
-    [ObservableProperty] private Track? _next13Track;        // +13
-    [ObservableProperty] private Track? _next14Track;        // +14
-    [ObservableProperty] private Track? _next15Track;        // +15
-    [ObservableProperty] private Track? _next16Track;        // +16
-    [ObservableProperty] private Track? _next17Track;        // +17
-    [ObservableProperty] private Track? _next18Track;        // +18
-    [ObservableProperty] private Track? _next19Track;        // +19
-    [ObservableProperty] private Track? _next20Track;        // +20
-    [ObservableProperty] private Track? _next21Track;        // +21
-    [ObservableProperty] private Track? _next22Track;        // +22
-    [ObservableProperty] private Track? _next23Track;        // +23
-    [ObservableProperty] private Track? _next24Track;        // +24
-    [ObservableProperty] private Track? _next25Track;        // +25
-    [ObservableProperty] private Track? _next26Track;        // +26
-    [ObservableProperty] private Track? _next27Track;        // +27
-    [ObservableProperty] private Track? _next28Track;        // +28
-    [ObservableProperty] private Track? _next29Track;        // +29
-    [ObservableProperty] private Track? _next30Track;        // +30
-    [ObservableProperty] private Track? _next31Track;        // +31
-
-    [ObservableProperty] private string _centerTitle = string.Empty;
-    [ObservableProperty] private string _centerArtist = string.Empty;
-    [ObservableProperty] private string _centerAlbum = string.Empty;
-
-    // Artwork paths
-    [ObservableProperty] private string? _centerArtworkPath;
-    [ObservableProperty] private string? _previousArtworkPath;
-    [ObservableProperty] private string? _nextArtworkPath;
-    [ObservableProperty] private string? _farPreviousArtworkPath;
-    [ObservableProperty] private string? _farNextArtworkPath;
-    [ObservableProperty] private string? _edgePreviousArtworkPath;
-    [ObservableProperty] private string? _edgeNextArtworkPath;
-    [ObservableProperty] private string? _offPreviousArtworkPath;
-    [ObservableProperty] private string? _offNextArtworkPath;
-    [ObservableProperty] private string? _prev5ArtworkPath;
-    [ObservableProperty] private string? _prev6ArtworkPath;
-    [ObservableProperty] private string? _prev7ArtworkPath;
-    [ObservableProperty] private string? _prev8ArtworkPath;
-    [ObservableProperty] private string? _prev9ArtworkPath;
-    [ObservableProperty] private string? _prev10ArtworkPath;
-    [ObservableProperty] private string? _next5ArtworkPath;
-    [ObservableProperty] private string? _next6ArtworkPath;
-    [ObservableProperty] private string? _next7ArtworkPath;
-    [ObservableProperty] private string? _next8ArtworkPath;
-    [ObservableProperty] private string? _next9ArtworkPath;
-    [ObservableProperty] private string? _next10ArtworkPath;
-
-    [ObservableProperty] private bool _centerIsExplicit;
-    [ObservableProperty] private bool _centerIsFavorite;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowCarousel))]
-    [NotifyPropertyChangedFor(nameof(ShowCascade))]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+    [NotifyPropertyChangedFor(nameof(HasItems))]
     private bool _hasQueue;
 
-    /// <summary>Which arrangement the page shows (Appearance → Cover Flow Layout; the top-bar
-    /// pill segment steps through them). MainWindowViewModel keeps this two-way with the
-    /// persisted setting. Defaults to the classic carousel.</summary>
+    /// <summary>What the page browses: the queue (default) or the library's albums. The View
+    /// menu's Show row; MainWindowViewModel keeps it two-way with the persisted setting.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAlbumsSource))]
+    [NotifyPropertyChangedFor(nameof(IsUpNextSource))]
+    [NotifyPropertyChangedFor(nameof(HasItems))]
+    private CoverFlowSource _source = CoverFlowSource.UpNext;
+
+    public bool IsAlbumsSource => Source == CoverFlowSource.Albums;
+    public bool IsUpNextSource => Source == CoverFlowSource.UpNext;
+
+    /// <summary>The View menu's Show row: "UpNext" or "Albums".</summary>
+    [RelayCommand]
+    private void SetSource(string? name) => Source = CoverFlowSources.Parse(name);
+
+    /// <summary>The albums of "Show: Albums" (empty for the queue).</summary>
+    private IReadOnlyList<Album> _albums = Array.Empty<Album>();
+    /// <summary>Index in <see cref="_albums"/> of the centred album.</summary>
+    private int _albumIndex;
+
+    /// <summary>Something to show: the queue, or at least one album.</summary>
+    public bool HasItems => IsAlbumsSource ? _albums.Count > 0 : HasQueue;
+
+    /// <summary>Which arrangement the page shows (Appearance → Cover Flow Layout; the View
+    /// menu's Layout row). MainWindowViewModel keeps this two-way with the persisted setting.
+    /// Defaults to the classic carousel.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCollageMode))]
     [NotifyPropertyChangedFor(nameof(IsCarouselMode))]
     [NotifyPropertyChangedFor(nameof(IsCascadeMode))]
     [NotifyPropertyChangedFor(nameof(ShowCarousel))]
     [NotifyPropertyChangedFor(nameof(ShowCascade))]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
+    [NotifyPropertyChangedFor(nameof(ShowCollage))]
     [NotifyPropertyChangedFor(nameof(LayoutLabel))]
     private CoverFlowLayout _layout = CoverFlowLayout.Carousel;
 
-    /// <summary>Collage: a static, decorative queue-artwork mosaic instead of the carousel.</summary>
     public bool IsCollageMode => Layout == CoverFlowLayout.Collage;
     public bool IsCarouselMode => Layout == CoverFlowLayout.Carousel;
     public bool IsCascadeMode => Layout == CoverFlowLayout.Cascade;
 
-    /// <summary>Classic row (queue-driven) shows only in carousel layout and when a queue exists.</summary>
-    public bool ShowCarousel => IsCarouselMode && HasQueue;
-    /// <summary>Cascade pile + text column: cascade layout with a queue.</summary>
-    public bool ShowCascade => IsCascadeMode && HasQueue;
-    /// <summary>"Nothing playing" empty state — any queue-driven layout with no queue.</summary>
-    public bool ShowEmptyState => !IsCollageMode && !HasQueue;
+    /// <summary>The classic row, with something to show.</summary>
+    public bool ShowCarousel => IsCarouselMode && HasItems;
+    /// <summary>Cascade pile + text column, with something to show.</summary>
+    public bool ShowCascade => IsCascadeMode && HasItems;
+    /// <summary>The collage, with something to show.</summary>
+    public bool ShowCollage => IsCollageMode && HasItems;
+    /// <summary>Nothing to show (an empty queue, or no albums), in any layout.</summary>
+    public bool ShowEmptyState => !HasItems;
+    /// <summary>The empty queue offers the albums instead (a button that switches the source).</summary>
+    public bool ShowAlbumsHint => !HasItems && IsUpNextSource;
+
+    partial void OnHasQueueChanged(bool value) => RaiseShowFlags();
+
+    private void RaiseShowFlags()
+    {
+        OnPropertyChanged(nameof(ShowCarousel));
+        OnPropertyChanged(nameof(ShowCascade));
+        OnPropertyChanged(nameof(ShowCollage));
+        OnPropertyChanged(nameof(ShowEmptyState));
+        OnPropertyChanged(nameof(ShowAlbumsHint));
+    }
 
     /// <summary>Top-bar pill segment: Carousel → Cascade → Collage → Carousel.</summary>
     [RelayCommand]
@@ -145,11 +108,10 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
     public PlayerViewModel Player => _player;
 
     /// <summary>
-    /// Raised after the slots are refreshed whenever the centre track changed. The
-    /// argument is how many slots the row moved: +1/+2 when the new centre was the next /
-    /// far-next card, −1/−2 when it was the previous / far-previous one, 0 when the new
-    /// centre came from nowhere in the row (a fresh album, a direct play) — the view
-    /// slides the cards for a non-zero step and snaps for zero.
+    /// Raised after the slots are refreshed whenever the centred card changed. The argument
+    /// is how many slots the row moved (+ toward up next / the next album), 0 when the new
+    /// centre came from nowhere in the row (a fresh album, a direct play, another source):
+    /// the view slides the cards for a non-zero step and snaps for zero.
     /// </summary>
     public event EventHandler<int>? CarouselShifted;
 
@@ -178,9 +140,8 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Play the track <paramref name="offset"/> slots away from the playing one
-    /// (+ = up next, − = history): the centred card of a browsed carousel, a Collage tile.
-    /// Jumping into history re-queues what was skipped over so the order survives; 0 is a
-    /// no-op.</summary>
+    /// (+ = up next, − = history). Jumping into history re-queues what was skipped over so
+    /// the order survives; 0 is a no-op.</summary>
     [RelayCommand]
     private void JumpTo(int offset)
     {
@@ -188,27 +149,36 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
         else if (offset < 0) _player.PlayFromHistoryAt(-offset - 1);
     }
 
-    // ── Browsing the carousel (GitHub #152) ───────────────────────────────────
-    // Wheel, drag, arrow keys and clicks on a side card move the ROW, not the playback:
-    // BrowseOffset is how many slots the centred card sits from the playing track, and Row
-    // holds the fifteen cards around it. Clicking the centred card plays it. With Repeat
-    // All on the row runs round: past the last up-next track come the ones this queue
-    // already played, oldest first (what the wrap will play again).
+    // ── Browsing (GitHub #152; every layout and both sources since 12-17) ─────
+    // Wheel, drag, arrow keys and clicks on a side cover move the ROW, not the playback.
+    // Up Next: BrowseOffset is how many slots the centred card sits from the playing track,
+    // and with Repeat All the row runs round (past the last up-next track come the ones
+    // this queue already played). Albums: the centred album's index in the album list.
+    // Row holds the fifteen cards around the centre (the Classic row; Cascade shows −3..+3
+    // of it), CollageRow the centre and the 31 after it (the Collage's tiles). A click on
+    // the centred card plays it, or pauses when it is the one playing.
 
     /// <summary>Cards each side of the carousel's centre.</summary>
     public const int RowSideSlots = 7;
+
+    /// <summary>Tiles of the Collage: the centred card and the ones after it.</summary>
+    public const int CollageSlots = 32;
 
     /// <summary>The carousel row: slot −7..+7 at index slot + 7, around the browsed card.</summary>
     public CoverFlowRowSlot[] Row { get; } =
         Enumerable.Range(0, 2 * RowSideSlots + 1).Select(_ => new CoverFlowRowSlot()).ToArray();
 
-    /// <summary>The centred card of the carousel.</summary>
+    /// <summary>The Collage: [0] = the centred card, [k] = the card k places after it.</summary>
+    public CoverFlowRowSlot[] CollageRow { get; } =
+        Enumerable.Range(0, CollageSlots).Select(_ => new CoverFlowRowSlot()).ToArray();
+
+    /// <summary>The centred card of every layout.</summary>
     public CoverFlowRowSlot FocusedSlot => Row[RowSideSlots];
 
     private int _browseOffset;
 
-    /// <summary>Slots between the centred card and the playing track (+ = toward up next).
-    /// 0 = the row follows playback.</summary>
+    /// <summary>Up Next: slots between the centred card and the playing track (+ = toward up
+    /// next). 0 = the row follows playback. Always 0 for the albums.</summary>
     public int BrowseOffset
     {
         get => _browseOffset;
@@ -246,12 +216,23 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
         return -position <= _player.History.Count ? _player.History[-position - 1] : null;
     }
 
-    /// <summary>Move the row <paramref name="delta"/> cards (+ = toward up next) without
-    /// touching playback. Stops at either end, or runs round with Repeat All. Returns
-    /// whether the row moved.</summary>
+    /// <summary>Move the row <paramref name="delta"/> cards (+ = toward up next / the next
+    /// album) without touching playback. Stops at either end, or runs round with Repeat All.
+    /// Returns whether the row moved.</summary>
     public bool BrowseBy(int delta)
     {
-        if (delta == 0 || !HasQueue) return false;
+        if (delta == 0 || !HasItems) return false;
+        if (IsAlbumsSource)
+        {
+            var index = Math.Clamp(_albumIndex + delta, 0, _albums.Count - 1);
+            delta = index - _albumIndex;
+            if (delta == 0) return false;
+            _albumIndex = index;
+            FillRow();
+            CarouselShifted?.Invoke(this, delta);
+            return true;
+        }
+
         int target;
         if (Wraps(out var played, out var length))
         {
@@ -280,20 +261,32 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
         CarouselShifted?.Invoke(this, step);
     }
 
-    /// <summary>Play the centred card's track (no-op when it is already playing).</summary>
+    /// <summary>The centred card, clicked (or Enter / Space): plays it, or pauses (and
+    /// resumes) when it is the one playing. An album plays from its first song, with the
+    /// album as the play source, like the Albums page's tile button.</summary>
     [RelayCommand]
     private void PlayFocused()
     {
-        if (FocusedSlot.Track == null || FocusedSlot.IsPlaying) return;
+        if (FocusedSlot.Album is { } album)
+        {
+            if (album.IsCurrent) { _player.PlayPauseCommand.Execute(null); return; }
+            var ordered = Helpers.AlbumTile.EditionOrder(album);
+            if (ordered.Count == 0) return;
+            _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(ordered);
+            return;
+        }
+        if (FocusedSlot.Track == null) return;
+        if (FocusedSlot.IsPlaying) { _player.PlayPauseCommand.Execute(null); return; }
         JumpTo(BrowseOffset);
     }
 
-    /// <summary>The centred card's title link: the playing track opens its album (as it
-    /// always did), a browsed one plays.</summary>
+    /// <summary>The centred card's title link: an album opens its page; the playing track
+    /// opens its album (as it always did), a browsed one plays.</summary>
     [RelayCommand]
     private void ActivateFocused()
     {
-        if (FocusedSlot.IsPlaying) GoToAlbum();
+        if (FocusedSlot.Album is { } album) _openAlbumAction?.Invoke(album);
+        else if (FocusedSlot.IsPlaying) GoToAlbum();
         else PlayFocused();
     }
 
@@ -301,9 +294,17 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void GoToFocusedArtist()
     {
-        var artist = FocusedSlot.Track?.Artist;
+        var artist = FocusedSlot.Track?.Artist ?? FocusedSlot.Album?.Artist;
         if (!string.IsNullOrWhiteSpace(artist))
             _viewArtistAction?.Invoke(artist);
+    }
+
+    /// <summary>The centred card's album: its page.</summary>
+    [RelayCommand]
+    private void GoToAlbum()
+    {
+        if (FocusedSlot.Album is { } album) _openAlbumAction?.Invoke(album);
+        else if (FocusedSlot.Track is { } track) _viewAlbumAction?.Invoke(track);
     }
 
     /// <summary>Where the browsed track is after the queue changed: still centred if it is
@@ -327,10 +328,16 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
         return best;
     }
 
-    /// <summary>Fill the fifteen carousel cards around <see cref="BrowseOffset"/>. On the
-    /// Repeat All ring a short queue shows each track once (no card repeats itself).</summary>
+    /// <summary>Fill the cards around the centre. On the Repeat All ring a short queue shows
+    /// each track once (no card repeats itself).</summary>
     private void FillRow()
     {
+        if (IsAlbumsSource)
+        {
+            FillAlbumRow();
+            return;
+        }
+
         var wraps = Wraps(out var played, out var length);
         var left = wraps ? (length - 1) / 2 : RowSideSlots;
         var right = wraps ? length - 1 - left : RowSideSlots;
@@ -345,18 +352,92 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
                 track = TrackAt(position);
                 playing = position == 0 && track != null;
             }
-            var slot = Row[k + RowSideSlots];
-            slot.Track = track;
-            slot.IsPlaying = playing;
-            slot.IsMarked = playing && k != 0;
+            Row[k + RowSideSlots].Fill(track, null, playing, playing && k != 0);
+        }
+
+        var ahead = wraps ? Math.Min(CollageSlots - 1, length - 1) : CollageSlots - 1;
+        for (var k = 0; k < CollageSlots; k++)
+        {
+            Track? track = null;
+            var playing = false;
+            if (k <= ahead)
+            {
+                var position = BrowseOffset + k;
+                if (wraps) position = Fold(position, played, length);
+                track = TrackAt(position);
+                playing = position == 0 && track != null;
+            }
+            CollageRow[k].Fill(track, null, playing, playing && k != 0);
         }
     }
 
-    partial void OnLayoutChanged(CoverFlowLayout value)
+    /// <summary>The albums around <see cref="_albumIndex"/>: only these cards ever read an
+    /// album, so the list's length does not matter.</summary>
+    private void FillAlbumRow()
     {
-        // Only the carousel browses; any other layout shows the playing track centred.
-        if (BrowseOffset == 0) return;
+        var count = _albums.Count;
+        Album? At(int i) => i >= 0 && i < count ? _albums[i] : null;
+        for (var k = -RowSideSlots; k <= RowSideSlots; k++)
+        {
+            var album = At(_albumIndex + k);
+            var playing = album?.IsCurrent == true;
+            Row[k + RowSideSlots].Fill(null, album, playing, playing && k != 0);
+        }
+        for (var k = 0; k < CollageSlots; k++)
+        {
+            var album = At(_albumIndex + k);
+            var playing = album?.IsCurrent == true;
+            CollageRow[k].Fill(null, album, playing, playing && k != 0);
+        }
+    }
+
+    /// <summary>Where the album list starts: the playing album, else the first.</summary>
+    private int IndexOfPlayingAlbum()
+    {
+        var current = _player.CurrentTrack;
+        for (var i = 0; i < _albums.Count; i++)
+            if (_albums[i].IsCurrent) return i;
+        if (current != null && current.AlbumId != Guid.Empty)
+            for (var i = 0; i < _albums.Count; i++)
+                if (_albums[i].Id == current.AlbumId) return i;
+        return 0;
+    }
+
+    /// <summary>Reads the album list again. <paramref name="keepFocus"/>: the centred album
+    /// stays centred when it is still listed; otherwise the row starts at the playing album.</summary>
+    private void LoadAlbums(bool keepFocus)
+    {
+        var focused = keepFocus ? FocusedSlot.Album : null;
+        var hadItems = HasItems;
+        _albums = _albumsProvider?.Invoke() ?? Array.Empty<Album>();
+        var index = -1;
+        if (focused != null)
+            for (var i = 0; i < _albums.Count; i++)
+                if (ReferenceEquals(_albums[i], focused)) { index = i; break; }
+        _albumIndex = index >= 0 ? index : IndexOfPlayingAlbum();
+        if (hadItems != HasItems)
+        {
+            OnPropertyChanged(nameof(HasItems));
+            RaiseShowFlags();
+        }
+    }
+
+    /// <summary>The Albums page's list changed (a sort, a filter, a library update).</summary>
+    public void OnAlbumsChanged()
+    {
+        if (!_isActive || !IsAlbumsSource) return;
+        var old = FocusedSlot.Album;
+        LoadAlbums(keepFocus: true);
+        FillRow();
+        if (!ReferenceEquals(old, FocusedSlot.Album)) CarouselShifted?.Invoke(this, 0);
+    }
+
+    partial void OnSourceChanged(CoverFlowSource value)
+    {
         BrowseOffset = 0;
+        if (value == CoverFlowSource.Albums) LoadAlbums(keepFocus: false);
+        else _albums = Array.Empty<Album>();
+        RaiseShowFlags();
         FillRow();
         CarouselShifted?.Invoke(this, 0);
     }
@@ -392,9 +473,9 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Set by MainWindowViewModel when Cover Flow becomes (or stops being) the current
     /// view. This view-model is long-lived and subscribes in its constructor, so without
-    /// the gate RefreshCarousel — which assigns ~60 [ObservableProperty] slots — ran on
-    /// every queue mutation while the user was on Songs or Settings. Per-track AddNext /
-    /// AddToQueue and playlist "Play Next All" each raise one event per track.
+    /// the gate RefreshCarousel ran on every queue mutation while the user was on Songs or
+    /// Settings. Per-track AddNext / AddToQueue and playlist "Play Next All" each raise one
+    /// event per track.
     /// </summary>
     public bool IsActive
     {
@@ -404,10 +485,11 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
             if (_isActive == value) return;
             _isActive = value;
             // Catch up on anything missed while hidden; a page opened anew shows the
-            // playing track centred, not where it was last browsed to.
+            // playing track (or album) centred, not where it was last browsed to.
             if (value)
             {
                 BrowseOffset = 0;
+                if (IsAlbumsSource) LoadAlbums(keepFocus: false);
                 RefreshCarousel();
             }
         }
@@ -423,11 +505,14 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
 
     private void RefreshCarousel()
     {
-        var current = _player.CurrentTrack;
-        var upNext = _player.UpNext;
-        var history = _player.History;
+        HasQueue = _player.CurrentTrack != null || _player.UpNext.Count > 0;
 
-        HasQueue = current != null || upNext.Count > 0;
+        if (IsAlbumsSource)
+        {
+            // The album row stays where it was browsed; only the playing marks move.
+            FillRow();
+            return;
+        }
 
         // Judge the slide BEFORE the slots move: the old row is still in place. The row
         // slides by how far its centred card moved (the playing track unless browsing).
@@ -441,134 +526,10 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
         }
         BrowseOffset = RelocateBrowsed(oldFocused, BrowseOffset);
 
-        // Track center track property changes (e.g. IsFavorite toggle)
-        if (_subscribedCenterTrack != current)
-        {
-            if (_subscribedCenterTrack != null)
-                _subscribedCenterTrack.PropertyChanged -= OnCenterTrackPropertyChanged;
-            _subscribedCenterTrack = current;
-            if (_subscribedCenterTrack != null)
-                _subscribedCenterTrack.PropertyChanged += OnCenterTrackPropertyChanged;
-        }
-
-        // Center = currently playing track
-        CenterTrack = current;
-        CenterTitle = current?.Title ?? string.Empty;
-        CenterArtist = current?.Artist ?? string.Empty;
-        CenterAlbum = current?.Album ?? string.Empty;
-        CenterIsExplicit = current?.IsExplicit ?? false;
-        CenterIsFavorite = current?.IsFavorite ?? false;
-        CenterArtworkPath = current?.AlbumArtworkPath;
-
-        // Previous items from history (index 0 = most recent)
-        PreviousTrack = history.Count > 0 ? history[0] : null;
-        PreviousArtworkPath = PreviousTrack?.AlbumArtworkPath;
-
-        FarPreviousTrack = history.Count > 1 ? history[1] : null;
-        FarPreviousArtworkPath = FarPreviousTrack?.AlbumArtworkPath;
-
-        EdgePreviousTrack = history.Count > 2 ? history[2] : null;
-        EdgePreviousArtworkPath = EdgePreviousTrack?.AlbumArtworkPath;
-
-        OffPreviousTrack = history.Count > 3 ? history[3] : null;
-        OffPreviousArtworkPath = OffPreviousTrack?.AlbumArtworkPath;
-
-        Prev5Track = history.Count > 4 ? history[4] : null;
-        Prev5ArtworkPath = Prev5Track?.AlbumArtworkPath;
-
-        Prev6Track = history.Count > 5 ? history[5] : null;
-        Prev6ArtworkPath = Prev6Track?.AlbumArtworkPath;
-
-        Prev7Track = history.Count > 6 ? history[6] : null;
-        Prev7ArtworkPath = Prev7Track?.AlbumArtworkPath;
-
-        Prev8Track = history.Count > 7 ? history[7] : null;
-        Prev8ArtworkPath = Prev8Track?.AlbumArtworkPath;
-
-        Prev9Track = history.Count > 8 ? history[8] : null;
-        Prev9ArtworkPath = Prev9Track?.AlbumArtworkPath;
-
-        Prev10Track = history.Count > 9 ? history[9] : null;
-        Prev10ArtworkPath = Prev10Track?.AlbumArtworkPath;
-
-        // Next items from UpNext queue
-        NextTrack = upNext.Count > 0 ? upNext[0] : null;
-        NextArtworkPath = NextTrack?.AlbumArtworkPath;
-
-        FarNextTrack = upNext.Count > 1 ? upNext[1] : null;
-        FarNextArtworkPath = FarNextTrack?.AlbumArtworkPath;
-
-        EdgeNextTrack = upNext.Count > 2 ? upNext[2] : null;
-        EdgeNextArtworkPath = EdgeNextTrack?.AlbumArtworkPath;
-
-        OffNextTrack = upNext.Count > 3 ? upNext[3] : null;
-        OffNextArtworkPath = OffNextTrack?.AlbumArtworkPath;
-
-        Next5Track = upNext.Count > 4 ? upNext[4] : null;
-        Next5ArtworkPath = Next5Track?.AlbumArtworkPath;
-
-        Next6Track = upNext.Count > 5 ? upNext[5] : null;
-        Next6ArtworkPath = Next6Track?.AlbumArtworkPath;
-
-        Next7Track = upNext.Count > 6 ? upNext[6] : null;
-        Next7ArtworkPath = Next7Track?.AlbumArtworkPath;
-
-        Next8Track = upNext.Count > 7 ? upNext[7] : null;
-        Next8ArtworkPath = Next8Track?.AlbumArtworkPath;
-
-        Next9Track = upNext.Count > 8 ? upNext[8] : null;
-        Next9ArtworkPath = Next9Track?.AlbumArtworkPath;
-
-        Next10Track = upNext.Count > 9 ? upNext[9] : null;
-        Next10ArtworkPath = Next10Track?.AlbumArtworkPath;
-
-        // Collage-only slots +11..+23 (artwork bound directly off the Track in the view).
-        Next11Track = upNext.Count > 10 ? upNext[10] : null;
-        Next12Track = upNext.Count > 11 ? upNext[11] : null;
-        Next13Track = upNext.Count > 12 ? upNext[12] : null;
-        Next14Track = upNext.Count > 13 ? upNext[13] : null;
-        Next15Track = upNext.Count > 14 ? upNext[14] : null;
-        Next16Track = upNext.Count > 15 ? upNext[15] : null;
-        Next17Track = upNext.Count > 16 ? upNext[16] : null;
-        Next18Track = upNext.Count > 17 ? upNext[17] : null;
-        Next19Track = upNext.Count > 18 ? upNext[18] : null;
-        Next20Track = upNext.Count > 19 ? upNext[19] : null;
-        Next21Track = upNext.Count > 20 ? upNext[20] : null;
-        Next22Track = upNext.Count > 21 ? upNext[21] : null;
-        Next23Track = upNext.Count > 22 ? upNext[22] : null;
-        Next24Track = upNext.Count > 23 ? upNext[23] : null;
-        Next25Track = upNext.Count > 24 ? upNext[24] : null;
-        Next26Track = upNext.Count > 25 ? upNext[25] : null;
-        Next27Track = upNext.Count > 26 ? upNext[26] : null;
-        Next28Track = upNext.Count > 27 ? upNext[27] : null;
-        Next29Track = upNext.Count > 28 ? upNext[28] : null;
-        Next30Track = upNext.Count > 29 ? upNext[29] : null;
-        Next31Track = upNext.Count > 30 ? upNext[30] : null;
-
         FillRow();
         var newFocused = FocusedSlot.Track;
         if (!ReferenceEquals(oldFocused, newFocused))
             CarouselShifted?.Invoke(this, StepBetween(oldFocused, newFocused, oldPrev, oldNext));
-    }
-
-    private void OnCenterTrackPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(Track.IsFavorite))
-            Dispatcher.UIThread.Post(() => CenterIsFavorite = _subscribedCenterTrack?.IsFavorite ?? false);
-    }
-
-    [RelayCommand]
-    private void GoToArtist()
-    {
-        if (!string.IsNullOrWhiteSpace(CenterArtist))
-            _viewArtistAction?.Invoke(CenterArtist);
-    }
-
-    [RelayCommand]
-    private void GoToAlbum()
-    {
-        if (CenterTrack != null)
-            _viewAlbumAction?.Invoke(CenterTrack);
     }
 
     public void Dispose()
@@ -577,20 +538,47 @@ public partial class CoverFlowViewModel : ViewModelBase, IDisposable
         _player.PropertyChanged -= OnPlayerPropertyChanged;
         _player.UpNext.CollectionChanged -= OnQueueChanged;
         _player.History.CollectionChanged -= OnQueueChanged;
-        if (_subscribedCenterTrack != null)
-            _subscribedCenterTrack.PropertyChanged -= OnCenterTrackPropertyChanged;
     }
 }
 
-/// <summary>One card of the Cover Flow carousel row.</summary>
+/// <summary>One card of Cover Flow: a queue track or a library album.</summary>
 public partial class CoverFlowRowSlot : ObservableObject
 {
-    [ObservableProperty] private Track? _track;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasItem), nameof(ArtworkPath), nameof(Title), nameof(TitleDisplay),
+        nameof(Artist), nameof(Subtitle), nameof(IsExplicit))]
+    private Track? _track;
 
-    /// <summary>This card is the playing track.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasItem), nameof(ArtworkPath), nameof(Title), nameof(TitleDisplay),
+        nameof(Artist), nameof(Subtitle), nameof(IsExplicit))]
+    private Album? _album;
+
+    /// <summary>This card is the playing track (or the playing album).</summary>
     [ObservableProperty] private bool _isPlaying;
 
-    /// <summary>The playing track off the centre (the row was browsed away): its card
-    /// carries the "now playing" mark so it can be found again.</summary>
+    /// <summary>The playing card off the centre (the row was browsed away): it carries the
+    /// "now playing" mark so it can be found again.</summary>
     [ObservableProperty] private bool _isMarked;
+
+    public bool HasItem => Track != null || Album != null;
+    public string? ArtworkPath => Track != null ? Track.AlbumArtworkPath : Album?.ArtworkPath;
+    public string Title => Track?.Title ?? Album?.Name ?? string.Empty;
+    public string TitleDisplay => Track?.TitleDisplay ?? Album?.Name ?? string.Empty;
+    public string Artist => Track?.ArtistDisplay ?? Album?.ArtistDisplay ?? string.Empty;
+    /// <summary>The line under the artist: a track's album, an album's year.</summary>
+    public string Subtitle => Track != null ? Track.Album ?? string.Empty
+        : Album is { Year: > 0 } a ? a.Year.ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
+    public bool IsExplicit => Track?.IsExplicit ?? Album?.IsExplicit ?? false;
+
+    internal void Fill(Track? track, Album? album, bool playing, bool marked)
+    {
+        // Clear the other kind first so a card never shows a track and an album at once.
+        if (track == null) Track = null;
+        if (album == null) Album = null;
+        Track = track;
+        Album = album;
+        IsPlaying = playing;
+        IsMarked = marked;
+    }
 }

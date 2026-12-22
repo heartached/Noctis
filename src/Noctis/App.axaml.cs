@@ -288,6 +288,8 @@ public partial class App : Application
             var analysisCoordinator = Services!.GetRequiredService<Noctis.Services.AudioAnalysis.AudioAnalysisCoordinator>();
             var library = Services!.GetRequiredService<ILibraryService>();
             library.LibraryUpdated += (_, _) => analysisCoordinator.StartBackfill();
+            // GitHub #312: a cover file that is there but cannot be decoded is written again from its song.
+            global::Noctis.Services.ArtworkCache.Undecodable += path => _ = library.RepairCoverAsync(path);
             // Automatic ReplayGain for new files (GitHub #148); a no-op while the setting is off.
             var autoReplayGain = Services!.GetRequiredService<ReplayGainAutoScanService>();
             autoReplayGain.Attach();
@@ -681,7 +683,7 @@ public partial class App : Application
     };
 
     private ResourceDictionary? _activeAccentOverlay;
-    private (Color Color, bool IsLight, Avalonia.Styling.ThemeVariant? Variant, bool Tint, IResourceProvider? Theme)? _accentOverlayInputs;
+    private (Color Color, bool IsLight, Avalonia.Styling.ThemeVariant? Variant, bool Tint, string Borders, IResourceProvider? Theme)? _accentOverlayInputs;
 
     /// <summary>The accent overlay in place (tests).</summary>
     internal IResourceDictionary? ActiveAccentOverlay => _activeAccentOverlay;
@@ -726,7 +728,7 @@ public partial class App : Application
 
     private bool AccentOverlayIsFor(Color color, bool isLight, Avalonia.Styling.ThemeVariant? variant) =>
         _activeAccentOverlay != null && _themeLayer != null
-        && _accentOverlayInputs == (color, isLight, variant, TintWindowWithAccent, _themeLayer[ThemePart]);
+        && _accentOverlayInputs == (color, isLight, variant, TintWindowWithAccent, Borders, _themeLayer[ThemePart]);
 
     /// <summary>Builds the accent overlay and lays it in the theme layer (one notification, or
     /// none inside a theme switch, which notifies once for both); false when the overlay in place
@@ -748,10 +750,11 @@ public partial class App : Application
                 Noctis.Services.ThemeDerivation.FitAccentToPage(rd, _activeCustomOverlay, isLight);
             if (TintWindowWithAccent)
                 Noctis.Services.AccentWindowTint.AddTo(rd, ThemeHost, variant, color, isLight);
+            Noctis.Services.BorderStrength.AddTo(rd, ThemeHost, variant, isLight, Borders);
 
             layer[AccentPart] = rd;
             _activeAccentOverlay = rd;
-            _accentOverlayInputs = (color, isLight, variant, TintWindowWithAccent, layer[ThemePart]);
+            _accentOverlayInputs = (color, isLight, variant, TintWindowWithAccent, Borders, layer[ThemePart]);
         }
         finally
         {
@@ -773,6 +776,21 @@ public partial class App : Application
     {
         if (TintWindowWithAccent == on) return;
         TintWindowWithAccent = on;
+        if (_activeAccentHex != null)
+            RunWithTransitionsSuppressed(MainWindowOrNull(), () => SetAccent(_activeAccentHex));
+    }
+
+    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders (None, Subtle, Normal,
+    /// Strong; Normal by default). Set through <see cref="SetBorders"/>.</summary>
+    public string Borders { get; private set; } = Noctis.Services.BorderStrength.Normal;
+
+    /// <summary>Sets the outline strength and re-applies the current accent so every outline
+    /// follows at once. A no-op when nothing changes.</summary>
+    public void SetBorders(string? level)
+    {
+        level = Noctis.Services.BorderStrength.Normalize(level);
+        if (Borders == level) return;
+        Borders = level;
         if (_activeAccentHex != null)
             RunWithTransitionsSuppressed(MainWindowOrNull(), () => SetAccent(_activeAccentHex));
     }

@@ -40,13 +40,14 @@
 
     <Window.Styles>
 
-        <!-- Top-right corner (09-13): round 34px icon buttons for filter / sort / view
-             options / view mode, an accent icon on one that is away from its default, and
-             the section's one primary action as a red pill with its word. -->
+        <!-- Top-right corner (09-13): round icon buttons for filter / sort / view options / view
+             mode, an accent icon on one that is away from its default, and the section's one
+             primary action as a red pill with its word. 30 px, their glyphs about 12.5 (owner
+             12-18: "make the icons to the right smaller"; they were 34 with 14 / 15.5 px glyphs). -->
         <Style Selector="Button.corner-icon">
-            <Setter Property="Width" Value="34"/>
-            <Setter Property="Height" Value="34"/>
-            <Setter Property="CornerRadius" Value="17"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="CornerRadius" Value="15"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
@@ -57,12 +58,55 @@
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style Selector="Button.corner-icon > PathIcon">
-            <Setter Property="Width" Value="15"/>
-            <Setter Property="Height" Value="15"/>
             <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <!-- The plain icons (Filter, Sort, View Options, Folder, and the View button's Grid / List /
+             Cover Flow) dead centre in the disc (12-18). Layout rounds a box to whole device pixels,
+             and a box whose pixel count is odd where the disc's is even (or the other way) sits half
+             a pixel off. The box is 14: 14 / 18 / 21 / 28 device pixels at 100 / 125 / 150 / 200%,
+             the parity of the 30 px disc's 30 / 38 / 45 / 60; a render scale (layout does not see
+             it) draws the glyph at 12.6 about that middle. Inside the icon the glyph is not rounded
+             either: rounding put a glyph narrower than tall (Sort) up to half a pixel to the left
+             (TopBarCornerOrderTests.CornerButtons_PlainIcons_SitDeadCentreInTheDisc). -->
+        <Style Selector="Button.corner-icon > PathIcon, Button.corner-icon > Panel.view-icon > PathIcon">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="RenderTransform" Value="scale(0.9)"/>
+        </Style>
+        <Style Selector="Button.corner-icon > PathIcon /template/ Viewbox, Button.corner-icon > PathIcon /template/ Path, Button.corner-icon > Panel.view-icon > PathIcon /template/ Viewbox, Button.corner-icon > Panel.view-icon > PathIcon /template/ Path">
+            <Setter Property="UseLayoutRounding" Value="False"/>
         </Style>
         <Style Selector="Button.corner-icon:pointerover > PathIcon">
             <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <!-- The View button's icon: the geometry or the sidebar's PNG mask (a PNG mask carries its
+             own inset, so its box is larger for the same ink). The mask box is 14, the plain
+             icons' box: the same pixel parity as the 30 px disc at 100 / 125 / 150 / 200%, so it
+             lands dead centre (TopBarCornerOrderTests).
+             Home alone sits one pixel higher (owner 12-18: "center/middle the home icon ... NEEDS TO
+             BE PERFECT"). Its ink box was already dead centre (0.0 px off in the owner's
+             screenshot), but a house is all roof point at the top and wall, floor and door at the
+             bottom: the ink's weight lies 3.8 of the PNG's 48 rows under the box's middle (1.8 px
+             in the screenshot; the other pages' icons are within 2.8), so it read as sitting low. -->
+        <Style Selector="Button.corner-icon > Panel.view-icon">
+            <Setter Property="Opacity" Value="0.85"/>
+        </Style>
+        <Style Selector="Button.corner-icon:pointerover > Panel.view-icon">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+        </Style>
+        <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon.house">
+            <Setter Property="Margin" Value="0,0,0,1.6"/>
+        </Style>
+        <!-- Songs the same way, sideways (owner 12-18: "same thing with the songs icon"): the two
+             notes' box was dead centre (0.0 px), but their weight lies 2.7 of the PNG's 48
+             columns to the right of the box's middle (the stems and the beam; 1.0 px in the
+             owner's screenshot), so it sits one device pixel to the left. -->
+        <Style Selector="Button.corner-icon > Panel.view-icon > controls|MaskIcon.notes">
+            <Setter Property="Margin" Value="0,0,1.6,0"/>
         </Style>
         <Style Selector="Button.corner-icon:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
@@ -82,6 +126,128 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <!-- The View menu (owner 12-17, design A): a chromeless flyout around the corner menus'
+             card (their fill, rim and radius; it frosts with Liquid Glass like the other option
+             cards), a View row of picture tiles, then the options of the view in use. Tiles and
+             segments wear the corner icons' chip fills and the accent ring of the Settings
+             card pickers, so the menu follows every theme. -->
+        <Style Selector="FlyoutPresenter.view-menu-pop">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MaxWidth" Value="Infinity"/>
+            <Setter Property="(helpers:GlassMenus.Track)" Value="True"/>
+        </Style>
+        <Style Selector="Border.view-menu-card">
+            <Setter Property="Background" Value="{DynamicResource AppSidebarBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuV2BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="14,12,14,14"/>
+            <Setter Property="Width" Value="336"/>
+        </Style>
+        <Style Selector="TextBlock.view-menu-head">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Opacity" Value="0.6"/>
+            <Setter Property="Margin" Value="2,4,0,6"/>
+        </Style>
+        <Style Selector="Button.view-tile">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="70"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.view-tile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.view-tile.selected /template/ ContentPresenter, Button.view-tile.selected:pointerover /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+        </Style>
+        <Style Selector="Button.view-tile PathIcon">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <!-- Cover Flow's layout tiles: the glyphs Settings > Cover Flow Layout shows. -->
+        <Style Selector="Button.view-tile TemplatedControl.layout-glyph">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile controls|MaskIcon">
+            <Setter Property="Width" Value="25"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <!-- 28 tall (25 before 12-18): the row's tallest drawings are Settings' 28 px glyphs. -->
+        <Style Selector="Button.view-tile Panel.view-icon">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile Panel.view-icon > PathIcon">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- A tile's two-tone drawing, at its own size (Grid and Carousel 28 x 28, as in Settings;
+             Cover Flow 36 x 24). -->
+        <Style Selector="Button.view-tile Panel.view-icon > TemplatedControl.view-glyph">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.view-tile TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Border.view-seg">
+            <Setter Property="Background" Value="{DynamicResource ChipBackground}"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="Margin" Value="4,0,4,4"/>
+        </Style>
+        <Style Selector="Button.view-seg-item">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.view-seg-item:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}"/>
+        </Style>
+        <Style Selector="Button.view-seg-item.selected /template/ ContentPresenter, Button.view-seg-item.selected:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
+        </Style>
+        <Style Selector="Button.view-row">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.view-row:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource MenuV2HoverBrush}"/>
         </Style>
 
         <!-- Queue drawer fill. A style rather than a Background attribute so Liquid Glass can
@@ -169,25 +335,31 @@
             <!-- Zone A: Top bar left | centered playback island | right actions.
                  Auto-height: collapses on pages where the bar renders nothing
                  (e.g. Album Detail, whose Back/Search live in the sidebar rail). -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ZIndex="20"
+            <!-- Title Bar (Discord 12-15): with the window's title bar merged into the page, the
+                 first and last columns keep the top bar's own controls out from under the
+                 window's buttons (MainWindow.TitleBar.cs); 0 wide with the system bar. -->
+            <Grid x:Name="TopBarRow" Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ZIndex="20"
                   IsHitTestVisible="{Binding IsLyricsViewActive, Converter={x:Static BoolConverters.Not}, FallbackValue=True}">
+                <!-- The window's drag area while the title bar is merged: the bar's empty
+                     background, and left of the page the strip above the sidebar rail (as wide
+                     as PageSurroundTop). Under everything in the bar, so its controls keep their
+                     clicks; hidden with the system bar. -->
+                <Border x:Name="TitleBarDragArea" Grid.ColumnSpan="4" Margin="-380,0,0,0"
+                        Background="Transparent"
+                        WindowDecorationProperties.ElementRole="TitleBar"
+                        IsVisible="False" />
+                <Border x:Name="TopBarLeftReserve" Grid.Column="0" Width="0" />
+                <Border x:Name="TopBarRightReserve" Grid.Column="3" Width="0" />
                 <!-- Keeps the former fixed 58px bar height while the lyrics page is
                      active (its layout predates the collapsing bar). -->
                 <Border Width="0" MinHeight="58" IsVisible="{Binding IsLyricsViewActive}" />
-                <!-- Full-width bottom separator line -->
-                <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom"
-                        Height="1" Background="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                        Opacity="0.08">
-                    <Border.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="!IsLyricsViewActive" />
-                            <Binding Path="TopBar.HasBarContent" />
-                        </MultiBinding>
-                    </Border.IsVisible>
-                </Border>
-                <!-- Left: page title / back button — confined to column 0 so a long title never renders under the right action buttons -->
-                <views:TopBarView Grid.Column="0"
-                                  DataContext="{Binding TopBar}">
+                <!-- The page title, in the middle of the whole bar (12-18): it spans every column and
+                     keeps the same room free at both ends (SideInset, MainWindow.TitleBar.cs), so a
+                     long title trims before the corner buttons, which sit over it. -->
+                <views:TopBarView x:Name="TopBarTitle"
+                                  Grid.Column="0" Grid.ColumnSpan="4"
+                                  DataContext="{Binding TopBar}"
+                                  WindowDecorationProperties.ElementRole="TitleBar">
                     <views:TopBarView.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding Path="!$parent[Window].((vm:MainWindowViewModel)DataContext).IsLyricsViewActive" FallbackValue="True" />
@@ -208,7 +380,7 @@
                      icon + primary pill · Cover Flow.
                      Corner width is now the same band on every section. -->
                 <StackPanel x:Name="CornerActions"
-                            Grid.Column="1"
+                            Grid.Column="2"
                             x:DataType="vm:TopBarViewModel"
                             DataContext="{Binding TopBar}"
                             Orientation="Horizontal"
@@ -351,15 +523,19 @@
                                         <Separator />
                                         <!-- Direction is meaningless for "Default", which floats
                                              recent imports rather than ordering by one key. -->
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding AlbumSortCommand}" CommandParameter="ascending" IsEnabled="{Binding AlbumSortDirectionEnabled}">
+                                        <MenuItem Command="{Binding AlbumSortCommand}" CommandParameter="ascending" IsEnabled="{Binding AlbumSortDirectionEnabled}" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding AlbumSortCommand}" CommandParameter="descending" IsEnabled="{Binding AlbumSortDirectionEnabled}">
+                                        <MenuItem Command="{Binding AlbumSortCommand}" CommandParameter="descending" IsEnabled="{Binding AlbumSortDirectionEnabled}" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <Separator />
-                                        <!-- GitHub #106: each artist's releases newest first under Album Artist. -->
-                                        <MenuItem Header="{loc:T Main.NewestAlbumsFirst}" Command="{Binding AlbumSortCommand}" CommandParameter="newestfirst" IsEnabled="{Binding AlbumSortNewestFirstEnabled}">
+                                        <!-- GitHub #106: each artist's releases newest first under Album Artist. Shown only
+                                             under that sort (Discord 12-17, Luwi: greyed under another sort it read as
+                                             a label saying the order is newest first, against Ascending above it). -->
+                                        <Separator IsVisible="{Binding AlbumSortNewestFirstEnabled}" />
+                                        <MenuItem Header="{loc:T Main.NewestAlbumsFirst}" Command="{Binding AlbumSortCommand}" CommandParameter="newestfirst" IsVisible="{Binding AlbumSortNewestFirstEnabled}">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumSortNewestFirst}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
@@ -367,72 +543,13 @@
                             </Button>
                         </Panel>
 
-                        <!-- View (GitHub #149): grid or album carousel, and the carousel's case
-                             style. The View glyph of every menu that switches a layout (Artists, Cover
-                             Flow); the tooltip names the layout on, as theirs do (Discord 12-01). Gone
-                             with the Album Carousel built-in feature: the grid is then the only layout. -->
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}"
-                                IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumCarouselEnabled, FallbackValue=True}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding AlbumLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.AlbumGrid}" Command="{Binding AlbumViewCommand}" CommandParameter="grid">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding !IsAlbumCarouselView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.AlbumCarousel}" Command="{Binding AlbumViewCommand}" CommandParameter="carousel">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumCarouselView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <Separator/>
-                                    <!-- GitHub #213: the grid's Masonry layout (Settings › Appearance has it too). -->
-                                    <MenuItem Header="{loc:T Main.AlbumMasonry}" Command="{Binding AlbumMasonryCommand}"
-                                              IsEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumMasonry}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <!-- Wider spacing between albums (Settings › Appearance has it too). -->
-                                    <MenuItem Header="{loc:T Main.AlbumWideSpacing}" Command="{Binding AlbumWideSpacingCommand}"
-                                              IsEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumWideSpacing}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <Separator/>
-                                    <!-- GitHub #176: the case style only shows in the carousel, so its four
-                                         items are greyed (IsEnabled, not just opacity) while the grid is up;
-                                         the tooltip, shown on the disabled items only, says why. -->
-                                    <MenuItem Header="{loc:T Main.CarouselCover}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cover"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cover}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.CarouselJewelCase}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="JewelCase"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=JewelCase}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.CarouselVinyl}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Vinyl"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Vinyl}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.CarouselCassette}" Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cassette"
-                                              IsEnabled="{Binding IsAlbumCarouselView}" ToolTip.Tip="{loc:T Main.CarouselStyleCarouselOnly}"
-                                              ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !IsAlbumCarouselView}">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cassette}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <!-- GitHub #164: the top-right icon is the album carousel here, so the
-                                         queue's Cover Flow is reached from this menu on Albums (its only
-                                         entry on this page; kept on 12-01 for that reason). -->
-                                    <Separator/>
-                                    <MenuItem Header="{loc:T Main.NowPlayingCoverFlow}" Command="{Binding SetCoverFlowModeCommand}"/>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
                     </StackPanel>
 
-                    <!-- Songs (and any page with page actions): filter · sort · view options ·
-                         Shuffle. The quality items only appear on the Songs page itself. -->
+                    <!-- Songs (and any page with page actions): filter · sort · Shuffle. The quality
+                         items only appear on the Songs page itself. View Options and the song count
+                         are in the View menu at the corner's end (owner 12-18: "cleaner, less and
+                         more organized"; the dialog repeats the sort and the filter, so its button
+                         stood beside two menus that already did most of what it does). -->
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                                 IsVisible="{Binding PageActionsVisible}">
                         <Panel VerticalAlignment="Center">
@@ -475,6 +592,8 @@
                                                 helpers:MenuOpenAnimation.EnableFlyoutClose="True">
                                         <!-- Checkmarks compare each item's key against PageSortColumn,
                                              so a sort chosen from a column header shows here too. -->
+                                        <!-- Grouped by lines (owner 12-18): names · what the file is · how it was
+                                             played · dates; then the direction, then the way back. -->
                                         <MenuItem Header="{loc:T Main.Title}" Command="{Binding PageSortCommand}" CommandParameter="Title">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Title}"/></MenuItem.Icon>
                                         </MenuItem>
@@ -490,18 +609,9 @@
                                         <MenuItem Header="{loc:T Main.Genre}" Command="{Binding PageSortCommand}" CommandParameter="Genre">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Genre}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.Time}" Command="{Binding PageSortCommand}" CommandParameter="Time">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Time}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Plays}" Command="{Binding PageSortCommand}" CommandParameter="Plays">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Plays}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Favorite}" Command="{Binding PageSortCommand}" CommandParameter="IsFavorite">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=IsFavorite}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Rating}" Command="{Binding PageSortCommand}" CommandParameter="Rating"
-                                                  IsVisible="{Binding ShowStarRatings}">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Rating}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="{loc:T Main.Year}" Command="{Binding PageSortCommand}" CommandParameter="Year">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Year}"/></MenuItem.Icon>
@@ -518,6 +628,23 @@
                                         <MenuItem Header="{loc:T LibrarySongs.ReplayGain}" Command="{Binding PageSortCommand}" CommandParameter="ReplayGain">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=ReplayGain}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <!-- The Format column's own sort (GitHub #281) had no entry here: sorted by its
+                                             header, no item was ticked and the dialog showed Date Added. -->
+                                        <MenuItem Header="{loc:T LibrarySongs.Format}" Command="{Binding PageSortCommand}" CommandParameter="Format">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Format}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="{loc:T Main.Plays}" Command="{Binding PageSortCommand}" CommandParameter="Plays">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Plays}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Favorite}" Command="{Binding PageSortCommand}" CommandParameter="IsFavorite">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=IsFavorite}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Rating}" Command="{Binding PageSortCommand}" CommandParameter="Rating"
+                                                  IsVisible="{Binding ShowStarRatings}">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter=Rating}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.DateAdded}" Command="{Binding PageSortCommand}" CommandParameter="Date Added">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter='Date Added'}"/></MenuItem.Icon>
                                         </MenuItem>
@@ -525,10 +652,12 @@
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortColumn, Converter={StaticResource StringEquals}, ConverterParameter='Date Modified'}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding PageSortCommand}" CommandParameter="Ascending">
+                                        <MenuItem Command="{Binding PageSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding PageSortCommand}" CommandParameter="Descending">
+                                        <MenuItem Command="{Binding PageSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PageSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <!-- GitHub #156: shown exactly while the icon is accented, so that
@@ -542,15 +671,6 @@
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-
-                        <Button Classes="corner-icon"
-                                Command="{Binding PageViewOptionsCommand}"
-                                AutomationProperties.Name="{loc:T Main.ShowViewOptions}"
-                                ToolTip.Tip="{loc:T Main.ShowViewOptions}">
-                            <!-- Its own glyph (Discord 12-01): it opens the sort / filter / columns
-                                 dialog, not a layout menu like the View glyph elsewhere. -->
-                            <PathIcon Data="{StaticResource ViewOptionsIcon}"/>
-                        </Button>
 
                         <!-- Plugin buttons (API 1.7 library commands on the Songs page), e.g. Album Roulette. -->
                         <ItemsControl ItemsSource="{Binding PagePluginButtons}" VerticalAlignment="Center"
@@ -592,20 +712,23 @@
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight"
                                                 helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <!-- Grouped by lines (12-18): your own order, what it is, when it changed -->
                                         <MenuItem Header="{loc:T Main.Default}" Command="{Binding PlaylistSortCommand}" CommandParameter="default">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=default}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.Name}" Command="{Binding PlaylistSortCommand}" CommandParameter="name">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <MenuItem Header="{loc:T Main.TrackCount}" Command="{Binding PlaylistSortCommand}" CommandParameter="tracks">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=tracks}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.RecentlyCreated}" Command="{Binding PlaylistSortCommand}" CommandParameter="created">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=created}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="{loc:T Main.RecentlyModified}" Command="{Binding PlaylistSortCommand}" CommandParameter="modified">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=modified}"/></MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="{loc:T Main.TrackCount}" Command="{Binding PlaylistSortCommand}" CommandParameter="tracks">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding PlaylistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=tracks}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
                                 </Button.Flyout>
@@ -719,8 +842,8 @@
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsArtistSmallFilterActive}"/></MenuItem.Icon>
                                             <MenuItem.Header>
                                                 <StackPanel Margin="0,5" Spacing="2">
-                                                    <TextBlock Text="{loc:T Main.HideSmallArtists}" FontSize="13" />
-                                                    <TextBlock Text="{Binding ArtistSmallFilterDetail}" FontSize="11" Opacity="0.55" />
+                                                    <TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.HideSmallArtists}" FontSize="13.5" />
+                                                    <TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{Binding ArtistSmallFilterDetail}" FontSize="11" Opacity="0.55" />
                                                 </StackPanel>
                                             </MenuItem.Header>
                                         </MenuItem>
@@ -737,14 +860,19 @@
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight"
                                                 helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <!-- Grouped by lines (12-18): what it is called, then what it counts; albums before songs as in the list -->
                                         <MenuItem Header="{loc:T Main.Name}" Command="{Binding ArtistSortCommand}" CommandParameter="name">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.SongCount}" Command="{Binding ArtistSortCommand}" CommandParameter="songs">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=songs}"/></MenuItem.Icon>
+                                        <MenuItem Header="{loc:T Main.Genre}" Command="{Binding ArtistSortCommand}" CommandParameter="genre">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=genre}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.AlbumCount}" Command="{Binding ArtistSortCommand}" CommandParameter="albums">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=albums}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.SongCount}" Command="{Binding ArtistSortCommand}" CommandParameter="songs">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=songs}"/></MenuItem.Icon>
                                         </MenuItem>
                                         <MenuItem Header="{loc:T Main.Time}" Command="{Binding ArtistSortCommand}" CommandParameter="time">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=time}"/></MenuItem.Icon>
@@ -752,39 +880,61 @@
                                         <MenuItem Header="{loc:T Main.Plays}" Command="{Binding ArtistSortCommand}" CommandParameter="plays">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=plays}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Genre}" Command="{Binding ArtistSortCommand}" CommandParameter="genre">
-                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortMode, Converter={StaticResource StringEquals}, ConverterParameter=genre}"/></MenuItem.Icon>
-                                        </MenuItem>
                                         <Separator/>
-                                        <MenuItem Header="{loc:T Main.Ascending}" Command="{Binding ArtistSortCommand}" CommandParameter="Ascending">
+                                        <MenuItem Command="{Binding ArtistSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortAscending}"/></MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Header="{loc:T Main.Descending}" Command="{Binding ArtistSortCommand}" CommandParameter="Descending">
+                                        <MenuItem Command="{Binding ArtistSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding ArtistSortDescending}"/></MenuItem.Icon>
                                         </MenuItem>
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
                         </Panel>
-                        <!-- View: Grid / List, the same View glyph, menu shape and "Layout: …" tooltip
-                             as Albums. -->
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.AlbumView}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ArtistLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <MenuItem Header="{loc:T Main.AlbumGrid}" Command="{Binding SetArtistViewCommand}" CommandParameter="grid">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding !IsArtistListView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.ViewList}" Command="{Binding SetArtistViewCommand}" CommandParameter="list">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsArtistListView}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
+                    </StackPanel>
+
+                    <!-- Genres page: sort popover (Name / Songs / Albums / Time + direction) and the View
+                         menu (Grid = the colour wall / List), the Artists page's icons and menus. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                                IsVisible="{Binding HasGenreSort}">
+                        <Panel VerticalAlignment="Center">
+                            <Button Classes="corner-icon" Classes.active="{Binding IsGenreSortActive}" AutomationProperties.Name="{loc:T Main.Sort}">
+                                <ToolTip.Tip>
+                                    <TextBlock><Run Text="{loc:T Main.Sort}"/><Run Text=" "/><Run Text="{Binding GenreSortLabel}"/></TextBlock>
+                                </ToolTip.Tip>
+                                <PathIcon Data="{StaticResource SortIcon}"/>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                                helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <!-- Grouped by lines (12-18); albums before songs as on the tiles -->
+                                        <MenuItem Header="{loc:T Main.Name}" Command="{Binding GenreSortCommand}" CommandParameter="name">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=name}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="{loc:T Main.AlbumCount}" Command="{Binding GenreSortCommand}" CommandParameter="albums">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=albums}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.SongCount}" Command="{Binding GenreSortCommand}" CommandParameter="songs">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=songs}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="{loc:T Main.Time}" Command="{Binding GenreSortCommand}" CommandParameter="time">
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortMode, Converter={StaticResource StringEquals}, ConverterParameter=time}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator/>
+                                        <MenuItem Command="{Binding GenreSortCommand}" CommandParameter="Ascending" AutomationProperties.Name="{loc:T Main.Ascending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Ascending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowUp}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortAscending}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding GenreSortCommand}" CommandParameter="Descending" AutomationProperties.Name="{loc:T Main.Descending}">
+                                            <MenuItem.Header><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock FontFamily="{Binding $parent[MenuItem].FontFamily}" Text="{loc:T Main.Descending}" VerticalAlignment="Center"/><controls:LineIcon Classes="sort-arrow" Data="{StaticResource MenuLineArrowDown}" Width="14" Height="14" Opacity="0.7" VerticalAlignment="Center"/></StackPanel></MenuItem.Header>
+                                            <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding GenreSortDescending}"/></MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Panel>
                     </StackPanel>
 
                     <!-- Favorites: Shuffle + Play, accent pills like the Songs page's Shuffle. -->
@@ -816,7 +966,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                                 IsVisible="{Binding FoldersActionsVisible}">
                         <Button Classes="corner-icon" Command="{Binding PageManageFoldersCommand}" ToolTip.Tip="{loc:T Main.ManageFolders}">
-                            <PathIcon Data="{StaticResource FolderIcon}"/>
+                            <PathIcon Data="{StaticResource FolderAddIcon}"/>
                         </Button>
                         <Panel VerticalAlignment="Center">
                             <Button Classes="corner-icon" Classes.active="{Binding IsFoldersSortActive}" AutomationProperties.Name="{loc:T Main.Sort}">
@@ -827,9 +977,11 @@
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight"
                                                 helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                        <!-- Grouped by lines (12-18) -->
                                         <MenuItem Header="{loc:T Main.FoldersSortDefault}" Command="{Binding FoldersSortCommand}" CommandParameter="default">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding FoldersSortMode, Converter={StaticResource StringEquals}, ConverterParameter=default}"/></MenuItem.Icon>
                                         </MenuItem>
+                                        <Separator />
                                         <MenuItem Header="{loc:T Main.FoldersSortModifiedNewest}" Command="{Binding FoldersSortCommand}" CommandParameter="modified-newest">
                                             <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding FoldersSortMode, Converter={StaticResource StringEquals}, ConverterParameter=modified-newest}"/></MenuItem.Icon>
                                         </MenuItem>
@@ -861,66 +1013,168 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- View mode: one icon showing the mode you would switch to. While Cover
-                         Flow is on, a layout icon (Carousel / Cascade / Collage) sits beside it. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                                IsVisible="{Binding HasViewModeToggle}">
-                        <Button Classes="corner-icon" AutomationProperties.Name="{loc:T Main.Layout}" IsVisible="{Binding IsCoverFlowMode}">
-                            <ToolTip.Tip>
-                                <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding CoverFlowLayoutLabel}"/></TextBlock>
-                            </ToolTip.Tip>
-                            <PathIcon Data="{StaticResource ViewIcon}"/>
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight"
-                                            helpers:MenuOpenAnimation.EnableFlyoutClose="True">
-                                    <!-- Checks like the Albums / Artists View menus (Discord 12-01). The
-                                         "Carousel" layout reads "Classic" (Main.Carousel), so it is not
-                                         taken for the Albums page's Carousel; the setting keeps its name. -->
-                                    <MenuItem Header="{loc:T Main.Carousel}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Carousel}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.Cascade}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Cascade}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                    <MenuItem Header="{loc:T Main.Collage}" Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
-                                        <MenuItem.Icon><controls:LineIcon Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Collage}"/></MenuItem.Icon>
-                                    </MenuItem>
-                                </MenuFlyout>
-                            </Button.Flyout>
-                        </Button>
-                        <Button Classes="corner-icon" IsVisible="{Binding IsCoverFlowMode}"
-                                Command="{Binding SetLibraryModeCommand}" ToolTip.Tip="{loc:T Main.SwitchToLibrary}">
-                            <PathIcon Data="{StaticResource GridViewIcon}"/>
-                        </Button>
-                        <Button Classes="corner-icon" IsVisible="{Binding CoverFlowToggleVisible}"
-                                Command="{Binding SetCoverFlowModeCommand}" ToolTip.Tip="{loc:T Main.SwitchToCoverFlow}">
-                            <PathIcon Data="{StaticResource CoverFlowIcon}"/>
-                        </Button>
-                        <!-- Albums (GitHub #164): grid / album carousel, like the artist page's
-                             toggle; the icon shows the layout a click switches to. -->
-                        <Button Classes="corner-icon" Command="{Binding AlbumViewToggleCommand}"
-                                ToolTip.Tip="{loc:T ArtistDetail.ShowCarousel}"
-                                AutomationProperties.Name="{loc:T ArtistDetail.ShowCarousel}">
-                            <Button.IsVisible>
-                                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                    <Binding Path="AlbumsViewToggleVisible"/>
-                                    <Binding Path="!IsAlbumCarouselView"/>
-                                </MultiBinding>
-                            </Button.IsVisible>
-                            <PathIcon Data="{StaticResource AlbumCarouselIcon}"/>
-                        </Button>
-                        <Button Classes="corner-icon" Command="{Binding AlbumViewToggleCommand}"
-                                ToolTip.Tip="{loc:T ArtistDetail.ShowGrid}"
-                                AutomationProperties.Name="{loc:T ArtistDetail.ShowGrid}">
-                            <Button.IsVisible>
-                                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                    <Binding Path="AlbumsViewToggleVisible"/>
-                                    <Binding Path="IsAlbumCarouselView"/>
-                                </MultiBinding>
-                            </Button.IsVisible>
-                            <PathIcon Data="{StaticResource GridViewIcon}"/>
-                        </Button>
-                    </StackPanel>
+                    <!-- View (owner 12-17, design A): ONE button for every page, at the corner's
+                         end. It wears the icon of the view in use and names it in its tooltip; its
+                         menu is a View row of picture tiles (the views this page really has, plus
+                         Cover Flow where it is offered: TopBarViewModel.ViewTiles), then only the
+                         options of the view in use. A tile applies at once and the menu stays open
+                         for those options; Esc or a click outside closes it. No button when the
+                         page has one view. It replaced the Library / Cover Flow toggle, the Albums
+                         grid / carousel toggle and the Albums, Artists, Genres and Cover Flow
+                         layout menus. -->
+                    <Button x:Name="ViewMenuButton" Classes="corner-icon"
+                            AutomationProperties.Name="{loc:T Main.AlbumView}"
+                            IsVisible="{Binding HasViewMenu}">
+                        <ToolTip.Tip>
+                            <TextBlock><Run Text="{loc:T Main.Layout}"/><Run Text=" "/><Run Text="{Binding ViewLabel}"/></TextBlock>
+                        </ToolTip.Tip>
+                        <!-- A page's own view wears its sidebar icon (owner 12-17: the Songs layout showed a
+                             different note than the sidebar's Songs): the sidebar's PNG mask where it has
+                             one, drawn the way the sidebar draws it, else the geometry. -->
+                        <Panel Classes="view-icon">
+                            <PathIcon Data="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
+                                      IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsGeometry}}"/>
+                            <controls:MaskIcon Source="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.Bitmap}}"
+                                               Classes.house="{Binding ViewIconKey, Converter={StaticResource StringEquals}, ConverterParameter=HomeIcon}"
+                                               Classes.notes="{Binding ViewIconKey, Converter={StaticResource StringEquals}, ConverterParameter=SongsIcon}"
+                                               IsVisible="{Binding ViewIconKey, Converter={x:Static helpers:IconKeyConverter.IsBitmap}}"/>
+                        </Panel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard"
+                                    FlyoutPresenterClasses="view-menu-pop"
+                                    VerticalOffset="6"
+                                    helpers:DropDownFlyoutMotion.Enable="True">
+                                <Border x:Name="ViewMenuCard" Classes="pill-popover view-menu-card">
+                                    <StackPanel>
+                                        <TextBlock Classes="view-menu-head" Text="{loc:T Main.AlbumView}"/>
+                                        <ItemsControl x:Name="ViewTilesList" ItemsSource="{Binding ViewTiles}" Margin="-4,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ViewTile">
+                                                    <Button Classes="view-tile" Classes.selected="{Binding IsSelected}"
+                                                            AutomationProperties.Name="{Binding Label}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:TopBarViewModel)DataContext).SelectViewCommand, FallbackValue={x:Null}}"
+                                                            CommandParameter="{Binding Key}">
+                                                        <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                            <Panel Classes="view-icon">
+                                                                <PathIcon Data="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Instance}}"
+                                                                          IsVisible="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.IsPlainGeometry}}"/>
+                                                                <controls:MaskIcon Source="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.Bitmap}}"
+                                                                                   IsVisible="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.IsBitmap}}"/>
+                                                                <!-- Cover Flow: its two-tone drawing, in the layout glyphs' family. -->
+                                                                <TemplatedControl Classes="view-glyph"
+                                                                                  Template="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.TileGlyph}}"
+                                                                                  IsVisible="{Binding IconKey, Converter={x:Static helpers:IconKeyConverter.HasTileGlyph}}"/>
+                                                            </Panel>
+                                                            <TextBlock Text="{Binding Label}"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!-- Songs (12-18): the list's count beside the view's name (it stood under the
+                                             page title), and View Options (it was a corner button). -->
+                                        <StackPanel x:Name="SongsViewSection" IsVisible="{Binding ShowSongsOptions}" Margin="0,6,0,0">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="view-menu-head" Text="{Binding ViewLabel}"/>
+                                                <TextBlock x:Name="SongsSummaryLine" Grid.Column="1"
+                                                           Classes="view-menu-head" Margin="12,4,2,6"
+                                                           HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding SongsSummaryText}"/>
+                                            </Grid>
+                                            <Button x:Name="SongsViewOptionsRow" Classes="view-row"
+                                                    AutomationProperties.Name="{loc:T SongsViewOptions.ViewOptions}"
+                                                    Command="{Binding PageViewOptionsCommand}"
+                                                    Click="OnSongsViewOptionsRowClick">
+                                                <DockPanel>
+                                                    <PathIcon DockPanel.Dock="Right" Data="{StaticResource ViewOptionsIcon}" Width="14" Height="14" Opacity="0.7"/>
+                                                    <TextBlock Text="{loc:T SongsViewOptions.ViewOptions}" FontSize="13" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <!-- Albums grid: Masonry and Wider Spacing, two independent switches
+                                             (GitHub #213; Settings › Appearance has them too). -->
+                                        <StackPanel IsVisible="{Binding ShowGridOptions}" Margin="0,6,0,0">
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.AlbumGrid}"/>
+                                            <Button Classes="view-row" Command="{Binding AlbumMasonryCommand}">
+                                                <DockPanel>
+                                                    <controls:LineIcon DockPanel.Dock="Right" Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumMasonry}"/>
+                                                    <TextBlock Text="{loc:T Main.AlbumMasonry}" FontSize="13" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Button>
+                                            <Button Classes="view-row" Command="{Binding AlbumWideSpacingCommand}">
+                                                <DockPanel>
+                                                    <controls:LineIcon DockPanel.Dock="Right" Classes="mv2-icon mv2-check" Data="{StaticResource MenuLineCheck}" IsVisible="{Binding IsAlbumWideSpacing}"/>
+                                                    <TextBlock Text="{loc:T Main.AlbumWideSpacing}" FontSize="13" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <!-- Albums carousel: its case style (GitHub #149). -->
+                                        <StackPanel IsVisible="{Binding ShowCarouselOptions}" Margin="0,6,0,0">
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.CarouselCase}"/>
+                                            <Border Classes="view-seg">
+                                                <UniformGrid Rows="1">
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cover}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cover" Content="{loc:T Main.CarouselCover}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=JewelCase}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="JewelCase" Content="{loc:T Main.CarouselCd}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Vinyl}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Vinyl" Content="{loc:T Main.CarouselVinyl}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding AlbumCarouselStyle, Converter={StaticResource StringEquals}, ConverterParameter=Cassette}"
+                                                            Command="{Binding AlbumCarouselStyleCommand}" CommandParameter="Cassette" Content="{loc:T Main.CarouselCassette}"/>
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Cover Flow: what it shows, and its layout. -->
+                                        <StackPanel IsVisible="{Binding ShowCoverFlowOptions}" Margin="0,6,0,0">
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.CoverFlowShow}"/>
+                                            <Border Classes="view-seg">
+                                                <UniformGrid Rows="1">
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding !IsCoverFlowAlbums}"
+                                                            Command="{Binding SetCoverFlowSourceCommand}" CommandParameter="UpNext" Content="{loc:T Queue.UpNext}"/>
+                                                    <Button Classes="view-seg-item" Classes.selected="{Binding IsCoverFlowAlbums}"
+                                                            Command="{Binding SetCoverFlowSourceCommand}" CommandParameter="Albums" Content="{loc:T Nav.Albums}"/>
+                                                </UniformGrid>
+                                            </Border>
+                                            <TextBlock Classes="view-menu-head" Text="{loc:T Main.CoverFlowLayout}" Margin="2,8,0,6"/>
+                                            <UniformGrid Rows="1" Margin="-4,0">
+                                                <Button Classes="view-tile" Classes.selected="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Carousel}"
+                                                        AutomationProperties.Name="{loc:T Main.Carousel}"
+                                                        Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Carousel">
+                                                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                        <TemplatedControl Classes="layout-glyph" Template="{StaticResource CoverFlowClassicGlyph}"/>
+                                                        <TextBlock Text="{loc:T Main.Carousel}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="view-tile" Classes.selected="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Cascade}"
+                                                        AutomationProperties.Name="{loc:T Main.Cascade}"
+                                                        Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Cascade">
+                                                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                        <TemplatedControl Classes="layout-glyph" Template="{StaticResource CoverFlowCascadeGlyph}"/>
+                                                        <TextBlock Text="{loc:T Main.Cascade}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="view-tile" Classes.selected="{Binding CoverFlowLayoutName, Converter={StaticResource StringEquals}, ConverterParameter=Collage}"
+                                                        AutomationProperties.Name="{loc:T Main.Collage}"
+                                                        Command="{Binding SetCoverFlowLayoutCommand}" CommandParameter="Collage">
+                                                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                                                        <TemplatedControl Classes="layout-glyph" Template="{StaticResource CoverFlowCollageGlyph}"/>
+                                                        <TextBlock Text="{loc:T Main.Collage}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
 
                 </StackPanel>
             </Grid>
@@ -1005,6 +1259,7 @@
                                      CornerRadius="16"
                                      Background="{DynamicResource QueueDrawerBackground}"
                                      GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}"
+                                     EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                      BlurRadius="14"
                                      IsVisible="False"
                                      Fade="0"
@@ -1521,8 +1776,19 @@
                                     <!-- GitHub #85: selected rows (click / Ctrl / Shift) carry the app's
                                          selection plate (GitHub #209); declared after hover so it wins. -->
                                     <Style Selector="ListBoxItem.ctrl-selected Border.queue-row">
+                                        <Setter Property="Background" Value="{DynamicResource SelectionQuietFillBrush}"/>
+                                    </Style>
+                                    <Style Selector="ListBox.sel-multi ListBoxItem.ctrl-selected Border.queue-row">
                                         <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource SelectionStrokeBrush}"/>
+                                    </Style>
+                                    <!-- Settings › Highlight Clicked Song off (Discord 12-19): one row picked by a
+                                         plain click shows no mark, only the hover any row has. -->
+                                    <Style Selector=":is(Window).quiet-click-select ListBox.sel-click:not(.sel-multi) ListBoxItem.ctrl-selected Border.queue-row">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                    </Style>
+                                    <Style Selector=":is(Window).quiet-click-select ListBox.sel-click:not(.sel-multi) ListBoxItem.ctrl-selected Border.queue-row:pointerover">
+                                        <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}"/>
                                     </Style>
                                     <!-- GitHub #134 (Keep Played Songs). Played rows: same size, a
                                          little dimmed, a check in the number slot. -->
@@ -1872,6 +2138,102 @@
                                     VerticalAlignment="Top"
                                     BoxShadow="0 10 28 0 #80000000"
                                     RenderTransformOrigin="50%,50%">
+                                <Border.Resources>
+                                    <!-- GitHub #325: the other rows a selection drag carries, built around the held
+                                         row (QueueDragHeldRow, which keeps the count badge) in queue order, so every
+                                         carried song shows over its slot of the gap. The held row's layout without the badge. -->
+                                    <DataTemplate x:Key="QueueDragCardRow" x:DataType="m:Track">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" Height="48">
+                                            <Border Grid.Column="0"
+                                                    Width="42" Height="42"
+                                                    CornerRadius="7"
+                                                    ClipToBounds="True"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,0,10,0">
+                                                <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
+                                                                      RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                                      Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <!-- GitHub #247: the lead field trims, the extra one (" · 4:12") stays. -->
+                                                <controls:LeadTailPanel HorizontalAlignment="Left">
+                                                    <TextBlock FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Lead}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="1"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Tail}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <!-- The row's E badge: the card is the row lifted (12-20). -->
+                                                    <Border Grid.Column="2"
+                                                            Classes="explicit-badge compact"
+                                                            Margin="4,0,0,0"
+                                                            IsVisible="{Binding IsExplicit, FallbackValue=False}"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock Text="E"
+                                                                   Classes="explicit-badge-text compact"
+                                                                   FontSize="8"
+                                                                   Opacity="0.9" />
+                                                    </Border>
+                                                </controls:LeadTailPanel>
+                                                <controls:LeadTailPanel
+                                                      HorizontalAlignment="Left"
+                                                      Margin="0,2,0,0"
+                                                      IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout.HasLine2, FallbackValue=True}">
+                                                    <TextBlock FontSize="11"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               Opacity="0.7"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Lead}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="1"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               FontSize="11"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentForegroundBrush}"
+                                                               Opacity="0.7"
+                                                               MaxLines="1">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Tail}">
+                                                                <Binding />
+                                                                <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                                <Binding Path="ArtistDisplay" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </controls:LeadTailPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </Border.Resources>
                                 <!-- Scale = lift + velocity stretch, Translate = eased position
                                      (both driven per frame from code-behind). -->
                                 <Border.RenderTransform>
@@ -1880,101 +2242,115 @@
                                         <TranslateTransform />
                                     </TransformGroup>
                                 </Border.RenderTransform>
-                                <Grid ColumnDefinitions="Auto,*,Auto" Height="48">
-                                    <Border Grid.Column="0"
-                                            Width="42" Height="42"
-                                            CornerRadius="7"
-                                            ClipToBounds="True"
-                                            VerticalAlignment="Center"
-                                            Margin="0,0,10,0">
-                                        <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
-                                                              RenderOptions.BitmapInterpolationMode="HighQuality"
-                                                              Stretch="UniformToFill" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
-                                        <!-- GitHub #247: the lead field trims, the extra one (" · 4:12") stays. -->
-                                        <controls:LeadTailPanel HorizontalAlignment="Left">
-                                            <TextBlock FontSize="13"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Lead}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                            <TextBlock Grid.Column="1"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       FontSize="13"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Tail}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                        </controls:LeadTailPanel>
-                                        <controls:LeadTailPanel
-                                              HorizontalAlignment="Left"
-                                              Margin="0,2,0,0"
-                                              IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout.HasLine2, FallbackValue=True}">
-                                            <TextBlock FontSize="11"
+                                <!-- GitHub #325: the held row, with the carried rows stacked around it (StartQueueDrag). -->
+                                <StackPanel x:Name="QueueDragRows">
+                                    <Grid x:Name="QueueDragHeldRow" ColumnDefinitions="Auto,*,Auto" Height="48">
+                                        <Border Grid.Column="0"
+                                                Width="42" Height="42"
+                                                CornerRadius="7"
+                                                ClipToBounds="True"
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,10,0">
+                                            <controls:CachedImage SourcePath="{Binding AlbumArtworkPath}"
+                                                                  RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                                  Stretch="UniformToFill" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <!-- GitHub #247: the lead field trims, the extra one (" · 4:12") stays. -->
+                                            <controls:LeadTailPanel HorizontalAlignment="Left">
+                                                <TextBlock FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Lead}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line1Tail}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <!-- The row's E badge: the card is the row lifted (12-20). -->
+                                                <Border Grid.Column="2"
+                                                        Classes="explicit-badge compact"
+                                                        Margin="4,0,0,0"
+                                                        IsVisible="{Binding IsExplicit, FallbackValue=False}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="E"
+                                                               Classes="explicit-badge-text compact"
+                                                               FontSize="8"
+                                                               Opacity="0.9" />
+                                                </Border>
+                                            </controls:LeadTailPanel>
+                                            <controls:LeadTailPanel
+                                                  HorizontalAlignment="Left"
+                                                  Margin="0,2,0,0"
+                                                  IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout.HasLine2, FallbackValue=True}">
+                                                <TextBlock FontSize="11"
+                                                           FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           Opacity="0.7"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Lead}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           FontSize="11"
+                                                           FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentForegroundBrush}"
+                                                           Opacity="0.7"
+                                                           MaxLines="1">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Tail}">
+                                                            <Binding />
+                                                            <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
+                                                            <Binding Path="ArtistDisplay" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </controls:LeadTailPanel>
+                                        </StackPanel>
+                                        <!-- GitHub #246: how many rows the card carries (a multi-selection
+                                             drag); shown and filled by StartQueueDrag. -->
+                                        <Border x:Name="QueueDragCount"
+                                                Grid.Column="2"
+                                                IsVisible="False"
+                                                MinWidth="22"
+                                                Height="22"
+                                                Padding="7,0"
+                                                CornerRadius="11"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource AccentForegroundBrush}">
+                                            <TextBlock FontSize="12"
                                                        FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       Opacity="0.7"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Lead}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                            <TextBlock Grid.Column="1"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       FontSize="11"
-                                                       FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentForegroundBrush}"
-                                                       Opacity="0.7"
-                                                       MaxLines="1">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static helpers:QueueRowConverters.Line2Tail}">
-                                                        <Binding />
-                                                        <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).Player.QueueRowLayout" />
-                                                        <Binding Path="ArtistDisplay" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                        </controls:LeadTailPanel>
-                                    </StackPanel>
-                                    <!-- GitHub #246: how many rows the card carries (a multi-selection
-                                         drag); shown and filled by StartQueueDrag. -->
-                                    <Border x:Name="QueueDragCount"
-                                            Grid.Column="2"
-                                            IsVisible="False"
-                                            MinWidth="22"
-                                            Height="22"
-                                            Padding="7,0"
-                                            CornerRadius="11"
-                                            VerticalAlignment="Center"
-                                            Background="{DynamicResource AccentForegroundBrush}">
-                                        <TextBlock FontSize="12"
-                                                   FontWeight="Bold"
-                                                   Foreground="{DynamicResource AccentColorBrush}"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center" />
-                                    </Border>
-                                </Grid>
+                                                       Foreground="{DynamicResource AccentColorBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
                             </Border>
 
                             <!-- GitHub #88: rubber-band selection rectangle, sized from code-behind
@@ -2151,7 +2527,7 @@
             Height="44"
             CornerRadius="999"
             BorderBrush="{DynamicResource IslandOutlineBrush}"
-            BorderThickness="1.5"
+            BorderThickness="{DynamicResource IslandOutlineThickness}"
             ZIndex="30">
         <controls:GlassPanel x:Name="IdleIslandGlass" CornerRadius="999" BlurRadius="14" EdgeThickness="0">
             <controls:GlassPanel.Background>
@@ -2239,13 +2615,17 @@
              the page beside the rail that its blur reads (see GlassReach). -->
         <!-- Tint follows Settings › Glass Opacity, like the queue drawer and the islands
              (it was a fixed 0.55, so sidebar and queue never matched). -->
+        <!-- No glass edge of its own (12-16): the ring below is the rail's one outline, as the
+             island's is (#253: the two stacked into a double stroke with Liquid Glass on). -->
         <controls:GlassPanel x:Name="SidebarGlass"
                              Background="{DynamicResource IslandBackground}"
                              CornerRadius="30"
+                             EdgeThickness="0"
                              GlassTintOpacity="{Binding Player.IslandBackgroundOpacity}">
             <Panel>
-                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView). -->
-                <Border CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
+                <!-- The island's dark-theme wash (IslandLift in PlaybackBarView); the theme's
+                     SidebarRailLiftBrush instead where it has one (MainWindow.SidebarSurface.cs). -->
+                <Border x:Name="SidebarLift" CornerRadius="30" Background="{DynamicResource IslandLiftBrush}" IsHitTestVisible="False"/>
                 <Border x:Name="SidebarScope" CornerRadius="30" ClipToBounds="True">
                     <views:SidebarView x:Name="SidebarPane"
                                        HorizontalAlignment="Stretch"
@@ -2255,7 +2635,7 @@
         </controls:GlassPanel>
         <!-- The island's ring (IslandBorder in PlaybackBarView), drawn over the fill so the
              rail's width and layout stay as they were. -->
-        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="1.5"
+        <Border CornerRadius="30" BorderBrush="{DynamicResource IslandOutlineBrush}" BorderThickness="{DynamicResource IslandOutlineThickness}"
                 IsHitTestVisible="False"/>
         </Panel>
     </Border>
@@ -2355,8 +2735,8 @@
         <Border Name="SettingsCard"
                 MaxWidth="1000" MaxHeight="720" Margin="24,24"
                 Opacity="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="1"
+                BorderBrush="{DynamicResource SheetOutlineBrush}"
+                BorderThickness="{DynamicResource OutlineThickness}"
                 CornerRadius="22"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
@@ -2445,8 +2825,8 @@
         </controls:GlassPanel>
         <Border Name="ArtistAboutCard"
                 Opacity="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="1"
+                BorderBrush="{DynamicResource SheetOutlineBrush}"
+                BorderThickness="{DynamicResource OutlineThickness}"
                 CornerRadius="22"
                 RenderTransformOrigin="50%,50%"
                 RenderTransform="scale(0.96)"
@@ -2529,18 +2909,19 @@
                 </Border>
             </Panel>
             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
-                <!-- Title run + the tiles' compact E badge (set from OnDragPreviewStarted). -->
+                <!-- Title run + the tiles' compact E badge (set from OnDragPreviewStarted), 4 px after
+                     the title as on the tile (HighlightTextBlock). The Run and the badge touch: a line
+                     break between them is a " " run that pushed the badge a space further (12-20). -->
                 <TextBlock x:Name="DragChipTitle"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource IslandForeground}"
                            TextTrimming="CharacterEllipsis"
                            MaxLines="1">
-                    <Run />
-                    <InlineUIContainer BaselineAlignment="Center">
+                    <Run /><InlineUIContainer BaselineAlignment="Center">
                         <Border x:Name="DragChipExplicit"
                                 Classes="explicit-badge compact"
-                                Margin="6,0,0,0"
+                                Margin="4,0,0,0"
                                 IsVisible="False">
                             <TextBlock Text="E"
                                        Classes="explicit-badge-text compact"
@@ -2611,18 +2992,26 @@
                     ToolTip.Tip="{loc:T Main.ExitFullScreen}"
                     AutomationProperties.Name="{loc:T Main.ExitFullScreen}"
                     Click="OnExitFullScreenClick">
-                <controls:LineIcon Data="{StaticResource FullScreenExitGlyph}" Width="16" Height="16"/>
+                <controls:LineIcon Data="{StaticResource FullScreenExitGlyph}" Width="30" Height="30" RenderTransform="scale(0.4667)"/>
             </Button>
             <Button x:Name="FullScreenCloseButton"
                     Classes="corner-icon"
                     ToolTip.Tip="{loc:T Common.Close}"
                     AutomationProperties.Name="{loc:T Common.Close}"
                     Click="OnFullScreenCloseClick">
-                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="18" Height="18"/>
+                <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="30" Height="30" RenderTransform="scale(0.5333)"/>
             </Button>
         </StackPanel>
         </Border>
     </Border>
+
+    <!-- Title Bar (Discord 12-15): the window's minimize / maximize / close while its title bar
+         is merged into the page (Settings › Appearance › Title Bar, MainWindow.TitleBar.cs).
+         Over every page and the Settings sheet alike; hidden with the system bar and in full
+         screen (FullScreenCaption above). -->
+    <views:WindowCaptionButtons x:Name="WindowCaption"
+                                IsVisible="False"
+                                ZIndex="122" />
 
     </Panel>
 

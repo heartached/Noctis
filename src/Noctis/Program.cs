@@ -80,6 +80,14 @@ internal class Program
                 AppPaths.OverrideDataRoot(AppPaths.HomeRoot);
             }
 
+            // GitHub #323: a backup Settings staged for restore goes in now, before anything
+            // reads the data (the last session held its own copy in memory until it exited).
+            if (ownsInstance)
+            {
+                try { Services.DataBackup.LastApply = Services.DataBackup.ApplyPendingRestore(AppPaths.DataRoot); }
+                catch (Exception ex) { LogCrash("Backup", ex); }
+            }
+
             if (!ownsInstance)
             {
                 // Nobody answered the activation pipe, so there is no live instance to
@@ -157,6 +165,8 @@ internal class Program
             VlcAudioPlayer.OutputDeviceAtLaunch = PersistenceService.ReadStringSettingAtLaunch(
                 AppPaths.DataRoot, nameof(Noctis.Models.AppSettings.AudioOutputDeviceId));
             VlcAudioPlayer.DecoderFallbackListPathAtLaunch = Path.Combine(AppPaths.DataRoot, "mp3_decoder_fallback.txt");
+            // The engine opens its output inside the player's constructor (see SessionVolumeReset).
+            SessionVolumeReset.Shared = new SessionVolumeReset(Path.Combine(AppPaths.DataRoot, "session_volume_reset.txt"));
             // The interface size (GitHub #145) before the main window is built, so it opens at
             // its size instead of jumping there when the settings load lands.
             Noctis.Helpers.UiScale.SetFactor(Noctis.Models.AppSettings.SnapUiScale(
@@ -558,6 +568,7 @@ internal class Program
         services.AddSingleton<ArtistInfoService>();
         services.AddSingleton<SimilarArtistsService>();
         services.AddSingleton<ArtistDiscographyService>(); // GitHub #277: Not in Library tab
+        services.AddSingleton<AlbumTracklistService>(); // Discord 12-15: an album's songs not in the library
         // GitHub #279: the Wishlist (wishlist.json under the data root, read when first asked for:
         // at MainWindowViewModel's start, off the UI thread) and its rows' covers (only while its page is open).
         services.AddSingleton(_ => new WishlistService());
@@ -651,7 +662,10 @@ internal class Program
                     sp.GetRequiredService<IPlayHistoryService>(),
                     () => App.Services?.GetService<MainWindowViewModel>()?.Sidebar.LoadPlaylistsAsync() ?? Task.CompletedTask,
                     marshal: work => Avalonia.Threading.Dispatcher.UIThread.CheckAccess() ? work() : Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(work)),
-                Mobile.Services.Account.NoctisHandlers.Sockets));
+                Mobile.Services.Account.NoctisHandlers.Sockets)
+            {
+                OwnAddresses = () => Services.Server.LanAddresses.ForPairing(null),
+            });
         }
 
         // Bulk lyrics (fetch / remove) and Lyrics Studio share one writer so every path
@@ -725,6 +739,10 @@ internal class Program
             {
                 // 12-01: the decoder reads streams through the loopback relay (bounded ranges).
                 Relay = Services.YouTube.StreamRangeProxy.Shared.Register,
+                // 12-16: a video is lined up with the song by its sound (ffmpeg found like the converter's).
+                Aligner = new Services.YouTube.MusicVideoAligner(
+                    sp.GetRequiredService<Services.YouTube.YtDlpTool>(),
+                    () => sp.GetRequiredService<IAudioConverterService>().GetFfmpegPath()),
             });
         // 12-01 (Duckyvictus): "Save this video", kept as the song's own clip in step.
         services.AddSingleton<Services.YouTube.MusicVideoSaver>(sp => Services.YouTube.MusicVideoSaving.Create(sp));

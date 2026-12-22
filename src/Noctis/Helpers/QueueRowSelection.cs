@@ -24,6 +24,11 @@ public sealed class QueueRowSelection<T> where T : class
 
     public int Count => _selected.Count;
 
+    /// <summary>The selection is one row picked by a plain click (Settings › Highlight Clicked
+    /// Song off hides its mark); any other change of the selection clears it.</summary>
+    public bool IsClickPick => _byClick && _selected.Count == 1;
+    private bool _byClick;
+
     public bool Contains(int row) => _selected.ContainsKey(row);
 
     /// <summary>The selected rows, ascending — snapshot this per action.</summary>
@@ -37,6 +42,7 @@ public sealed class QueueRowSelection<T> where T : class
     public void Clear()
     {
         _selected.Clear();
+        _byClick = false;
         Anchor = -1;
     }
 
@@ -45,6 +51,7 @@ public sealed class QueueRowSelection<T> where T : class
     {
         _selected.Clear();
         Add(row);
+        _byClick = true;
         Anchor = Valid(row) ? row : -1;
     }
 
@@ -52,6 +59,7 @@ public sealed class QueueRowSelection<T> where T : class
     public void Toggle(int row)
     {
         if (!Valid(row)) return;
+        _byClick = false;
         if (!_selected.Remove(row)) Add(row);
         Anchor = row;
     }
@@ -62,6 +70,7 @@ public sealed class QueueRowSelection<T> where T : class
     {
         if (!Valid(row)) return;
         var anchor = Valid(Anchor) ? Anchor : row;
+        _byClick = false;
         if (!additive) _selected.Clear();
         foreach (var i in Range(anchor, row)) Add(i);
         Anchor = anchor;
@@ -70,6 +79,7 @@ public sealed class QueueRowSelection<T> where T : class
     /// <summary>Ctrl+A.</summary>
     public void SelectAll()
     {
+        _byClick = false;
         _selected.Clear();
         for (var i = 0; i < _rows.Count; i++) Add(i);
         if (!Valid(Anchor)) Anchor = _rows.Count > 0 ? 0 : -1;
@@ -78,6 +88,7 @@ public sealed class QueueRowSelection<T> where T : class
     /// <summary>Selects exactly <paramref name="rows"/> (e.g. a moved block's new rows).</summary>
     public void Select(IEnumerable<int> rows)
     {
+        _byClick = false;
         _selected.Clear();
         foreach (var i in rows) Add(i);
         Anchor = _selected.Count > 0 ? _selected.Keys.Min() : -1;
@@ -89,6 +100,7 @@ public sealed class QueueRowSelection<T> where T : class
     /// so a later Shift+Click extends from where the band began.</summary>
     public void SelectBand(int from, int to, IEnumerable<int>? keep = null)
     {
+        _byClick = false;
         _selected.Clear();
         if (keep != null)
             foreach (var i in keep) Add(i);

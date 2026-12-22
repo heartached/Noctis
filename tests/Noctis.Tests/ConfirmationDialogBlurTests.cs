@@ -74,4 +74,23 @@ public class ConfirmationDialogBlurTests
         Assert.Equal(confirm, dialog.Confirmed);
         owner.Close();
     }
+
+    [AvaloniaFact]
+    public void Escape_AnswersLikeCancel()
+    {
+        EnsureAppStyles();
+        var owner = new Window { Width = 900, Height = 600 };
+        owner.Show();
+        var dialog = new ConfirmationDialog("Clear the lyrics shown for “G LOCK”?");
+        _ = dialog.ShowDialog(owner);
+        Dispatcher.UIThread.RunJobs();
+
+        var closed = false;
+        dialog.Closed += (_, _) => closed = true;
+        dialog.KeyPressQwerty(Avalonia.Input.PhysicalKey.Escape, Avalonia.Input.RawInputModifiers.None);
+
+        Assert.True(PumpUntil(() => closed), "Escape closes the confirmation");
+        Assert.False(dialog.Confirmed);
+        owner.Close();
+    }
 }

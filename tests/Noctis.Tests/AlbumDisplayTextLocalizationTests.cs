@@ -108,12 +108,12 @@ public class AlbumDisplayTextLocalizationTests : IDisposable
             c.SnapTo(2);
             for (var i = 0; i < 10; i++) Dispatcher.UIThread.RunJobs();
             var details = (TextBlock)typeof(AlbumCarousel).GetField("_details", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(c)!;
-            Assert.Contains("12 tracks", details.Text);
-            Assert.Contains("May 14, 2024", details.Text);
+            // Owner 12-20: the line is the year alone (it was "May 14, 2024 · 12 tracks · 40m"),
+            // so nothing on it is a word any more; it reads the same in every language.
+            Assert.Equal("2024", details.Text);
             Loc.Instance.SetCulture("de");
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("12 Titel", details.Text);
-            Assert.Contains("14. Mai 2024", details.Text);
+            Assert.Equal("2024", details.Text);
         }
         finally { w.Close(); }
     }
@@ -130,17 +130,17 @@ public class AlbumDisplayTextLocalizationTests : IDisposable
         {
             string[] Texts(Control root) => root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToArray();
             var kind = vm.LatestRelease!.ReleaseKindYearLine;
-            Assert.Contains("Single · 2026", Texts(view));
+            Assert.Contains(Texts(view), t => t.StartsWith("Single · 2026")); // its tile (the Latest Release block has no kind since 12-17)
             Loc.Instance.SetCulture("de");
             Album.SetDisplayTextFormats(n => Loc.Plural("Count.Tracks", n), MainWindowViewModel.LocalizedReleaseKind);
             vm.LatestRelease!.NotifyCaptionChanged(); // what Settings.RefreshAlbumCardCaptions does for every album
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("Single · 2026", kind);
-            Assert.Contains("Single · 2026", Texts(view)); // "Single" in German too
+            Assert.Contains(Texts(view), t => t.StartsWith("Single · 2026")); // "Single" in German too
             Loc.Instance.SetCulture("es");
             vm.LatestRelease!.NotifyCaptionChanged();
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("Sencillo · 2026", Texts(view));
+            Assert.Contains(Texts(view), t => t.StartsWith("Sencillo · 2026"));
         }
         finally { win.Close(); }
 

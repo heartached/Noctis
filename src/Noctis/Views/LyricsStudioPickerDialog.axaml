@@ -52,6 +52,12 @@
         <Style Selector="RadioButton.lsp-seg:pointerover">
             <Setter Property="Opacity" Value="0.85" />
         </Style>
+        <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+             sets its hover / pressed colour on this template part, which turned the picked label
+             into the unpicked colour, white on the white pill (owner 12-18). -->
+        <Style Selector="RadioButton.lsp-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.lsp-seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+        </Style>
         <Style Selector="RadioButton.lsp-seg:checked">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
@@ -183,9 +189,10 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl x:Name="ResultsList" ItemsSource="{Binding Results}">
-                    <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs). -->
+                    <!-- Virtualized: only the rows in view are built (up to 20 albums + 80 songs); rows
+                         scrolled off are kept and re-bound (the Songs page's panel, 12-17). -->
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><controls:RetainingVirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:LyricsStudioPickRow">
@@ -216,7 +223,7 @@
                                                        TextTrimming="CharacterEllipsis" MaxLines="1" />
                                             <Border Grid.Column="1"
                                                     Classes="explicit-badge compact"
-                                                    Margin="6,0,0,0"
+                                                    Margin="2,0,0,0"
                                                     IsVisible="{Binding IsExplicit}"
                                                     ToolTip.Tip="{loc:T AddSongs.ExplicitTip}">
                                                 <TextBlock Text="E"

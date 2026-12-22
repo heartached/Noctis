@@ -34,6 +34,7 @@ public class DurationTextTests
     [InlineData("tr", "7 g 12 sa 6 dk", "3 sa 5 dk", "42 dk")]
     [InlineData("ar", "7 ي 12 س 6 د", "3 س 5 د", "42 د")]
     [InlineData("fa", "7 روز 12 ساعت 6 دقیقه", "3 ساعت 5 دقیقه", "42 دقیقه")]
+    [InlineData("nl", "7 d 12 u 6 min", "3 u 5 min", "42 min")]
     [InlineData("ja", "7日12時間6分", "3時間5分", "42分")]
     [InlineData("ko", "7일 12시간 6분", "3시간 5분", "42분")]
     [InlineData("zh-Hans", "7 天 12 小时 6 分钟", "3 小时 5 分钟", "42 分钟")]

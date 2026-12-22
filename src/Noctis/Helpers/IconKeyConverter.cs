@@ -24,6 +24,30 @@ public sealed class IconKeyConverter : IValueConverter
     /// <summary>The inverse: the key names a StreamGeometry drawn with a PathIcon (sidebar + rail).</summary>
     public static readonly FuncValueConverter<string?, bool> IsGeometry = new(k => !Noctis.Converters.IconKeyToGeometryConverter.HasKey(k));
 
+    /// <summary>
+    /// The two-tone drawing of an icon key, when Icons.axaml has one: the ControlTemplate named
+    /// like the key with "Glyph" for "Icon" (CoverFlowIcon, CoverFlowGlyph). The View menu's
+    /// tiles show it in place of the one-colour PathIcon.
+    /// </summary>
+    public static Avalonia.Controls.Templates.IControlTemplate? TileGlyphFor(string? key)
+    {
+        if (key is null || !key.EndsWith("Icon", StringComparison.Ordinal)) return null;
+        var glyphKey = string.Concat(key.AsSpan(0, key.Length - 4), "Glyph");
+        return Application.Current?.TryGetResource(glyphKey, null, out var res) == true
+            ? res as Avalonia.Controls.Templates.IControlTemplate
+            : null;
+    }
+
+    /// <summary>The key's two-tone drawing, or null.</summary>
+    public static readonly FuncValueConverter<string?, Avalonia.Controls.Templates.IControlTemplate?> TileGlyph = new(TileGlyphFor);
+
+    /// <summary>True when the key has a two-tone drawing.</summary>
+    public static readonly FuncValueConverter<string?, bool> HasTileGlyph = new(k => TileGlyphFor(k) != null);
+
+    /// <summary>A geometry key without a two-tone drawing: the tile draws its PathIcon.</summary>
+    public static readonly FuncValueConverter<string?, bool> IsPlainGeometry =
+        new(k => !Noctis.Converters.IconKeyToGeometryConverter.HasKey(k) && TileGlyphFor(k) == null);
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not string key || key.Length == 0) return null;

@@ -76,7 +76,10 @@ public sealed class UiScaleHost : LayoutTransformControl
     /// <summary>
     /// Grows the window's minimum with the scale, so it cannot be dragged smaller than its
     /// scaled content needs; capped at the screen's working area (the fit cap covers a
-    /// screen too small for it).
+    /// screen too small for it). Then the window, grown to that minimum, is kept inside the
+    /// working area: it grew right and down from where it stood, and at 200% its close button
+    /// went off the screen with no way to drag it back (GitHub #145). Runs when the window
+    /// opens (a scale saved at 200%) and on every scale change.
     /// </summary>
     private void UpdateWindowMinimum()
     {
@@ -84,12 +87,30 @@ public sealed class UiScaleHost : LayoutTransformControl
         var factor = Math.Max(1.0, _requested);
         var minW = _baseMinWidth * factor;
         var minH = _baseMinHeight * factor;
-        if (_window.Screens?.ScreenFromWindow(_window) is { } screen && screen.Scaling > 0)
+        var screen = _window.Screens?.ScreenFromWindow(_window);
+        // Title bar and borders: the whole frame has to fit, not only the client area.
+        var frame = _window.FrameSize is { } f ? f - _window.ClientSize : default;
+        frame = new Size(Math.Max(0, frame.Width), Math.Max(0, frame.Height));
+        if (screen is { Scaling: > 0 })
         {
-            minW = Math.Min(minW, screen.WorkingArea.Width / screen.Scaling);
-            minH = Math.Min(minH, screen.WorkingArea.Height / screen.Scaling);
+            minW = Math.Min(minW, screen.WorkingArea.Width / screen.Scaling - frame.Width);
+            minH = Math.Min(minH, screen.WorkingArea.Height / screen.Scaling - frame.Height);
         }
         _window.MinWidth = Math.Max(_baseMinWidth, minW);
         _window.MinHeight = Math.Max(_baseMinHeight, minH);
+
+        // Maximized or full screen already fit; not shown yet, the opening check comes later. At
+        // 100% or less nothing grew: a window left partly off its screen on purpose stays there.
+        if (_requested <= 1.0 || screen is not { Scaling: > 0 } || _window.WindowState != WindowState.Normal
+            || !_window.IsVisible) return;
+        var size = new Size(Math.Max(_window.ClientSize.Width, _window.MinWidth),
+                            Math.Max(_window.ClientSize.Height, _window.MinHeight));
+        var (position, fitted) = UiScale.FitInWorkingArea(_window.Position, size, frame, screen.Scaling, screen.WorkingArea);
+        if (fitted != _window.ClientSize)
+        {
+            _window.Width = fitted.Width;
+            _window.Height = fitted.Height;
+        }
+        if (position != _window.Position) _window.Position = position;
     }
 }

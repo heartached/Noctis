@@ -39,7 +39,8 @@ The Chocolatey package (`packaging/chocolatey/`) is published by hand for now
 2. Update `packaging/chocolatey/noctis.nuspec` `<version>` **and**
    `<releaseNotes>` (which is version-pinned to
    `https://github.com/heartached/Noctis/releases/tag/v{ver}`), and
-   `packaging/chocolatey/tools/chocolateyInstall.ps1` `checksum64` to match.
+   `packaging/chocolatey/tools/chocolateyInstall.ps1` `checksumForVersion` and
+   `checksum64` to match.
 3. Pack:
 
        choco pack packaging\chocolatey\noctis.nuspec --outputdirectory %TEMP%
@@ -59,6 +60,3 @@ The Chocolatey package (`packaging/chocolatey/`) is published by hand for now
 Once a couple of releases have cleared moderation cleanly, a Chocolatey job can
 be added to `package-managers.yml` (Windows runner, `choco pack` + `choco push`
 with a `CHOCO_API_KEY` secret).
-
-> If the `noctis` package id was unavailable, the package id is
-> `noctis-music-player` — substitute it everywhere above.

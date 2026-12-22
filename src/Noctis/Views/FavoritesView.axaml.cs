@@ -24,6 +24,9 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
     /// <summary>The item a Shift+click spans from: the last one clicked (GitHub #226).</summary>
     private FavoriteItem? _rangeAnchor;
 
+    /// <summary>Drag over empty space selects the tiles it meets, as on Albums (owner 12-17).</summary>
+    private readonly TileRubberBand<FavoriteItem> _band;
+
     /// <summary>The Ctrl-selection, for window shortcuts (GitHub #131 ReplayGain).</summary>
     public IReadOnlyList<Track> GetSelectedTracks() => FavoritesViewModel.ExpandToTracks(_selectedItems);
 
@@ -38,15 +41,25 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
     {
         InitializeComponent();
         AddHandler(PointerPressedEvent, OnTilePointerPressed, RoutingStrategies.Tunnel);
+        _band = new TileRubberBand<FavoriteItem>(this, FavoritesList, BandLayer, BandRect, _selectedItems,
+            row => (row as FavoriteItemRow)?.Items, SyncTiles);
         // Forward Ctrl+A from the window so it works without first clicking a tile.
         _ = new WindowKeyForwarder(this, OnViewKeyDown);
         MultiSelectHelper.KeepRowsUnselected(FavoritesList);
         FavoritesDock.PropertyChanged += (_, e) => { if (e.Property == MarginProperty) UpdateFirstRowRoom(); };
         DataContextChanged += (_, _) =>
         {
-            if (_roomVm != null) _roomVm.PropertyChanged -= OnVmPropertyChanged;
+            if (_roomVm != null)
+            {
+                _roomVm.PropertyChanged -= OnVmPropertyChanged;
+                _roomVm.FavoriteItemRows.CollectionChanged -= OnRowsChanged;
+            }
             _roomVm = DataContext as FavoritesViewModel;
-            if (_roomVm != null) _roomVm.PropertyChanged += OnVmPropertyChanged;
+            if (_roomVm != null)
+            {
+                _roomVm.PropertyChanged += OnVmPropertyChanged;
+                _roomVm.FavoriteItemRows.CollectionChanged += OnRowsChanged;
+            }
             UpdateFirstRowRoom();
         };
         UpdateFirstRowRoom();
@@ -88,13 +101,24 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             // GitHub #209, as on Albums: a click beside the tiles clears the selection.
             if (_selectedItems.Count > 0 && MultiSelectHelper.IsPlainBackgroundPress(e, rowsAreLayout: true))
                 ClearSelection();
+            _band.Arm(e, paddingTile: null);
             return;
         }
         if (tile.DataContext is not FavoriteItem item) return;
 
+        // The hover dots open the menu a right-click opens, on the selection as it stands: the
+        // plain-press rules below put the selection down first, and the menu got one song.
+        for (var c = e.Source as Control; c != null && c != tile; c = c.Parent as Control)
+            if (c is Button { } dots && dots.Classes.Contains("tile-more")) return;
+
+        // A drag from the gap between covers draws a rubber band, as on Albums.
+        var inPadding = MultiSelectHelper.IsInTilePadding(tile, e);
+        if (inPadding)
+            _band.Arm(e, tile);
+
         // GitHub #209, as on Albums: with a selection up, a plain press in the gap around a
         // cover (the tile's padding) is a click beside the tiles, not a click on that tile.
-        if (_selectedItems.Count > 0 && IsInTilePadding(tile, e)
+        if (_selectedItems.Count > 0 && inPadding
             && e.GetCurrentPoint(null).Properties.IsLeftButtonPressed
             && !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)
             && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
@@ -110,8 +134,7 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             e.Handled = true;
             _rangeAnchor = MultiSelectHelper.SelectRange(vm.FavoriteItemRows.SelectMany(r => r.Items).ToList(),
                 _rangeAnchor, item, e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier), _selectedItems);
-            foreach (var t in CollectTiles())
-                MultiSelectHelper.SyncAlbumTileVisual(t, _selectedItems, animate: true);
+            SyncTiles();
             Focus();
             return;
         }
@@ -134,14 +157,30 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             Focus();
     }
 
-    /// <summary>The press landed in the tile's padding (the gap around its cover and caption).</summary>
-    private static bool IsInTilePadding(Button tile, PointerPressedEventArgs e)
+    private void SyncTiles()
     {
-        var p = e.GetPosition(tile);
-        var pad = tile.Padding;
-        return p.X < pad.Left || p.Y < pad.Top
-            || p.X > tile.Bounds.Width - pad.Right || p.Y > tile.Bounds.Height - pad.Bottom;
+        foreach (var tile in CollectTiles())
+            MultiSelectHelper.SyncAlbumTileVisual(tile, _selectedItems, animate: true);
     }
+
+    /// <summary>A rebuild makes new FavoriteItems. The selected songs and albums still shown stay
+    /// selected under their new items; the others must not ride along unseen into the next
+    /// command (as on Albums, GitHub #178 / #225).</summary>
+    private void OnRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (_roomVm == null || (_selectedItems.Count == 0 && _rangeAnchor == null)) return;
+        var shown = new Dictionary<(bool, Guid), FavoriteItem>();
+        foreach (var item in _roomVm.FavoriteItemRows.SelectMany(r => r.Items))
+            shown[KeyOf(item)] = item;
+        var kept = _selectedItems.Select(i => shown.GetValueOrDefault(KeyOf(i))).OfType<FavoriteItem>().ToList();
+        _selectedItems.Clear();
+        _selectedItems.UnionWith(kept);
+        _rangeAnchor = _rangeAnchor == null ? null : shown.GetValueOrDefault(KeyOf(_rangeAnchor));
+        SyncTiles();
+    }
+
+    private static (bool, Guid) KeyOf(FavoriteItem item) =>
+        item.IsAlbum ? (true, item.Album!.Id) : (false, item.Track!.Id);
 
     private void ClearSelection()
     {
@@ -340,6 +379,38 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
         menu.Open(owner);
     }
 
+    // ── The favorite artists row (GitHub #318): a small v2 menu of its own ──
+
+    private ContextMenu? _artistMenu;
+    private MenuItem? _artistAddToPlaylist, _artistUnfavorite;
+    private string? _artistMenuCulture;
+
+    private void OnFavoriteArtistContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not Button tile || tile.DataContext is not Artist artist) return;
+        if (DataContext is not FavoritesViewModel vm) return;
+        // Rebuilt after a live language switch so the menu follows it.
+        if (_artistMenu == null || _artistMenuCulture != Loc.Instance.Culture.Name)
+        {
+            _artistMenuCulture = Loc.Instance.Culture.Name;
+            _artistMenu = new ContextMenu();
+            _artistMenu.Classes.Add(MenuV2.MenuClass);
+            _artistAddToPlaylist = MenuV2.Row(this, Loc.T("ArtistDetail.AddPlaylist"), "MenuLinePlaylistAdd");
+            _artistUnfavorite = MenuV2.Row(this, Loc.T("LibraryArtists.RemoveFromFavorites"), "MenuLineHeart");
+            MenuV2.IconPath(_artistUnfavorite.Icon)?.Classes.Add("mv2-fav");
+            _artistMenu.Items.Add(_artistAddToPlaylist);
+            _artistMenu.Items.Add(_artistUnfavorite);
+        }
+        _artistMenu.DataContext = artist;
+        _artistAddToPlaylist!.Command = vm.AddFavoriteArtistToPlaylistCommand;
+        _artistAddToPlaylist.CommandParameter = artist;
+        _artistUnfavorite!.Command = vm.RemoveFavoriteArtistCommand;
+        _artistUnfavorite.CommandParameter = artist;
+        MenuV2.RefreshLayout(_artistMenu.Items);
+        OpenMenu(_artistMenu, tile);
+        e.Handled = true;
+    }
+
     /// <summary>Left-click handler: play track or open album depending on item type.</summary>
     private void OnFavoriteCardClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
@@ -398,6 +469,7 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
                 vm.SavedScrollOffset = sv.Offset.Y;
         }
 
+        _band.Cancel();
         // Reset multi-selection so it doesn't leak back when the view is revisited.
         MultiSelectHelper.ClearAlbumSelectionsByData(_selectedItems, CollectTiles());
         _rangeAnchor = null;
@@ -426,11 +498,16 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
             var targetOffset = vm.SavedScrollOffset;
             var attempts = 0;
 
-            _pendingScrollRestore = (s, args) =>
+            EventHandler restore = null!;
+            restore = (s, args) =>
             {
                 attempts++;
                 var sv = FavoritesList.FindDescendantOfType<ScrollViewer>();
-                if (sv == null) return;
+                if (sv == null)
+                {
+                    if (attempts > 10) CancelPendingScrollRestore();
+                    return;
+                }
 
                 if (sv.Extent.Height < targetOffset && attempts < 10)
                     return;
@@ -440,8 +517,20 @@ public partial class FavoritesView : UserControl, ITrackSelectionSource
                 FavoritesList.Opacity = 1;
                 CancelPendingScrollRestore();
             };
+            _pendingScrollRestore = restore;
+            FavoritesList.LayoutUpdated += restore;
 
-            FavoritesList.LayoutUpdated += _pendingScrollRestore;
+            // The grid can settle shorter than the saved offset (favourites went while the page
+            // was away) in fewer than ten layout passes; it stayed hidden then. Show it anyway,
+            // once the grid has been laid out at least once.
+            void ShowLater() => DispatcherTimer.RunOnce(() =>
+            {
+                if (!ReferenceEquals(_pendingScrollRestore, restore)) return;
+                if (attempts == 0) { ShowLater(); return; }
+                attempts = 10;
+                restore(this, EventArgs.Empty);
+            }, TimeSpan.FromMilliseconds(250));
+            ShowLater();
         }
     }
 

@@ -69,7 +69,10 @@ public partial class CoverFlowView : UserControl
     private double _dragLastX;
     private double _dragRemainder;
     private bool _dragged;
-    private CoverFlowCard? _pressedCard;
+    /// <summary>The slot of the card the press landed on (null: between cards).</summary>
+    private int? _pressedSlot;
+    /// <summary>The layer the press started in (the carousel host, the pile or the collage).</summary>
+    private Control? _pressHost;
 
     // ── Layout switch (Carousel / Cascade / Collage / empty) ────────────────────
     // The four arrangements are sibling layers; the code-behind owns their visibility
@@ -147,11 +150,22 @@ public partial class CoverFlowView : UserControl
             SetPose(i, SlotOf(i));
         }
 
-        CarouselHost.PointerWheelChanged += OnCarouselWheel;
+        // One input rule in every layout (12-17): wheel, drag and a click on a side cover
+        // browse, a click on the centred cover plays it. The carousel and the pile take the
+        // press as it bubbles (their title / artist links are Buttons that handle their own);
+        // the collage takes it on the way down, before its tiles (Buttons) can, so a drag may
+        // start on a tile and a tile click is judged like a card click.
         CarouselHost.PointerPressed += OnCarouselPressed;
-        CarouselHost.PointerMoved += OnCarouselMoved;
-        CarouselHost.PointerReleased += OnCarouselReleased;
-        CarouselHost.PointerCaptureLost += (_, _) => _pressPoint = null;
+        PileViewbox.PointerPressed += OnCarouselPressed;
+        CollageViewbox.AddHandler(PointerPressedEvent, OnCarouselPressed, RoutingStrategies.Tunnel);
+        foreach (var host in new Control[] { CarouselHost, PileViewbox, CollageViewbox })
+        {
+            host.PointerWheelChanged += OnCarouselWheel;
+            host.PointerMoved += OnCarouselMoved;
+            host.PointerReleased += OnCarouselReleased;
+            host.PointerCaptureLost += (_, _) => _pressPoint = null;
+        }
+        // Keyboard Enter / Space on a focused collage tile.
         CollageViewbox.AddHandler(Button.ClickEvent, OnCollageTileClick);
     }
 
@@ -257,7 +271,7 @@ public partial class CoverFlowView : UserControl
             _vm.PropertyChanged += OnViewModelPropertyChanged;
             _vm.FocusedSlot.PropertyChanged += OnFocusedSlotChanged;
             UpdateCenterTitleTip();
-            CrossfadeBackground(_vm.CenterArtworkPath);
+            CrossfadeBackground(_vm.FocusedSlot.ArtworkPath);
             // A new page (or view model) shows its layout at once; only switches animate.
             _layoutTarget = TargetLayerOf(_vm);
             FinishLayoutMorph();
@@ -268,12 +282,9 @@ public partial class CoverFlowView : UserControl
     {
         switch (e.PropertyName)
         {
-            case nameof(CoverFlowViewModel.CenterArtworkPath):
-                CrossfadeBackground(_vm?.CenterArtworkPath);
-                break;
-            // Layout and HasQueue both notify these; the first one already carries the final
-            // state and the rest find the target unchanged.
-            case nameof(CoverFlowViewModel.IsCollageMode):
+            // Layout, HasQueue and Source all notify these; the first one already carries the
+            // final state and the rest find the target unchanged.
+            case nameof(CoverFlowViewModel.ShowCollage):
             case nameof(CoverFlowViewModel.ShowCarousel):
             case nameof(CoverFlowViewModel.ShowCascade):
             case nameof(CoverFlowViewModel.ShowEmptyState):
@@ -283,7 +294,7 @@ public partial class CoverFlowView : UserControl
     }
 
     private static int TargetLayerOf(CoverFlowViewModel vm) =>
-        vm.IsCollageMode ? LayerCollage
+        vm.ShowCollage ? LayerCollage
         : vm.ShowCarousel ? LayerCarousel
         : vm.ShowCascade ? LayerCascade
         : LayerEmpty;
@@ -564,7 +575,7 @@ public partial class CoverFlowView : UserControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || _vm is not { ShowCarousel: true } || e.KeyModifiers != KeyModifiers.None) return;
+        if (e.Handled || _vm is not { HasItems: true } || e.KeyModifiers != KeyModifiers.None) return;
         switch (e.Key)
         {
             case Key.Right:
@@ -575,7 +586,7 @@ public partial class CoverFlowView : UserControl
                 _vm.BrowseBy(-1);
                 e.Handled = true;
                 break;
-            case Key.Enter when _vm.FocusedSlot is { Track: not null, IsPlaying: false }:
+            case Key.Enter or Key.Space when _vm.FocusedSlot.HasItem:
                 _vm.PlayFocusedCommand.Execute(null);
                 e.Handled = true;
                 break;
@@ -586,26 +597,50 @@ public partial class CoverFlowView : UserControl
         }
     }
 
-    // A press on the row starts a drag; a release that barely moved is a click on the card
-    // under it. Title / artist links are Buttons and handle their own press, so they never
-    // get here (see OnCardTitleClicked).
+    // A press on a layer starts a drag; a release that barely moved is a click on the card
+    // under it. The carousel's title / artist links are Buttons and handle their own press,
+    // so they never get here (see OnCardTitleClicked).
     private void OnCarouselPressed(object? sender, PointerPressedEventArgs e)
     {
         Focus();
-        if (_vm == null || !e.GetCurrentPoint(CarouselHost).Properties.IsLeftButtonPressed) return;
-        var p = e.GetPosition(CarouselHost);
+        if (_vm == null || sender is not Control host || !e.GetCurrentPoint(host).Properties.IsLeftButtonPressed) return;
+        var p = e.GetPosition(host);
+        _pressHost = host;
         _pressPoint = p;
         _dragLastX = p.X;
         _dragRemainder = 0;
         _dragged = false;
-        _pressedCard = (e.Source as Visual)?.FindAncestorOfType<CoverFlowCard>(includeSelf: true);
-        e.Pointer.Capture(CarouselHost);
+        _pressedSlot = SlotAt(e.Source as Visual, host);
+        e.Pointer.Capture(host);
+        // The collage sees the press first (tunnel): its tiles must not turn it into a Click.
+        if (ReferenceEquals(host, CollageViewbox)) e.Handled = true;
+    }
+
+    /// <summary>The signed slot of the card (carousel card, pile card, collage tile) that
+    /// <paramref name="source"/> is part of; null between cards.</summary>
+    internal int? SlotAt(Visual? source, Visual host)
+    {
+        for (var v = source; v != null && !ReferenceEquals(v, host); v = v.GetVisualParent())
+        {
+            switch (v)
+            {
+                case CoverFlowCard card when Array.IndexOf(_slots, card) is var i and >= 0:
+                    return SlotOf(i);
+                case Border border when Array.IndexOf(_cascadeCards, border) is var j and >= 0:
+                    return CascadeSlotOf(j);
+                case Border border when ReferenceEquals(border, CollageCenterCover):
+                    return 0;
+                case Button { Tag: string tag } tile when tile.Classes.Contains("collage-tile") && int.TryParse(tag, out var n):
+                    return n;
+            }
+        }
+        return null;
     }
 
     private void OnCarouselMoved(object? sender, PointerEventArgs e)
     {
-        if (_pressPoint is not { } start || _vm == null) return;
-        var p = e.GetPosition(CarouselHost);
+        if (_pressPoint is not { } start || _vm == null || _pressHost == null) return;
+        var p = e.GetPosition(_pressHost);
         if (!_dragged && Math.Abs(p.X - start.X) < ClickSlop) return;
         _dragged = true;
         _dragRemainder += p.X - _dragLastX;
@@ -623,21 +658,27 @@ public partial class CoverFlowView : UserControl
     {
         if (_pressPoint == null) return;
         _pressPoint = null;
+        _pressHost = null;
         e.Pointer.Capture(null);
-        var card = _pressedCard;
-        _pressedCard = null;
-        if (_dragged || card == null) return;
-        OnCardClicked(card);
+        var slot = _pressedSlot;
+        _pressedSlot = null;
+        if (_dragged || slot is not { } s) return;
+        OnSlotClicked(s);
     }
 
-    /// <summary>A click anywhere on a card (GitHub #152): a side card slides to the centre,
-    /// the centred card plays (nothing when it is already playing).</summary>
+    /// <summary>A click anywhere on a carousel card (GitHub #152).</summary>
     internal void OnCardClicked(CoverFlowCard card)
     {
-        if (_vm == null) return;
         var index = Array.IndexOf(_slots, card);
-        if (index < 0) return;
-        var slot = SlotOf(index);
+        if (index >= 0) OnSlotClicked(SlotOf(index));
+    }
+
+    /// <summary>The one rule of every layout (12-17): a side cover slides to the centre
+    /// without touching playback; the centred cover plays, or pauses when it is the one
+    /// playing.</summary>
+    internal void OnSlotClicked(int slot)
+    {
+        if (_vm == null) return;
         if (slot == 0) _vm.PlayFocusedCommand.Execute(null);
         else _vm.BrowseBy(slot);
     }
@@ -656,20 +697,32 @@ public partial class CoverFlowView : UserControl
 
     private void OnFocusedSlotChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CoverFlowRowSlot.IsPlaying)) UpdateCenterTitleTip();
+        switch (e.PropertyName)
+        {
+            case nameof(CoverFlowRowSlot.IsPlaying):
+            case nameof(CoverFlowRowSlot.Album):
+                UpdateCenterTitleTip();
+                break;
+            // The backdrop is the centred cover's, browsed or playing.
+            case nameof(CoverFlowRowSlot.ArtworkPath):
+                CrossfadeBackground(_vm?.FocusedSlot.ArtworkPath);
+                break;
+        }
     }
 
-    /// <summary>The centred title link opens the album of the playing track, plays a browsed one.</summary>
+    /// <summary>The centred title link opens the album (of an album card, or of the playing
+    /// track), and plays a browsed track.</summary>
     private void UpdateCenterTitleTip() =>
-        CenterCard.TitleToolTip = Localization.Loc.T(_vm?.FocusedSlot.IsPlaying != false
-            ? "PlaybackBar.ViewAlbumTip" : "PlaybackBar.Play");
+        CenterCard.TitleToolTip = Localization.Loc.T(_vm?.FocusedSlot is { Album: null, IsPlaying: false, HasItem: true }
+            ? "PlaybackBar.Play" : "PlaybackBar.ViewAlbumTip");
 
-    /// <summary>A Collage up-next tile (GitHub #153): play that queue entry.</summary>
+    /// <summary>A Collage tile activated from the keyboard: it slides to the centre, as a
+    /// click does (mouse clicks never reach the tile: OnCarouselPressed takes them).</summary>
     private void OnCollageTileClick(object? sender, RoutedEventArgs e)
     {
         if (_vm == null || e.Source is not Button { Tag: string tag } || !int.TryParse(tag, out var offset)) return;
         e.Handled = true;
-        _vm.JumpToCommand.Execute(offset);
+        _vm.BrowseBy(offset);
     }
 
     // ── Background ─────────────────────────────────────────────────────────────
@@ -745,7 +798,6 @@ public partial class CoverFlowView : UserControl
         TitleMarquee.HorizontalAlignment = align;
         ArtistLink.HorizontalAlignment = align;
         AlbumLink.HorizontalAlignment = align;
-        UpNextStack.HorizontalAlignment = align;
     }
 
     /// <summary>

@@ -31,6 +31,7 @@ public class LocalizedDatesTests
     [InlineData("en", "May 14, 2026", "May 14, 2026", "September 7, 1999", "September 1999")]
     [InlineData("de", "14. Mai 2026", "14. Mai 2026", "7. September 1999", "September 1999")]
     [InlineData("fr", "14 mai 2026", "14 mai 2026", "7 septembre 1999", "septembre 1999")]
+    [InlineData("nl", "14 mei 2026", "14 mei 2026", "7 september 1999", "september 1999")]
     [InlineData("ja", "2026年5月14日", "2026年5月14日", "1999年9月7日", "1999年9月")]
     [InlineData("ar", "14 مايو 2026", "14 مايو 2026", "7 سبتمبر 1999", "سبتمبر 1999")]
     public void Dates_UseTheLanguagesOwnWordsAndOrder(string culture, string releaseLong, string releaseShort, string born, string bornMonth)
@@ -56,7 +57,8 @@ public class LocalizedDatesTests
     private static T Text<T>(Control view, Func<TextBlock, bool> pick) where T : class =>
         (view.GetVisualDescendants().OfType<TextBlock>().First(pick) as T)!;
 
-    /// <summary>The artist page's Latest Release date and BORN value, and a live language switch.</summary>
+    /// <summary>The artist page's Latest Release date, and a live language switch (BORN and In library
+    /// since were in the Overview's Facts and In your library until 12-17; BORN is in the About pop-up).</summary>
     [AvaloniaFact]
     public void ArtistPage_DatesFollowALanguageSwitch()
     {
@@ -68,14 +70,9 @@ public class LocalizedDatesTests
         {
             string[] Texts() => view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToArray();
             Assert.Contains("May 14, 2026", Texts());
-            Assert.Contains("September 7, 1999", Texts());
             Loc.Instance.SetCulture("de");
             Dispatcher.UIThread.RunJobs();
             Assert.Contains("14. Mai 2026", Texts());
-            Assert.Contains("7. September 1999", Texts());
-            // In library since: a month in the UI language too.
-            var since = DateTime.Now;
-            Assert.Contains(since.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("de")), Texts());
             Assert.DoesNotContain("May 14, 2026", Texts());
         }
         finally

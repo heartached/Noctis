@@ -46,6 +46,19 @@ public class GaplessReportedLengthTests
     }
 
     [Fact]
+    public void NoLengthFromVlc_StaysUnknown_UntilTheInputEnds()
+    {
+        // A FLAC with no sample count in its header: VLC reports no length. Resumed at 19.8 s
+        // with 2 s in the ring this read 23.8 s, so the view model staged the next song at once
+        // (field log 12-21). Unknown stays unknown; at EOF the delivered length is the length.
+        Assert.Equal(0, VlcAudioPlayer.EngineReportedLengthMs(0, inputEnded: false, deliveredMs: 21_800));
+        // Resumed at 19.79 s, before VLC has opened the file: the segment's base position is all that is "delivered".
+        Assert.Equal(0, VlcAudioPlayer.EngineReportedLengthMs(0, inputEnded: false, deliveredMs: 19_790));
+        Assert.Equal(-1, VlcAudioPlayer.EngineReportedLengthMs(-1, inputEnded: false, deliveredMs: 21_800));
+        Assert.Equal(157_000, VlcAudioPlayer.EngineReportedLengthMs(0, inputEnded: true, deliveredMs: 157_000));
+    }
+
+    [Fact]
     public void DeliveredLength_IsReadFromTheSegment()
     {
         // The getter derives "delivered" from the segment: audible position + what is buffered.

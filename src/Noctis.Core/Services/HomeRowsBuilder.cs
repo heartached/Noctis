@@ -14,13 +14,14 @@ public static class HomeRowsBuilder
     /// </summary>
     public const int MinRowItems = 4;
 
-    /// <summary>Row title for the time-of-day rotation, based on the current hour.</summary>
-    public static string DaypartLabel(int hour) => hour switch
+    /// <summary>The string key of the time-of-day rotation's title for the current hour
+    /// ("Morning rotation"); the app reads it in its language.</summary>
+    public static string DaypartKey(int hour) => hour switch
     {
-        >= 5 and < 12 => "Morning rotation",
-        >= 12 and < 17 => "Afternoon rotation",
-        >= 17 and < 22 => "Evening rotation",
-        _ => "Late night rotation",
+        >= 5 and < 12 => "Home.MorningRotation",
+        >= 12 and < 17 => "Home.AfternoonRotation",
+        >= 17 and < 22 => "Home.EveningRotation",
+        _ => "Home.LateNightRotation",
     };
 
     /// <summary>
@@ -118,42 +119,108 @@ public static class HomeRowsBuilder
     }
 
     /// <summary>
-    /// The albums of a newest-first history, most recently played first, at most
-    /// <paramref name="max"/>. Albums <paramref name="resolve"/> can't find (no album id, a
-    /// file played in place) are skipped without taking a slot.
+    /// The library's newest album by date added (an album's newest track, as the Albums page's
+    /// Date Added sort), played or not: Home's "Recently added" card. Ties fall back to the
+    /// album name so a folder added in one go gives the same album every time. Null when no
+    /// album has a song.
     /// </summary>
-    public static List<Album> BuildRecentAlbums(IEnumerable<Track> historyNewestFirst, Func<Guid, Album?> resolve, int max)
+    public static (Album Album, DateTime Added)? NewestAlbum(IEnumerable<Album> albums)
     {
-        var seen = new HashSet<Guid>();
-        var result = new List<Album>(Math.Min(max, 128));
-        if (max <= 0) return result;
-        foreach (var t in historyNewestFirst)
+        (Album Album, DateTime Added)? best = null;
+        foreach (var a in albums)
         {
-            if (t.AlbumId == Guid.Empty || !seen.Add(t.AlbumId)) continue;
-            if (resolve(t.AlbumId) is not { } album) continue;
-            result.Add(album);
-            if (result.Count >= max) break;
+            if (a.ActionTracks is not { Count: > 0 } tracks) continue;
+            var added = tracks.Max(t => t.DateAdded);
+            if (best is not { } b || added > b.Added
+                || (added == b.Added && StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Album.Name) < 0))
+                best = (a, added);
         }
-        return result;
+        return best;
+    }
+
+    /// <summary>An album and how often it was played.</summary>
+    public readonly record struct AlbumPlays(Guid AlbumId, long Plays);
+
+    /// <summary>
+    /// The album played most in the last seven local days (today and the six before, the
+    /// window Listening History calls "This Week"): plays that were not skipped, counted by the
+    /// album of the song <paramref name="albumOf"/> resolves (songs it can't place are left out).
+    /// Ties go to the album played most recently. Null when nothing was played this week.
+    /// </summary>
+    /// <param name="events">The play log, oldest first.</param>
+    public static AlbumPlays? TopAlbumThisWeek(IReadOnlyList<PlayHistoryEvent> events, Func<Guid, Guid?> albumOf,
+        DateTime nowUtc, TimeZoneInfo? zone = null)
+    {
+        zone ??= TimeZoneInfo.Local;
+        var today = TimeZoneInfo.ConvertTimeFromUtc(AsUtc(nowUtc), zone).Date;
+        var first = today.AddDays(-6);
+        var stopBefore = AsUtc(first).AddDays(-1);
+        var plays = new Dictionary<Guid, (long Plays, int Newest)>();
+        var order = 0;
+        // Oldest first: walk back from the newest play and stop once past the window.
+        for (var i = events.Count - 1; i >= 0; i--)
+        {
+            var e = events[i];
+            var utc = AsUtc(e.PlayedAtUtc);
+            if (utc < stopBefore) break;
+            var day = TimeZoneInfo.ConvertTimeFromUtc(utc, zone).Date;
+            if (day < first || day > today || e.Skipped) continue;
+            if (albumOf(e.TrackId) is not { } album || album == Guid.Empty) continue;
+            order++;
+            plays[album] = plays.TryGetValue(album, out var p) ? (p.Plays + 1, p.Newest) : (1, order);
+        }
+        if (plays.Count == 0) return null;
+        var top = plays.OrderByDescending(kv => kv.Value.Plays).ThenBy(kv => kv.Value.Newest).First();
+        return new AlbumPlays(top.Key, top.Value.Plays);
     }
 
     /// <summary>
-    /// GitHub #159: the library's newest albums by date added (an album's newest track, as the
-    /// Albums page's Date Added sort), played or not; at most <paramref name="max"/>. Ties fall
-    /// back to the album name so a folder added in one go keeps a stable order.
+    /// The album with the most plays of all time (its songs' play counts added up): the
+    /// fallback for the "Most played" card in a week with no plays. Ties go to the album name.
+    /// Null when nothing was ever played.
     /// </summary>
-    public static List<Album> BuildNewInLibrary(IEnumerable<Album> albums, int max)
+    public static AlbumPlays? TopAlbumAllTime(IEnumerable<Track> tracks)
     {
-        if (max <= 0) return new List<Album>();
-        return albums
-            .Where(a => a.Tracks is { Count: > 0 })
-            .Select(a => (Album: a, Added: a.Tracks.Max(t => t.DateAdded)))
-            .OrderByDescending(x => x.Added)
-            .ThenBy(x => x.Album.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Take(max)
-            .Select(x => x.Album)
+        var plays = new Dictionary<Guid, long>();
+        foreach (var t in tracks)
+        {
+            if (t.PlayCount <= 0 || t.AlbumId == Guid.Empty) continue;
+            plays[t.AlbumId] = plays.GetValueOrDefault(t.AlbumId) + t.PlayCount;
+        }
+        if (plays.Count == 0) return null;
+        var top = plays.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).First();
+        return new AlbumPlays(top.Key, top.Value);
+    }
+
+    /// <summary>An artist, their plays (all their songs' play counts) and how many songs they have.</summary>
+    public readonly record struct ArtistPlays(string Name, long Plays, int Songs);
+
+    /// <summary>
+    /// Artists by total play count across their songs (the album-artist grouping the library
+    /// keeps), the "Unknown Artist" sentinel left out; at most <paramref name="max"/>. Each
+    /// carries how many songs the library has by them, played or not.
+    /// </summary>
+    public static List<ArtistPlays> RankArtists(IEnumerable<Track> tracks, int max)
+    {
+        var plays = new Dictionary<string, (long Plays, int Songs)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in tracks)
+        {
+            var name = t.GroupingArtist;
+            if (string.IsNullOrWhiteSpace(name) ||
+                string.Equals(name, "Unknown Artist", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var c = plays.GetValueOrDefault(name);
+            plays[name] = (c.Plays + Math.Max(0, t.PlayCount), c.Songs + 1);
+        }
+        return plays
+            .Where(kv => kv.Value.Plays > 0)
+            .OrderByDescending(kv => kv.Value.Plays)
+            .Take(Math.Max(0, max))
+            .Select(kv => new ArtistPlays(kv.Key, kv.Value.Plays, kv.Value.Songs))
             .ToList();
     }
+
+    private static DateTime AsUtc(DateTime d) => d.Kind == DateTimeKind.Utc ? d : DateTime.SpecifyKind(d, DateTimeKind.Utc);
 
     /// <summary>
     /// The most recent distinct tracks from a newest-first history: a track that was played

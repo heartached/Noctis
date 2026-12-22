@@ -75,53 +75,6 @@ public class TileOverlayProbeTests
     }
 
     [AvaloniaFact]
-    public async Task Home_AlbumsRow_TileWidths_And_Glyphs()
-    {
-        EnsureAppStyles();
-        var lib = new FakeLibraryService();
-        var id1 = Guid.NewGuid(); var id2 = Guid.NewGuid();
-        var a = T("47 (Remix)", "Anuel AA & Ñengo Flow", id1, "47 (Remix) [feat. Farruko, Casper Magico, Darell & Bad Bunny] - Single");
-        var b = T("Chambea", "Bad Bunny", id2, "Chambea - Single");
-        lib.TrackList.AddRange(new[] { a, b });
-        ((List<Album>)lib.Albums).Add(new Album { Id = id1, Name = a.Album, Artist = a.Artist, Year = 2017, Tracks = new List<Track> { a } });
-        ((List<Album>)lib.Albums).Add(new Album { Id = id2, Name = b.Album, Artist = b.Artist, Year = 2017, Tracks = new List<Track> { b } });
-        var persistence = new TestPersistenceService();
-        var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
-        player.History.Add(a); player.History.Add(b);
-        var vm = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib));
-        await vm.RefreshAsync();
-
-        var view = new HomeView { DataContext = vm };
-        var win = new Window { Width = 1400, Height = 900, Content = view };
-        win.Show();
-        Pump();
-
-        var row = view.FindControl<ItemsControl>("AlbumsRow")!;
-        _o.WriteLine($"AlbumsRow width={row.Bounds.Width:0.#} AlbumTileSize={vm.AlbumTileSize:0.#}");
-        var tiles = view.GetVisualDescendants().OfType<Button>().Where(x => x.Classes.Contains("album-tile")).ToList();
-        foreach (var tile in tiles)
-        {
-            var name = ((Album)tile.DataContext!).Name;
-            var tp = tile.TranslatePoint(new Point(0, 0), row)!.Value;
-            var cover = tile.GetVisualDescendants().OfType<Border>().First(bd => bd.Width == vm.AlbumTileSize);
-            var cp = cover.TranslatePoint(new Point(0, 0), tile)!.Value;
-            var title = tile.GetVisualDescendants().OfType<TextBlock>().First(t => t.FontSize == 13);
-            _o.WriteLine($"tile '{name}': at x={tp.X:0.#} width={tile.Bounds.Width:0.#} | cover at x={cp.X:0.#} w={cover.Bounds.Width:0.#} | title w={title.Bounds.Width:0.#} h={title.Bounds.Height:0.#}");
-            // The WrapPanel measures tiles unbounded: the tile must stay at cover width (+4px
-            // padding each side, 1.6.9 spacing) with the cover flush left, and a long title wraps
-            // (MaxLines=2) instead of stretching the tile.
-            // #242: the cover size leaves room for layout rounding, so a tile may round up by a pixel.
-            Assert.InRange(tile.Bounds.Width, vm.AlbumTileSize + 8 - 0.5, vm.AlbumTileSize + 8 + 1);
-            Assert.Equal(4, cp.X, precision: 0);
-            Assert.True(title.Bounds.Width <= vm.AlbumTileSize, $"title width {title.Bounds.Width}");
-            AssertGlyphsCentred(tile);
-        }
-        var longTitle = tiles.Select(t => t.GetVisualDescendants().OfType<TextBlock>().First(x => x.FontSize == 13)).Max(t => t.Bounds.Height);
-        var shortTitle = tiles.Select(t => t.GetVisualDescendants().OfType<TextBlock>().First(x => x.FontSize == 13)).Min(t => t.Bounds.Height);
-        Assert.True(longTitle > shortTitle * 1.5, $"long title should wrap: {longTitle} vs {shortTitle}");
-    }
-
-    [AvaloniaFact]
     public void Favorites_Hover_PlayPauseState()
     {
         EnsureAppStyles();
@@ -196,12 +149,12 @@ public class TileHeartFadeTests
     private static void Pump(int n = 4) { for (var i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 
     /// <summary>
-    /// Album tiles (Home here; Albums/Artist/More-by-artist share the markup): favoriting
+    /// Album tiles (the Albums page here; Artist/More-by-artist share the markup): favoriting
     /// pops the heart in and un-favoriting fades it out. The tiles used to also bind the
     /// heart's IsVisible to HasFavoriteTrack, which collapsed it on the same tick.
     /// </summary>
     [AvaloniaFact]
-    public async Task HomeTile_Heart_FadesOut_OnUnfavorite()
+    public async Task AlbumTile_Heart_FadesOut_OnUnfavorite()
     {
         var app = Application.Current!;
         if (!app.Resources.TryGetResource("HeartFillIcon", null, out _))
@@ -218,12 +171,14 @@ public class TileHeartFadeTests
         ((List<Album>)lib.Albums).Add(album);
         var persistence = new TestPersistenceService();
         var player = new PlayerViewModel(new FakeAudioPlayer(), lib, persistence, new FakeAnimatedCoverService());
-        player.History.Add(t);
-        var vm = new HomeViewModel(player, lib, new SidebarViewModel(persistence, lib));
-        await vm.RefreshAsync();
-        var view = new HomeView { DataContext = vm };
+        // Home's album rows were this test's page until Home design E (owner 12-18) took them off.
+        var vm = new LibraryAlbumsViewModel(lib, player, new SidebarViewModel(persistence, lib), new SettingsViewModel(persistence, lib, new FakeHistoryLog()));
+        var view = new LibraryAlbumsView { DataContext = vm };
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show(); Pump();
+        vm.IsActive = true;
+        for (var i = 0; i < 100 && !view.GetVisualDescendants().OfType<Button>().Any(b => b.Classes.Contains("album-tile")); i++)
+        { Pump(1); await Task.Delay(5); }
         await Task.Delay(200); // past the HeartIcon re-bind window
 
         var tile = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("album-tile"));

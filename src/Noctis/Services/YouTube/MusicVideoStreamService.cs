@@ -15,6 +15,25 @@ public sealed record MusicVideoStream(string VideoId, string Url, DateTime Expir
 /// <summary>The last music video lookup was refused (bot check) or could not read the browser sign-in.</summary>
 public sealed record MusicVideoProblem(YtDlpFailureKind Kind, string Message, DateTime AtUtc);
 
+/// <summary>Why a lookup gave no stream (12-16: the player retries some, and says why for others).</summary>
+public enum MusicVideoLookupFailure
+{
+    /// <summary>Nothing to play (no choice and automatic off, "no video", no good match, offline, yt-dlp missing).</summary>
+    None,
+    /// <summary>The run failed on its way (a timeout, a dropped connection, a yt-dlp error): worth another try soon.</summary>
+    Transient,
+    /// <summary>The video itself cannot play here (removed, private, blocked in this country, age-restricted).</summary>
+    Unplayable,
+    /// <summary>YouTube's bot check or the browser sign-in (see <see cref="MusicVideoStreamService.LastProblem"/>).</summary>
+    Access,
+}
+
+/// <summary>A lookup's stream, or why there is none (<see cref="Message"/>: what the user can be told).</summary>
+public sealed record MusicVideoLookup(MusicVideoStream? Stream, MusicVideoLookupFailure Failure = MusicVideoLookupFailure.None, string? Message = null)
+{
+    public static readonly MusicVideoLookup Nothing = new((MusicVideoStream?)null);
+}
+
 /// <summary>
 /// Music videos streamed from YouTube behind the lyrics (Discord #feedback 11-25, "Automatic
 /// YouTube Music Video Streaming"). Core, not a plugin: the synced video layer, yt-dlp and its
@@ -61,6 +80,9 @@ public sealed class MusicVideoStreamService
     /// null: the URL itself).</summary>
     public Func<string, string>? Relay { get; init; }
 
+    /// <summary>Lines a video up with the song by its sound (12-16; null: no line-up).</summary>
+    public MusicVideoAligner? Aligner { get; init; }
+
     /// <summary>The tallest stream asked for (Settings › Music videos › Video quality).</summary>
     public int MaxHeight { get; set; } = YtDlpParsing.StreamMaxHeight;
 
@@ -96,7 +118,7 @@ public sealed class MusicVideoStreamService
                 if (access.Kind == YtDlpFailureKind.BotCheck) _coolDownUntil = now + BotCheckCooldown;
                 problem = new MusicVideoProblem(access.Kind, access.Message, now);
             }
-            else if (ex is YtDlpRunException run && !YtDlpParsing.IsVideoGoneError(run.Stderr))
+            else if (ex is YtDlpRunException run && !YtDlpParsing.IsUnplayableHere(run.Stderr))
                 problem = new MusicVideoProblem(YtDlpFailureKind.Other, Loc.T("MusicVideo.LastLookupFailed", run.Message), now);
             else
                 return false;
@@ -149,16 +171,25 @@ public sealed class MusicVideoStreamService
     /// video", nothing good enough found, yt-dlp missing or offline). Never throws except
     /// for cancellation.
     /// </summary>
-    public async Task<MusicVideoStream?> FindForTrackAsync(Track track, bool autoFind, CancellationToken ct)
+    public async Task<MusicVideoStream?> FindForTrackAsync(Track track, bool autoFind, CancellationToken ct) =>
+        (await LookUpForTrackAsync(track, autoFind, ct).ConfigureAwait(false)).Stream;
+
+    /// <summary>Most automatic picks passed over in one lookup because their video cannot play here.</summary>
+    public const int MaxUnplayablePicks = 2;
+
+    /// <summary><see cref="FindForTrackAsync"/> with the reason when there is no stream (12-16).</summary>
+    public async Task<MusicVideoLookup> LookUpForTrackAsync(Track track, bool autoFind, CancellationToken ct)
     {
         var choice = _store.Get(track.Id);
         if (choice?.Source == MusicVideoChoiceSource.User)
         {
-            if (choice.Kind == MusicVideoChoiceKind.NoVideo || string.IsNullOrEmpty(choice.VideoId)) return null;
+            if (choice.Kind == MusicVideoChoiceKind.NoVideo || string.IsNullOrEmpty(choice.VideoId)) return MusicVideoLookup.Nothing;
             return await StreamForAsync(choice.VideoId, isUser: true, track, forget: false, ct).ConfigureAwait(false);
         }
 
-        if (!autoFind || !_source.IsAvailable) return null;
+        if (!autoFind || !_source.IsAvailable) return MusicVideoLookup.Nothing;
+        // Automatic picks whose video cannot play here (age-restricted, removed): passed over.
+        var unplayable = new HashSet<string>(StringComparer.Ordinal);
 
         // An automatic match made by an older matcher is searched again (once: the new match is
         // stored with the current version). A user's choice above never is.
@@ -166,17 +197,18 @@ public sealed class MusicVideoStreamService
         {
             if (choice.Kind == MusicVideoChoiceKind.Video && !string.IsNullOrEmpty(choice.VideoId))
             {
-                var stream = await StreamForAsync(choice.VideoId, isUser: false, track, forget: true, ct).ConfigureAwait(false);
-                if (stream != null || _store.Get(track.Id) != null) return stream;
-                // The remembered video is gone: fall through and search again.
+                var remembered = await StreamForAsync(choice.VideoId, isUser: false, track, forget: true, ct).ConfigureAwait(false);
+                if (remembered.Stream != null || _store.Get(track.Id) != null) return remembered;
+                // The remembered video is gone (or cannot play here): fall through and search again.
+                unplayable.Add(choice.VideoId);
             }
             else if (choice.Kind == MusicVideoChoiceKind.NoVideo && Clock() - choice.UpdatedUtc < NoMatchRetry)
             {
-                return null;
+                return MusicVideoLookup.Nothing;
             }
         }
 
-        if (SkipForCoolDown("search")) return null;
+        if (SkipForCoolDown("search")) return new MusicVideoLookup(null, MusicVideoLookupFailure.Access, LastProblem?.Message);
         IReadOnlyList<YouTubeVideoInfo> results;
         try
         {
@@ -187,22 +219,63 @@ public sealed class MusicVideoStreamService
         catch (Exception ex)
         {
             DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.SearchFailed", ex.Message);
+            // offline / yt-dlp trouble / bot check: not remembered, a later play tries again
             NoteFailure(ex);
-            return null; // offline / yt-dlp trouble / bot check: not remembered, a later play tries again
+            return Failed(ex);
         }
 
         ct.ThrowIfCancellationRequested();
         var pageRead = new HashSet<string>(StringComparer.Ordinal);
         results = await FillChannelDataAsync(results, track, pageRead, ct).ConfigureAwait(false);
-        var best = await PickMovingAsync(results, track, pageRead, ct).ConfigureAwait(false);
-        // The user may have picked meanwhile (the dialog): theirs stays.
-        if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return null;
-        SetChoice(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
-            MusicVideoChoiceSource.Auto, best), track);
-        DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.AutoMatch",
-            best is null ? $"none of {results.Count}" : $"{best.Id} of {results.Count}");
-        if (best is null) return null;
-        return await StreamForAsync(best.Id, isUser: false, track, forget: true, ct).ConfigureAwait(false);
+        var resolving = new Dictionary<string, Task<string>>(StringComparer.Ordinal);
+        while (true)
+        {
+            var open = unplayable.Count == 0 ? results : results.Where(r => !unplayable.Contains(r.Id)).ToList();
+            var best = await PickMovingAsync(open, track, pageRead, resolving, ct).ConfigureAwait(false);
+            // The user may have picked meanwhile (the dialog): theirs stays.
+            if (_store.Get(track.Id)?.Source == MusicVideoChoiceSource.User) return MusicVideoLookup.Nothing;
+            if (best is null && unplayable.Count > 0)
+            {
+                // Only videos that cannot play here matched: nothing is remembered, so the next
+                // play searches again (as before 12-16), instead of "no match" for two weeks.
+                _store.Remove(track.Id);
+                DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.AutoMatch", $"none playable of {results.Count}");
+                return MusicVideoLookup.Nothing;
+            }
+            SetChoice(NewChoice(track, best is null ? MusicVideoChoiceKind.NoVideo : MusicVideoChoiceKind.Video,
+                MusicVideoChoiceSource.Auto, best), track);
+            DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.AutoMatch",
+                best is null ? $"none of {open.Count}" : $"{best.Id} of {open.Count}");
+            if (best is null) return MusicVideoLookup.Nothing;
+            var found = await StreamForAsync(best.Id, isUser: false, track, forget: true, ct, resolving.GetValueOrDefault(best.Id)).ConfigureAwait(false);
+            if (found.Failure != MusicVideoLookupFailure.Unplayable || unplayable.Count >= MaxUnplayablePicks) return found;
+            // 12-16: an age-restricted (or removed) official video left the song with nothing; the
+            // next candidate of the same search plays instead.
+            unplayable.Add(best.Id);
+            DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.Unplayable", $"{best.Id}: trying the next candidate");
+        }
+    }
+
+    /// <summary>A failed run as a lookup: the video's own matter, YouTube's bot check / the sign-in, or a passing trouble.</summary>
+    private static MusicVideoLookup Failed(Exception ex)
+    {
+        if (UnplayableStderr(ex) is { } stderr)
+            return new MusicVideoLookup(null, MusicVideoLookupFailure.Unplayable,
+                Loc.T(YtDlpParsing.IsAgeRestrictedError(stderr) ? "MusicVideo.AgeRestricted" : "MusicVideo.VideoUnavailable"));
+        if (YtDlpAccessException.Find(ex) is { } access)
+            return new MusicVideoLookup(null, MusicVideoLookupFailure.Access, access.Message);
+        // A run that failed on its way (a timeout, a dropped connection, YouTube's 5xx). yt-dlp
+        // missing or blocked after its update (a wrapped message) is not worth an early retry.
+        return ex is YtDlpRunException or IOException or HttpRequestException or TimeoutException
+            ? new MusicVideoLookup(null, MusicVideoLookupFailure.Transient, ex.Message)
+            : new MusicVideoLookup(null, MusicVideoLookupFailure.None, ex.Message);
+    }
+
+    private static string? UnplayableStderr(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+            if (e is YtDlpRunException run && YtDlpParsing.IsUnplayableHere(run.Stderr)) return run.Stderr;
+        return null;
     }
 
     /// <summary>
@@ -253,7 +326,14 @@ public sealed class MusicVideoStreamService
     /// a sheet that does not decode) takes the candidate as before. At most
     /// <see cref="MaxPictureChecks"/> are read; when those are all stills, there is no video.
     /// </summary>
-    private async Task<YouTubeVideoInfo?> PickMovingAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead, CancellationToken ct)
+    /// <remarks>
+    /// Discord 12-18 ("loading times are way slower now at first"): reading a candidate's picture
+    /// takes a page read of 4 to 5 s (measured, MusicVideoFirstLookupTimingProbe), and its stream
+    /// address another run as long. The address is asked for at the same time, in
+    /// <paramref name="resolving"/>, so a moving picture (nearly every one) has it ready.
+    /// </remarks>
+    private async Task<YouTubeVideoInfo?> PickMovingAsync(IReadOnlyList<YouTubeVideoInfo> results, Track track, ISet<string> pageRead,
+        IDictionary<string, Task<string>> resolving, CancellationToken ct)
     {
         var candidates = MusicVideoMatcher.Candidates(results, track.Artist, track.Title, track.Duration.TotalSeconds, track.Album);
         for (var i = 0; i < candidates.Count; i++)
@@ -264,6 +344,7 @@ public sealed class MusicVideoStreamService
                 return null;
             }
             var c = candidates[i];
+            ResolveAhead(c.Id, resolving, ct);
             var reading = await ReadPictureAsync(c, pageRead, ct).ConfigureAwait(false);
             if (reading.Verdict != StillPictureVerdict.Still)
             {
@@ -273,6 +354,23 @@ public sealed class MusicVideoStreamService
             DebugLogger.Info(DebugLogger.Category.State, "MusicVideo.StillPicture", $"{c.Id} {reading}");
         }
         return null;
+    }
+
+    /// <summary>Starts a candidate's stream address while its picture is read. Not while cooling
+    /// down, and not when the address is known already; a failure is seen by whoever awaits it
+    /// (<see cref="StreamForAsync"/>), or by no one when the candidate is passed over.</summary>
+    private void ResolveAhead(string videoId, IDictionary<string, Task<string>> resolving, CancellationToken ct)
+    {
+        if (resolving.ContainsKey(videoId) || IsCoolingDown) return;
+        lock (_cacheLock)
+        {
+            if (_urls.TryGetValue(CacheKey(videoId), out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin) return;
+        }
+        Task<string> run;
+        try { run = _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct); }
+        catch (Exception ex) { run = Task.FromException<string>(ex); }
+        _ = run.ContinueWith(static t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        resolving[videoId] = run;
     }
 
     /// <summary>The sheets read of a storyboard: all of a short one, else the first, the middle
@@ -409,7 +507,11 @@ public sealed class MusicVideoStreamService
         var old = _store.Get(track.Id);
         if (old is { Kind: MusicVideoChoiceKind.Video } && choice.Kind == MusicVideoChoiceKind.Video
             && choice.VideoId != null && string.Equals(choice.VideoId, old.VideoId, StringComparison.Ordinal))
+        {
             choice.VideoOffsetMs = old.VideoOffsetMs;
+            choice.VideoOffsetByUser = old.VideoOffsetByUser;
+            choice.AlignedVideoId = old.AlignedVideoId;
+        }
         if (old?.SavedFile is { Length: > 0 } file)
         {
             var sameVideo = choice.Kind == MusicVideoChoiceKind.Video && choice.VideoId != null
@@ -450,37 +552,32 @@ public sealed class MusicVideoStreamService
         MatcherVersion = source == MusicVideoChoiceSource.Auto ? MusicVideoMatcher.Version : 0,
     };
 
-    private async Task<MusicVideoStream?> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct)
+    /// <param name="resolving">The address already asked for (<see cref="ResolveAhead"/>), else null.</param>
+    private async Task<MusicVideoLookup> StreamForAsync(string videoId, bool isUser, Track track, bool forget, CancellationToken ct, Task<string>? resolving = null)
     {
         lock (_cacheLock)
         {
             if (_urls.TryGetValue(CacheKey(videoId), out var hit) && Clock() < hit.Expires - MusicVideoStream.RefreshMargin)
-                return new MusicVideoStream(videoId, hit.Url, hit.Expires, isUser);
+                return new MusicVideoLookup(new MusicVideoStream(videoId, hit.Url, hit.Expires, isUser));
         }
         // The saved choice stays as it is; it is resolved once the cool-down is over.
-        if (SkipForCoolDown("resolve")) return null;
+        if (SkipForCoolDown("resolve")) return new MusicVideoLookup(null, MusicVideoLookupFailure.Access, LastProblem?.Message);
         try
         {
-            var url = await _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct).ConfigureAwait(false);
+            var url = await (resolving ?? _source.ResolveStreamUrlAsync(videoId, MaxHeight, ct)).ConfigureAwait(false);
             NoteSuccess();
-            return new MusicVideoStream(videoId, url, Remember(CacheKey(videoId), url), isUser);
+            return new MusicVideoLookup(new MusicVideoStream(videoId, url, Remember(CacheKey(videoId), url), isUser));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             DebugLogger.Warn(DebugLogger.Category.State, "MusicVideo.ResolveFailed", ex.Message);
             NoteFailure(ex);
-            // An automatic match whose video is gone is dropped, so the next play searches again.
-            if (forget && IsGone(ex)) _store.Remove(track.Id);
-            return null;
+            // An automatic match whose video is gone (or age-restricted) is dropped, so the next
+            // play searches again.
+            if (forget && UnplayableStderr(ex) != null) _store.Remove(track.Id);
+            return Failed(ex);
         }
-    }
-
-    private static bool IsGone(Exception ex)
-    {
-        for (var e = ex; e != null; e = e.InnerException)
-            if (e is YtDlpRunException run && YtDlpParsing.IsVideoGoneError(run.Stderr)) return true;
-        return false;
     }
 
     private DateTime Remember(string key, string url)

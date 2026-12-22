@@ -13,7 +13,7 @@ namespace Noctis.ViewModels;
 /// ListBox virtualizes <see cref="ArtistRow"/>s, each row lays out
 /// <see cref="ArtistsPerRow"/> portraits in a non-virtualizing UniformGrid.
 /// </summary>
-public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisposable
+public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisposable, ITrackSelectionActions
 {
     /// <summary>Most portrait columns per virtualized grid row (a wide window).</summary>
     public const int ArtistsPerRow = 7;
@@ -41,7 +41,9 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     }
 
     private readonly ILibraryService _library;
-    private readonly FavoriteArtistsService _favoriteArtists = new();
+    private readonly FavoriteArtistsService _favoriteArtists;
+    private readonly SidebarViewModel? _sidebar;
+    private readonly PlayerViewModel? _player;
     private ArtistImageService? _artistImageService;
 
     private List<Artist> _allArtists = new();
@@ -221,9 +223,14 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     /// <summary>Fires when the user opens a specific artist's page.</summary>
     public event EventHandler<Artist>? ArtistOpened;
 
-    public LibraryArtistsViewModel(ILibraryService library, PlayerViewModel? player = null)
+    public LibraryArtistsViewModel(ILibraryService library, PlayerViewModel? player = null,
+        SidebarViewModel? sidebar = null, FavoriteArtistsService? favoriteArtists = null)
     {
         _library = library;
+        _player = player;
+        _sidebar = sidebar;
+        _favoriteArtists = favoriteArtists ?? new FavoriteArtistsService();
+        OpenAddToPlaylist = tracks => _sidebar?.OpenAddToPlaylistAsync(tracks) ?? Task.CompletedTask;
 
         // The Plays sort and column (GitHub #231): a counted play re-ranks once its song is
         // over (FinishedPlays, as the Songs and Albums pages do), not on every count.
@@ -451,8 +458,12 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (Volatile.Read(ref _rebuildGeneration) != generation) return;
+                    // The selection moves onto the new Artist objects first, so the tiles and
+                    // rows the replace below binds already read it (GitHub #318).
+                    var selectionShown = KeepSelectionOf(ordered);
                     ArtistRows.ReplaceAll(rows);
                     ListRows.ReplaceAll(listRows);
+                    if (selectionShown) ArtistSelectionChanged?.Invoke(this, EventArgs.Empty);
                 });
         });
     }
@@ -597,7 +608,9 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
         IReadOnlyList<string>? ignoredWords, IReadOnlyDictionary<string, ArtistStats> stats)
     {
         var ordered = source as IOrderedEnumerable<Artist> ?? source.OrderBy(_ => 0);
-        var nameCmp = StringComparer.OrdinalIgnoreCase;
+        // By the culture, as the Songs and Genres pages sort names: the ordinal compare put
+        // every accented first letter ("Édith Piaf", "Ólafur Arnalds") after Z.
+        var nameCmp = StringComparer.CurrentCultureIgnoreCase;
         // With no ignored words the key is the plain name, i.e. the pre-#99 order.
         Func<Artist, string> name = ignoredWords is { Count: > 0 }
             ? a => ArtistSortWords.SortKey(a.Name, ignoredWords)
@@ -674,7 +687,124 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     /// <summary>GitHub #121: every song of the artist → Send to Folder (copy or move).</summary>
     [RelayCommand]
     private Task SendArtistToFolder(Artist artist)
-        => artist == null ? Task.CompletedTask : MetadataHelper.OpenSendToFolderDialog(TracksOf(artist));
+        => artist == null ? Task.CompletedTask : MetadataHelper.OpenSendToFolderDialog(TracksOfArtists(SelectionOr(artist)));
+
+    // ── Add to Playlist and the multi-selection (GitHub #318) ──
+    // The selection is kept by Artist, not by tile or row (both layouts virtualize), and moves
+    // onto the new Artist objects when the rows are rebuilt (KeepSelectionOf). The view paints
+    // it and edits it with the clicks and keys; the menu and the selection bar act on it.
+
+    /// <summary>The floating selection bar's count (TrackSelectionBar). No Add to Favorites.</summary>
+    public TrackSelectionState Selection { get; } = new() { CanFavorite = false };
+
+    /// <summary>The selected artists, in no order (see <see cref="SelectedInOrder"/>).</summary>
+    internal HashSet<Artist> SelectedArtists { get; } = new();
+
+    /// <summary>The artist a Shift+click spans from: the last one clicked.</summary>
+    internal Artist? RangeAnchor { get; set; }
+
+    /// <summary>The selection changed from here (a rebuild, a command used it): repaint it.</summary>
+    public event EventHandler? ArtistSelectionChanged;
+
+    /// <summary>Opens the Add to Playlist dialog (SidebarViewModel.OpenAddToPlaylistAsync); a seam for tests.</summary>
+    internal Func<IList<Track>, Task> OpenAddToPlaylist { get; set; }
+
+    /// <summary>The artists on the page, in the order both layouts show them.</summary>
+    internal List<Artist> ShownArtists => ListRows.Select(r => r.Artist).ToList();
+
+    /// <summary>The view changed the selection: the bar's count follows.</summary>
+    internal void SelectionEdited() => Selection.Count = SelectedArtists.Count;
+
+    /// <summary>Empties the selection and repaints it.</summary>
+    public void ClearArtistSelection()
+    {
+        if (SelectedArtists.Count == 0 && RangeAnchor == null) return;
+        SelectedArtists.Clear();
+        RangeAnchor = null;
+        SelectionEdited();
+        ArtistSelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The selected artists in the page's order.</summary>
+    internal List<Artist> SelectedInOrder() => MultiSelectHelper.InListOrder(ShownArtists, SelectedArtists);
+
+    /// <summary>The selection when <paramref name="artist"/> is part of it, else that artist alone.</summary>
+    internal List<Artist> SelectionOr(Artist artist)
+        => SelectedArtists.Contains(artist) ? SelectedInOrder() : new List<Artist> { artist };
+
+    /// <summary>
+    /// Every song of <paramref name="artists"/>: each artist's songs in the order their page's
+    /// Play All plays them (<see cref="TracksOf"/>), artist after artist, a song two of them
+    /// share (a duet, a feature) only once, where it first comes.
+    /// </summary>
+    internal List<Track> TracksOfArtists(IEnumerable<Artist> artists)
+    {
+        var tracks = new List<Track>();
+        var seen = new HashSet<Guid>();
+        foreach (var artist in artists)
+            foreach (var track in TracksOf(artist))
+                if (seen.Add(track.Id)) tracks.Add(track);
+        return tracks;
+    }
+
+    /// <summary>The songs of the selected artists, in the page's order (window shortcuts, the bar).</summary>
+    internal List<Track> SelectedTracks() => TracksOfArtists(SelectedInOrder());
+
+    /// <summary>
+    /// The artist menu's Add to Playlist: the Add to Playlist dialog with the artist's songs, or
+    /// the songs of every selected artist when the menu was opened on one of them. The selection
+    /// is used up, as the Albums page's menu does.
+    /// </summary>
+    [RelayCommand]
+    private Task AddArtistToPlaylist(Artist? artist)
+    {
+        if (artist == null) return Task.CompletedTask;
+        var tracks = TracksOfArtists(SelectionOr(artist));
+        if (SelectedArtists.Contains(artist)) ClearArtistSelection();
+        return tracks.Count == 0 ? Task.CompletedTask : OpenAddToPlaylist(tracks);
+    }
+
+    /// <summary>The artist menu's Select: adds the artist to the selection (Ctrl+click does the same).</summary>
+    [RelayCommand]
+    private void SelectArtist(Artist? artist)
+    {
+        if (artist == null) return;
+        SelectedArtists.Add(artist);
+        RangeAnchor = artist;
+        SelectionEdited();
+        ArtistSelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// A rebuild hands over new Artist objects (a library update) or the same ones re-sorted.
+    /// The selected artists still shown stay selected under their new objects, matched by id;
+    /// the others drop out, so they never ride along unseen into the next command (as on the
+    /// Albums page, GitHub #178 / #225). True when anything is still selected.
+    /// </summary>
+    private bool KeepSelectionOf(List<Artist> shown)
+    {
+        if (SelectedArtists.Count == 0 && RangeAnchor == null) return false;
+        var byId = new Dictionary<Guid, Artist>(shown.Count);
+        foreach (var a in shown) byId.TryAdd(a.Id, a);
+        var kept = SelectedArtists.Select(a => byId.GetValueOrDefault(a.Id)).OfType<Artist>().ToList();
+        SelectedArtists.Clear();
+        SelectedArtists.UnionWith(kept);
+        RangeAnchor = RangeAnchor == null ? null : byId.GetValueOrDefault(RangeAnchor.Id);
+        SelectionEdited();
+        return true;
+    }
+
+    // ITrackSelectionActions: the bar's buttons (the view hands over SelectedTracks()).
+    public Task AddSelectionToPlaylistAsync(IReadOnlyList<Track> tracks)
+        => tracks.Count == 0 ? Task.CompletedTask : OpenAddToPlaylist(tracks.ToList());
+
+    public void PlaySelectionNext(IReadOnlyList<Track> tracks)
+    {
+        if (_player != null) TrackSelectionActions.PlayNext(_player, tracks);
+    }
+
+    /// <summary>Not offered here (<see cref="TrackSelectionState.CanFavorite"/> is off).</summary>
+    public Task AddSelectionToFavoritesAsync(IReadOnlyList<Track> tracks) => Task.CompletedTask;
 
     /// <summary>
     /// Toggles the artist's favorite flag (GitHub #41): favorites float to the top of
@@ -685,9 +815,13 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     {
         if (artist == null) return;
 
+        // Every selected artist when this one is selected, all the way the clicked one's entry reads.
         var favorite = !_favoriteArtists.IsFavorite(artist.Name);
-        _favoriteArtists.SetFavorite(artist.Name, favorite);
-        artist.IsFavorite = favorite;
+        foreach (var a in SelectionOr(artist))
+        {
+            _favoriteArtists.SetFavorite(a.Name, favorite);
+            a.IsFavorite = favorite;
+        }
         ApplyFilter(_currentFilter);
     }
 
@@ -696,10 +830,20 @@ public partial class LibraryArtistsViewModel : ViewModelBase, ISearchable, IDisp
     private Task SnoozeArtistForMonth(Artist? artist)
     {
         if (artist == null) return Task.CompletedTask;
-        var (releases, _, songs) = ArtistDetailViewModel.Classify(_library.Albums, artist.Name);
-        return _library.SetTracksSnoozedAsync(ArtistDetailViewModel.PlayableTracks(releases, songs),
+        // The whole selection when the artist is part of it, as the menu's Add to Playlist.
+        var tracks = new List<Track>();
+        foreach (var a in SelectionOr(artist))
+        {
+            var (releases, _, songs) = ArtistDetailViewModel.Classify(_library.Albums, a.Name);
+            tracks.AddRange(ArtistDetailViewModel.PlayableTracks(releases, songs));
+        }
+        return _library.SetTracksSnoozedAsync(tracks.DistinctBy(t => t.Id).ToList(),
             DateTime.UtcNow.AddDays(PlayerViewModel.SnoozeDurationDays));
     }
+
+    /// <summary>The favorite artists the Favorites page lists (GitHub #318), shared with this
+    /// page so a star given here or on an artist's page shows there at once.</summary>
+    public FavoriteArtistsService FavoriteArtists => _favoriteArtists;
 
     /// <summary>Whether the artist is favourited — the artist page reads the same
     /// in-memory set this grid stamps its tiles from, so the two never disagree.</summary>

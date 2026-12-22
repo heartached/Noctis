@@ -55,13 +55,20 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     [ObservableProperty] private string _name;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TrackCountText))]
+    [NotifyPropertyChangedFor(nameof(PinnedFacts))]
     private int _trackCount;
 
     /// <summary>Header stats: "1 song", "12 songs" (the header read "1 tracks"; 12-13 "songs" as
     /// the sidebar and the Add to Playlist picker say).</summary>
     public string TrackCountText => Noctis.Localization.Loc.Plural("Count.Songs", TrackCount);
-    [ObservableProperty] private string _totalDuration = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PinnedFacts))]
+    private string _totalDuration = "";
     [ObservableProperty] private string _totalSize = "";
+
+    /// <summary>The pinned row's facts beside the playlist's name once the header has folded
+    /// (design D, 12-17e): "31 songs · 1 hr 47 min", the whole playlist's.</summary>
+    public string PinnedFacts => $"{TrackCountText} · {TotalDuration}";
 
     /// <summary>This load's copy of <see cref="Playlist.TrackAddedAt"/>: the rows' "Added" date and
     /// NEW badge read it (PlaylistAddedConverter), falling back to the track's library date.</summary>
@@ -94,6 +101,18 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     partial void OnSearchTextChanged(string value)
     {
         OnPropertyChanged(nameof(CanReorder));
+        OnPropertyChanged(nameof(FilterText));
+    }
+
+    /// <summary>
+    /// The page's own Filter field (design D, 12-17e, beside Sort): the same filter as the search
+    /// pill's "Find in Playlist" (<see cref="ApplyFilter"/>, the library search syntax), so the two
+    /// always show one query. Narrows the rows only; the header keeps the whole playlist's facts.
+    /// </summary>
+    public string FilterText
+    {
+        get => SearchText;
+        set => ApplyFilter(value ?? string.Empty);
     }
     public string SortLabel => SortMode switch
     {
@@ -112,6 +131,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
     partial void OnSortModeChanged(PlaylistSortMode value)
     {
+        _page = 0; // a new order starts at its first page (the artist page's Songs tab rule)
         OnPropertyChanged(nameof(IsManualSort));
         OnPropertyChanged(nameof(SortLabel));
         OnPropertyChanged(nameof(CanReorder));
@@ -229,6 +249,205 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     /// <summary>Resolved tracks in this playlist (order matches playlist).</summary>
     public BulkObservableCollection<Track> Tracks { get; } = new();
 
+    // ── The header's artwork (design D, 12-17e) ──
+
+    /// <summary>The covers the header's wall may show at most (the genre page's budget: each is one
+    /// decode at 400 px, repeated across the wall).</summary>
+    public const int HeaderCoverCount = GenreDetailViewModel.HeaderCoverCount;
+
+    /// <summary>The playlist's album covers, each once, in playlist order (up to <see cref="HeaderCoverCount"/>).</summary>
+    private IReadOnlyList<string> _albumCovers = Array.Empty<string>();
+
+    /// <summary>What the header shows behind the name: one picture, the wall of covers, or nothing.</summary>
+    public PlaylistHeaderArt HeaderArt => HeaderArtFor(PlaylistCoverArtPath, _albumCovers.Count);
+
+    /// <summary>A cover picture the user set, or a playlist of one album (one cover): that picture;
+    /// two or more covers: the wall; no cover at all: a plain header.</summary>
+    public static PlaylistHeaderArt HeaderArtFor(string? customCover, int distinctCovers) =>
+        !string.IsNullOrEmpty(customCover) ? PlaylistHeaderArt.One
+        : distinctCovers switch { <= 0 => PlaylistHeaderArt.None, 1 => PlaylistHeaderArt.One, _ => PlaylistHeaderArt.Many };
+
+    /// <summary>The wall's covers (empty unless the header shows the wall).</summary>
+    public IReadOnlyList<string> HeaderCovers => HeaderArt == PlaylistHeaderArt.Many ? _albumCovers : Array.Empty<string>();
+
+    /// <summary>The one picture (null unless the header shows one): the user's cover, else the album's.</summary>
+    public string? HeaderPicturePath => HeaderArt != PlaylistHeaderArt.One ? null
+        : HasCustomArt ? PlaylistCoverArtPath : _albumCovers[0];
+
+    public bool IsHeaderMany => HeaderArt == PlaylistHeaderArt.Many;
+    public bool IsHeaderOne => HeaderArt == PlaylistHeaderArt.One;
+    public bool IsHeaderNone => HeaderArt == PlaylistHeaderArt.None;
+
+    private static readonly string[] HeaderArtProperties =
+    {
+        nameof(HeaderArt), nameof(HeaderCovers), nameof(HeaderPicturePath), nameof(IsHeaderMany),
+        nameof(IsHeaderOne), nameof(IsHeaderNone),
+    };
+
+    /// <summary>The album covers of <paramref name="tracks"/> (playlist order), each once, at most
+    /// <paramref name="max"/>.</summary>
+    internal static List<string> DistinctCovers(IEnumerable<Track> tracks, int max = HeaderCoverCount)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var covers = new List<string>();
+        foreach (var t in tracks)
+        {
+            var path = t.AlbumArtworkPath;
+            if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
+            covers.Add(path);
+            if (covers.Count == max) break;
+        }
+        return covers;
+    }
+
+    /// <summary>Takes the playlist's covers. The same covers again (a play count, a library update,
+    /// a reorder) change nothing: the wall is built again only when the set of covers changes.</summary>
+    private void SetAlbumCovers(IReadOnlyList<string> covers)
+    {
+        if (covers.Count == _albumCovers.Count && covers.ToHashSet(StringComparer.Ordinal).SetEquals(_albumCovers)) return;
+        _albumCovers = covers;
+        foreach (var property in HeaderArtProperties)
+            OnPropertyChanged(property);
+    }
+
+    // ── Pages of 50 (design D, 12-17e: the artist page's Songs tab pager) ──
+
+    /// <summary>Songs on one page.</summary>
+    public const int PageSize = ListPaging.PageSize;
+
+    /// <summary>The page on show of <see cref="Tracks"/> (the sorted, filtered list): what the rows show.</summary>
+    public BulkObservableCollection<Track> PageTracks { get; } = new();
+
+    /// <summary>The page on show, from 0.</summary>
+    private int _page;
+
+    public int Page => _page;
+
+    /// <summary>Where the page starts in <see cref="Tracks"/>: a row's place in the list is this plus
+    /// its place on the page (its number, its place for a move).</summary>
+    public int PageStart => _page * PageSize;
+    public int PageCount => ListPaging.PageCount(Tracks.Count);
+    /// <summary>The pager shows only past <see cref="PageSize"/> songs.</summary>
+    public bool HasPages => ListPaging.HasPages(Tracks.Count);
+    public bool CanShowPreviousPage => _page > 0;
+    public bool CanShowNextPage => _page < PageCount - 1;
+    /// <summary>"51–100 of 228".</summary>
+    public string PageText => ListPaging.RangeText(_page, Tracks.Count);
+
+    /// <summary>Another page came up (not a refill of the same one): the view brings the list's top
+    /// into view and puts the selection down (it is per page).</summary>
+    public event EventHandler? PageChanged;
+
+    [RelayCommand(CanExecute = nameof(CanShowPreviousPage))]
+    private void PreviousPage() => ShowPage(_page - 1);
+
+    [RelayCommand(CanExecute = nameof(CanShowNextPage))]
+    private void NextPage() => ShowPage(_page + 1);
+
+    /// <summary>Shows page <paramref name="page"/> (kept in range).</summary>
+    public void ShowPage(int page)
+    {
+        var before = _page;
+        _page = ListPaging.Clamp(page, Tracks.Count);
+        SyncPage();
+        if (_page != before) PageChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Shows the page that holds row <paramref name="index"/> of <see cref="Tracks"/>.</summary>
+    public void ShowPageOfIndex(int index)
+    {
+        if (index >= 0 && index < Tracks.Count) ShowPage(index / PageSize);
+    }
+
+    /// <summary>The place a row of the page shows (<paramref name="pageIndex"/> counts on the page).</summary>
+    public PlaylistRow? PageRowAt(int pageIndex) =>
+        pageIndex >= 0 && pageIndex < PageTracks.Count ? RowAt(PageStart + pageIndex) : null;
+
+    /// <summary>Where a place shows on the page; -1 when it is not on this page.</summary>
+    public int PageIndexOf(PlaylistRow row)
+    {
+        var index = IndexOf(row) - PageStart;
+        return index >= 0 && index < PageTracks.Count ? index : -1;
+    }
+
+    /// <summary>The page's places, in list order (Ctrl+A, checkbox mode: the selection is per page).</summary>
+    public List<PlaylistRow> PageRows()
+    {
+        var rows = new List<PlaylistRow>(PageTracks.Count);
+        for (var i = 0; i < PageTracks.Count; i++)
+            if (RowAt(PageStart + i) is { } row) rows.Add(row);
+        return rows;
+    }
+
+    /// <summary>The rows follow <see cref="Tracks"/>: a move inside the page moves the row (the
+    /// list keeps its rows, as a drag's landing needs); anything else fills the page again, kept in
+    /// range, unless it holds the same songs already (a library update rebuilt nothing).</summary>
+    private void OnTracksChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        _copies = null; // places are counted again on use
+        var start = PageStart;
+        var end = start + PageTracks.Count;
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move
+            && e.OldStartingIndex >= start && e.OldStartingIndex < end
+            && e.NewStartingIndex >= start && e.NewStartingIndex < end)
+        {
+            PageTracks.Move(e.OldStartingIndex - start, e.NewStartingIndex - start);
+            return;
+        }
+        _page = ListPaging.Clamp(_page, Tracks.Count);
+        SyncPage();
+    }
+
+    /// <summary>Most edits change a page by a few rows (a remove, the next page's first song moving
+    /// up, an undo): those rows are taken out or put in one by one, so the list keeps the rows it
+    /// has (a Reset rebuilt every one, and a click right after a remove found no row). False when
+    /// more than <see cref="PagePatchLimit"/> steps would be needed: then the page is filled anew.</summary>
+    internal static bool PatchPage(IList<Track> page, IReadOnlyList<Track> slice)
+    {
+        var steps = 0;
+        var i = 0;
+        for (; i < slice.Count; i++)
+        {
+            if (i < page.Count && ReferenceEquals(page[i], slice[i])) continue;
+            var later = -1;
+            for (var j = i + 1; j < page.Count; j++)
+                if (ReferenceEquals(page[j], slice[i])) { later = j; break; }
+            if (later > 0 && later - i + steps <= PagePatchLimit)
+            {
+                for (var k = i; k < later; k++) page.RemoveAt(i);
+                steps += later - i;
+            }
+            else if (++steps <= PagePatchLimit) page.Insert(i, slice[i]);
+            else return false;
+        }
+        while (page.Count > slice.Count)
+        {
+            if (++steps > PagePatchLimit) return false;
+            page.RemoveAt(page.Count - 1);
+        }
+        return true;
+    }
+
+    /// <summary>Row steps a page takes one by one before it is filled anew instead.</summary>
+    internal const int PagePatchLimit = 8;
+
+    private void SyncPage()
+    {
+        var slice = Tracks.Skip(PageStart).Take(PageSize).ToList();
+        if (!PageTracks.SequenceEqual(slice, ReferenceEqualityComparer.Instance)
+            && !PatchPage(PageTracks, slice))
+            PageTracks.ReplaceAll(slice);
+        OnPropertyChanged(nameof(Page));
+        OnPropertyChanged(nameof(PageStart));
+        OnPropertyChanged(nameof(PageCount));
+        OnPropertyChanged(nameof(HasPages));
+        OnPropertyChanged(nameof(PageText));
+        OnPropertyChanged(nameof(CanShowPreviousPage));
+        OnPropertyChanged(nameof(CanShowNextPage));
+        PreviousPageCommand.NotifyCanExecuteChanged();
+        NextPageCommand.NotifyCanExecuteChanged();
+    }
+
     /// <summary>Library-only suggestions (same artists as the playlist) shown in the left rail.</summary>
     public ObservableCollection<Track> SuggestedTracks { get; } = new();
     public bool HasSuggestions => IsManualPlaylist && SuggestedTracks.Count > 0;
@@ -266,7 +485,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         ArtistImageService? artistImageService = null, bool showSideRail = true)
     {
         _showSideRail = showSideRail; // before LoadTracks: a hidden rail fetches nothing
-        Tracks.CollectionChanged += (_, _) => _copies = null; // places are counted again on use
+        Tracks.CollectionChanged += OnTracksChanged; // places are counted again; the page follows
         _player = player;
         _library = library;
         _persistence = persistence;
@@ -354,6 +573,9 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         nameof(PlaylistColor), nameof(PlaylistCoverArtPath), nameof(HasCustomArt), nameof(HasCollageArt),
         nameof(HasSingleArt), nameof(ShowFallbackIcon), nameof(BackdropArtPath), nameof(IsPinned),
         nameof(StarTip), nameof(ModifiedDateDisplay), nameof(ModifiedDateValue), nameof(CanViewCover),
+        // A cover picture set or taken away turns the header to one picture or back.
+        nameof(HeaderArt), nameof(HeaderCovers), nameof(HeaderPicturePath), nameof(IsHeaderMany),
+        nameof(IsHeaderOne), nameof(IsHeaderNone),
     };
 
     /// <summary>
@@ -453,6 +675,8 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     {
         if (_totalLength is { } length) TotalDuration = Localization.DurationText.PlaylistLength(length);
         OnPropertyChanged(nameof(TrackCountText));
+        OnPropertyChanged(nameof(PinnedFacts));
+        OnPropertyChanged(nameof(PageText));
         Selection.Relabel();
         OnPropertyChanged(nameof(CreatedDateDisplay));
         OnPropertyChanged(nameof(ModifiedDateDisplay));
@@ -484,6 +708,8 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
     public void ApplyFilter(string query)
     {
+        // A new filter starts at the first page (the artist page's Songs tab rule).
+        if (!string.Equals(query, _currentFilter, StringComparison.Ordinal)) _page = 0;
         if (SearchText != query)
             SearchText = query;
 
@@ -519,20 +745,24 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
             // Smart-playlist eval and filter/sort are full-list passes; run them off the
             // UI thread like LibrarySongsViewModel.ApplyFilterAndSort does.
-            var (allResolvedTracks, sorted, unfiltered, picks) = await Task.Run(() =>
+            var (allResolvedTracks, sorted, unfiltered, picks, covers) = await Task.Run(() =>
             {
                 var suggested = pickSuggestions ? PickSuggestions(library, trackIds!) : null;
                 IEnumerable<Track> resolved = isSmart
                     ? SmartPlaylistEvaluator.Evaluate(playlist, library.Tracks)
-                    : trackIds!.Select(id => library.GetTrackById(id)).OfType<Track>();
+                    // A song on a drive that is away keeps its place (never saved without it,
+                    // see ApplyDisplayedOrder) but is not listed until the drive is back.
+                    : trackIds!.Select(id => library.GetTrackById(id)).OfType<Track>().Where(t => !library.IsOffline(t.Id));
 
                 var all = resolved.ToList();
+                // The header's covers: the whole playlist's, in its own order (not the sort's or the filter's).
+                var albumCovers = DistinctCovers(all);
 
                 if (string.IsNullOrWhiteSpace(filter))
-                    return (all, SortTracks(all, sortMode, addedAt), (IReadOnlyList<Track>?)null, suggested);
+                    return (all, SortTracks(all, sortMode, addedAt), (IReadOnlyList<Track>?)null, suggested, albumCovers);
 
                 var filtered = all.Where(Noctis.Helpers.SearchQuery.Parse(filter).Matches).ToList();
-                return (all, SortTracks(filtered, sortMode, addedAt), SortTracks(all, sortMode, addedAt), suggested);
+                return (all, SortTracks(filtered, sortMode, addedAt), SortTracks(all, sortMode, addedAt), suggested, albumCovers);
             });
 
             if (generation != _loadGeneration) return;
@@ -557,6 +787,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
 
             // Use first track's album artwork as playlist cover
             PlaylistArtworkPath = (unfiltered ?? sorted).FirstOrDefault()?.AlbumArtworkPath;
+            SetAlbumCovers(covers);
 
             UpdateEmptyStateFlags(allResolvedTracks.Count);
 
@@ -968,7 +1199,7 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
     private List<Track> SelectionOr(Track track) =>
         CtrlSelectedTracks.Count > 0 && CtrlSelectedTracks.Contains(track) ? CtrlSelectedTracks.ToList() : new List<Track> { track };
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task RateTrack(RateRequest request) => _library.SetTracksRatingAsync(SelectionOr(request.Track), request.Stars);
 
     /// <summary>GitHub #74: Badge ▸ menu. Null badge = "Remove badge"; a request whose name
@@ -1096,6 +1327,8 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         UpdateEmptyStateFlags(_playlist.TrackIds.Count);
         // The rail describes the whole playlist too, not the search results.
         RebuildFeaturedArtists((_unfilteredTracks ?? Tracks).ToList());
+        // An album's last song gone: the header loses its cover (playlist order, as LoadTracks).
+        SetAlbumCovers(DistinctCovers(_playlist.TrackIds.Select(id => _library.GetTrackById(id)).OfType<Track>().Where(t => !_library.IsOffline(t.Id))));
         RefreshSidebarRow();
         if (RecordEdit(before, removedAddedAt))
             _player.ShowToast(Localization.Loc.T("Playlist.RemovedToast"), RemovedDetail(tracks.Count));
@@ -1443,15 +1676,17 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         await MetadataHelper.OpenReplayGainScannerDialog(tracks);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleFavorite(Track track)
     {
+        // All set the way the clicked row's entry reads: flipping each song took the ones already
+        // in Favorites out of a mixed selection. The selection stays: the menu is still open on it.
         var tracks = SelectionOr(track);
+        var newState = !track.IsFavorite;
         foreach (var t in tracks)
-            t.IsFavorite = !t.IsFavorite;
+            t.IsFavorite = newState;
         await _library.SaveTrackUserStateAsync(tracks);
         _library.NotifyFavoritesChanged(tracks);
-        CtrlSelectedTracks.Clear();
     }
 
     /// <summary>Toggles favorite for a single track only (used by the inline row heart),
@@ -1674,6 +1909,17 @@ public partial class PlaylistViewModel : ViewModelBase, ISearchable, IDisposable
         if (_playlist.IsSmartPlaylist)
             _library.LibraryUpdated -= OnLibraryUpdated;
     }
+}
+
+/// <summary>What the playlist page's header shows behind the name (design D, 12-17e).</summary>
+public enum PlaylistHeaderArt
+{
+    /// <summary>No cover at all: the page colour.</summary>
+    None,
+    /// <summary>The user's cover picture, or the one album's cover, large and faded.</summary>
+    One,
+    /// <summary>The album covers as the genre page's tilted wall.</summary>
+    Many,
 }
 
 /// <summary>View-only display order for a playlist's track list.</summary>

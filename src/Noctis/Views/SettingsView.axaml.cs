@@ -33,6 +33,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        InitSubTabs();
         DeferTabPages();
         InitWarmUp();
 
@@ -86,10 +87,13 @@ public partial class SettingsView : UserControl
         PreampSlider.SizeChanged += (_, _) => UpdatePreampVisual();
         DispatcherTimer.RunOnce(UpdatePreampVisual, TimeSpan.FromMilliseconds(10));
 
-        // Drop focus from the ListenBrainz token box when the user clicks anywhere
-        // outside it, same behaviour as the top-bar search box. Tunnel so it runs
-        // before inner controls handle the press.
-        AddHandler(PointerPressedEvent, OnSettingsPointerPressed, RoutingStrategies.Tunnel);
+        // Integrations (owner 12-17, design C): the tiles' columns, the tiles' clicks, the pop-up.
+        InitIntegrations();
+        InitLyricsBackground();
+        // Settings › Statistics (layout B): the pill under a card is part of its words for the
+        // search ("clear history", "view all stats" find their card and Enter opens its sub-tab).
+        SettingsSearchIndex.SetSearchBody(StatsTopCard, StatsViewAllButton);
+        SettingsSearchIndex.SetSearchBody(StatsHistoryCard, StatsClearHistoryButton);
 
         // The EQ preset combo lives inside SettingsScrollViewer; its momentum-scroll
         // behavior would otherwise consume wheel events routed through it, including
@@ -367,6 +371,7 @@ public partial class SettingsView : UserControl
     {
         (SettingsViewModel.TabGeneral, "GeneralTabPanel"),
         (SettingsViewModel.TabAppearance, "AppearanceTabPanel"),
+        (SettingsViewModel.TabPages, "PagesTabPanel"),
         (SettingsViewModel.TabPlayer, "PlayerTabPanel"),
         (SettingsViewModel.TabLyrics, "LyricsTabPanel"),
         (SettingsViewModel.TabShortcuts, "ShortcutsTabPanel"),
@@ -463,9 +468,14 @@ public partial class SettingsView : UserControl
     /// <summary>Puts <paramref name="tab"/>'s page back in its original slot.</summary>
     private void RealizeTabPage(string tab)
     {
-        if (FinishPartialPage(tab)) return; // the warm-up had started on it
+        if (FinishPartialPage(tab))
+        {
+            QueueSubTabWarmUp(tab); // the warm-up had started on it
+            return;
+        }
         if (_tabHost is null || !_deferredTabPages.Remove(tab, out var page)) return;
         InsertTabPage(page);
+        QueueSubTabWarmUp(tab);
     }
 
     private void InsertTabPage(Control page)
@@ -547,7 +557,16 @@ public partial class SettingsView : UserControl
         }
 
         var keys = vm.Sections.Select(s => s.Key).ToList();
-        var direction = keys.IndexOf(tab) >= keys.IndexOf(previous) ? 1 : -1;
+        GlideIn(page, keys.IndexOf(tab) >= keys.IndexOf(previous) ? 1 : -1, generation);
+    }
+
+    /// <summary>
+    /// <paramref name="page"/> (a tab's page, or a sub-tab's cards) fades in from
+    /// <see cref="PageEnterOffset"/> below (<paramref name="direction"/> 1) or above (-1), once it
+    /// has been laid out; a newer switch (<paramref name="generation"/>) cancels the start.
+    /// </summary>
+    private void GlideIn(Control page, int direction, int generation)
+    {
         page.Transitions = null; // the start state goes on instantly
         page.Opacity = 0;
         page.RenderTransform = Translate(0, direction * PageEnterOffset);
@@ -666,6 +685,7 @@ public partial class SettingsView : UserControl
 
         if (DataContext is not SettingsViewModel vm) return;
         var counts = index.CountByTab(query);
+        SettingsSearchNoResults.IsVisible = query.Trim().Length > 0 && counts.Count == 0;
         foreach (var section in vm.Sections)
             section.MatchCount = counts.TryGetValue(section.Key, out var n) ? n : 0;
 
@@ -691,7 +711,12 @@ public partial class SettingsView : UserControl
                 if (_searchIndex?.FirstMatch(SettingsSearchBox.Text ?? string.Empty, vm.SelectedSettingsTab) is { } hit)
                 {
                     if (hit.Tab != vm.SelectedSettingsTab) vm.SelectedSettingsTab = hit.Tab;
+                    PickSubTabOf(hit);
                     hit.Card.BringIntoView();
+                    // An Integrations tile: its options live in its pop-up, so Enter opens it there.
+                    if (IntegrationKeyOf(hit.Card) is { } key) vm.OpenIntegrationPopupCommand.Execute(key);
+                    // The lyrics background's options live in its pop-up: Enter opens it.
+                    else if (LyricsBackgroundSearchOpensPopup(hit, SettingsSearchBox.Text ?? string.Empty)) _ = OpenLyricsBackgroundPopupAsync();
                 }
                 e.Handled = true;
                 break;
@@ -833,40 +858,24 @@ public partial class SettingsView : UserControl
             EqSavePresetButton.Flyout?.Hide();
     }
 
-    private void OnSettingsPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var tokenBox = this.FindControl<TextBox>("ListenBrainzTokenBox");
-        if (tokenBox is not { IsFocused: true })
-            tokenBox = this.FindControl<TextBox>("ListenBrainzApiUrlBox");
-        if (tokenBox is not { IsFocused: true })
-            return;
-
-        bool insideBox = false;
-        if (e.Source is Visual clickSource)
-        {
-            Visual? v = clickSource;
-            while (v != null)
-            {
-                if (ReferenceEquals(v, tokenBox)) { insideBox = true; break; }
-                v = v.GetVisualParent();
-            }
-        }
-
-        if (!insideBox)
-            Dispatcher.UIThread.Post(() => SettingsScrollViewer.Focus(NavigationMethod.Pointer),
-                DispatcherPriority.Background);
-    }
-
     private void OnSettingsDataContextChanged(object? sender, EventArgs e)
     {
         if (_trackedViewModel != null)
+        {
             _trackedViewModel.PropertyChanged -= OnSettingsViewModelPropertyChanged;
+            _trackedViewModel.SubTabPicked -= OnSubTabPicked;
+            _trackedViewModel.SubTabsChanged -= OnSubTabsChanged;
+        }
 
         _trackedViewModel = DataContext as SettingsViewModel;
 
         if (_trackedViewModel != null)
         {
             _trackedViewModel.PropertyChanged += OnSettingsViewModelPropertyChanged;
+            _trackedViewModel.SubTabPicked += OnSubTabPicked;
+            _trackedViewModel.SubTabsChanged += OnSubTabsChanged;
+            ApplySubTabVisibility();
+            UpdateSubTabStrip();
             ShowTabPage(_trackedViewModel.SelectedSettingsTab, animate: false);
             PlaceRailPill(animate: false);
         }
@@ -879,6 +888,9 @@ public partial class SettingsView : UserControl
             // The media-folders card is the first card on the Library tab (the view model
             // already switched tabs), so landing there is just a scroll to the top.
             // The lyrics page's island ⋯ ▸ Lyrics background settings (the tab switch came first).
+            case SettingsViewModel.DropDownsRelabeled:
+                RestoreDropDownChoicesSoon();
+                break;
             case nameof(SettingsViewModel.LyricsBackgroundScrollRequest):
                 ScrollToLyricsBackground();
                 break;
@@ -886,6 +898,7 @@ public partial class SettingsView : UserControl
             case nameof(SettingsViewModel.SelectedSettingsTab):
                 if (_trackedViewModel is { } selected)
                 {
+                    UpdateSubTabStrip();
                     ShowTabPage(selected.SelectedSettingsTab, animate: true);
                     SlideRailPill();
                 }
@@ -894,23 +907,24 @@ public partial class SettingsView : UserControl
                 Dispatcher.UIThread.Post(LogStyleProbe, DispatcherPriority.Background);
                 break;
 
-            // Phone app / Web Remote / Local API turned on: their body glides open below the
-            // fold (Local API is the page's last card), so follow the card down as it grows.
+            // A search shows every sub-tab's cards; cleared, the picked one alone again.
+            case nameof(SettingsViewModel.IsSearchActive):
+                ApplySubTabVisibility();
+                break;
+
+            case nameof(SettingsViewModel.OpenIntegration):
+                if (_trackedViewModel is { } integrationsVm) OnOpenIntegrationChanged(integrationsVm.OpenIntegration);
+                break;
+            case nameof(SettingsViewModel.IsListenBrainzServerFieldShown):
+                if (_trackedViewModel is { IsListenBrainzServerFieldShown: true, OpenIntegration: SettingsViewModel.IntegrationListenBrainz })
+                    FocusListenBrainzServerField();
+                break;
+
             case nameof(SettingsViewModel.SelectedPluginCard):
                 if (_trackedViewModel is { } pluginsVm) OnPluginDetailChanged(pluginsVm);
                 break;
             case nameof(SettingsViewModel.OpenPluginViewEntry):
                 if (_trackedViewModel is { } viewVm) OnPluginViewChanged(viewVm);
-                break;
-
-            case nameof(SettingsViewModel.IsPhoneCardOpen):
-                if (_trackedViewModel?.IsPhoneCardOpen == true) FollowReveal(PhoneCard, PhoneBody);
-                break;
-            case nameof(SettingsViewModel.IsWebRemoteCardOpen):
-                if (_trackedViewModel?.IsWebRemoteCardOpen == true) FollowReveal(WebRemoteCard, WebRemoteBody);
-                break;
-            case nameof(SettingsViewModel.LocalApiRunning):
-                if (_trackedViewModel?.LocalApiRunning == true) FollowReveal(LocalApiCard, LocalApiBody);
                 break;
 
             // Version-manager download started: bring the progress bar + Cancel
@@ -921,51 +935,6 @@ public partial class SettingsView : UserControl
                         () => DevDownloadPanel.BringIntoView(),
                         DispatcherPriority.Loaded);
                 break;
-        }
-    }
-
-    private EventHandler? _followReveal;
-
-    /// <summary>
-    /// Keeps <paramref name="card"/>'s bottom edge on screen while <paramref name="body"/>
-    /// glides open: after every layout pass the scroller moves down by whatever the card
-    /// has grown past the viewport, so the page scrolls in step with the reveal instead of
-    /// jumping once (a single BringIntoView at the start sees the still-folded height).
-    /// Never scrolls the card's top out of view. Ends when the reveal lands or reverses.
-    /// </summary>
-    private void FollowReveal(Control card, Noctis.Controls.CollapsibleContent body)
-    {
-        var scroller = SettingsScrollViewer;
-        if (scroller is null || !card.IsEffectivelyVisible) return;
-
-        if (_followReveal is not null) scroller.LayoutUpdated -= _followReveal;
-        _followReveal = (_, _) =>
-        {
-            if (!body.IsOpen)
-            {
-                Stop();
-                return;
-            }
-            if (card.TranslatePoint(default, scroller) is { } top)
-            {
-                const double gap = 16;
-                var overflow = top.Y + card.Bounds.Height + gap - scroller.Viewport.Height;
-                overflow = Math.Min(overflow, top.Y - gap); // keep the card's header in view
-                if (overflow > 0.5)
-                {
-                    var max = Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height);
-                    var y = Math.Min(scroller.Offset.Y + overflow, max);
-                    if (y > scroller.Offset.Y) scroller.Offset = new Vector(scroller.Offset.X, y);
-                }
-            }
-            if (body.Reveal >= 0.999) Stop();
-        };
-        scroller.LayoutUpdated += _followReveal;
-
-        void Stop()
-        {
-            if (_followReveal is not null) scroller.LayoutUpdated -= _followReveal;
-            _followReveal = null;
         }
     }
 
@@ -1036,6 +1005,8 @@ public partial class SettingsView : UserControl
         if (_trackedViewModel != null)
         {
             _trackedViewModel.PropertyChanged -= OnSettingsViewModelPropertyChanged;
+            _trackedViewModel.SubTabPicked -= OnSubTabPicked;
+            _trackedViewModel.SubTabsChanged -= OnSubTabsChanged;
             _trackedViewModel = null;
         }
         base.OnDetachedFromVisualTree(e);
@@ -1166,40 +1137,25 @@ public partial class SettingsView : UserControl
         }
     }
 
+    // Lyrics › Subfolder name: the view model refuses a name that is not one plain folder name
+    // ("a/b") and keeps the one in use, but the binding does not read back a value it is
+    // writing, so the box kept showing the refused name. Show the name in use once it is written.
+    private void OnLyricsSubfolderNameBoxLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (box.DataContext is SettingsViewModel vm && box.Text != vm.LyricsSubfolderName)
+                box.SetCurrentValue(TextBox.TextProperty, vm.LyricsSubfolderName);
+        });
+    }
+
     // Double-tapping the album page tint-strength slider restores the full cover colour.
     private void OnAlbumPageTintStrengthSliderDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (DataContext is SettingsViewModel vm)
         {
             vm.AlbumPageTintStrength = Models.AppSettings.AlbumPageTintStrengthDefault;
-            e.Handled = true;
-        }
-    }
-
-    // Double-tapping a Drift knob (GitHub #111) restores the stock Drift look for that knob.
-    private void OnDriftMovementSliderDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is SettingsViewModel vm)
-        {
-            vm.LyricsDriftMovement = Models.AppSettings.LyricsDriftKnobDefault;
-            e.Handled = true;
-        }
-    }
-
-    private void OnDriftSaturationSliderDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is SettingsViewModel vm)
-        {
-            vm.LyricsDriftSaturation = Models.AppSettings.LyricsDriftKnobDefault;
-            e.Handled = true;
-        }
-    }
-
-    private void OnDriftBlurSliderDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is SettingsViewModel vm)
-        {
-            vm.LyricsDriftBlur = Models.AppSettings.LyricsDriftKnobDefault;
             e.Handled = true;
         }
     }

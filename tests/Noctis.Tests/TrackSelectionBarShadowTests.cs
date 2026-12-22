@@ -55,8 +55,9 @@ public class TrackSelectionBarShadowTests
             : Color.FromArgb(px[3], px[2], px[1], px[0]);
     }
 
+    // The selection bar wears the player island's surface since 12-17, and the island casts no
+    // shadow (SelectionBarLaneTests.Bar_WearsTheIslandsSurface); it keeps ClipToBounds="False".
     [AvaloniaTheory]
-    [InlineData("selection-bar")]
     [InlineData("queue-toast")]
     [InlineData("handoff-prompt")]
     public void TheFloatingPill_KeepsItsShadow_OutsideItsOwnRectangle(string kind)

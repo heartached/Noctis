@@ -140,7 +140,7 @@
             <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
             <Setter Property="Opacity" Value="0.85" />
         </Style>
-        <Style Selector="Border.now-playing PathIcon.row-dots-icon">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing PathIcon.row-dots-icon">
             <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         </Style>
         <!-- The header "…": the artist page's round chip (ArtistDetailView Button.hero-chip).
@@ -233,6 +233,44 @@
         <Style Selector="Button.related-album-tile:pressed">
             <Setter Property="RenderTransform" Value="scale(1)" />
         </Style>
+        <!-- Songs not in the library (Discord 12-15): dimmed rows with the song rows' padding and
+             hover; the Wishlist button brightens on hover, the Add All link is a quiet pill. -->
+        <Style Selector="Border.missing-row">
+            <Setter Property="Padding" Value="0,9,8,9" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.missing-row:pointerover">
+            <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
+        </Style>
+        <Style Selector="TextBlock.missing-dim">
+            <Setter Property="Opacity" Value="0.42" />
+        </Style>
+        <Style Selector="Button.missing-wish">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Border.missing-row:pointerover Button.missing-wish, Button.missing-wish.wished, Button.missing-wish:focus-visible">
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="Button.missing-wish:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.missing-add-all">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style Selector="Button.missing-add-all:pointerover">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.missing-add-all:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{Binding PageHoverBrush}" />
+        </Style>
         <!-- Kill press/pointerover scale on row 3-dot buttons so the MenuFlyout
              popup doesn't shift down when the button bounds momentarily change. -->
         <Style Selector="Button.row-more-dots">
@@ -281,11 +319,26 @@
         <Style Selector="controls|HeartIcon.faint-heart">
             <Setter Property="OffBrush" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PageForegroundBrush}" />
         </Style>
-        <Style Selector="Border.now-playing controls|HeartIcon.faint-heart">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing controls|HeartIcon.faint-heart">
             <Setter Property="OffBrush" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         </Style>
         <Style Selector="Button.row-heart:pointerover controls|HeartIcon.faint-heart">
             <Setter Property="OffOpacity" Value="0.7" />
+        </Style>
+        <!-- Heart on every song off (Discord 12-17, Luwi: "Favorite Symbols get shown in Albums,
+             but one can't edit them"): the heart shows on a favorite and on the row under the
+             pointer, and is the same button either way, as the rating stars beside it. -->
+        <Style Selector="Button.row-heart.quiet">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Button.row-heart.quiet.fav">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Border.row-body:pointerover Button.row-heart.quiet">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.row-heart.quiet:focus-visible">
+            <Setter Property="Opacity" Value="1" />
         </Style>
 
         <!-- Album artist credits: accent on the plain page. On a cover tint the accent is
@@ -409,11 +462,16 @@
              (#81D1BDBF on Wine) = a white flicker on dark accents (NowPlayingRowSnapTests).
              Transitions MUST be the first setter: setters apply in order, and after
              Background the 40ms tween still catches the change. -->
-        <Style Selector="Border.row-body.now-playing">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.row-body.now-playing">
             <Setter Property="Transitions">
                 <Transitions />
             </Setter>
             <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
+        </Style>
+        <!-- Settings › Playing Song Highlight "Title Only" on a cover's tint: the tint's own link
+             colour, read against the tint (the app rule's accent is read against the theme page). -->
+        <Style Selector=":is(Window).playing-title-only StackPanel.on-tint Border.now-playing TextBlock.one-line-explicit-title">
+            <Setter Property="Foreground" Value="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).TintLinkBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -881,6 +939,7 @@
                         <!-- Owner 12-09: the header heart went; its toggle lives here, worded as the
                              album tiles' menus (AlbumContextMenuBuilder). -->
                         <MenuItem x:Name="AlbumFavoriteItem"
+                                  StaysOpenOnClick="True"
                                   Header="{loc:T LibraryAlbums.Favorites}"
                                   Command="{Binding ToggleAlbumFavoritesCommand}"
                                   IsVisible="{Binding !IsAlbumFavorited}">
@@ -889,6 +948,7 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem x:Name="AlbumUnfavoriteItem"
+                                  StaysOpenOnClick="True"
                                   Header="{loc:T LibraryAlbums.RemoveFromFavorites}"
                                   Command="{Binding ToggleAlbumFavoritesCommand}"
                                   IsVisible="{Binding IsAlbumFavorited}">
@@ -915,7 +975,8 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.Metadata}"
-                                  Command="{Binding OpenAlbumMetadataCommand}">
+                                  Command="{Binding OpenAlbumMetadataCommand}"
+                                  IsVisible="{Binding HasOwnFiles}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEdit}"/>
                             </MenuItem.Icon>
@@ -955,33 +1016,38 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.ConvertAlbum}"
-                                  Command="{Binding ConvertAlbumCommand}">
+                                  Command="{Binding ConvertAlbumCommand}"
+                                  IsVisible="{Binding HasOwnFiles}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineConvert}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.ScanReplayGain}"
-                                  Command="{Binding ScanAlbumReplayGainCommand}">
+                                  Command="{Binding ScanAlbumReplayGainCommand}"
+                                  IsVisible="{Binding HasOwnFiles}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineReplayGain}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                         <!-- GitHub #267 -->
                         <MenuItem Header="{loc:T DiscogsGenres.Menu}"
-                                  Command="{Binding DiscogsGenresAlbumCommand}">
+                                  Command="{Binding DiscogsGenresAlbumCommand}"
+                                  IsVisible="{Binding HasOwnFiles}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineBadge}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                         <!-- GitHub #121: SendAlbumToFolderCommand existed since 2a616afb but no menu bound it. -->
                         <MenuItem Header="{loc:T SendTo.Title}"
-                                  Command="{Binding SendAlbumToFolderCommand}">
+                                  Command="{Binding SendAlbumToFolderCommand}"
+                                  IsVisible="{Binding HasOwnFiles}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineSendToFolder}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="{loc:T AlbumDetail.ShowFolder}"
-                                  Command="{Binding ShowAlbumInExplorerCommand}">
+                                  Command="{Binding ShowAlbumInExplorerCommand}"
+                                  IsVisible="{Binding HasOwnFiles}">
                             <MenuItem.Icon>
                                 <controls:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineFolder}"/>
                             </MenuItem.Icon>
@@ -1213,15 +1279,17 @@
                                 <!-- Settings › Album page › Heart on every song (Discord 11-24, sina):
                                      every row gets a clickable heart, faint until favorited, so
                                      favoriting doesn't take the "..." menu. The press skips row
-                                     selection (OnTrackRowPointerPressed). -->
+                                     selection (OnTrackRowPointerPressed). Setting off (quiet):
+                                     only on a favorite and under the pointer, still clickable. -->
                                 <Button Classes="row-heart"
+                                        Classes.quiet="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts, FallbackValue=True}"
+                                        Classes.fav="{Binding IsFavorite}"
                                         Background="Transparent" BorderThickness="0" Padding="0"
                                         Width="22" Height="28"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                         Cursor="Hand"
                                         ToolTip.Tip="{loc:T Playlist.Favorite}"
                                         AutomationProperties.Name="{loc:T Playlist.Favorite}"
-                                        IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts, FallbackValue=False}"
                                         Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).ToggleFavoriteSingleCommand}"
                                         CommandParameter="{Binding}">
                                     <controls:HeartIcon Classes="faint-heart" Size="14"
@@ -1229,11 +1297,6 @@
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         IsFavorite="{Binding IsFavorite}"/>
                                 </Button>
-                                <!-- Setting off: the old look, a heart on favorites only, not clickable. -->
-                                <controls:HeartIcon Size="14" ShowWhenOff="False"
-                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    IsVisible="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Settings.AlbumShowSongHearts, FallbackValue=True}"
-                                    IsFavorite="{Binding IsFavorite}"/>
                             </Panel>
                             <!-- Col 2: duration — fixed 52px, right-aligned for perfect column -->
                             <TextBlock Grid.Column="2"
@@ -1272,6 +1335,102 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- Discord 12-15 (Otter): the songs of a partly owned album the library lacks. A quiet
+             fold under the songs, not more song rows: they are their own list, dimmed, with only
+             Add to Wishlist, so play, shuffle, selection, the counts and the queue never see them
+             (AlbumDetailViewModel.MissingSongs). Settings › Album page switches it off. -->
+        <StackPanel x:Name="MissingSongsSection" Margin="0,14,0,0"
+                    IsVisible="{Binding HasMissingSongs}"
+                    TextElement.Foreground="{Binding PageForegroundBrush}">
+            <Grid ColumnDefinitions="*,Auto">
+                <Button x:Name="MissingSongsToggle"
+                        Classes="section-toggle" Classes.expanded="{Binding IsMissingSongsExpanded}"
+                        Foreground="{Binding PageForegroundBrush}"
+                        Command="{Binding ToggleMissingSongsCommand}"
+                        AutomationProperties.Name="{Binding MissingSongsHeader}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+                        <TextBlock Text="{Binding MissingSongsHeader}"
+                                   FontSize="14" Opacity="0.6"
+                                   VerticalAlignment="Center" />
+                        <Path Classes="section-chevron"
+                              Width="22" Height="22"
+                              Data="M 7,9 L 11,13 L 15,9"
+                              StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
+                              VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="AddAllMissingButton" Grid.Column="1"
+                        Classes="missing-add-all"
+                        Foreground="{Binding PageForegroundBrush}"
+                        Command="{Binding AddAllMissingSongsToWishlistCommand}"
+                        AutomationProperties.Name="{loc:T AlbumDetail.AddAllToWishlist}">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsMissingSongsExpanded" />
+                            <Binding Path="CanAddAllMissingSongs" />
+                        </MultiBinding>
+                    </Button.IsVisible>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource AddIcon}" Width="11" Height="11" />
+                        <TextBlock Text="{loc:T AlbumDetail.AddAllToWishlist}" FontSize="13" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <controls:CollapsibleContent IsOpen="{Binding IsMissingSongsExpanded}" Lift="6" Motion="Glide">
+                <ItemsControl x:Name="MissingSongsList" Margin="0,6,0,0" ItemsSource="{Binding MissingSongs}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MissingSongRow">
+                            <Border Classes="missing-row">
+                                <Grid ColumnDefinitions="32,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="missing-dim"
+                                               Text="{Binding Number}" FontSize="14"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                    <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto" Margin="2,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Grid.Column="0" Classes="missing-dim"
+                                                   Text="{Binding Title}" FontSize="15"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="600" />
+                                        <Border Grid.Column="1"
+                                                Classes="explicit-badge compact"
+                                                Margin="6,0,0,0" Opacity="0.5"
+                                                IsVisible="{Binding IsExplicit}"
+                                                ToolTip.Tip="{loc:T AlbumDetail.ExplicitTip}">
+                                            <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                        </Border>
+                                    </Grid>
+                                    <!-- Same columns as the song rows (stars, heart, length, dots), so the
+                                         lengths line up; the dots' place holds Add to Wishlist. -->
+                                    <Grid Grid.Column="2" ColumnDefinitions="22,52,44" Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <TextBlock Grid.Column="1" Classes="missing-dim"
+                                                   Text="{Binding DurationText}" FontSize="14"
+                                                   FontFeatures="+tnum"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2"
+                                                Classes="missing-wish row-more-dots"
+                                                Classes.wished="{Binding IsWishlisted}"
+                                                Background="Transparent" BorderThickness="0" Padding="0"
+                                                Width="28" Height="28"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Cursor="Hand"
+                                                IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CanWishlistMissingSongs}"
+                                                ToolTip.Tip="{Binding WishlistTip}"
+                                                AutomationProperties.Name="{Binding WishlistTip}"
+                                                Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).ToggleMissingSongWishlistCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Panel>
+                                                <PathIcon Data="{StaticResource AddIcon}" Width="12" Height="12" IsVisible="{Binding !IsWishlisted}" />
+                                                <PathIcon Data="{StaticResource CheckmarkIcon}" Width="12" Height="12" IsVisible="{Binding IsWishlisted}" />
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </controls:CollapsibleContent>
+        </StackPanel>
         </StackPanel>
         </DockPanel>
         </Grid>
@@ -1377,8 +1536,7 @@
                                                MaxWidth="200"
                                                HorizontalAlignment="Left"
                                                VerticalAlignment="Top">
-                                        <Run Text="{Binding Name}" />
-                                        <InlineUIContainer BaselineAlignment="Center">
+                                        <Run Text="{Binding Name}" /><InlineUIContainer BaselineAlignment="Center">
                                             <Border Classes="explicit-badge compact"
                                                     Margin="4,0,0,0"
                                                     IsVisible="{Binding IsExplicit}"
@@ -1545,8 +1703,7 @@
                                                MaxWidth="200"
                                                HorizontalAlignment="Left"
                                                VerticalAlignment="Top">
-                                        <Run Text="{Binding Name}" />
-                                        <InlineUIContainer BaselineAlignment="Center">
+                                        <Run Text="{Binding Name}" /><InlineUIContainer BaselineAlignment="Center">
                                             <Border Classes="explicit-badge compact"
                                                     Margin="4,0,0,0"
                                                     IsVisible="{Binding IsExplicit}"

@@ -84,6 +84,10 @@ public class QueueRestoreIssue91And92Tests : IDisposable
         list.ReplaceQueueAndPlay(new List<Track> { list.CurrentTrack!, b }, 0);
         Assert.Equal(-1, audio.PendingSeekMs);
         Assert.Equal(TimeSpan.Zero, list.Position);
+        // That start saves its own queue (at 0:00) in the background, to the same file: let it
+        // land, then put the saved session back, or the next restore could read either.
+        await list.SaveQueueStateAsync();
+        await before.SaveQueueStateAsync();
 
         var playAudio = new FakeAudioPlayer();
         var play = new PlayerViewModel(playAudio, new FakeLibraryService(), persistence, new FakeAnimatedCoverService(), new StubMetadata());

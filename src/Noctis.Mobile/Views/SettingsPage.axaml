@@ -329,6 +329,7 @@
              circle, so at the minimum the accent bar is 0 wide (at 9 dp it was 1 dp, a red sliver
              left of the circle) and at the maximum the grey one is. -->
         <Style Selector="Slider.accent-slider">
+            <Setter Property="views:SliderScrollGuard.IsEnabled" Value="True" />
             <Setter Property="Foreground" Value="{DynamicResource AccentColorBrush}" />
             <Setter Property="Height" Value="44" />
             <Setter Property="BorderThickness" Value="0" />
@@ -897,6 +898,18 @@
                                             </StackPanel>
                                         </Grid>
                                     </ToggleButton>
+                                    <Border Classes="row-separator chipped" />
+                                    <!-- Previous Restarts the Song (Discord 12-16, the desktop's setting). -->
+                                    <ToggleButton Name="PreviousRestartsSwitch" Classes="switch-row" IsChecked="{Binding Shell.PreviousRestartsSong}"
+                                                  AutomationProperties.Name="{loc:T Settings.PreviousRestartsSong}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Classes="row-chip"><views:GridIcon StrokeThickness="1.8" Data="{DynamicResource SetIconPrevious}" /></Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
+                                                <TextBlock Classes="row-label" Text="{loc:T Settings.PreviousRestartsSong}" />
+                                                <TextBlock Classes="row-sub" Text="{loc:T Settings.PreviousRestartsSongHint}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </ToggleButton>
                                     <StackPanel Name="PickUpGroup" IsVisible="{Binding ShowPickUp}">
                                         <Border Classes="row-separator chipped" />
                                         <ToggleButton Name="PickUpSwitch" Classes="switch-row" IsChecked="{Binding History.PickUpOnComputer}"
@@ -1237,6 +1250,21 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Classes="group-footnote" Text="{loc:T Mobile.Settings.RemoveDownloadsHint}" />
+                            </StackPanel>
+                            <!-- Notifications (Android 13+, GitHub #316): off, Android's dialog (or the app's
+                                 notification settings once it no longer asks); on, those settings. -->
+                            <StackPanel Name="NotificationsGroup" IsVisible="{Binding Shell.Notifications.ShowsRow}">
+                                <Border Name="NotificationsCard" Classes="group-card">
+                                    <Button Name="NotificationsRow" Classes="row" Command="{Binding Shell.Notifications.ChangeCommand}"
+                                            AutomationProperties.Name="{Binding Shell.Notifications.RowName}">
+                                        <views:SettingRow Classes="setting-row" ColumnDefinitions="*,Auto,Auto">
+                                            <TextBlock Classes="row-label" Text="{loc:T Mobile.Notifications.Row}" />
+                                            <TextBlock Grid.Column="1" Name="NotificationsValueLabel" Classes="row-value" Text="{Binding Shell.Notifications.Value}" />
+                                            <views:GridIcon Grid.Column="2" Classes="row-chevron" Data="{DynamicResource PhChevronRight}" />
+                                        </views:SettingRow>
+                                    </Button>
+                                </Border>
+                                <TextBlock Classes="group-footnote" Text="{loc:T Mobile.Notifications.RowHint}" />
                             </StackPanel>
                         </StackPanel>
 

@@ -424,11 +424,12 @@ public class ContextMenuV2ViewsTests
         win.Close();
     }
 
+    // 12-17e (design D): the "..." is a round button of the header's row, Sort the joined Sort | Filter pill's half.
     private static Button OptionsPill(Control view)
-        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("glass-pill") && b.Flyout is MenuFlyout { Items.Count: 10 });
+        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PlaylistOptionsButton" && b.Flyout is MenuFlyout { Items.Count: 12 });
 
     private static Button SortPill(Control view)
-        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("glass-pill") && b.Flyout is MenuFlyout { Items.Count: 11 });
+        => view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SortPill" && b.Flyout is MenuFlyout { Items.Count: 15 });
 
     [AvaloniaFact]
     public async Task PlaylistPage_HeaderPills_OpenTheirMenus_WithTheOldCommands()
@@ -460,6 +461,10 @@ public class ContextMenuV2ViewsTests
         Assert.Equal(new[] { "Manual", "Title", "Artist", "Album", "Duration", "RecentlyAdded", "ReleaseDateOldest",
                 "ReleaseDateNewest", "DateModifiedNewest", "DateModifiedOldest", "Badge" },
             sortMenu.Items.OfType<MenuItem>().Select(i => { Assert.Same(vm.SetSortCommand, i.Command); return (string)i.CommandParameter!; }));
+        // 12-18 (owner): grouped by lines, Manual | Title..Duration | added / released | modified | Badge.
+        Assert.Equal("Manual | Title Artist Album Duration | RecentlyAdded ReleaseDateOldest ReleaseDateNewest | DateModifiedNewest DateModifiedOldest | Badge",
+            string.Join(" ", sortMenu.Items.Select(i => i is Separator ? "|" : (string)((MenuItem)i!).CommandParameter!)));
+        AssertSeparatorsClean(sortMenu.Items);
         sortMenu.Hide();
         win.Close();
     }
@@ -643,8 +648,9 @@ public class ContextMenuV2ViewsTests
             Assert.Contains(MenuV2.MenuClass, menu.Classes);
 
             string?[] Visible() => menu.Items.OfType<MenuItem>().Where(i => i.IsVisible).Select(i => i.Header as string).ToArray();
-            // Not a favourite, no picture: Set as Favorite, Snooze, Choose, Find, Send to Folder (GitHub #121); no Remove Picture.
-            Assert.Equal(new[] { Loc.T("LibraryArtists.SetAsFavorite"), Loc.T("Menu.Snooze"), Loc.T("LibraryArtists.ChooseFromFile"), Loc.T("LibraryArtists.FindPictureOnline"), Loc.T("SendTo.Title") }, Visible());
+            // Not a favourite, no picture: Select and Add to Playlist (GitHub #318), Set as Favorite, Snooze,
+            // Send to Folder (GitHub #121), Choose, Find (12-17: the artist page menu's group order); no Remove Picture.
+            Assert.Equal(new[] { Loc.T("Menu.Select"), Loc.T("ArtistDetail.AddPlaylist"), Loc.T("LibraryArtists.SetAsFavorite"), Loc.T("Menu.Snooze"), Loc.T("SendTo.Title"), Loc.T("LibraryArtists.ChooseFromFile"), Loc.T("LibraryArtists.FindPictureOnline") }, Visible());
             Assert.All(menu.Items.OfType<MenuItem>().Where(i => i.IsVisible), i =>
             {
                 Assert.NotNull(i.Command);
@@ -659,10 +665,10 @@ public class ContextMenuV2ViewsTests
             RightClick(drake);
             Assert.Same(menu, drake.ContextMenu);
             Assert.Null(plain.ContextMenu);
-            Assert.Equal(new[] { Loc.T("LibraryArtists.RemoveFromFavorites"), Loc.T("Menu.Snooze"), Loc.T("LibraryArtists.ChooseFromFile"),
-                Loc.T("LibraryArtists.FindPictureOnline"), Loc.T("SendTo.Title"), Loc.T("LibraryArtists.RemovePicture") }, Visible());
+            Assert.Equal(new[] { Loc.T("Menu.Select"), Loc.T("ArtistDetail.AddPlaylist"), Loc.T("LibraryArtists.RemoveFromFavorites"), Loc.T("Menu.Snooze"), Loc.T("SendTo.Title"), Loc.T("LibraryArtists.ChooseFromFile"),
+                Loc.T("LibraryArtists.FindPictureOnline"), Loc.T("LibraryArtists.RemovePicture") }, Visible());
             Assert.All(menu.Items.OfType<MenuItem>().Where(i => i.IsVisible), i => Assert.Same(artists[1], i.CommandParameter));
-            Assert.Contains("mv2-fav", MenuV2.IconPath(menu.Items.OfType<MenuItem>().First(i => i.IsVisible).Icon)!.Classes);
+            Assert.Contains("mv2-fav", MenuV2.IconPath(menu.Items.OfType<MenuItem>().First(i => i.IsVisible && Equals(i.Header, Loc.T("LibraryArtists.RemoveFromFavorites"))).Icon)!.Classes);
             Assert.Contains("danger", LastVisible(menu).Classes);
             AssertSeparatorsClean(menu.Items);
             menu.Close();

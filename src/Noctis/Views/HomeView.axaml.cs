@@ -1,12 +1,9 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Noctis.Controls;
 using Noctis.Helpers;
 using Noctis.Localization;
 using Noctis.Models;
@@ -14,197 +11,138 @@ using Noctis.ViewModels;
 
 namespace Noctis.Views;
 
-public partial class HomeView : UserControl, ITrackSelectionSource
+/// <summary>
+/// Home (owner 12-18, Home design E). Wiring only: the page width the shelves size from, the
+/// section order, the sideways shelves' arrows, and the shared track / album menus.
+/// </summary>
+public partial class HomeView : UserControl
 {
     private EventHandler? _pendingScrollRestore;
 
-    private readonly HashSet<Button> _selectedTiles = new();
-    /// <summary>The tile a Shift+click spans from: the last one clicked (GitHub #226).</summary>
-    private Button? _rangeAnchor;
-
-    /// <summary>The Ctrl-selection, for window shortcuts (GitHub #131 ReplayGain).</summary>
-    public IReadOnlyList<Track> GetSelectedTracks() => TrackSelection.FromAlbums(MultiSelectHelper.GetSelectedData<Album>(_selectedTiles));
-
-    /// <summary>A drag from a selected album tile carries every selected album, in page order
-    /// (an album shown in two rows once).</summary>
-    public IReadOnlyList<Track>? GetDragSelection(Control dragged, object? payload)
-    {
-        if (dragged is not Button tile || _selectedTiles.Count < 2 || !_selectedTiles.Contains(tile)) return null;
-        var albums = new List<Album>(_selectedTiles.Count);
-        foreach (var v in this.GetVisualDescendants())
-            if (v is Button b && _selectedTiles.Contains(b) && b.DataContext is Album a && !albums.Contains(a))
-                albums.Add(a);
-        return TrackSelection.FromAlbums(albums);
-    }
-
-    /// <summary>Below this width Last Played drops under Most Played.</summary>
-    private const double HeroTwoColumnMinWidth = 1100;
-    private bool _heroNarrow;
+    /// <summary>Each sideways shelf with its heading's two arrows and the glide they drive.</summary>
+    private readonly List<(ScrollViewer Shelf, Button Back, Button Next, ShelfGlide Glide)> _shelves;
 
     public HomeView()
     {
         InitializeComponent();
-        AddHandler(PointerPressedEvent, OnTilePointerPressed, RoutingStrategies.Tunnel);
-        SizeChanged += (_, e) => UpdateHeroLayout(e.NewSize.Width);
-        // Forward Ctrl+A from the window so it works without first clicking a tile.
-        _ = new WindowKeyForwarder(this, OnViewKeyDown);
+        _shelves = new()
+        {
+            (HighlightsShelf, HighlightsBack, HighlightsNext, new ShelfGlide(HighlightsShelf)),
+            (LastPlayedShelf, LastPlayedBack, LastPlayedNext, new ShelfGlide(LastPlayedShelf)),
+            (MostPlayedShelf, MostPlayedBack, MostPlayedNext, new ShelfGlide(MostPlayedShelf)),
+            (TopArtistsShelf, TopArtistsBack, TopArtistsNext, new ShelfGlide(TopArtistsShelf)),
+        };
+        foreach (var (shelf, back, next, _) in _shelves)
+        {
+            back.Tag = shelf;
+            next.Tag = shelf;
+            shelf.ScrollChanged += (_, _) => UpdateShelfArrows(shelf, back, next);
+            shelf.SizeChanged += (_, _) => UpdateShelfArrows(shelf, back, next);
+            UpdateShelfArrows(shelf, back, next);
+        }
+        // The page inside the scroll viewer (its vertical bar excluded), as the mockup's 100 %.
+        SectionsPanel.SizeChanged += (_, e) => { if (e.WidthChanged) (DataContext as HomeViewModel)?.UpdatePageWidth(e.NewSize.Width); };
+        InitStoryCard();
     }
 
-    /// <summary>
-    /// Two equal columns (Most Played | Last Played) when there is room; one column with
-    /// Last Played underneath otherwise. Only touches the grid when the mode actually flips.
-    /// </summary>
-    private void UpdateHeroLayout(double width)
-    {
-        var narrow = width > 0 && width < HeroTwoColumnMinWidth;
-        if (narrow == _heroNarrow) return;
-        _heroNarrow = narrow;
-
-        if (narrow)
-        {
-            HeroGrid.ColumnDefinitions[1].Width = new GridLength(0);
-            HeroGrid.ColumnDefinitions[2].Width = new GridLength(0);
-            Grid.SetColumn(LastPlayedPanel, 0);
-            Grid.SetRow(LastPlayedPanel, 2);
-            LastPlayedPanel.Margin = new Thickness(0, 32, 0, 0);
-        }
-        else
-        {
-            HeroGrid.ColumnDefinitions[1].Width = new GridLength(28);
-            HeroGrid.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
-            Grid.SetColumn(LastPlayedPanel, 2);
-            Grid.SetRow(LastPlayedPanel, 1);
-            LastPlayedPanel.Margin = default;
-        }
-    }
-
-    // ── Album row order (GitHub #159) ──
+    // ── Section order ──
 
     private HomeViewModel? _orderVm;
 
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_orderVm != null) _orderVm.PropertyChanged -= OnVmPropertyChangedForOrder;
+        if (_orderVm != null) _orderVm.PropertyChanged -= OnVmPropertyChanged;
         _orderVm = DataContext as HomeViewModel;
-        if (_orderVm != null) _orderVm.PropertyChanged += OnVmPropertyChangedForOrder;
-        ApplyAlbumSectionOrder();
+        if (_orderVm != null)
+        {
+            _orderVm.PropertyChanged += OnVmPropertyChanged;
+            if (SectionsPanel.Bounds.Width > 0) _orderVm.UpdatePageWidth(SectionsPanel.Bounds.Width);
+        }
+        ApplySectionOrder();
+        SyncStoryCard(animate: false);
     }
 
-    private void OnVmPropertyChangedForOrder(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(HomeViewModel.NewAlbumsFirst)) ApplyAlbumSectionOrder();
+        if (e.PropertyName == nameof(HomeViewModel.SectionOrder)) ApplySectionOrder();
+        else if (e.PropertyName is nameof(HomeViewModel.IsStoryCardShown) or nameof(HomeViewModel.StoryCard))
+            SyncStoryCard(animate: true);
     }
 
-    /// <summary>Settings › Home › New in Library First: the two adjacent album rows swap
-    /// places in the page stack. Only touches the tree when the order actually flips.</summary>
-    internal void ApplyAlbumSectionOrder()
+    /// <summary>Stacks the sections in the view model's order (each section's Tag is its key).
+    /// Only touches the tree when the order actually changed.</summary>
+    internal void ApplySectionOrder()
     {
-        if (RecentAlbumsSection?.Parent is not Panel page) return;
-        var newFirst = _orderVm?.NewAlbumsFirst ?? false;
-        var kids = page.Children;
-        var recent = kids.IndexOf(RecentAlbumsSection);
-        var added = kids.IndexOf(NewInLibrarySection);
-        if (recent < 0 || added < 0 || (added < recent) == newFirst) return;
-        kids.RemoveAt(added);
-        kids.Insert(kids.IndexOf(RecentAlbumsSection) + (newFirst ? 0 : 1), NewInLibrarySection);
+        if (_orderVm == null) return;
+        var kids = SectionsPanel.Children;
+        var current = kids.Select(k => k.Tag as string).ToList();
+        var wanted = _orderVm.SectionOrder.Where(current.Contains).ToList();
+        if (current.SequenceEqual(wanted)) return;
+        var byKey = kids.ToDictionary(k => (string)k.Tag!);
+        kids.Clear();
+        foreach (var key in wanted) kids.Add(byKey[key]);
+    }
+
+    // ── Shelf arrows ──
+
+    /// <summary>A shelf that fits needs no arrows; otherwise Back is off at the start and Next at
+    /// the end (the mockup's rule).</summary>
+    private static void UpdateShelfArrows(ScrollViewer shelf, Button back, Button next)
+    {
+        var max = Math.Max(0, shelf.Extent.Width - shelf.Viewport.Width);
+        var fits = max <= 2;
+        back.IsVisible = next.IsVisible = !fits;
+        back.IsEnabled = shelf.Offset.X > 2;
+        next.IsEnabled = shelf.Offset.X < max - 2;
+    }
+
+    /// <summary>An arrow glides the shelf a page on (owner 12-18: no jump). A click during a
+    /// glide pages on from where that glide is heading, so quick clicks add up.</summary>
+    private void OnShelfArrowClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ScrollViewer shelf } button) return;
+        var entry = _shelves.First(s => ReferenceEquals(s.Shelf, shelf));
+        var forward = ReferenceEquals(entry.Next, button);
+        entry.Glide.GlideTo(PageTarget(shelf, entry.Glide.Target, forward));
+        e.Handled = true;
     }
 
     /// <summary>
-    /// Albums row covers follow the Albums-page tile size for the row's own width. The
-    /// row measures itself rather than the page: the page width minus margins ignored the
-    /// scroll viewer's bar, so five tiles came out a few pixels too wide and the fifth
-    /// wrapped (09-13). The layout scale lets the maths budget for layout rounding, which a
-    /// flat 2px slack did not cover at 125% with wide spacing (GitHub #242).
+    /// Where an arrow takes a shelf from <paramref name="from"/>: a viewport of whole items on,
+    /// landing on an item's left edge (the stride is the first item's width plus the panel's
+    /// gap), clamped to the ends.
     /// </summary>
-    private void OnAlbumsRowSizeChanged(object? sender, SizeChangedEventArgs e)
-        => (DataContext as HomeViewModel)?.UpdateAlbumTileSize(e.NewSize.Width,
-            Avalonia.Layout.LayoutHelper.GetLayoutScale((Avalonia.Layout.Layoutable)sender!));
-
-    private void OnTilePointerPressed(object? sender, PointerPressedEventArgs e)
+    private static double PageTarget(ScrollViewer shelf, double from, bool forward)
     {
-        var source = e.Source as Control;
-        while (source != null && !(source is Button b && b.Classes.Contains("album-tile")))
-            source = source.Parent as Control;
-        if (source is not Button tile)
+        var max = Math.Max(0, shelf.Extent.Width - shelf.Viewport.Width);
+        var stride = ItemStride(shelf);
+        var page = stride > 0
+            ? Math.Max(1, Math.Floor((shelf.Viewport.Width + 1) / stride)) * stride
+            : shelf.Viewport.Width * 0.85;
+        var target = from + (forward ? page : -page);
+        if (stride > 0) target = Math.Round(target / stride) * stride;
+        return Math.Clamp(target, 0, max);
+    }
+
+    private static double ItemStride(ScrollViewer shelf)
+    {
+        Panel? panel = shelf.Content switch
         {
-            // GitHub #209: a click beside the tiles clears the selection, as in the queue.
-            if (_selectedTiles.Count > 0 && MultiSelectHelper.IsPlainBackgroundPress(e))
-                ClearSelection();
-            return;
-        }
-
-        // GitHub #226: Shift+click spans from the last clicked album of the same row.
-        if (MultiSelectHelper.IsRangePress(e))
+            Panel p => p,
+            ItemsControl items => items.ItemsPanelRoot,
+            _ => null,
+        };
+        if (panel == null || panel.Children.Count == 0) return 0;
+        var first = panel.Children[0];
+        var gap = panel switch
         {
-            e.Handled = true;
-            var rowTiles = SectionTiles(tile);
-            var anchor = _rangeAnchor != null && rowTiles.Contains(_rangeAnchor) ? _rangeAnchor : null;
-            if (!e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier))
-                MultiSelectHelper.ClearAlbumSelections(_selectedTiles);
-            _rangeAnchor = MultiSelectHelper.SelectRange(rowTiles, anchor, tile, additive: true, _selectedTiles);
-            foreach (var t in _selectedTiles)
-                MultiSelectHelper.SetSelectedVisual(t, true);
-            Focus();
-            return;
-        }
-        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
-            _rangeAnchor = tile;
-
-        // A plain press on a tile of a multi-selection keeps it until release, so a drag carries it.
-        if (MultiSelectHelper.DeferPlainPressOnSelection(this, tile, _selectedTiles, e, ClearSelection))
-            return;
-        MultiSelectHelper.HandleAlbumTileClick(tile, e, _selectedTiles);
-
-        // Ensure this view has focus so Ctrl+A reaches OnViewKeyDown
-        if (_selectedTiles.Count > 0)
-            Focus();
-    }
-
-    /// <summary>The tiles of <paramref name="tile"/>'s album section in album order: a wrapped
-    /// row's in visual order, a Masonry panel's by the album's place in its list (pooled tiles
-    /// sit in the panel in no particular order, GitHub #259).</summary>
-    private static List<Button> SectionTiles(Button tile)
-    {
-        static bool IsTile(Control c) => c is Button b && b.Classes.Contains("album-tile");
-        if (tile.FindAncestorOfType<MasonryAlbumPanel>() is { Albums: { } albums } masonry)
-            return masonry.RealizedElements.OfType<Button>().Where(IsTile)
-                .Select(b => (Tile: b, Index: b.DataContext is Album a ? IndexOf(albums, a) : -1))
-                .Where(x => x.Index >= 0).OrderBy(x => x.Index).Select(x => x.Tile).ToList();
-        return tile.FindAncestorOfType<ItemsControl>()?.GetVisualDescendants().OfType<Button>()
-            .Where(IsTile).ToList() ?? new List<Button> { tile };
-    }
-
-    private static int IndexOf(IReadOnlyList<Album> albums, Album album)
-    {
-        for (var i = 0; i < albums.Count; i++)
-            if (ReferenceEquals(albums[i], album)) return i;
-        return -1;
-    }
-
-    /// <summary>A Masonry tile re-bound to another album (the section refilled) drops the
-    /// selection it showed for the album before.</summary>
-    private void OnMasonryTilePrepared(object? sender, Control element)
-    {
-        if (element is Button tile && _selectedTiles.Remove(tile))
-            MultiSelectHelper.SetSelectedVisual(tile, false, animate: false);
-    }
-
-    private void OnViewKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && _selectedTiles.Count > 0)
-        {
-            ClearSelection();
-            e.Handled = true;
-        }
-        // GitHub #209: no Ctrl+A here. Home mixes albums, songs and mixes, and select-all
-        // only ever caught the two album rows; Ctrl+click still builds a selection.
-    }
-
-    private void ClearSelection()
-    {
-        MultiSelectHelper.ClearAlbumSelections(_selectedTiles);
-        if (DataContext is HomeViewModel vm) vm.CtrlSelectedAlbums = new List<Album>();
+            StackPanel s => s.Spacing,
+            WrapPanel w => w.LineSpacing,
+            _ => 0,
+        };
+        var width = panel is WrapPanel wrap && !double.IsNaN(wrap.ItemWidth) ? wrap.ItemWidth : first.Bounds.Width;
+        return width > 0 ? width + gap : 0;
     }
 
     // ── Context menus (shared builders, v2 layout as on the Albums and album pages) ──
@@ -215,12 +153,12 @@ public partial class HomeView : UserControl, ITrackSelectionSource
     private string? _trackMenuCulture, _albumMenuCulture;
     private Control? _menuOwner;
 
-    // Most Played and Last Played share one row template; the row says which list it is in.
+    // Most Played rows and Last Played covers share TopSongRow; the row says which list it is in.
     private static bool IsLastPlayedRow(Control? c) => c?.DataContext is TopSongRow { IsLastPlayed: true };
 
-    /// <summary>A chart row plays on DOUBLE click (user ask 09-14), like every flat track
-    /// list in the app; a single click leaves the row alone. Taps that land on a button
-    /// inside the row belong to that button.</summary>
+    /// <summary>A Most Played row or Last Played cover plays on DOUBLE click (user ask 09-14),
+    /// like every flat track list in the app; a single click leaves it alone. Taps that land on
+    /// a button inside it belong to that button.</summary>
     private void OnChartRowDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (sender is not Control row || row.DataContext is not TopSongRow item) return;
@@ -239,7 +177,6 @@ public partial class HomeView : UserControl, ITrackSelectionSource
         else
             OpenTrackMenu(sender, e, static vm => vm.PlayTopSongCommand, static vm => vm.ShuffleTopSongsCommand);
     }
-
 
     private void OnTimeRotationContextRequested(object? sender, ContextRequestedEventArgs e)
         => OpenTrackMenu(sender, e, static vm => vm.PlayTimeRotationCommand, static vm => vm.ShuffleTimeRotationCommand);
@@ -268,7 +205,7 @@ public partial class HomeView : UserControl, ITrackSelectionSource
         Func<HomeViewModel, ICommand> playCommand, Func<HomeViewModel, ICommand> shuffleCommand)
     {
         if (owner == null) return false;
-        // Top-song rows wrap their Track in a TopSongRow for rank/bar display.
+        // Top-song rows wrap their Track in a TopSongRow for rank display.
         var track = owner.DataContext switch
         {
             Track t => t,
@@ -310,21 +247,21 @@ public partial class HomeView : UserControl, ITrackSelectionSource
         return true;
     }
 
-    private void OnRecentAlbumContextRequested(object? sender, ContextRequestedEventArgs e)
+    /// <summary>Right-click on the Most played and Recently added cards: the shared album menu
+    /// for the album the card shows (its Tag).</summary>
+    private void OnCardAlbumContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (sender is Control owner && OpenAlbumMenu(owner))
             e.Handled = true;
     }
 
-    private bool OpenAlbumMenu(Control owner)
+    internal bool OpenAlbumMenu(Control owner)
     {
-        // The rail's featured card sits on the page VM and carries its Album in Tag.
         var album = owner.DataContext as Album ?? owner.Tag as Album;
         if (album == null) return false;
         if (DataContext is not HomeViewModel vm) return false;
-
-        // Push ctrl-selected albums to ViewModel so commands can operate on all of them
-        vm.CtrlSelectedAlbums = MultiSelectHelper.GetSelectedData<Album>(_selectedTiles);
+        // Home has no album tiles to Ctrl-select any more: the menu acts on this album.
+        vm.CtrlSelectedAlbums = new List<Album>();
 
         if (_albumMenuBuilder == null || _albumMenuCulture != Loc.Instance.Culture.Name)
         {
@@ -375,22 +312,14 @@ public partial class HomeView : UserControl, ITrackSelectionSource
         menu.Open(owner);
     }
 
+    // ── Scroll position across navigation ──
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         CancelPendingScrollRestore();
-
+        foreach (var s in _shelves) s.Glide.Land();
         if (DataContext is HomeViewModel vm)
-        {
-            var sv = this.FindDescendantOfType<ScrollViewer>();
-            if (sv != null)
-                vm.SavedScrollOffset = sv.Offset.Y;
-        }
-
-        // Reset multi-selection so it doesn't leak back when the view is revisited.
-        MultiSelectHelper.ClearAlbumSelections(_selectedTiles);
-        _rangeAnchor = null;
-        if (DataContext is HomeViewModel selVm) selVm.CtrlSelectedAlbums = new List<Album>();
-
+            vm.SavedScrollOffset = PageScroll.Offset.Y;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -417,9 +346,7 @@ public partial class HomeView : UserControl, ITrackSelectionSource
             _pendingScrollRestore = (s, args) =>
             {
                 attempts++;
-                var sv = this.FindDescendantOfType<ScrollViewer>();
-                if (sv == null) return;
-
+                var sv = PageScroll;
                 if (sv.Extent.Height < targetOffset && attempts < 10)
                     return;
 
@@ -431,20 +358,5 @@ public partial class HomeView : UserControl, ITrackSelectionSource
 
             LayoutUpdated += _pendingScrollRestore;
         }
-    }
-
-    /// <summary>Tile hover dots: the same menu a right-click on the tile opens, bound
-    /// afresh (the tile may still hold the shared menu from an older language or album).</summary>
-    private void OnTileMoreClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        for (var c = sender as Control; c != null; c = c.Parent as Control)
-        {
-            if (c is Button tile && tile.Classes.Contains("album-tile"))
-            {
-                OpenAlbumMenu(tile);
-                break;
-            }
-        }
-        e.Handled = true;
     }
 }

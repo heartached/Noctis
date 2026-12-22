@@ -1,0 +1,25 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:Noctis.Controls">
+    <!-- The player island's surface (PlaybackBarView), one set of rules for every pill that
+         wears it (the song lists' selection bar, owner 12-17), so they cannot drift apart: the
+         ring, the frost and tint panel, and the dark themes' wash over the fill. The fill's
+         colour and Glass Opacity are each host's (the island binds them; TrackSelectionBar
+         writes them in code). Included by PlaybackBarView and TrackSelectionBar, each in its
+         UserControl.Styles. -->
+    <Style Selector="Border.island-surface">
+        <Setter Property="BorderBrush" Value="{DynamicResource IslandOutlineBrush}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource IslandOutlineThickness}" />
+        <Setter Property="CornerRadius" Value="999" />
+    </Style>
+    <Style Selector="controls|GlassPanel.island-surface">
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="BlurRadius" Value="14" />
+        <Setter Property="EdgeThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.island-lift">
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{DynamicResource IslandLiftBrush}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+</Styles>

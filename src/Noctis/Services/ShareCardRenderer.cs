@@ -954,7 +954,7 @@ public static class ShareCardRenderer
             pad, y, cellW, 20f, 40f, fg, fgSubtle);
         DrawWrapStat(canvas, boldFace, regularFace, "TOP GENRE", spec.TopGenre,
             pad + cellW + 32f, y, cellW, 20f, 40f, fg, fgSubtle);
-        DrawWrapStat(canvas, boldFace, regularFace, "LOSSLESS", $"{spec.LosslessPercent:0}%",
+        DrawWrapStat(canvas, boldFace, regularFace, "LOSSLESS", WrapStatsBuilder.FormatShare(spec.LosslessPercent),
             pad + 2 * (cellW + 32f), y, cellW, 20f, 40f, fg, fgSubtle);
 
         DrawWordmark(canvas, boldFace, fg, pad, h - 68f - FooterHeight);

@@ -286,7 +286,7 @@ public class BuiltInFeaturesTests : IDisposable
     }
 
     /// <summary>A feature switched off leaves no usable settings behind: Player hides the Mini
-    /// player section (like the Albums View card), Lyrics closes the visualizer's options under
+    /// player sub-tab and its card, Lyrics closes the visualizer's options under
     /// its greyed switch and says where the feature was turned off.</summary>
     [AvaloniaFact]
     public void SettingsPages_HideTheOptionsOfAFeatureThatIsOff()
@@ -303,19 +303,25 @@ public class BuiltInFeaturesTests : IDisposable
             // Tab pages are realized on their first visit (GitHub #139): visit Lyrics too.
             vm.SelectedSettingsTab = SettingsViewModel.TabLyrics;
             Dispatcher.UIThread.RunJobs();
-            var miniTitle = view.FindControl<TextBlock>("MiniPlayerSectionTitle")!;
+            // Layout B (owner 12-19): the Mini player section is Player's "Mini" sub-tab; with the
+            // feature off its card hides and the strip stops offering the sub-tab.
             var miniCard = view.FindControl<Border>("MiniPlayerSectionCard")!;
             var vizOptions = view.FindControl<Noctis.Controls.CollapsibleContent>("LyricsVisualizerOptions")!;
             var vizHint = view.FindControl<Noctis.Controls.CollapsibleContent>("LyricsVisualizerFeatureOffHint")!;
+            string[] PlayerSubTabs() => vm.SubTabsOf(SettingsViewModel.TabPlayer).Select(s => s.Key).ToArray();
+            vm.SelectSubTab(SettingsViewModel.TabPlayer, SettingsViewModel.SubPlayerMini);
+            Dispatcher.UIThread.RunJobs();
 
-            Assert.True(miniTitle.IsVisible && miniCard.IsVisible);
+            Assert.True(miniCard.IsVisible);
+            Assert.Contains(SettingsViewModel.SubPlayerMini, PlayerSubTabs());
             Assert.True(vizOptions.IsOpen);
             Assert.False(vizHint.IsOpen);
 
             vm.MiniPlayerEnabled = false;
             vm.VisualizerEnabled = false;
             Dispatcher.UIThread.RunJobs();
-            Assert.False(miniTitle.IsVisible);
+            Assert.DoesNotContain(SettingsViewModel.SubPlayerMini, PlayerSubTabs());
+            Assert.Equal(SettingsViewModel.SubPlayerButtons, vm.SelectedSubTab(SettingsViewModel.TabPlayer));
             Assert.False(miniCard.IsVisible);
             Assert.False(vizOptions.IsOpen);
             Assert.True(vizHint.IsOpen);
@@ -324,7 +330,8 @@ public class BuiltInFeaturesTests : IDisposable
             vm.MiniPlayerEnabled = true;
             vm.VisualizerEnabled = true;
             Dispatcher.UIThread.RunJobs();
-            Assert.True(miniTitle.IsVisible && miniCard.IsVisible);
+            Assert.Contains(SettingsViewModel.SubPlayerMini, PlayerSubTabs());
+            Assert.True(miniCard.IsVisible);
             Assert.True(vizOptions.IsOpen);
             Assert.False(vizHint.IsOpen);
         }
@@ -516,8 +523,10 @@ public class BuiltInFeaturesTests : IDisposable
         for (var i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
     }
 
+    /// <summary>12-17e (design D): Featured Artists and Suggested are two strips after the list, so
+    /// the list has the page's whole width with or without them; hiding them takes the strips away.</summary>
     [AvaloniaFact]
-    public void Rail_Hidden_TheTrackListTakesItsWidth()
+    public void Rail_Hidden_TheStripsGo_TheTrackListKeepsTheWholeWidth()
     {
         EnsureAppStyles();
         var (vm, _) = PlaylistVm(showRail: true);
@@ -525,17 +534,17 @@ public class BuiltInFeaturesTests : IDisposable
         var win = new Window { Width = 1400, Height = 900, Content = view };
         win.Show(); Pump(6);
 
-        var rail = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PlaylistSideRail");
+        var strips = view.GetVisualDescendants().OfType<StackPanel>().Single(b => b.Name == "Strips");
         var list = view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "TrackListWrapper");
-        Assert.True(rail.IsVisible);
-        var withRail = list.Bounds.Width;
-        var railWidth = rail.Bounds.Width;
-        Assert.True(railWidth > 200);
+        Assert.True(strips.IsVisible);
+        var width = list.Bounds.Width;
+        // The page less its scroll bar's 16 (the header runs under it) less the side margins.
+        Assert.Equal(1400 - 16 - 2 * 40, width, 1);
 
         vm.ShowSideRail = false;
         Pump(6);
-        Assert.False(rail.IsVisible);
-        Assert.Equal(withRail + railWidth, list.Bounds.Width, 1);
+        Assert.False(strips.IsVisible);
+        Assert.Equal(width, list.Bounds.Width, 1);
         win.Close();
     }
 }

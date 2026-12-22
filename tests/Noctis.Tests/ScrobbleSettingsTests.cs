@@ -542,8 +542,9 @@ public sealed class ScrobbleSettingsTests : IDisposable
         Assert.True(times.OrderBy(t => t).ElementAt(2) < 100, "the list must not walk the library per row");
     }
 
-    /// <summary>The card on the Integrations page: its three rows, the picker with the three choices
-    /// and the saved one picked, the switch bound, and the list that opens and whose button removes.</summary>
+    /// <summary>The Scrobble settings pop-up of the Integrations page: its three rows, the picker with
+    /// the three choices and the saved one picked, the switch bound, and the list that opens and whose
+    /// button removes.</summary>
     [AvaloniaFact]
     public async Task Card_HasItsRows_ThePickerAndSwitchAreBound_AndTheListOpensAndRemoves()
     {
@@ -570,7 +571,10 @@ public sealed class ScrobbleSettingsTests : IDisposable
             T Named<T>(string name) where T : Control =>
                 view.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 
-            var card = Named<Border>("ScrobbleRulesCard");
+            // Integrations design C (owner 12-17): the rows live in the Scrobble settings pop-up.
+            vm.OpenIntegrationPopupCommand.Execute(SettingsViewModel.IntegrationScrobble);
+            ArtistOverviewShotsTests.Pump(400);
+            var card = Named<StackPanel>("ScrobbleRulesCard");
             Assert.True(card.IsEffectivelyVisible);
             var texts = card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
             Assert.Contains(Loc.T("Settings.ScrobbleAfter"), texts);

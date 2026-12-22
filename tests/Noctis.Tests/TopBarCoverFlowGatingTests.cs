@@ -1,3 +1,4 @@
+using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Noctis.ViewModels;
 using Xunit;
@@ -40,47 +41,76 @@ public class TopBarCoverFlowGatingTests
         Assert.True(bar.FavoritesActionsVisible);
     }
 
-    /// <summary>GitHub #164: on Albums the top-right view icon is the grid / album carousel
-    /// toggle (the queue's Cover Flow showed the playing album's tracks, or nothing); every
-    /// other page keeps the Cover Flow icon.</summary>
+    private static string[] Tiles(TopBarViewModel bar) => bar.ViewTiles.Select(t => t.Key).ToArray();
+
+    /// <summary>Owner 12-17 (design A): one View button on every page. Its tiles are the views
+    /// the page really has plus Cover Flow where it is offered; Albums: Grid, Carousel, Cover
+    /// Flow; a page with one view of its own: that view and Cover Flow.</summary>
     [Fact]
-    public void Albums_page_swaps_the_cover_flow_icon_for_the_album_carousel_toggle()
+    public void One_view_menu_lists_the_page_views_and_cover_flow()
     {
-        var bar = new TopBarViewModel();
+        var bar = new TopBarViewModel { ViewSection = "songs" };
         bar.ShowViewModeToggle(Noop, Noop, isCoverFlowMode: false);
-        Assert.True(bar.CoverFlowToggleVisible);
-        Assert.False(bar.AlbumsViewToggleVisible);
+        Assert.Equal(new[] { "page", "coverflow" }, Tiles(bar));
+        Assert.True(bar.HasViewMenu);
+        Assert.Equal("page", bar.ViewTiles.Single(t => t.IsSelected).Key);
 
         bar.ShowReleaseTypeChips(new(), Noop);
-        Assert.False(bar.CoverFlowToggleVisible);
-        Assert.True(bar.AlbumsViewToggleVisible);
+        Assert.Equal(new[] { "grid", "carousel", "coverflow" }, Tiles(bar));
+        Assert.Equal("GridViewIcon", bar.ViewIconKey);
+        Assert.True(bar.ShowGridOptions);
+        Assert.False(bar.ShowCarouselOptions);
+        bar.IsAlbumCarouselView = true;
+        Assert.Equal("AlbumCarouselIcon", bar.ViewIconKey);
+        Assert.True(bar.ShowCarouselOptions);
+        Assert.False(bar.ShowGridOptions);
 
-        // Cover Flow (opened from the View menu) shows neither; leaving the page restores the icon.
+        // In Cover Flow (entered from Albums) the same tiles, Cover Flow ticked, its options.
+        bar.ViewSection = "albums";
         bar.ShowViewModeToggle(Noop, Noop, isCoverFlowMode: true);
-        Assert.False(bar.CoverFlowToggleVisible);
-        Assert.False(bar.AlbumsViewToggleVisible);
-        bar.ShowViewModeToggle(Noop, Noop, isCoverFlowMode: false);
         bar.HideReleaseTypeChips();
-        Assert.True(bar.CoverFlowToggleVisible);
-        Assert.False(bar.AlbumsViewToggleVisible);
+        Assert.Equal(new[] { "grid", "carousel", "coverflow" }, Tiles(bar));
+        Assert.Equal("coverflow", bar.ViewTiles.Single(t => t.IsSelected).Key);
+        Assert.Equal("CoverFlowIcon", bar.ViewIconKey);
+        Assert.True(bar.ShowCoverFlowOptions);
+        Assert.False(bar.ShowCarouselOptions);
+        Assert.False(bar.ShowGridOptions);
     }
 
-    /// <summary>Album Carousel built-in feature off: the Albums page's View menu (with its Cover
-    /// Flow item) is hidden, so a carousel toggle there would be a dead button and Cover Flow
-    /// unreachable. The page gets the Cover Flow icon back instead.</summary>
+    /// <summary>Album Carousel built-in feature off: its tile goes, the grid and Cover Flow stay.
+    /// A page left with one view has no button at all.</summary>
     [Fact]
-    public void Albums_page_keeps_the_cover_flow_icon_while_the_album_carousel_is_off()
+    public void Album_carousel_off_drops_its_tile_and_a_single_view_hides_the_button()
     {
         var bar = new TopBarViewModel();
         bar.ShowViewModeToggle(Noop, Noop, isCoverFlowMode: false);
         bar.ShowReleaseTypeChips(new(), Noop);
         bar.AlbumCarouselAvailable = false;
-        Assert.True(bar.CoverFlowToggleVisible);
-        Assert.False(bar.AlbumsViewToggleVisible);
+        Assert.Equal(new[] { "grid", "coverflow" }, Tiles(bar));
 
         bar.AlbumCarouselAvailable = true;
-        Assert.False(bar.CoverFlowToggleVisible);
-        Assert.True(bar.AlbumsViewToggleVisible);
+        Assert.Equal(new[] { "grid", "carousel", "coverflow" }, Tiles(bar));
+
+        // Artist discography / a page without the Cover Flow toggle: only the grid.
+        bar.HideViewModeToggle();
+        bar.AlbumCarouselAvailable = false;
+        Assert.Equal(new[] { "grid" }, Tiles(bar));
+        Assert.False(bar.HasViewMenu);
+    }
+
+    /// <summary>Every page tile wears a glyph that exists (an unknown key draws nothing).</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public void Page_tile_icons_exist()
+    {
+        AddToPlaylistDialogTests.EnsureAppStyles();
+        foreach (var section in new[] { "home", "songs", "albums", "artists", "folders", "playlists", "favorites", "" })
+        {
+            var key = TopBarViewModel.SectionIconKey(section);
+            // A geometry in Icons.axaml, or one of the sidebar's PNG masks (Folders, 12-18: the tile
+            // draws the mask where there is one).
+            Assert.True(Noctis.Converters.IconKeyToGeometryConverter.HasKey(key)
+                        || (Avalonia.Application.Current!.TryGetResource(key, null, out var g) && g is Avalonia.Media.Geometry), $"{section}: {key}");
+        }
     }
 
     [Fact]

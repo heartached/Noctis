@@ -95,6 +95,7 @@ public static class MemoryTrim
             _deferred = false;
             _holdAfterStop = false;
             _compactWanted = false;
+            _longIdleOwed = false;
             ApplyLatencyModeLocked();
         }
     }
@@ -145,6 +146,7 @@ public static class MemoryTrim
 
     private static bool _compactedThisIdle; // one compacting collection per idle stretch (guarded by Gate)
     private static bool _compactWanted; // a large release asked for one more (guarded by Gate)
+    private static bool _longIdleOwed;  // a stop's trim a minute on has not run yet (guarded by Gate)
 
     /// <summary>
     /// As <see cref="RequestAfterIdle(string)"/>, after a large release (a view of tens of MB let
@@ -208,7 +210,11 @@ public static class MemoryTrim
         // for LongIdle, and are checked again when it fires. Quiet on top so the timer never
         // lands a clock tick short of it.
         bool desktop;
-        lock (Gate) desktop = _appInBackground is not null;
+        lock (Gate)
+        {
+            desktop = _appInBackground is not null;
+            _longIdleOwed = !playing && (runDeferred || desktop);
+        }
         if (!playing && (runDeferred || desktop))
             RequestAfterIdle(runDeferred ? "playback stopped (deferred trim)" : "playback stopped", LongIdle + Quiet);
     }
@@ -280,6 +286,7 @@ public static class MemoryTrim
                 custom(trimWorkingSet);
                 if (Compactor != null) CompactWhenSilent();
                 ReleaseHoldIfIdle();
+                AskAgainAtLongIdle();
                 return;
             }
             bool longIdle;
@@ -334,11 +341,36 @@ public static class MemoryTrim
                 }
             }
             DebugLog.Write("Memory", line);
+            AskAgainAtLongIdle();
         }
         catch
         {
             // A trim is best effort; never let it surface.
         }
+    }
+
+    /// <summary>
+    /// One request is pending at a time, the latest: a short one made inside the minute after
+    /// playback stopped (the Settings view let go, a scan) took the place of the stop's request
+    /// for the minute, ran too early for the compaction, the low-latency mode put back and the
+    /// owed working-set trim, and nothing asked again (12-01 Settings release). On the desktop,
+    /// with playback still stopped short of <see cref="LongIdle"/>, the minute is asked for again.
+    /// </summary>
+    private static void AskAgainAtLongIdle()
+    {
+        long wait;
+        lock (Gate)
+        {
+            if (!_longIdleOwed) return;
+            wait = (long)LongIdle.TotalMilliseconds - (Now() - _idleSince);
+            if (AudioPlaying || wait <= 0)
+            {
+                // Playing again (the next stop asks anew), or this run was the minute's.
+                _longIdleOwed = false;
+                return;
+            }
+        }
+        RequestAfterIdle("playback stopped (asked again)", TimeSpan.FromMilliseconds(wait) + Quiet);
     }
 
     /// <summary>
@@ -403,6 +435,7 @@ public static class MemoryTrim
                 return $"no compacting collection: {before.FragmentedBytes / 1048576} MB fragmented, heap {before.HeapSizeBytes / 1048576} MB";
             var pauseBefore = GC.GetTotalPauseDuration();
             GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GcWatch.Asking("MemoryTrim.Compact");
             GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
             var after = GC.GetGCMemoryInfo();
             return $"compacting collection after {(Now() - _idleSince) / 1000} s idle: heap {before.HeapSizeBytes / 1048576} MB -> " +
@@ -435,6 +468,7 @@ public static class MemoryTrim
             var index = GC.GetGCMemoryInfo(GCKind.Background).Index;
             // No compaction, and no LOH CompactOnce: that would ride along on the next blocking
             // gen2, which is exactly the pause this avoids.
+            GcWatch.Asking("MemoryTrim.BackgroundCollect");
             GC.Collect(2, GCCollectionMode.Forced, blocking: false, compacting: false);
             var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
             while (GC.GetGCMemoryInfo(GCKind.Background).Index == index)

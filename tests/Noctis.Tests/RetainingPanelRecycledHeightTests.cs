@@ -146,7 +146,8 @@ public class RetainingPanelRecycledHeightTests
         var win = new Window { Width = 1600, Height = 1000, Content = view };
         win.Show();
         for (var i = 0; i < 40 && list.GetRealizedContainers().Count() < 5; i++) Pump(1);
-        var sv = list.FindDescendantOfType<ScrollViewer>()!;
+        // 12-17e: the page scrolls as one (the list has no scroll viewer of its own).
+        var sv = view.FindControl<ScrollViewer>("PageScrollViewer")!;
         var y = 0.0;
         foreach (var step in new[] { 3.0, 5, 13, 41, 14, 14, 15, 14, 23, 49, 31 }.Concat(Enumerable.Repeat(13.0, 150)).Concat(Enumerable.Repeat(-17.0, 80)))
         {

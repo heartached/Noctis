@@ -30,10 +30,10 @@
 	     folders picked through the Storage Access Framework still need neither. -->
 	<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 	<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-	<!-- The media notification itself. Declaring it is necessary but not sufficient: from
-	     API 33 this is a runtime permission, so MainActivity asks for it as well. Refusal
-	     only costs the notification and the lock-screen card — the service still runs in the
-	     foreground and playback is unaffected. -->
+	<!-- Notifications: from API 33 a runtime permission. The app says what it is for first and
+	     asks from there, once (NotificationsViewModel, GitHub #316). It gates the download
+	     notification; the media notification is a media-session one, which Android exempts.
+	     Refusal never stops playback: the service still runs in the foreground. -->
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<!-- Adaptive + themed launcher icon (mipmap-anydpi-v26), generated from the logo by
 	     scripts/android/make-icons.py. @drawable/icon (the 2000 px logo) is still the splash icon. -->

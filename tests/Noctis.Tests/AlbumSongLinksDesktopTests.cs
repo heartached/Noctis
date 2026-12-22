@@ -270,10 +270,10 @@ public class AlbumSongLinksDesktopTests : IDisposable
         Assert.Equal(result.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase), result);
     }
 
-    // ── Adjacent: a tile's Add to Playlist and Home's recent rail list the album page's songs ──
+    // ── Adjacent: a tile's Add to Playlist lists the album page's songs ──
 
     [Fact]
-    public void ATilesAddToPlaylist_AndHomesRecentRail_TakeTheLinkedSongToo_SeveralAlbumsTheirOwn()
+    public void ATilesAddToPlaylist_TakesTheLinkedSongToo_SeveralAlbumsTheirOwn()
     {
         var single = AlbumOf(Song("Hit - Single", "OsamaSon", "OsamaSon", "Hit"));
         var album = AlbumOf(Song("Album B", "OsamaSon", "OsamaSon", "Intro"));
@@ -284,7 +284,6 @@ public class AlbumSongLinksDesktopTests : IDisposable
 
         Assert.Equal(new[] { "Intro", "Hit" }, Helpers.AlbumTile.PlaylistTracks(new[] { album }).Select(t => t.Title));
         Assert.Equal(new[] { "Hit", "Intro" }, Helpers.AlbumTile.PlaylistTracks(new[] { single, album }).Select(t => t.Title));
-        Assert.Equal(new[] { "Intro", "Hit" }, HomeViewModel.BuildRecentRail(new[] { album }, maxTracks: 8).Tracks.Select(t => t.Title));
     }
 
     // ── Through the library: removal, missing, a new album key ──

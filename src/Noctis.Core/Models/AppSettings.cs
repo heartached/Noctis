@@ -86,6 +86,12 @@ public class AppSettings : IJsonOnDeserializing
     /// (<see cref="OnDeserializing"/>).</summary>
     public bool AlbumShowSongHearts { get; set; } = true;
 
+    /// <summary>Album pages list, under the songs, the songs of a partly owned album the library
+    /// does not have (Discord 12-15, Otter; off for Duckyvictus). Looked up on Deezer when an
+    /// album page opens, only for an album the tags show is incomplete, cached 30 days, and
+    /// never while Deezer is switched off under Metadata providers; on by default.</summary>
+    public bool AlbumShowMissingSongs { get; set; } = true;
+
     /// <summary>File paths explicitly removed from the library. Skipped during rescans.</summary>
     public List<string> ExcludedFilePaths { get; set; } = new();
 
@@ -179,9 +185,22 @@ public class AppSettings : IJsonOnDeserializing
     /// Off shows them in the plain text colour.</summary>
     public bool AccentTrackLinks { get; set; } = true;
 
+    /// <summary>Discord 12-19 (Andre): a song row clicked (or double-clicked to play) stays marked.
+    /// Off: a row picked by a plain click shows no mark; Ctrl / Shift / key selections still do.</summary>
+    public bool HighlightClickedSong { get; set; } = true;
+
+    /// <summary>Discord 12-19 (Luwi): how song lists mark the playing song: "FullRow" (the accent
+    /// fill) or "TitleOnly" (no fill, the title in the accent colour).</summary>
+    public string PlayingSongHighlight { get; set; } = "FullRow";
+
     /// <summary>GitHub #240: the window and page background take a subtle shade of the accent
     /// colour (App.SetAccent via AccentWindowTint). Off keeps the theme's own colours.</summary>
     public bool TintWindowWithAccent { get; set; }
+
+    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders, how strong the outlines
+    /// round the player bar, the sidebar, pop-ups, menus and the glass panels are: "None",
+    /// "Subtle", "Normal" (the themes as drawn) or "Strong" (App.SetBorders via BorderStrength).</summary>
+    public string Borders { get; set; } = "Normal";
 
     /// <summary>Settings › Appearance › App Icon: id of the window/taskbar/tray icon
     /// ("classic", "blush", "sky", ...). Unknown ids fall back to classic.</summary>
@@ -298,6 +317,11 @@ public class AppSettings : IJsonOnDeserializing
     /// computer only on an unmetered network (Wi-Fi), never over mobile data. On by default.</summary>
     public bool MobileDownloadWifiOnly { get; set; } = true;
 
+    /// <summary>Phone, Android 13 and later (GitHub #316): the start's note on notifications was
+    /// answered (Allow Notifications or Not Now), so it is not shown again. Settings › Library ›
+    /// Downloads › Notifications stays the way back.</summary>
+    public bool MobileNotificationsAnswered { get; set; }
+
     /// <summary>Phone, Account › Only Songs on This Phone (Discord #mobile-beta 12-08, 12-10): the
     /// computer's songs the phone has not downloaded stay off the phone's library, while playlists,
     /// favorites and plays still sync for the songs it has. Off by default.</summary>
@@ -347,6 +371,24 @@ public class AppSettings : IJsonOnDeserializing
     public bool WatchFoldersEnabled { get; set; } = true;
 
     /// <summary>
+    /// Hide songs when their drive is disconnected (Discord, jfoifs): a music folder on an SD
+    /// card, USB drive or share that is away takes its songs out of every list, nothing
+    /// deleted; back, they return and that folder alone is scanned. Which folders are away is
+    /// never saved. Off by default: off, a folder that is away leaves its songs listed and a scan
+    /// is abandoned, as before.
+    /// </summary>
+    public bool HideSongsOnDisconnectedDrives { get; set; }
+
+    /// <summary>
+    /// "Skip songs you already have" (owner 12-16): a file a scan, the folder watcher or a drop
+    /// finds for the first time stays out of the library when it is the same song on the same
+    /// release as one already in it (<see cref="Services.DuplicateMatcher.IsSameSong"/>). No file
+    /// is moved, changed or deleted, and songs already in the library stay. Off by default, so
+    /// nobody's library changes by itself; off again, the next scan brings the skipped files in.
+    /// </summary>
+    public bool SkipKnownSongs { get; set; }
+
+    /// <summary>
     /// Inbox for new music (Discord request, MusicBee's Inbox): songs a scan or the folder
     /// watcher finds for the first time in a music folder that already holds songs wait in
     /// the Inbox, out of the library views, until added to the library or deleted. A new
@@ -376,6 +418,15 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>Opt-in: download new releases in the background and install them at the next launch
     /// (Windows Inno install, Linux AppImage/tarball; macOS downloads only). Off = manual Update button.</summary>
     public bool AutoInstallUpdates { get; set; } = false;
+
+    /// <summary>GitHub #323: Settings › Advanced › Automatic Backup (DataBackup). Off = backups only by hand.</summary>
+    public bool AutoBackupEnabled { get; set; } = false;
+
+    /// <summary>GitHub #323: where backups go. Empty = Documents/Noctis Backups (DataBackup.DefaultFolder).</summary>
+    public string BackupFolder { get; set; } = string.Empty;
+
+    /// <summary>GitHub #323: how often an automatic backup is made: "Day", "Week" or "Month".</summary>
+    public string BackupInterval { get; set; } = "Week";
 
     /// <summary>Shows the Developer section (version manager + debug logs) in Settings → About.</summary>
     public bool DeveloperMode { get; set; } = false;
@@ -503,6 +554,11 @@ public class AppSettings : IJsonOnDeserializing
     /// and turns Shuffle off).</summary>
     public bool KeepShuffleOn { get; set; }
 
+    /// <summary>Previous Restarts the Song (Discord 12-16): after the song's first 3 seconds the
+    /// first press of Previous starts it over. Off, Previous always goes to the song before (and
+    /// starts the song over only when there is none). On by default, as it always was.</summary>
+    public bool PreviousRestartsSong { get; set; } = true;
+
     /// <summary>Show Where Music Plays From (Discord 11-24, sina): the queue drawer's "Playing from …"
     /// link to the page the queue was started from. On by default (it is not on the island).</summary>
     public bool ShowPlaySource { get; set; } = true;
@@ -569,6 +625,33 @@ public class AppSettings : IJsonOnDeserializing
     /// value starts at <see cref="ArtistVideoQualities.Standard"/>, what the app did before. Each
     /// quality has its own cache file, so two computers sharing a data folder keep theirs.</summary>
     public string ArtistVideoQuality { get; set; } = ArtistVideoQualities.Default;
+
+    /// <summary>Settings › Artwork › Artist Logos (Discord 12-15): where the artist page's
+    /// lettering of the name comes from, one of <see cref="ArtistArtSources.All"/>; also the wide
+    /// header image where Apple Music has none. Apple Music by default.</summary>
+    public string ArtistLogoSource { get; set; } = ArtistArtSources.DefaultMain;
+
+    /// <summary>The source asked only when <see cref="ArtistLogoSource"/> has nothing for the
+    /// artist. None by default, so nothing changes by itself.</summary>
+    public string ArtistLogoFallback { get; set; } = ArtistArtSources.DefaultFallback;
+
+    /// <summary>The user's own fanart.tv personal API key (sent as client_key). Protected at
+    /// rest and kept per computer like the scrobbler tokens (PersistenceService).</summary>
+    public string FanartApiKey { get; set; } = "";
+
+    /// <summary>The user's own TheAudioDB API key (its free key may only be used for
+    /// development). Protected at rest and kept per computer like <see cref="FanartApiKey"/>.</summary>
+    public string TheAudioDbApiKey { get; set; } = "";
+
+    /// <summary>Settings › Artwork › Artist Picture (Discord 12-15, Duckyvictus): the artist
+    /// page shows the picture as a circle (Apple Music's look, the default) or across the whole
+    /// header when there is no wide image, one of <see cref="ArtistPictureStyles.All"/>.</summary>
+    public string ArtistPictureStyle { get; set; } = ArtistPictureStyles.Default;
+
+    /// <summary>Settings › Artwork › Artist Page Colour: the artist page takes on its picture's
+    /// colour, as Apple Music's does. On by default (owner 12-17, design A; never in a release
+    /// before that).</summary>
+    public bool ArtistPageTintEnabled { get; set; } = true;
 
     /// <summary>The cap of that cache in MB; one of <see cref="AnimatedArtworkCacheSizeChoices"/>.</summary>
     public int AnimatedArtworkCacheMb { get; set; } = 1024;
@@ -866,6 +949,16 @@ public class AppSettings : IJsonOnDeserializing
     /// with Albums / Songs / Time / Genre columns, like the Songs page).</summary>
     public string ArtistViewMode { get; set; } = "grid";
 
+    /// <summary>Genres page sort: "name", "songs", "albums" or "time" (total length).</summary>
+    public string GenreSortMode { get; set; } = "name";
+
+    /// <summary>Genres page sort direction.</summary>
+    public bool GenreSortAscending { get; set; } = true;
+
+    /// <summary>Genres page layout: "grid" (the colour wall of tiles, the default) or "list"
+    /// (rows with Albums / Songs / Time columns).</summary>
+    public string GenreViewMode { get; set; } = "grid";
+
     /// <summary>GitHub #233: leave artists with fewer than <see cref="SmallArtistMinSongs"/>
     /// songs out of the Artists page (search and artist links still reach them). Off by default.</summary>
     public bool HideSmallArtists { get; set; }
@@ -884,6 +977,9 @@ public class AppSettings : IJsonOnDeserializing
     /// (release date), "oldest" (undated releases last) or "name" (A–Z). One setting for
     /// both tabs and every artist.</summary>
     public string ArtistReleaseSortMode { get; set; } = "newest";
+    /// <summary>Artist page, Songs tab order: "plays", "newest", "added", "title" or "album"
+    /// (grouped, an album line above its songs). One setting for every artist.</summary>
+    public string ArtistSongSortMode { get; set; } = "plays";
 
     /// <summary>Whether the artist page Overview's "Similar Artists" section shows its
     /// tiles (Luwi, Discord 10-04). One setting for every artist; defaults to expanded,
@@ -922,62 +1018,40 @@ public class AppSettings : IJsonOnDeserializing
     /// for All. Unknown values load as All.</summary>
     public string AlbumReleaseTypeFilter { get; set; } = "";
 
-    // ── Home section collapse state ──
-    // Every Home section can be folded away to its header, so the page can be cut down
-    // to only the rows the user currently cares about. All default to expanded — the
-    // pre-feature layout — so an existing install sees no change until it collapses one.
-
-    /// <summary>Whether Home's "Most Listened To" section shows its rows.</summary>
-    public bool HomeTopSongsExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Top Artists" section shows its rows.</summary>
-    public bool HomeTopArtistsExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Recently Played" section shows its rows.</summary>
-    public bool HomeRecentlyPlayedExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's time-of-day rotation section shows its rows.</summary>
-    public bool HomeTimeRotationExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Heavy rotation" section shows its rows.</summary>
-    public bool HomeHeavyRotationExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Recently rediscovered" section shows its rows.</summary>
-    public bool HomeRediscoveredExpanded { get; set; } = true;
-
-    /// <summary>Whether Home's "Last Played" section shows its rows.</summary>
-    public bool HomeLastPlayedExpanded { get; set; } = true;
+    // ── Home (owner 12-18, Home design E) ──
 
     /// <summary>Settings toggle (Appearance): show the "Heavy rotation" row on Home at all.</summary>
     public bool HomeShowHeavyRotation { get; set; } = true;
 
-    // GitHub #159: how many albums Home's Albums (recently played) and New in Library rows
-    // show, and which of the two comes first. Defaults keep the Albums row as it was (six).
+    /// <summary>Home's sections top to bottom by key (<see cref="Services.HomeSections"/>), as
+    /// each section's Move up / Move down left them; empty is the default order. Read through
+    /// <see cref="Services.HomeSections.NormalizeOrder"/>: unknown keys are dropped.</summary>
+    public List<string> HomeSectionOrder { get; set; } = new();
 
-    /// <summary>Albums shown in Home's recently played Albums row; one of <see cref="HomeAlbumCountChoices"/>.</summary>
-    public int HomeRecentAlbumsCount { get; set; } = 6;
+    /// <summary>The Home sections hidden with their menu's Hide (keys of
+    /// <see cref="Services.HomeSections"/>); Settings › Home shows them again.</summary>
+    public List<string> HomeHiddenSections { get; set; } = new();
 
-    /// <summary>Albums shown in Home's New in Library row (newest added first); one of <see cref="HomeAlbumCountChoices"/>.</summary>
-    public int HomeNewAlbumsCount { get; set; } = 10;
+    /// <summary>Songs Home's Most Played list shows; one of <see cref="HomeMostPlayedChoices"/>.</summary>
+    public int HomeMostPlayedCount { get; set; } = 12;
 
-    /// <summary>Whether Home's "New in Library" section shows its rows.</summary>
-    public bool HomeNewAlbumsExpanded { get; set; } = true;
+    /// <summary>Settings toggle: Home shows the yearly story card in its season (December and
+    /// January, owner 12-19). Off: never.</summary>
+    public bool HomeShowStoryCard { get; set; } = true;
 
-    /// <summary>Whether Home's "From your Last.fm" section (GitHub #177) shows its rows.</summary>
-    public bool HomeLastFmExpanded { get; set; } = true;
+    /// <summary>The last season (story year) whose Home card was played or put away with its x:
+    /// it stays away until next December. 0: none.</summary>
+    public int HomeStoryCardDoneYear { get; set; }
 
-    /// <summary>Whether Home's "Discover on Last.fm" section (GitHub #177) shows its list.</summary>
-    public bool HomeLastFmDiscoverExpanded { get; set; } = true;
+    /// <summary>The Home story card's Later: hidden until this local time (a week after).</summary>
+    public DateTime? HomeStoryCardLaterUntil { get; set; }
 
-    /// <summary>Show New in Library above the recently played Albums row (default: below it).</summary>
-    public bool HomeNewAlbumsFirst { get; set; }
+    /// <summary>The counts Most Played's Show pill offers.</summary>
+    public static IReadOnlyList<int> HomeMostPlayedChoices { get; } = new[] { 12, 24 };
 
-    /// <summary>The counts the Home album rows offer (Settings picker and the row's own pill).</summary>
-    public static IReadOnlyList<int> HomeAlbumCountChoices { get; } = new[] { 6, 10, 20, 50, 100 };
-
-    /// <summary>The nearest of <see cref="HomeAlbumCountChoices"/>: a hand-edited value snaps.</summary>
-    public static int SnapHomeAlbumCount(int count) =>
-        HomeAlbumCountChoices.MinBy(c => Math.Abs((long)c - count));
+    /// <summary>The nearest of <see cref="HomeMostPlayedChoices"/>: a hand-edited value snaps.</summary>
+    public static int SnapHomeMostPlayedCount(int count) =>
+        HomeMostPlayedChoices.MinBy(c => Math.Abs((long)c - count));
 
     /// <summary>Opacity of the playback bar's glass fill (0 = fully transparent, 1 = solid).
     /// Controls only the background, not the bar's text/controls. Default 0.4 matches the
@@ -1007,6 +1081,10 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>The nearest of <see cref="UiScaleChoices"/>: a hand-edited value snaps.</summary>
     public static int SnapUiScale(int percent) =>
         UiScaleChoices.MinBy(c => Math.Abs((long)c - percent));
+
+    /// <summary>The main window's title bar (Discord 12-15): <see cref="TitleBarStyleSettings"/>
+    /// names, "Default" = the system's bar. Per computer: what a platform can draw differs.</summary>
+    public string TitleBarStyle { get; set; } = TitleBarStyleSettings.DefaultSetting;
 
     /// <summary>Opacity of the white track box (song info card) inside the playback bar
     /// (0 = no box, 1 = solid white). Default 0.07 is the reference LCD's soft lift.</summary>
@@ -1102,6 +1180,10 @@ public class AppSettings : IJsonOnDeserializing
     /// "Cascade" (tilted diagonal path with the track text beside it) or "Collage" (mosaic) —
     /// see <see cref="CoverFlowLayout"/>. Also stepped by the top-bar pill segment.</summary>
     public string CoverFlowLayout { get; set; } = CoverFlowLayouts.DefaultSetting;
+
+    /// <summary>What the Cover Flow page shows: "UpNext" (default, the queue) or "Albums" (the
+    /// library's albums); see <see cref="CoverFlowSource"/>. Set from its View menu.</summary>
+    public string CoverFlowSource { get; set; } = CoverFlowSources.DefaultSetting;
 
     /// <summary>Player island extras (Settings → Appearance → Player Island Buttons) for
     /// podcast / audiobook listening: skip back/forward by <see cref="PlaybackBarSkipSeconds"/>,
@@ -1299,6 +1381,10 @@ public class AppSettings : IJsonOnDeserializing
     /// Read by LibraryService when it builds albums.</summary>
     public List<AlbumSongLink> AlbumSongLinks { get; set; } = new();
 
+    /// <summary>Releases kept by their song links after their last own file went (Link &amp; Save
+    /// Space, <see cref="LinkedRelease"/>). Read by LibraryService when it builds albums.</summary>
+    public List<LinkedRelease> LinkedReleases { get; set; } = new();
+
     /// <summary>GitHub #193: the one-time re-read of songs a 1.6.8 grouping re-keyed without
     /// keeping their own album artist (LibraryService.ResolveUngroupedAlbumsAsync) has run.</summary>
     public bool AlbumGroupingOriginalsRead { get; set; }
@@ -1344,6 +1430,15 @@ public class AppSettings : IJsonOnDeserializing
     /// genre text. Settings saved before the list existed load GenreSeparators.Defaults (","); an
     /// emptied list stays empty.</summary>
     public List<string> GenreTagSeparators { get; set; } = GenreSeparators.Defaults.ToList();
+
+    /// <summary>Discord (Halil, 12-17): genre renames and merges made on the Genres page, oldest
+    /// first ("Hip Hop" shows as "Hip-Hop"). Read-time only (<see cref="GenreRules"/>): files keep
+    /// their genre text.</summary>
+    public List<GenreAlias> GenreAliases { get; set; } = new();
+
+    /// <summary>Discord (Halil, 12-17): genres that differ only in hyphens, spaces and case are one
+    /// genre, shown in the spelling most songs use (<see cref="GenreRules.MergeSpellings"/>). Off by default.</summary>
+    public bool MergeGenreSpellings { get; set; }
 
     /// <summary>The join (ArtistCredit.JoinText) the indexed artist credits were read with —
     /// multi-value artist tags are joined with it. Every build before GitHub #117 used ", ".
@@ -1620,6 +1715,13 @@ public class AppSettings : IJsonOnDeserializing
     /// artwork background shows as usual.</summary>
     public string LyricsBackgroundMediaPath { get; set; } = "";
 
+    /// <summary>Discord 12-17 (Halil): the Lyrics Background pop-up's Video mode. Off keeps
+    /// <see cref="LyricsBackgroundMediaPath"/> (so switching back to Video restores it) while the
+    /// page shows the Artwork / Solid / Gradient choice instead. True in older files: a chosen
+    /// video kept showing, as it did before the mode existed. Per-song and per-album clips are
+    /// not affected. Kept on this computer with the file it describes.</summary>
+    public bool LyricsBackgroundMediaOn { get; set; } = true;
+
     /// <summary>Per-song / per-album lyrics background clips: "track:{id}" or "album:{id}"
     /// → a copy under the data root (see Helpers.LyricsBackgroundOverrides). A song's own
     /// clip beats its album's, which beats <see cref="LyricsBackgroundMediaPath"/>.</summary>
@@ -1649,6 +1751,9 @@ public class AppSettings : IJsonOnDeserializing
 
     /// <summary>Share Lyrics › Lyrics Page: readability tint strength, 0–100.</summary>
     public int ShareLyricsPageBackgroundStrength { get; set; } = 70;
+
+    /// <summary>The listening story's mute button / M: the next story and the next run open with it.</summary>
+    public bool RecapMusicMuted { get; set; }
 
     /// <summary>No longer read (the Share Lyrics watermark option was removed 12-13; cards carry
     /// no wordmark). Kept so older settings files load and save unchanged.</summary>
@@ -1777,8 +1882,13 @@ public class AppSettings : IJsonOnDeserializing
 
     /// <summary>GitHub #184: the lyrics page's background (blurred cover, flowing style,
     /// background video, colour) reaches the window's left edge under the sidebar rail, so
-    /// the rail sits on the artwork instead of a dark column. Off by default.</summary>
-    public bool LyricsBackgroundBehindSidebar { get; set; }
+    /// the rail sits on the artwork instead of a dark column. On by default since Discord
+    /// 12-17 (Mistery): the plain strip beside the moving background read as a bug.</summary>
+    public bool LyricsBackgroundBehindSidebar { get; set; } = true;
+
+    /// <summary>False in settings from while <see cref="LyricsBackgroundBehindSidebar"/> was off by
+    /// default: it is turned on once, then the user's choice stands.</summary>
+    public bool LyricsBehindSidebarDefaultApplied { get; set; }
 
     /// <summary>Discord 12-08: the lyrics side panel paints the theme's drawer colour behind its
     /// lyrics: no artwork, colour, gradient, flowing motion or blur, so only the lyrics move.
@@ -1808,6 +1918,10 @@ public class AppSettings : IJsonOnDeserializing
     /// <summary>GitHub #194: when a lyrics view opens on a song with plain lyrics only and the preferred
     /// type is synced, look for synced lyrics and save them if found; otherwise the plain lyrics stay.</summary>
     public bool LyricsUpgradePlain { get; set; }
+
+    /// <summary>GitHub #326: with <see cref="LyricsUpgradePlain"/> on and word-synced preferred, line-synced
+    /// lyrics are looked up too and replaced only by word-synced ones. Off (and absent in older files): plain only.</summary>
+    public bool LyricsUpgradeLineSynced { get; set; }
 
     /// <summary>GitHub #195: songs new to the library go through a background bulk lyrics run.</summary>
     public bool LyricsAutoFindNew { get; set; }
@@ -1971,8 +2085,10 @@ public class AppSettings : IJsonOnDeserializing
         PlayCountThresholdPercent = SnapPlayCountThreshold(PlayCountThresholdPercent);
         ScrobbleThresholdPercent = SnapScrobbleThreshold(ScrobbleThresholdPercent);
         UiScalePercent = SnapUiScale(UiScalePercent);
-        HomeRecentAlbumsCount = SnapHomeAlbumCount(HomeRecentAlbumsCount);
-        HomeNewAlbumsCount = SnapHomeAlbumCount(HomeNewAlbumsCount);
+        HomeMostPlayedCount = SnapHomeMostPlayedCount(HomeMostPlayedCount);
+        HomeSectionOrder = Services.HomeSections.NormalizeOrder(HomeSectionOrder).SequenceEqual(Services.HomeSections.DefaultOrder)
+            ? new() : Services.HomeSections.NormalizeOrder(HomeSectionOrder);
+        HomeHiddenSections = Services.HomeSections.NormalizeHidden(HomeHiddenSections);
         PlaybackBarBackgroundOpacity = Math.Clamp(PlaybackBarBackgroundOpacity, 0, 1);
         BackgroundBlurAmount = double.IsFinite(BackgroundBlurAmount)
             ? Math.Clamp(BackgroundBlurAmount, 0, 1)

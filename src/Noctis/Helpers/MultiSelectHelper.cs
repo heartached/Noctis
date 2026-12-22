@@ -86,6 +86,22 @@ public static class MultiSelectHelper
         return true;
     }
 
+    /// <summary>The press landed in the tile's padding (the gap around its cover and caption).
+    /// With one row height (1.6.9 spacing) a one-line caption leaves room under it inside the
+    /// tile: that counts as gap too, so the press is tested against the cover + caption.</summary>
+    public static bool IsInTilePadding(Button tile, PointerPressedEventArgs e)
+    {
+        if (tile.Content is Control content && content.Bounds.Width > 0 && content.Bounds.Height > 0)
+        {
+            var q = e.GetPosition(content);
+            return q.X < 0 || q.Y < 0 || q.X > content.Bounds.Width || q.Y > content.Bounds.Height;
+        }
+        var p = e.GetPosition(tile);
+        var pad = tile.Padding;
+        return p.X < pad.Left || p.Y < pad.Top
+            || p.X > tile.Bounds.Width - pad.Right || p.Y > tile.Bounds.Height - pad.Bottom;
+    }
+
     /// <summary>
     /// A plain left press on an item of a multi-selection keeps the selection until the button
     /// comes up: a drag that starts from the press carries the whole selection (DragFileBehavior,
@@ -155,6 +171,7 @@ public static class MultiSelectHelper
         HashSet<T> selected, IEnumerable<ListBoxItem> realizedRows) where T : class
     {
         e.Handled = true;
+        ForgetClickPick(selected);
         anchor = SelectRange(ordered, anchor, target, e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier), selected);
         foreach (var row in realizedRows)
             SetSelectedVisual(row, row.DataContext is T d && selected.Contains(d));
@@ -379,6 +396,7 @@ public static class MultiSelectHelper
         }
 
         e.Handled = true;
+        ForgetClickPick(selectedData);
         if (selectedData.Contains(data))
         {
             selectedData.Remove(data);
@@ -398,9 +416,31 @@ public static class MultiSelectHelper
     {
         selectedData.Clear();
         selectedData.Add(data);
+        NoteClickPick(selectedData, data);
         foreach (var row in realizedRows)
             SetSelectedVisual(row, ReferenceEquals(row.DataContext, data));
     }
+
+    // ── A row picked by a plain click (Settings › Appearance › Highlight Clicked Song) ──
+    //
+    // Discord 12-19 (Andre): the row clicked to play a song stays marked while the next one
+    // plays. With the setting off that one row shows no mark; a selection built on purpose
+    // (Ctrl / Shift, Ctrl+A, the arrow keys, checkbox mode) still does. The pick is remembered
+    // per selection set, so a row scrolled out and back (a recycled container) is still known.
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> ClickPicks = new();
+
+    /// <summary>The selection became <paramref name="data"/> alone through a plain click.</summary>
+    public static void NoteClickPick<T>(HashSet<T> selectedData, T data) where T : class =>
+        ClickPicks.AddOrUpdate(selectedData, data);
+
+    /// <summary>The selection was changed on purpose (Ctrl, Shift, Ctrl+A, the keys).</summary>
+    public static void ForgetClickPick(object selectedData) => ClickPicks.Remove(selectedData);
+
+    /// <summary>The selection is one row, picked by a plain click.</summary>
+    public static bool IsClickPick<T>(HashSet<T> selectedData) where T : class =>
+        selectedData.Count == 1 && ClickPicks.TryGetValue(selectedData, out var pick)
+        && pick is T row && selectedData.Contains(row);
 
     /// <summary>The realized rows of the list that holds <paramref name="item"/>.</summary>
     private static IEnumerable<ListBoxItem> RowsOf(ListBoxItem item) =>
@@ -448,6 +488,7 @@ public static class MultiSelectHelper
             return false;
 
         e.Handled = true;
+        ForgetClickPick(selectedData);
 
         if (listBox.ItemsSource is not System.Collections.IEnumerable items) return true;
         var allData = items.OfType<T>().ToList();

@@ -38,6 +38,12 @@ namespace Noctis.Views;
 /// The page stays hidden throughout (its IsVisible binding), so the layout manager never
 /// touches it afterwards until it is shown. A click (or search) on a page part-way through
 /// finishes its attach steps at once and leaves the rest to the normal layout pass.
+/// <para>
+/// Sub-tabs (layout B, owner 12-19): a page's hidden sub-tab containers (SettingsSubTabPage) are
+/// warmed with it, the same three steps, so picking a sub-tab later builds nothing. A page that
+/// was put together on a click (never warmed, or only part-way) gets a pass of its own for its
+/// sub-tabs that are not shown, once the pages not visited yet are done.
+/// </para>
 /// </summary>
 public partial class SettingsView
 {
@@ -58,10 +64,12 @@ public partial class SettingsView
     /// <summary>Largest subtree (logical controls) attached in one step.</summary>
     internal const int WarmUpLeafSize = 8;
 
-    private sealed class WarmPage(string tab, Control page)
+    private sealed class WarmPage(string tab, Control page, bool subTabsOnly = false)
     {
         public string Tab { get; } = tab;
         public Control Page { get; } = page;
+        /// <summary>Only the page's hidden sub-tab containers: the page itself is already built.</summary>
+        public bool SubTabsOnly { get; } = subTabsOnly;
         public Queue<(Action Run, string Label)> Attach { get; } = new();
         public Queue<Visual>? Templates;
         public List<Control>? Cards;
@@ -85,7 +93,7 @@ public partial class SettingsView
     internal IReadOnlyCollection<string> PartialTabsForTests => _partialPages.Keys;
 
     /// <summary>Test hook: true while pages are still waiting for (part of) their warm-up.</summary>
-    internal bool HasWarmUpWorkForTests => _deferredTabPages.Count > 0 || _warming is not null;
+    internal bool HasWarmUpWorkForTests => HasWarmUpWork();
 
     private void InitWarmUp()
     {
@@ -133,7 +141,18 @@ public partial class SettingsView
         return timer;
     }
 
-    private bool HasWarmUpWork() => _deferredTabPages.Count > 0 || _warming is not null;
+    private bool HasWarmUpWork() => _deferredTabPages.Count > 0 || _warming is not null || _subTabWarmPending.Count > 0;
+
+    /// <summary>Pages built on a click whose hidden sub-tabs still wait for their warm-up.</summary>
+    private readonly List<string> _subTabWarmPending = new();
+
+    /// <summary><paramref name="tab"/>'s page was put together on a click: warm its sub-tabs later.</summary>
+    private void QueueSubTabWarmUp(string tab)
+    {
+        if (!_subTabPages.ContainsKey(tab) || _subTabWarmPending.Contains(tab)) return;
+        _subTabWarmPending.Add(tab);
+        if (IsEffectivelyVisible) StartWarmUp();
+    }
 
     private bool CanWarmUp() =>
         WarmUpEnabled && _tabHost is not null && _trackedViewModel is not null
@@ -201,7 +220,17 @@ public partial class SettingsView
     /// <summary>The unvisited page nearest the shown one on the rail (the next one down on a tie).</summary>
     private WarmPage? BeginNextWarmPage()
     {
-        if (_deferredTabPages.Count == 0 || _trackedViewModel is not { } vm) return null;
+        if (_trackedViewModel is not { } vm) return null;
+        if (_deferredTabPages.Count == 0)
+        {
+            while (_subTabWarmPending.Count > 0)
+            {
+                var pending = _subTabWarmPending[0];
+                _subTabWarmPending.RemoveAt(0);
+                if (TabPageFor(pending) is { Parent: not null } built) return new WarmPage(pending, built, subTabsOnly: true);
+            }
+            return null;
+        }
         var keys = vm.Sections.Select(s => s.Key).ToList();
         var at = Math.Max(0, keys.IndexOf(_shownTab ?? vm.SelectedSettingsTab));
         var tab = _deferredTabPages.Keys
@@ -265,7 +294,10 @@ public partial class SettingsView
 
         if (warm.Templates is null)
         {
-            warm.Cards = warm.Page.GetVisualChildren().OfType<Control>().Where(c => c.IsVisible).ToList();
+            // A sub-tab not picked is hidden, yet warmed like the rest (picking it builds nothing).
+            warm.Cards = warm.SubTabsOnly
+                ? (_subTabPages.TryGetValue(warm.Tab, out var subs) ? subs.Where(p => !p.IsVisible).Cast<Control>().ToList() : new List<Control>())
+                : warm.Page.GetVisualChildren().OfType<Control>().Where(c => c.IsVisible || c is SettingsSubTabPage).ToList();
             warm.Templates = new Queue<Visual>(warm.Cards);
         }
         if (warm.Templates.TryDequeue(out var visual))
@@ -281,7 +313,7 @@ public partial class SettingsView
         // card, the rows of its borders and vertical stacks get theirs the same way and go
         // first (deepest first), so measuring their parent finds them done.
         if (warm.Measures is null && warm.Cards is { } cards
-            && TabPageFor(_shownTab) is { } shown && !ReferenceEquals(shown, warm.Page)
+            && TabPageFor(_shownTab) is { } shown && (warm.SubTabsOnly || !ReferenceEquals(shown, warm.Page))
             && LayoutInformation.GetPreviousMeasureConstraint(shown) is { } constraint
             && !double.IsInfinity(constraint.Width))
         {
@@ -307,7 +339,9 @@ public partial class SettingsView
     /// </summary>
     private static void PlanMeasure(Layoutable control, double width, List<(Layoutable, double, bool)> into, bool card = false)
     {
-        if (!control.IsVisible) return;
+        // A hidden sub-tab's container is opened up all the same: its cards get measured for
+        // when it is picked (measuring the container itself, hidden, does nothing).
+        if (!control.IsVisible && control is not SettingsSubTabPage) return;
         var inner = width - control.Margin.Left - control.Margin.Right;
         if (!double.IsNaN(control.Width)) inner = control.Width;
         inner = Math.Clamp(inner, control.MinWidth, Math.Max(control.MinWidth, control.MaxWidth));

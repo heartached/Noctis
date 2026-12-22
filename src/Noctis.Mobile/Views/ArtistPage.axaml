@@ -292,7 +292,7 @@
                                                 </Grid>
                                                 <TextBlock Name="CardSongs" Classes="artist-subtle" Text="{Binding SongsText}" FontSize="13" />
                                             </StackPanel>
-                                            <Button Grid.Column="2" Name="CardPlay" Classes="round card-play" VerticalAlignment="Center"
+                                            <Button Grid.Column="2" Name="CardPlay" Classes="round card-play" AutomationProperties.Name="{loc:T Mobile.Play}" VerticalAlignment="Center"
                                                     Command="{Binding $parent[views:ArtistPage].((vm:ArtistPageViewModel)DataContext).PlayCardCommand}"
                                                     CommandParameter="{Binding}">
                                                 <PathIcon FlowDirection="LeftToRight" Name="CardPlayGlyph" Data="{DynamicResource PhPlayFill}" RenderTransform="translate(-1.07px, 0px)" />
@@ -364,7 +364,7 @@
                                                             <TextBlock Classes="artist-subtle" Text="{Binding Subtitle}" FontSize="13" MaxLines="1"
                                                                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                                                         </StackPanel>
-                                                        <Button Grid.Column="2" Classes="icon" Margin="-2"
+                                                        <Button Grid.Column="2" Classes="icon" Margin="-2" AutomationProperties.Name="{loc:T Mobile.More}"
                                                                 Command="{Binding $parent[views:ShellView].((vm:ShellViewModel)DataContext).OpenTrackSheetCommand}"
                                                                 CommandParameter="{Binding Track}">
                                                             <PathIcon Data="{DynamicResource PhMore}" />
@@ -451,7 +451,7 @@
              artist's name between them once the big name has gone under them. -->
         <Grid Name="TopBar" VerticalAlignment="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,6,16,0">
             <controls:GlassPanel Classes="header-glass">
-                <Button Name="BackButton" Classes="glass-round" Command="{Binding Shell.NavigateBackCommand}">
+                <Button Name="BackButton" Classes="glass-round" AutomationProperties.Name="{loc:T Sidebar.BackTip}" Command="{Binding Shell.NavigateBackCommand}">
                     <PathIcon Classes="dir" Data="{DynamicResource PhBack}" />
                 </Button>
             </controls:GlassPanel>
@@ -459,7 +459,7 @@
                        TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0"
                        MaxLines="1" TextTrimming="CharacterEllipsis" Opacity="0" IsHitTestVisible="False" />
             <controls:GlassPanel Grid.Column="2" Classes="header-glass">
-                <Button Name="MoreButton" Classes="glass-round" Command="{Binding MoreCommand}">
+                <Button Name="MoreButton" Classes="glass-round" AutomationProperties.Name="{loc:T Mobile.More}" Command="{Binding MoreCommand}">
                     <PathIcon Data="{DynamicResource PhMore}" />
                 </Button>
             </controls:GlassPanel>

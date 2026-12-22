@@ -56,6 +56,38 @@ public static class LibraryRemovalHelper
     }
 
     /// <summary>
+    /// Remove from Library for whole albums: their own files through <see cref="RemoveWithPromptAsync"/>.
+    /// A release kept by its links alone (Discord 12-17, <see cref="Album.IsLinkedOnly"/>) has no
+    /// file to keep or trash: it is forgotten with its links once the removal goes ahead (asked
+    /// plainly when nothing else is removed), and the songs it listed stay on their own releases.
+    /// Returns true when something was removed.
+    /// </summary>
+    public static async Task<bool> RemoveAlbumsWithPromptAsync(ILibraryService library, IReadOnlyList<Album> albums)
+    {
+        if (library == null || albums == null || albums.Count == 0) return false;
+        var linkedOnly = albums.Where(a => a != null && a.IsLinkedOnly).DistinctBy(a => a.Id).ToList();
+        var own = albums.Where(a => a != null && !a.IsLinkedOnly).SelectMany(a => a.Tracks ?? new()).Distinct().ToList();
+        if (own.Count > 0)
+        {
+            if (!await RemoveWithPromptAsync(library, own)) return false;
+        }
+        else
+        {
+            if (linkedOnly.Count == 0) return false;
+            var question = linkedOnly.Count == 1
+                ? Localization.Loc.T("RemoveFromLibrary.LinkedReleaseOne", linkedOnly[0].Name)
+                : Localization.Loc.T("RemoveFromLibrary.LinkedReleaseMany", linkedOnly.Count);
+            if (!await ConfirmLinkedReleaseRemoval(question)) return false;
+        }
+        if (linkedOnly.Count > 0)
+            await library.ForgetLinkedReleasesAsync(linkedOnly.Select(a => a.Id).ToList());
+        return true;
+    }
+
+    /// <summary>Asks before a release kept by its links alone leaves the library (test seam).</summary>
+    internal static Func<string, Task<bool>> ConfirmLinkedReleaseRemoval { get; set; } = ConfirmationDialog.ShowAsync;
+
+    /// <summary>
     /// Moves the tracks' files to the OS trash off the UI thread. Network/remote
     /// sources (SMB, WebDAV, Navidrome, …) are skipped — only
     /// <see cref="SourceType.Local"/> tracks own a deletable local file.

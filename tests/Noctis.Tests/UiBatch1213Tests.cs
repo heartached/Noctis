@@ -629,10 +629,10 @@ public class UiBatch1213Tests
     // ── 13. Output device name with the volume pop-up open ─────────────────────────────────
 
     /// <summary>With the volume pop-up open (the Volume button's own tip is switched off then,
-    /// GitHub #96), the pop-up's capsule carries the output device's name as its tip, above it;
-    /// no tip while the name is unknown.</summary>
+    /// GitHub #96), no tip lies over or beside it (owner 12-17; the capsule named the output
+    /// device until then).</summary>
     [AvaloniaFact]
-    public void VolumePopup_NamesTheOutputDevice()
+    public void VolumePopup_ShowsNoTip()
     {
         var persistence = new LyricsPanelDockTests.MemorySettingsPersistence();
         using var b = LyricsPanelDockTests.Start(persistence, 1366, 768);
@@ -643,19 +643,13 @@ public class UiBatch1213Tests
         var capsule = bar.FindControl<Avalonia.Controls.Border>("VolumeCapsule")!;
         var button = bar.FindControl<Button>("VolumeButton")!;
 
-        b.Vm.Player.OutputDeviceName = "";
-        ArtistAboutSheetTests.Pump();
-        Assert.False(ToolTip.GetServiceEnabled(capsule));
-
         b.Vm.Player.OutputDeviceName = "Speakers (USB DAC)";
         typeof(Noctis.Views.PlaybackBarView).GetMethod("OpenVolumeFlyout",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(bar, null);
         ArtistAboutSheetTests.Pump(6);
         Assert.True(bar.FindControl<Avalonia.Controls.Primitives.Popup>("VolumeFlyout")!.IsOpen);
         Assert.False(ToolTip.GetServiceEnabled(button)); // #96: the button's tip is off while open
-        Assert.True(ToolTip.GetServiceEnabled(capsule));
-        Assert.Equal("Speakers (USB DAC)", ToolTip.GetTip(capsule));
-        Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(capsule));
+        Assert.Null(ToolTip.GetTip(capsule));
     }
 
     // ── 16. Albums carousel toggle vs Cover Flow ───────────────────────────────────────────
@@ -685,8 +679,9 @@ public class UiBatch1213Tests
         return lit;
     }
 
-    /// <summary>Height over width of the glyph's largest connected piece (its main shape).</summary>
-    private static double MainShapeAspect(bool[] lit)
+    /// <summary>Height over width of the glyph's largest connected piece (its main shape), or with
+    /// <paramref name="middle"/> of the piece around the glyph's middle (its front cover).</summary>
+    private static double MainShapeAspect(bool[] lit, bool middle = false)
     {
         var seen = new bool[lit.Length];
         var best = (Count: 0, W: 0, H: 0);
@@ -706,14 +701,15 @@ public class UiBatch1213Tests
                 foreach (var j in new[] { k - 1, k + 1, k - 96, k + 96 })
                     if (j >= 0 && j < lit.Length && Math.Abs(j % 96 - x) <= 1 && lit[j] && !seen[j]) { seen[j] = true; stack.Push(j); }
             }
-            if (n > best.Count) best = (n, x1 - x0 + 1, y1 - y0 + 1);
+            if (middle ? x0 <= 48 && x1 >= 48 && y0 <= 48 && y1 >= 48 : n > best.Count) best = (n, x1 - x0 + 1, y1 - y0 + 1);
         }
         return (double)best.H / best.W;
     }
 
-    /// <summary>Real Skia (NOCTIS_TEST_SKIA=1): the Albums carousel toggle and the Cover Flow
-    /// button sit side by side in the corner. Both used to be a tall cover with something either
-    /// side (main shape taller than wide); the carousel is now a wide slide over page dots.</summary>
+    /// <summary>Real Skia (NOCTIS_TEST_SKIA=1): the Albums Carousel and Cover Flow tiles sit side by
+    /// side in the View menu. 12-17 (owner): the Carousel takes the cleaner upright cover with a
+    /// bar each side (a portrait main shape, like the glyph before 12-13), Cover Flow its own
+    /// square cover between two turned covers (a square main shape); they never look alike.</summary>
     [AvaloniaFact]
     public void CarouselToggle_LooksUnlikeCoverFlow()
     {
@@ -729,7 +725,7 @@ public class UiBatch1213Tests
             var coverFlow = Lit(win, path, G("CoverFlowIcon"));
             var carousel = Lit(win, path, G("AlbumCarouselIcon"));
             var old = Lit(win, path, Geometry.Parse(OldAlbumCarouselIcon));
-            var (cf, oldA, newA) = (MainShapeAspect(coverFlow), MainShapeAspect(old), MainShapeAspect(carousel));
+            var (cf, oldA, newA) = (MainShapeAspect(coverFlow, middle: true), MainShapeAspect(old), MainShapeAspect(carousel, middle: true));
             if (Environment.GetEnvironmentVariable("NOCTIS_1213_SHOTS") is { Length: > 0 } dir)
             {
                 path.Data = G("AlbumCarouselIcon");
@@ -737,9 +733,12 @@ public class UiBatch1213Tests
                 win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "carousel-new.png"));
             }
             Assert.True(carousel.Count(x => x) > 200, "the glyph draws");
-            // Cover Flow and the old carousel: a tall cover (portrait). The new one: a wide slide.
-            Assert.True(cf > 1.2 && oldA > 1.2, $"cover flow {cf:F2}, old {oldA:F2}");
-            Assert.True(newA < 0.8, $"new carousel {newA:F2}");
+            Assert.True(coverFlow.Count(x => x) > 200, "the glyph draws");
+            // The carousel: a tall cover (portrait), as the old one. Cover Flow: a square cover.
+            Assert.True(newA > 1.2 && oldA > 1.2, $"carousel {newA:F2}, old {oldA:F2}");
+            Assert.InRange(cf, 0.8, 1.25);
+            var differ = coverFlow.Zip(carousel).Count(p => p.First != p.Second);
+            Assert.True(differ > coverFlow.Count(x => x) / 3, $"{differ} pixels differ");
         }
         finally
         {

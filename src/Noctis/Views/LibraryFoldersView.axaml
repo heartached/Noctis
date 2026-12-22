@@ -94,7 +94,7 @@
              this is what makes the box win on striped and hovered rows alike. -->
         <!-- Snap onto/off the fill; see AlbumDetailView (white flicker on dark accents).
              Transitions must stay the first setter. -->
-        <Style Selector="Border.row-body.now-playing">
+        <Style Selector=":is(Window):not(.playing-title-only) Border.row-body.now-playing">
             <Setter Property="Transitions">
                 <Transitions />
             </Setter>
@@ -146,10 +146,19 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         Margin="4,0,0,10">
-                <TextBlock Text="{Binding SelectedNode.DisplayName, FallbackValue='Select a folder'}"
+                <TextBlock x:Name="FolderTitle"
+                           Text="{Binding SelectedNode.DisplayName}"
+                           IsVisible="{Binding SelectedNode, Converter={x:Static ObjectConverters.IsNotNull}}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            MaxWidth="480"
+                           FontSize="14"
+                           FontWeight="SemiBold" />
+                <!-- No folder open: in the UI's language (a FallbackValue was English in every language). -->
+                <TextBlock x:Name="NoFolderTitle"
+                           Text="{loc:T Settings.NoFolderSelected}"
+                           IsVisible="{Binding SelectedNode, Converter={x:Static ObjectConverters.IsNull}}"
+                           VerticalAlignment="Center"
                            FontSize="14"
                            FontWeight="SemiBold" />
                 <TextBlock Text="·"

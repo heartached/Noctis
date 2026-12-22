@@ -196,12 +196,36 @@ public class SettingsPageWarmUpTests : IDisposable
             var (warmView, warmVm, warmWindow) = await OpenAsync();
             WarmEverything(warmView);
             var (coldView, coldVm, coldWindow) = await OpenAsync();
-            foreach (var tab in Tabs) { coldVm.SelectedSettingsTab = tab; Pump(10); }
+            foreach (var tab in Tabs)
+            {
+                coldVm.SelectedSettingsTab = tab; Pump(10);
+                // Layout B (12-19): the warm-up builds a page's hidden sub-tabs too, so the first
+                // visit to compare with is one to each sub-tab, ending on the first as the warm page.
+                if (!coldVm.HasSubTabStrip(tab)) continue;
+                var subs = coldVm.SubTabsOf(tab);
+                foreach (var sub in subs.Skip(1).Concat(subs.Take(1))) { coldVm.SelectSubTab(tab, sub.Key); Pump(10); }
+            }
 
             foreach (var tab in Tabs)
             {
                 warmVm.SelectedSettingsTab = tab;
                 Pump(10);
+                if (tab == SettingsViewModel.TabStatistics)
+                {
+                    // The figures are computed off the UI thread on each visit, after the warm-up, and
+                    // a list makes its rows when it is shown: the format chip (three FLAC songs, one
+                    // chip) is there once its sub-tab is picked, as on the first visit.
+                    for (var i = 0; i < 500 && (coldVm.StatsFormats.Count == 0 || warmVm.StatsFormats.Count == 0); i++) Pump(10);
+                    var chips = warmView.FindControl<ItemsControl>("StatsFormatChips")!;
+                    var subs = warmVm.SubTabsOf(tab);
+                    foreach (var sub in subs.Skip(1).Concat(subs.Take(1)))
+                    {
+                        warmVm.SelectSubTab(tab, sub.Key);
+                        Pump(10);
+                        if (chips.IsEffectivelyVisible) Assert.Single(chips.GetRealizedContainers());
+                    }
+                    Assert.Single(chips.GetRealizedContainers());
+                }
                 Assert.Equal(Shape(Page(coldView, tab)), Shape(Page(warmView, tab)));
             }
             warmVm.SelectedSettingsTab = SettingsViewModel.TabAudio;
@@ -209,11 +233,12 @@ public class SettingsPageWarmUpTests : IDisposable
 
             // Bindings on a page built hidden follow the view model.
             Assert.Same(warmVm.VisibleEqPresets, warmView.EqPresetCombo.ItemsSource);
-            var eqBody = (Control)warmView.EqPresetCombo.Parent!.Parent!;
+            // The EQ body folds under its master switch (owner 12-17).
+            var eqBody = (Noctis.Controls.CollapsibleContent)warmView.EqPresetCombo.Parent!.Parent!.Parent!;
             var on = warmVm.EqualizerEnabled;
             warmVm.EqualizerEnabled = !on;
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(!on, eqBody.IsEnabled);
+            Assert.Equal(!on, eqBody.IsOpen);
             warmVm.EqualizerEnabled = on;
 
             warmWindow.Close();

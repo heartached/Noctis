@@ -267,7 +267,7 @@ public class ReleaseLinkTests
     }
 
     [Fact]
-    public void Scan_GroupsByPairOfReleases_AndLeavesTheLastOwnFileUnticked()
+    public void Scan_GroupsByPairOfReleases_AndTicksTheLastOwnFileToo()
     {
         var (scan, flex, flxtra, single) = Library();
         var vm = new DuplicateFinderViewModel(new LinkStub(scan)) { IsLinkMode = true };
@@ -275,24 +275,59 @@ public class ReleaseLinkTests
         Assert.True(vm.HasGroups);
         Assert.Equal(2, vm.LinkPairs.Count);
         var deluxe = vm.LinkPairs.Single(p => p.GoneRelease == "FLXTRA");
-        Assert.Equal("Flex Musix ↔ FLXTRA", deluxe.Title);
+        Assert.Equal("Flex Musix", deluxe.KeptRelease);
         Assert.Equal("2 songs · 14.3 MB", deluxe.CountText);
         Assert.All(deluxe.Rows, r => Assert.True(r.Link));
         Assert.All(deluxe.Rows, r => Assert.False(r.HasNote));
-        Assert.Equal("Removes MP3 · 320 kbps · 6.7 MB · keeps FLAC · 900 kbps · 28.6 MB",
-            deluxe.Rows.Single(r => r.TrackId == flxtra[1].Id).Detail);
+        var blonde = deluxe.Rows.Single(r => r.TrackId == flxtra[1].Id);
+        Assert.Equal("MP3 · 320 kbps · 6.7 MB", blonde.RemovedQuality);
+        Assert.Equal("FLAC · 900 kbps · 28.6 MB", blonde.KeptQuality);
 
-        // The single's only file: unticked, with the note.
+        // The single's only file (Discord 12-17): the single stays listed, playing the album's
+        // copy, so the row starts ticked like the others, with no note.
         var singleRow = Assert.Single(vm.LinkPairs.Single(p => p.GoneRelease == "Rocky - Single").Rows);
-        Assert.False(singleRow.Link);
-        Assert.Equal("Rocky - Single would no longer be listed", singleRow.Note);
+        Assert.True(singleRow.Link);
+        Assert.False(singleRow.HasNote);
 
-        Assert.Equal(2, vm.SelectedCount);
-        Assert.Equal("2 songs · frees 14.3 MB", vm.LinkSummary);
+        Assert.Equal(3, vm.SelectedCount);
+        Assert.Equal("3 songs · frees 20.0 MB", vm.LinkSummary);
         Assert.Equal(vm.LinkPairs.Count + vm.LinkPairs.Sum(p => p.Rows.Count), vm.Entries.Count);
 
-        singleRow.Link = true;
-        Assert.Equal(3, vm.SelectedCount);
+        singleRow.Link = false;
+        Assert.Equal(2, vm.SelectedCount);
+    }
+
+    /// <summary>Discord (Halil, 12-17). Rocky is on three releases: swapping Flex Musix and FLXTRA
+    /// must not leave the single linked to the Flex Musix file that goes now.</summary>
+    [Fact]
+    public void Swap_KeepsTheOtherFiles_AndAThirdReleaseFollowsTheFileThatStays()
+    {
+        var (scan, flex, flxtra, single) = Library();
+        var vm = new DuplicateFinderViewModel(new LinkStub(scan)) { IsLinkMode = true };
+        vm.LinkPairs.Single(p => p.GoneRelease == "Rocky - Single").Rows.Single().Link = true;
+        var deluxe = vm.LinkPairs.Single(p => p.GoneRelease == "FLXTRA");
+        deluxe.Rows[0].Link = false;
+
+        vm.SwapPairCommand.Execute(deluxe);
+
+        Assert.Equal("FLXTRA", deluxe.KeptRelease);
+        Assert.Equal("Flex Musix", deluxe.GoneRelease);
+        Assert.Equal("2 songs · 57.2 MB", deluxe.CountText);
+        Assert.False(deluxe.Rows[0].Link); // the ticks stay
+        var rows = vm.LinkPairs.SelectMany(p => p.Rows).ToList();
+        Assert.Equal(3, rows.Count);
+        Assert.Empty(rows.Select(r => r.KeptId).Intersect(rows.Select(r => r.TrackId))); // nothing links to a file that goes
+        var third = vm.LinkPairs.Single(p => p.GoneRelease == "Rocky - Single");
+        Assert.Equal("FLXTRA", third.KeptRelease);
+        Assert.Equal(flxtra[2].Id, third.Rows.Single().KeptId);
+        Assert.True(third.Rows.Single().Link);
+        Assert.Equal(vm.LinkPairs.Count + rows.Count, vm.Entries.Count);
+        Assert.All(vm.LinkPairs, p => Assert.True(p.Rows[^1].IsLast));
+
+        vm.SwapPairCommand.Execute(deluxe);
+        rows = vm.LinkPairs.SelectMany(p => p.Rows).ToList();
+        Assert.Equal(new HashSet<Guid> { flxtra[1].Id, flxtra[2].Id, single.Id }, rows.Select(r => r.TrackId).ToHashSet());
+        Assert.Equal(new HashSet<Guid> { flex[0].Id, flex[1].Id }, rows.Select(r => r.KeptId).ToHashSet());
     }
 
     [Fact]
@@ -319,15 +354,16 @@ public class ReleaseLinkTests
         vm.Confirm = q => { asked = q; return Task.FromResult(true); };
         IReadOnlyDictionary<Guid, Guid>? repointed = null;
         vm.RepointPlaylists = map => { repointed = map; return Task.CompletedTask; };
-        // Tick the single too: the question says it will no longer be listed.
-        vm.LinkPairs.SelectMany(p => p.Rows).Single(r => r.TrackId == single.Id).Link = true;
+        // The single's only file is ticked too: the question says it stays listed.
+        Assert.True(vm.LinkPairs.SelectMany(p => p.Rows).Single(r => r.TrackId == single.Id).Link);
 
         await vm.LinkSelectedCommand.ExecuteAsync(null);
 
         Assert.NotNull(asked);
         Assert.Contains("3 files", asked);
         Assert.Contains("The songs stay listed on both releases", asked);
-        Assert.Contains("Rocky - Single keeps no file of its own", asked);
+        Assert.Contains("Rocky - Single keeps no file of its own: it stays listed and plays the kept copy.", asked);
+        Assert.DoesNotContain("no longer", asked);
         var call = Assert.Single(service.Calls);
         Assert.True(call.Lyrics);
         Assert.Equal(new HashSet<Guid> { flxtra[1].Id, flxtra[2].Id, single.Id }, call.Ids.ToHashSet());
@@ -364,7 +400,7 @@ public class ReleaseLinkTests
         vm.IsLinkMode = true;
         Assert.Equal(1, service.Scans);
         Assert.False(vm.IsDuplicatesMode);
-        Assert.Equal(2, vm.SelectedCount);
+        Assert.Equal(3, vm.SelectedCount);  // the single's only file too (Discord 12-17)
 
         vm.IsDuplicatesMode = true;  // back: its list, its count, no new scan
         Assert.Equal(0, vm.SelectedCount);
@@ -726,13 +762,25 @@ public class ReleaseLinkDialogTests
             Assert.True(PumpUntil(() => vm.IsLinkMode && link.IsVisible), "the click did not switch the mode");
             Assert.False(delete.IsVisible);
             Assert.True(link.IsEnabled);
-            Assert.True(PumpUntil(() => all().OfType<Avalonia.Controls.TextBlock>().Any(t => t.Text == "Flex Musix ↔ FLXTRA" && t.IsEffectivelyVisible)));
+            Assert.True(PumpUntil(() => all().OfType<Avalonia.Controls.TextBlock>().Any(t => t.Text == "Gives up its files" && t.IsEffectivelyVisible)));
             Assert.Contains(all().OfType<Avalonia.Controls.TextBlock>(), t => t.Name == "LinkSummaryText" && t.IsEffectivelyVisible && t.Text == "1 song · frees 6.7 MB");
-            Assert.Contains(all().OfType<Avalonia.Controls.TextBlock>(), t => t.Text == vm.LinkPairs[0].Rows[0].Detail && t.IsEffectivelyVisible);
+            Assert.Contains(all().OfType<Avalonia.Controls.TextBlock>(), t => t.Text == vm.LinkPairs[0].Rows[0].KeptQuality && t.IsEffectivelyVisible);
+
+            // The release that gives up its files stands left of the one that keeps them; the
+            // button between them swaps the two, and back.
+            double X(string text) => all().OfType<Avalonia.Controls.TextBlock>().First(t => t.Text == text && t.IsEffectivelyVisible).TranslatePoint(default, win)!.Value.X;
+            Assert.True(X("FLXTRA") < X("Flex Musix"));
+            var swap = all().OfType<Avalonia.Controls.Button>().Single(b => b.Classes.Contains("lk-swap"));
+            Click(win, swap);
+            Assert.True(PumpUntil(() => X("FLXTRA") > X("Flex Musix")));
+            Assert.Equal(gone.Id, vm.LinkPairs[0].Rows[0].KeptId);
+            Assert.Equal("1 song · frees 28.6 MB", vm.LinkSummary);
+            Click(win, swap);
+            Assert.True(PumpUntil(() => vm.LinkPairs[0].Rows[0].KeptId == kept.Id));
 
             // A click on the song's card: both files stay, the Link button greys out.
             var card = all().OfType<Avalonia.Controls.Primitives.ToggleButton>()
-                .Single(t => t.Classes.Contains("df-copy") && t.DataContext is DuplicateFinderViewModel.LinkRow);
+                .Single(t => t.Classes.Contains("lk-row") && t.DataContext is DuplicateFinderViewModel.LinkRow);
             Assert.True(card.IsChecked);
             Click(win, card);
             Assert.True(PumpUntil(() => !vm.LinkPairs[0].Rows[0].Link && !link.IsEnabled));

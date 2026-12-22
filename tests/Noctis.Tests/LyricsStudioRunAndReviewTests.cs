@@ -145,28 +145,25 @@ public class LyricsStudioRunAndReviewTests : IDisposable
     public void ReviewHeader_ToolsAndActions_SitUnderTheTitle_NeverOverTheTitleOrSource(double width)
     {
         var (win, panel, _) = MountReview(width);
-        Rect InGrid(Control c) => new(c.Bounds.Position, c.Bounds.Size);
-        foreach (var cls in new[] { "review-tools", "review-actions" })
+        Rect InPanel(Control c) => new(c.TranslatePoint(default, panel)!.Value, c.Bounds.Size);
+        // Owner 12-17, design A: under the song's title and meta line, the Time every word card, then the
+        // tools (Play, speed, preview on the left; Shift all lines on the right).
+        var meta = panel.GetVisualDescendants().OfType<WrapPanel>().First(w => w.Classes.Contains("review-meta"));
+        var metaBottom = meta.TranslatePoint(new Point(0, meta.Bounds.Height), panel)!.Value.Y;
+        var card = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("word-card"));
+        Assert.True(card.IsEffectivelyVisible);
+        Assert.True(InPanel(card).Top >= metaBottom - 0.5, $"the Time every word card above the meta line at {width}px");
+        var shift = panel.GetVisualDescendants().OfType<StackPanel>().Single(s => s.Classes.Contains("review-shift") && s.IsEffectivelyVisible);
+        Assert.True(InPanel(shift).Top >= InPanel(card).Bottom - 0.5, $"Shift all lines over the card at {width}px");
+        // The listen row needs a player or the live preview (this Studio may have neither).
+        if (panel.GetVisualDescendants().OfType<WrapPanel>().FirstOrDefault(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible) is { } listen)
+            Assert.False(InPanel(listen).Intersects(InPanel(shift)), $"the listen row {InPanel(listen)} overlaps Shift all lines {InPanel(shift)} at {width}px");
+        // Every button of the card and the tools stays inside the song's card.
+        var songCard = panel.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("song-card"));
+        foreach (var b in card.GetVisualDescendants().Concat(shift.GetVisualDescendants()).OfType<Button>().Where(b => b.IsEffectivelyVisible))
         {
-            var group = panel.GetVisualDescendants().OfType<WrapPanel>().First(s => s.Classes.Contains(cls));
-            var grid = (Panel)group.GetVisualParent()!;
-            var other = grid.Children.First(c => c != group);
-            var groupBox = InGrid(group);
-            var otherBox = new Rect(other.Bounds.Position, new Size(Math.Min(other.DesiredSize.Width, other.Bounds.Width), other.Bounds.Height));
-
-            // 11-26 redesign: the shift tools are a group of the toolbar under the title and meta line
-            // (they sat beside the source line and dropped under it when narrow).
-            if (cls == "review-tools")
-            {
-                var meta = panel.GetVisualDescendants().OfType<WrapPanel>().First(w => w.Classes.Contains("review-meta"));
-                var metaBottom = meta.TranslatePoint(new Point(0, meta.Bounds.Height), panel)!.Value.Y;
-                Assert.True(group.TranslatePoint(default, panel)!.Value.Y >= metaBottom - 0.5, $"review-tools above the meta line at {width}px");
-            }
-            Assert.False(groupBox.Intersects(otherBox), $"{cls} {groupBox} overlap {otherBox} at {width}px");
-            // Every button stays inside the review pane.
-            foreach (var b in group.Children.OfType<Button>().Where(b => b.IsVisible))
-                Assert.True(b.Bounds.Right <= group.Bounds.Width + 0.5 && group.Bounds.Right <= grid.Bounds.Width + 0.5,
-                    $"{cls} button ends at {b.Bounds.Right} of {group.Bounds.Width} (grid {grid.Bounds.Width}) at {width}px");
+            var right = b.TranslatePoint(new Point(b.Bounds.Width, 0), songCard)!.Value.X;
+            Assert.True(right <= songCard.Bounds.Width + 0.5, $"a button ends at {right} of {songCard.Bounds.Width} at {width}px");
         }
         win.Close();
     }

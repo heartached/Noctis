@@ -39,6 +39,48 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     /// <summary>Every disc's realized rows.</summary>
     private IEnumerable<ListBoxItem> AllRows() => DiscGroupList.GetVisualDescendants().OfType<ListBoxItem>();
 
+    /// <summary>Arrow keys, Home / End, Page Up / Down, Enter (Discord, Luwi 12-17): the discs
+    /// are one list, so Up / Down go on from one disc into the next.</summary>
+    private readonly TrackListKeys<Track> _listKeys;
+
+    /// <summary>The disc lists, in page order (no walk of the rows).</summary>
+    private IEnumerable<ListBox> DiscLists()
+    {
+        for (var d = 0; d < DiscGroupList.ItemCount; d++)
+            if (DiscList(d) is { } lb) yield return lb;
+    }
+
+    private ListBox? DiscList(int disc) =>
+        DiscGroupList.ContainerFromIndex(disc) is ContentPresenter cp ? cp.FindDescendantOfType<ListBox>() : null;
+
+    /// <summary>The disc and the place on it of the row at <paramref name="index"/> (rows counted
+    /// across the discs as shown); (-1, -1) outside the page.</summary>
+    private (int Disc, int At) DiscPlace(int index)
+    {
+        if (DataContext is not AlbumDetailViewModel vm || index < 0) return (-1, -1);
+        for (var d = 0; d < vm.DiscGroups.Count; d++)
+        {
+            var n = vm.DiscGroups[d].Tracks.Count;
+            if (index < n) return (d, index);
+            index -= n;
+        }
+        return (-1, -1);
+    }
+
+    private int ShownCount() =>
+        DataContext is AlbumDetailViewModel vm ? vm.DiscGroups.Sum(g => g.Tracks.Count) : 0;
+
+    private Track? ShownAt(int index) =>
+        DiscPlace(index) is ( >= 0 and var d, var at) && DataContext is AlbumDetailViewModel vm ? vm.DiscGroups[d].Tracks[at] : null;
+
+    /// <summary>The keys moved to a row: the page scrolls it into view, clear of the playback island.</summary>
+    private void KeepRowInView(int index)
+    {
+        var (disc, at) = DiscPlace(index);
+        if (disc >= 0 && DiscList(disc)?.ContainerFromIndex(at) is { } row)
+            TrackListKeys<Track>.KeepClearOfIsland(TrackScrollViewer, row);
+    }
+
     /// <summary>A drag from a selected row carries the selection, in album order.</summary>
     public IReadOnlyList<Track>? GetDragSelection(Control dragged, object? payload) =>
         TrackSelection.DragSelection(payload, _selectedTracks, (DataContext as AlbumDetailViewModel)?.Tracks);
@@ -81,6 +123,23 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
 
         _checkMode = new TrackCheckMode(() => DiscGroupList.GetVisualDescendants().OfType<ListBox>(), _selectedTracks,
             AlbumOrder, AllRows, BringRowIntoView, SyncSelection);
+        _listKeys = new TrackListKeys<Track>
+        {
+            Selected = _selectedTracks,
+            Count = ShownCount,
+            KeyAt = ShownAt,
+            IsPlayingAt = i => ShownAt(i)?.IsNowPlaying == true,
+            GetAnchor = () => _rangeAnchor,
+            SetAnchor = t => _rangeAnchor = t,
+            Rows = () => DiscLists().SelectMany(lb => lb.GetRealizedContainers()).OfType<ListBoxItem>(),
+            KeyOf = row => row.DataContext as Track,
+            Lists = DiscLists,
+            BringIntoView = KeepRowInView,
+            ViewportHeight = () => TrackScrollViewer.Viewport.Height,
+            Play = t => (DataContext as AlbumDetailViewModel)?.PlayFromCommand.Execute(t),
+            Changed = SyncSelection,
+            IsSuspended = () => _checkMode.IsOn || DataContext is AlbumDetailViewModel { IsAlbumDescriptionOpen: true },
+        };
         _startCheckModeCommand = new CommunityToolkit.Mvvm.Input.RelayCommand<Track>(t =>
         {
             if (t == null) return;
@@ -94,6 +153,8 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         SelectionBar.DoneRequested += (_, _) => EndSelection();
 
         AddHandler(InputElement.PointerPressedEvent, OnOptionsFlyoutButtonPointerPressed, RoutingStrategies.Tunnel);
+        if (AlbumOptionsButton.Flyout is MenuFlyout optionsFlyout)
+            optionsFlyout.Opening += (_, _) => _optionsMenuOpening = System.Diagnostics.Stopwatch.GetTimestamp();
         // Forward Ctrl+A from the window so it works without first clicking a row.
         _ = new WindowKeyForwarder(this, OnViewKeyDown);
     }
@@ -164,6 +225,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
             _rangeAnchor = MultiSelectHelper.HandleTrackRangeClickByData(AlbumOrder(),
                 _rangeAnchor, track, e, _selectedTracks, MultiSelectHelper.RealizedRows(DiscGroupList));
             _checkMode.Clicked(track);
+            _listKeys.Clicked(track);
             SyncSelection();
             Focus();
             return;
@@ -174,7 +236,11 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         if (left && !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)
             && (IsRowHeartPress(e.Source) || MultiSelectHelper.IsRowControlPress(e.Source)))
             return;
-        if (left) _rangeAnchor = track;
+        if (left)
+        {
+            _rangeAnchor = track;
+            _listKeys.Clicked(track);
+        }
 
         // A plain press on a row of a multi-selection keeps it until release, so a drag carries it.
         if (!_checkMode.IsOn && MultiSelectHelper.DeferPlainPressOnSelection(this, track, _selectedTracks, e, () => SelectOnly(track)))
@@ -198,6 +264,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         if (DataContext is not AlbumDetailViewModel vm) return;
         vm.Selection.Count = _selectedTracks.Count;
         vm.Selection.IsCheckMode = _checkMode.IsOn;
+        _listKeys.SyncRing();
     }
 
     /// <summary>The selection in album order (a bulk action keeps the running order).</summary>
@@ -268,7 +335,11 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
             return;
         }
 
-        if (e.Key != Key.A || !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier)) return;
+        if (e.Key != Key.A || !e.KeyModifiers.HasFlag(PlatformHelper.PrimaryModifier))
+        {
+            _listKeys.HandleKey(e, this);
+            return;
+        }
         if (DataContext is not AlbumDetailViewModel vm) return;
         e.Handled = true;
 
@@ -348,6 +419,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         lb.DoubleTapped += OnTrackDoubleTapped;
         lb.ContainerPrepared += OnTrackContainerPrepared;
         lb.ContainerClearing += OnTrackContainerClearing;
+        _listKeys.SyncRing(lb);
 
         // Non-virtualizing StackPanel realizes all items before this Loaded handler
         // runs, so ContainerPrepared has already fired for existing rows. Wire the
@@ -639,7 +711,8 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
     }
 
     /// <summary>Fills Link / Unlink Tracks From with the albums they can act on (AlbumLinkMenu:
-    /// cover, title, E, count); each submenu is hidden when it has none.</summary>
+    /// cover, title, E, count); each submenu is hidden when it has none. The rows are built
+    /// when a submenu opens (AlbumLinkMenu.FillOnOpen), not here.</summary>
     private void OnAlbumFlyoutOpened(object? sender, EventArgs e)
     {
         if (sender is not MenuFlyout flyout || DataContext is not AlbumDetailViewModel vm) return;
@@ -653,9 +726,18 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
                 _ => (null, null),
             };
             if (albums == null || command == null) continue;
-            AlbumLinkMenu.Fill(item, albums, command);
+            AlbumLinkMenu.FillOnOpen(item, albums, command);
         }
+
+        // Developer Mode: "Slow.AlbumMenuOpen" when the open took over 100 ms (every open with
+        // NOCTIS_SLOW_OP_MS=0), from Opening to after the first frame's layout. The glass frost
+        // itself is drawn on the render thread and is not in it.
+        var start = _optionsMenuOpening;
+        Dispatcher.UIThread.Post(() => UiStallWatchdog.ReportIfSlow("AlbumMenuOpen", start,
+            $"glass={AppGlass.IsActive}"), DispatcherPriority.Background);
     }
+
+    private long _optionsMenuOpening;
 
     private void OnOptionsFlyoutButtonPointerPressed(object? sender, PointerPressedEventArgs e)
         => OnTrackRowPointerPressed(e);
@@ -697,6 +779,7 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         // Reset multi-selection so it doesn't leak back when the view is revisited.
         _checkMode.End();
         ClearTrackSelection();
+        _listKeys.Reset();
 
         base.OnDetachedFromVisualTree(e);
     }
@@ -728,6 +811,8 @@ public partial class AlbumDetailView : UserControl, ITrackSelectionSource
         // Drop any selection from the previous album so it doesn't carry over.
         _checkMode.End();
         _selectedTracks.Clear();
+        _listKeys.Reset();
+        _listKeys.SyncRing();
 
         // Reset the shared track menu so it rebinds to the new VM's commands.
         DetachMenuFromOwner();

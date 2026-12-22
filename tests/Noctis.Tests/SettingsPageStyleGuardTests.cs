@@ -43,9 +43,10 @@ public class SettingsPageStyleGuardTests
         public Task FlushAsync() => Task.CompletedTask;
     }
 
-    /// <summary>Classes whose styles are guarded by the About and Integrations page names.</summary>
+    /// <summary>Classes whose styles are guarded by the About page's name and, since Integrations
+    /// design C (owner 12-17), by the Integrations pop-up card's name.</summary>
     private static readonly string[] Guarded =
-        { "update-pill", "brand-tile", "update-status-text", "server-field-label", "server-pill-shell", "scrobble-account", "scrobble-option", "server-pill" };
+        { "update-pill", "brand-tile", "update-status-text", "field-label", "server-pill-shell", "popup-error", "server-pill" };
 
     private static void Pump()
     {
@@ -97,7 +98,16 @@ public class SettingsPageStyleGuardTests
                 Pump();
             }
             var about = view.FindControl<Control>("AboutTabPanel")!;
-            var integrations = view.FindControl<Control>("IntegrationsTabPanel")!;
+            // The Integrations fields live in the pop-up over the sheet (design C): its card guards them.
+            var integrations = view.FindControl<Control>("IntegrationPopupCard")!;
+            vm.OpenIntegrationPopupCommand.Execute(SettingsViewModel.IntegrationServers);
+            await Settle();
+            // The pop-up puts the focus in its first field, whose shell then wears the accent ring
+            // (:focus-within); it is closed at the last comparison, so the look at rest is the one to keep.
+            integrations.Focus();
+            Pump();
+            Assert.DoesNotContain(integrations.GetVisualDescendants().OfType<Border>(),
+                b => b.Classes.Contains("server-pill-shell") && b.IsKeyboardFocusWithin);
             var before = StyledValues(about).Concat(StyledValues(integrations)).ToDictionary(kv => kv.Key, kv => kv.Value);
             Assert.NotEmpty(StyledValues(about));
             Assert.NotEmpty(StyledValues(integrations));

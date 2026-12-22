@@ -115,8 +115,6 @@ public partial class HomeViewModel
 
     public BulkObservableCollection<LastFmDiscoverRow> LastFmDiscover { get; } = new();
 
-    [ObservableProperty] private bool _isLastFmExpanded = true;
-    [ObservableProperty] private bool _isLastFmDiscoverExpanded = true;
     [ObservableProperty] private bool _isLastFmRefreshing;
 
     /// <summary>The line under the section title: what the mixes are, or why they're missing / old.</summary>
@@ -142,10 +140,12 @@ public partial class HomeViewModel
         LastFmTopSongs = new LastFmMixRow(_player);
         LastFmLoved = new LastFmMixRow(_player);
         LastFmArtists = new LastFmMixRow(_player);
-        LastFmDiscover.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsLastFmDiscoverVisible));
+        LastFmDiscover.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsLastFmDiscoverVisible));
+            UpdateSectionVisibility();
+        };
         if (_settings == null) return;
-        IsLastFmExpanded = _settings.HomeLastFmExpanded;
-        IsLastFmDiscoverExpanded = _settings.HomeLastFmDiscoverExpanded;
         _settings.PropertyChanged += (_, e) =>
         {
             switch (e.PropertyName)
@@ -157,28 +157,8 @@ public partial class HomeViewModel
                     RaiseLastFmVisibility();
                     _ = RefreshLastFmAsync(force: false);
                     break;
-                case nameof(SettingsViewModel.HomeLastFmExpanded):
-                case nameof(SettingsViewModel.HomeLastFmDiscoverExpanded):
-                    _adoptingPersistedState = true;
-                    try
-                    {
-                        IsLastFmExpanded = _settings.HomeLastFmExpanded;
-                        IsLastFmDiscoverExpanded = _settings.HomeLastFmDiscoverExpanded;
-                    }
-                    finally { _adoptingPersistedState = false; }
-                    break;
             }
         };
-    }
-
-    partial void OnIsLastFmExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeLastFmExpanded = value;
-    }
-
-    partial void OnIsLastFmDiscoverExpandedChanged(bool value)
-    {
-        if (_settings != null && !_adoptingPersistedState) _settings.HomeLastFmDiscoverExpanded = value;
     }
 
     private void RaiseLastFmVisibility()
@@ -187,6 +167,7 @@ public partial class HomeViewModel
         OnPropertyChanged(nameof(IsLastFmSectionVisible));
         OnPropertyChanged(nameof(IsLastFmDiscoverVisible));
         OnPropertyChanged(nameof(HasLastFmMixes));
+        UpdateSectionVisibility();
     }
 
     /// <summary>The section's Refresh: reads Last.fm again even when the cached charts are fresh.</summary>
@@ -214,7 +195,7 @@ public partial class HomeViewModel
         {
             ClearLastFmRows();
             IsLastFmRefreshing = false;
-            LastFmStatus = string.Empty;
+            SetLastFmStatus(null);
             RaiseLastFmVisibility();
             UpdateEmptyLibraryState();
             return;
@@ -222,7 +203,7 @@ public partial class HomeViewModel
 
         var user = LastFmUser!.Trim();
         IsLastFmRefreshing = force || !HasLastFmMixes;
-        if (!HasLastFmMixes) LastFmStatus = Loc.T("Home.LastFm.Loading");
+        if (!HasLastFmMixes) SetLastFmStatus("Home.LastFm.Loading");
         try
         {
             var result = await _lastFmTaste!.GetAsync(user, forceRefresh: force);
@@ -248,20 +229,20 @@ public partial class HomeViewModel
                 ClearLastFmRows();
             }
 
-            LastFmStatus = result.Error switch
+            SetLastFmStatus(result.Error switch
             {
-                LastFmTasteError.UserNotFound => Loc.T("Home.LastFm.Error.UserNotFound"),
-                LastFmTasteError.Private => Loc.T("Home.LastFm.Error.Private"),
-                { } when snapshot != null => Loc.T("Home.LastFm.Error.ShowingSaved"),
-                { } => Loc.T("Home.LastFm.Error.Unreachable"),
-                null when snapshot != null && !HasLastFmMixes => Loc.T("Home.LastFm.NoMatches"),
-                _ => Loc.T("Home.LastFm.Subtitle"),
-            };
+                LastFmTasteError.UserNotFound => "Home.LastFm.Error.UserNotFound",
+                LastFmTasteError.Private => "Home.LastFm.Error.Private",
+                { } when snapshot != null => "Home.LastFm.Error.ShowingSaved",
+                { } => "Home.LastFm.Error.Unreachable",
+                null when snapshot != null && !HasLastFmMixes => "Home.LastFm.NoMatches",
+                _ => "Home.LastFm.Subtitle",
+            });
         }
         catch (Exception ex)
         {
             DebugLog.WriteOnce("Home", "lastfm-taste-failed:" + ex.GetType().FullName, $"Last.fm mixes failed: {ex}");
-            if (generation == _lastFmGeneration) LastFmStatus = Loc.T("Home.LastFm.Error.Unreachable");
+            if (generation == _lastFmGeneration) SetLastFmStatus("Home.LastFm.Error.Unreachable");
         }
         finally
         {
@@ -272,6 +253,25 @@ public partial class HomeViewModel
                 UpdateEmptyLibraryState();
             }
         }
+    }
+
+    /// <summary>The status line's string key (null: no line), kept so the line follows a live
+    /// language switch.</summary>
+    private string? _lastFmStatusKey;
+
+    private void SetLastFmStatus(string? key)
+    {
+        _lastFmStatusKey = key;
+        LastFmStatus = key == null ? string.Empty : Loc.T(key);
+    }
+
+    /// <summary>The language changed: the status line and the Discover rows' reasons are
+    /// re-worded from what the last build found (no Last.fm read, no new match).</summary>
+    private void RewordLastFm()
+    {
+        SetLastFmStatus(_lastFmStatusKey);
+        if (LastFmDiscover.Count > 0)
+            LastFmDiscover.ReplaceAll(LastFmDiscover.Select(r => new LastFmDiscoverRow(r.Item)).ToList());
     }
 
     private void ClearLastFmRows()

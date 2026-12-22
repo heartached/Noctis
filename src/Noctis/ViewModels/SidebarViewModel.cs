@@ -77,6 +77,7 @@ public partial class SidebarViewModel : ViewModelBase
     private void ResortIfSorted()
     {
         if (PlaylistsSortMode != PlaylistOrder.Default) RebuildSidebarRows();
+        else PlaylistRowsChanged?.Invoke(this, EventArgs.Empty); // a renamed tile may leave a search
     }
 
     /// <summary>Asks for a line of text (title, initial text, hint, confirm label); null = cancelled.
@@ -160,7 +161,8 @@ public partial class SidebarViewModel : ViewModelBase
         _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SidebarPlaylistCounts", RefreshPlaylistCounts));
         _library.FavoritesChanged += (_, _) => RefreshFavoritesCount();
         _library.LibraryUpdated += (_, _) => Dispatcher.UIThread.Post(() => UiStallWatchdog.Time("SidebarInbox", RefreshInbox));
-        Loc.Instance.CultureChanged += (_, _) => RelabelSections();
+        // The playlist rows' "31 songs · 1 hr 47 min" (MetaText) is built text too.
+        Loc.Instance.CultureChanged += (_, _) => { RelabelSections(); RefreshPlaylistCounts(); };
     }
 
     /// <summary>Settings › Library › Inbox for New Music, mirrored by MainWindowViewModel.</summary>
@@ -415,7 +417,12 @@ public partial class SidebarViewModel : ViewModelBase
         }
         while (SidebarRows.Count > desired.Count)
             SidebarRows.RemoveAt(SidebarRows.Count - 1);
+        PlaylistRowsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The rows were rebuilt, or a playlist's name, songs or dates changed in place:
+    /// the Playlists page sorts and filters its tiles again (it only saw adds and removes).</summary>
+    public event EventHandler? PlaylistRowsChanged;
 
     /// <summary>
     /// Pure row-ordering logic, kept static for unit tests. Mutates IsInFolder and
@@ -780,7 +787,7 @@ public partial class SidebarViewModel : ViewModelBase
         if (pl.IsSmartPlaylist) return SmartPlaylistEvaluator.Evaluate(pl, _library.Tracks).Count;
         var shown = 0;
         foreach (var id in pl.TrackIds)
-            if (_library.GetTrackById(id) != null) shown++;
+            if (_library.GetTrackById(id) != null && !_library.IsOffline(id)) shown++;
         return shown;
     }
 
@@ -836,9 +843,10 @@ public partial class SidebarViewModel : ViewModelBase
 
         // "16 songs · 54 min" meta line for the Playlists grid tiles
         var totalDuration = TimeSpan.Zero;
-        if (pl.IsSmartPlaylist)
+        var smartTracks = pl.IsSmartPlaylist ? SmartPlaylistEvaluator.Evaluate(pl, _library.Tracks) : null;
+        if (smartTracks != null)
         {
-            foreach (var t in SmartPlaylistEvaluator.Evaluate(pl, _library.Tracks))
+            foreach (var t in smartTracks)
                 totalDuration += t.Duration;
         }
         else
@@ -846,7 +854,7 @@ public partial class SidebarViewModel : ViewModelBase
             foreach (var trackId in pl.TrackIds)
             {
                 var t = _library.GetTrackById(trackId);
-                if (t != null) totalDuration += t.Duration;
+                if (t != null && !_library.IsOffline(trackId)) totalDuration += t.Duration;
             }
         }
         item.MetaText = $"{Loc.Plural("Count.Songs", item.TrackCount)} · {DurationText.PlaylistLength(totalDuration)}";
@@ -856,10 +864,12 @@ public partial class SidebarViewModel : ViewModelBase
         {
             var uniqueArts = new List<string>();
             var seenAlbums = new HashSet<Guid>();
-            foreach (var trackId in pl.TrackIds)
+            // A smart playlist keeps rules, not ids: its covers are the songs the rules pick
+            // (as its page's header shows), not the empty id list's plain icon.
+            IEnumerable<Track?> tracks = smartTracks != null ? smartTracks : pl.TrackIds.Select(_library.GetTrackById);
+            foreach (var track in tracks)
             {
                 if (uniqueArts.Count >= 4) break;
-                var track = _library.GetTrackById(trackId);
                 if (track?.AlbumArtworkPath != null && seenAlbums.Add(track.AlbumId))
                     uniqueArts.Add(track.AlbumArtworkPath);
             }

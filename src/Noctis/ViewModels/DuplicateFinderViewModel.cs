@@ -162,42 +162,87 @@ public partial class DuplicateFinderViewModel : ViewModelBase
             foreach (var other in song.Others)
                 rows.Add(new LinkRow(song.Keep, other) { Changed = RecomputeSelection, MixedExplicit = song.MixedExplicit });
 
-        // Albums are built from their own files: a release whose every own file is on the list
-        // would no longer be listed once they all go. Its rows start unticked and say so, as do
-        // the songs of a release tagged live (they may run into each other; no other sign of a
-        // gapless album is read), and an explicit copy paired with an untagged one (the untagged
-        // one may be the clean edit: the user looks before it goes).
-        var emptied = ReleaseLinkMatcher.EmptiedReleases(rows.Select(r => r.Removed), _releases);
-        foreach (var row in rows)
-        {
-            var gone = _releases.GetValueOrDefault(row.Removed.AlbumId);
-            var kept = _releases.GetValueOrDefault(row.Kept.AlbumId);
-            if (emptied.Contains(row.Removed.AlbumId))
-                row.Note = L("DuplicateFinder.NoteLastFiles", gone?.Name ?? row.Removed.Album);
-            else if (gone?.IsLive == true || kept?.IsLive == true)
-                row.Note = L("DuplicateFinder.NoteLive");
-            else if (row.MixedExplicit)
-                row.Note = L("DuplicateFinder.NoteExplicit");
-            row.SetLinkQuietly(string.IsNullOrEmpty(row.Note));
-        }
+        RefreshNotes(rows);
+        foreach (var row in rows) row.SetLinkQuietly(!row.HasNote);
 
-        var entries = new List<object>(rows.Count + rows.Count / 2);
         foreach (var pair in rows
                      .GroupBy(r => (Kept: r.Kept.AlbumId, Gone: r.Removed.AlbumId))
-                     .Select(g => new LinkPair(
-                         _releases.GetValueOrDefault(g.Key.Kept)?.Name ?? g.First().Kept.Album,
-                         _releases.GetValueOrDefault(g.Key.Gone)?.Name ?? g.First().Removed.Album,
-                         g.First().Kept.PrimaryArtist, g.ToList()))
+                     .Select(g => new LinkPair(Side(g.First().Kept), Side(g.First().Removed), g.First().Kept.PrimaryArtist, g.ToList()))
                      .OrderBy(p => p.Artist, StringComparer.CurrentCultureIgnoreCase)
                      .ThenBy(p => p.KeptRelease, StringComparer.CurrentCultureIgnoreCase)
                      .ThenBy(p => p.GoneRelease, StringComparer.CurrentCultureIgnoreCase))
-        {
             LinkPairs.Add(pair);
+        BuildLinkEntries();
+        _linksScanned = true;
+    }
+
+    private void BuildLinkEntries()
+    {
+        var entries = new List<object>(LinkPairs.Sum(p => p.Rows.Count + 1));
+        foreach (var pair in LinkPairs)
+        {
             entries.Add(pair);
             entries.AddRange(pair.Rows);
         }
         _linkEntries = entries;
-        _linksScanned = true;
+    }
+
+    private LinkSide Side(Track t) =>
+        new(t.AlbumId, _releases.GetValueOrDefault(t.AlbumId)?.Name ?? t.Album, t.AlbumArtworkPath);
+
+    /// <summary>
+    /// Says on each row why it starts unticked, if it does: the songs of a release tagged live (they
+    /// may run into each other; no other sign of a gapless album is read), and an explicit copy
+    /// paired with an untagged one (the untagged one may be the clean edit: the user looks before it
+    /// goes). A release whose every own file is on the list is no reason: it stays listed once they
+    /// all go, playing the kept copies (Discord 12-17, LinkedReleaseAlbums).
+    /// </summary>
+    private void RefreshNotes(IReadOnlyList<LinkRow> rows)
+    {
+        foreach (var row in rows)
+            row.Note = _releases.GetValueOrDefault(row.Removed.AlbumId)?.IsLive == true
+                       || _releases.GetValueOrDefault(row.Kept.AlbumId)?.IsLive == true
+                ? L("DuplicateFinder.NoteLive")
+                : row.MixedExplicit ? L("DuplicateFinder.NoteExplicit") : string.Empty;
+    }
+
+    /// <summary>
+    /// The button between two releases (Discord, Halil 12-17): the pair's songs keep the other
+    /// release's file. A song on a third release too follows: that row links to the file that
+    /// stays now, never to one that is about to go, and moves to the pair that says so.
+    /// </summary>
+    [RelayCommand]
+    private void SwapPair(LinkPair? pair)
+    {
+        if (pair == null || IsBusy || !LinkPairs.Contains(pair)) return;
+        var moved = false;
+        var at = LinkPairs.IndexOf(pair) + 1;
+        foreach (var row in pair.Rows)
+        {
+            var (keep, go) = (row.Removed, row.Kept);
+            row.Set(keep, go);
+            foreach (var other in LinkPairs.Where(p => p != pair).ToList())
+                foreach (var third in other.Rows.Where(r => r.KeptId == go.Id).ToList())
+                {
+                    third.Set(keep, third.Removed);
+                    other.Rows.Remove(third);
+                    var target = LinkPairs.FirstOrDefault(p => p != pair && p.Kept.Id == keep.AlbumId && p.Gone.Id == third.Removed.AlbumId);
+                    if (target == null)
+                        LinkPairs.Insert(at++, target = new LinkPair(Side(keep), Side(third.Removed), pair.Artist, new List<LinkRow>()));
+                    target.Rows.Add(third);
+                    target.Refresh();
+                    other.Refresh();
+                    moved = true;
+                }
+        }
+        pair.Swap();
+        if (moved)
+        {
+            foreach (var empty in LinkPairs.Where(p => p.Rows.Count == 0).ToList()) LinkPairs.Remove(empty);
+            BuildLinkEntries();
+        }
+        RefreshNotes(LinkPairs.SelectMany(p => p.Rows).ToList());
+        ShowMode();
     }
 
     /// <summary>Puts the shown mode's list, messages and count on the bound properties.</summary>
@@ -252,12 +297,13 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         var question = (OperatingSystem.IsWindows()
             ? L("DuplicateFinder.ConfirmRecycleBin", Files(rows.Count))
             : L("DuplicateFinder.ConfirmTrash", Files(rows.Count))) + "\n\n" + L("DuplicateFinder.ConfirmLinkNote");
-        // The whole ticked set, not row by row: a release all of whose own files go is no longer listed.
+        // The whole ticked set, not row by row: a release all of whose own files go stays listed,
+        // playing the kept copies (Discord 12-17), and the question says so in one line.
         var emptied = ReleaseLinkMatcher.EmptiedReleases(rows.Select(r => r.Removed), _releases);
         if (emptied.Count > 0)
             question += "\n" + (emptied.Count == 1
-                ? L("DuplicateFinder.ReleasesGoneOne", _releases.GetValueOrDefault(emptied.First())?.Name ?? string.Empty)
-                : L("DuplicateFinder.ReleasesGoneMany", emptied.Count));
+                ? L("DuplicateFinder.ReleasesStayOne", _releases.GetValueOrDefault(emptied.First())?.Name ?? string.Empty)
+                : L("DuplicateFinder.ReleasesStayMany", emptied.Count));
         if (!await Confirm(question)) return;
 
         var keptCopyOf = new Dictionary<Guid, Guid>();
@@ -295,14 +341,16 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         var confirmed = await Confirm(question + "\n\n" + L("DuplicateFinder.ConfirmKeepNote"));
         if (!confirmed) return;
 
-        // Each deleted copy's playlist places go to the copy its group keeps (the suggested
-        // one when it is kept, else the first kept); a group deleted whole hands them nowhere.
+        // Each deleted copy's playlist places go to the copy its group keeps (a kept copy of the
+        // same explicitness first, then the suggested one when it is kept, else the first kept);
+        // a group deleted whole hands them nowhere.
         var keptCopyOf = new Dictionary<Guid, Guid>();
         foreach (var g in Groups)
         {
-            var kept = g.Rows.Where(r => !r.Delete).OrderByDescending(r => r.IsSuggestedKeep).FirstOrDefault();
-            if (kept == null) continue;
-            foreach (var r in g.Rows.Where(r => r.Delete)) keptCopyOf[r.TrackId] = kept.TrackId;
+            var kept = g.Rows.Where(r => !r.Delete).OrderByDescending(r => r.IsSuggestedKeep).ToList();
+            if (kept.Count == 0) continue;
+            foreach (var r in g.Rows.Where(r => r.Delete))
+                keptCopyOf[r.TrackId] = (kept.FirstOrDefault(k => k.IsExplicit == r.IsExplicit) ?? kept[0]).TrackId;
         }
 
         IsBusy = true;
@@ -335,8 +383,14 @@ public partial class DuplicateFinderViewModel : ViewModelBase
             // alone is no difference worth a column.
             var showFormat = model.Tracks.Select(t => t.SampleRate).Where(r => r > 0).Distinct().Count() > 1
                           || model.Tracks.Select(t => t.BitsPerSample).Where(b => b > 0).Distinct().Count() > 1;
+            // An explicit copy and a clean one share the group (the key has no explicit mark) but are
+            // not the same file to the user: nothing is pre-ticked across that difference. Each side
+            // keeps its best copy (the suggested one on its own side); the rest of a side is pre-ticked.
+            var keptByDefault = model.Tracks.GroupBy(t => t.IsExplicit)
+                .Select(side => side.Any(t => t.Id == model.SuggestedKeepId) ? model.SuggestedKeepId : DuplicateMatcher.PickKeep(side).Id)
+                .ToHashSet();
             foreach (var t in model.Tracks)
-                Rows.Add(new DupRow(t, t.Id == model.SuggestedKeepId, showFormat) { Changed = onChanged });
+                Rows.Add(new DupRow(t, t.Id == model.SuggestedKeepId, showFormat, keptByDefault.Contains(t.Id)) { Changed = onChanged });
         }
 
         public string Title { get; }
@@ -348,9 +402,10 @@ public partial class DuplicateFinderViewModel : ViewModelBase
 
     public partial class DupRow : ObservableObject
     {
-        public DupRow(Track t, bool suggestedKeep, bool showFormat = false)
+        public DupRow(Track t, bool suggestedKeep, bool showFormat = false, bool? keptByDefault = null)
         {
             TrackId = t.Id;
+            IsExplicit = t.IsExplicit;
             FileName = Path.GetFileName(t.FilePath);
             FilePathFull = t.FilePath;
             FolderPathFull = Path.GetDirectoryName(t.FilePath) ?? string.Empty;
@@ -358,8 +413,11 @@ public partial class DuplicateFinderViewModel : ViewModelBase
             Location = DisplayPath.MiddleEllipsis(t.FilePath, 80);
             Quality = BuildQuality(t, showFormat);
             IsSuggestedKeep = suggestedKeep;
-            _delete = !suggestedKeep; // default: keep the best copy, delete the rest
+            _delete = !(keptByDefault ?? suggestedKeep); // default: keep the best copy, delete the rest
         }
+
+        /// <summary>The copy is marked explicit (a mixed group keeps one copy of each side).</summary>
+        internal bool IsExplicit { get; }
 
         public Guid TrackId { get; }
         public string FileName { get; }
@@ -389,14 +447,14 @@ public partial class DuplicateFinderViewModel : ViewModelBase
             Changed?.Invoke();
         }
 
-        internal static string BuildQuality(Track t, bool showFormat)
+        internal static string BuildQuality(Track t, bool showFormat, bool bitrate = true)
         {
             var parts = new List<string>();
             var codec = string.IsNullOrEmpty(t.CodecShortName)
                 ? Path.GetExtension(t.FilePath).TrimStart('.').ToUpperInvariant()
                 : t.CodecShortName;
             if (!string.IsNullOrEmpty(codec)) parts.Add(codec);
-            if (t.Bitrate > 0) parts.Add($"{t.Bitrate} kbps");
+            if (bitrate && t.Bitrate > 0) parts.Add($"{t.Bitrate} kbps");
             if (showFormat && t.SampleRate > 0)
                 parts.Add(t.BitsPerSample > 0
                     ? $"{t.BitsPerSample}-bit {t.SampleRate / 1000.0:0.#} kHz"
@@ -413,27 +471,54 @@ public partial class DuplicateFinderViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Link &amp; Save Space: one pair of releases ("Flex Musix ↔ FLXTRA"), the first keeping
-    /// the files, the second listing them instead of its own copies.</summary>
-    public sealed class LinkPair
+    /// <summary>One release of a pair: its name and cover.</summary>
+    public sealed record LinkSide(Guid Id, string Name, string? CoverPath)
     {
-        public LinkPair(string keptRelease, string goneRelease, string artist, IReadOnlyList<LinkRow> rows)
+        public bool HasCover => !string.IsNullOrEmpty(CoverPath);
+    }
+
+    /// <summary>Link &amp; Save Space: one pair of releases, shown as two sides (Discord, Halil 12-17:
+    /// "Flex Musix ↔ FLXTRA" did not say which one loses its files): the release that gives up its
+    /// files, and the one that keeps them. Both go on listing the songs.</summary>
+    public sealed partial class LinkPair : ObservableObject
+    {
+        public LinkPair(LinkSide kept, LinkSide gone, string artist, List<LinkRow> rows)
         {
-            KeptRelease = keptRelease;
-            GoneRelease = goneRelease;
+            _kept = kept;
+            _gone = gone;
             Artist = artist;
             Rows = rows;
-            CountText = Songs(rows.Count) + " · " + DupRow.FormatSize(rows.Sum(r => r.Bytes));
+            Refresh();
         }
 
-        public string KeptRelease { get; }
-        public string GoneRelease { get; }
-        /// <summary>"Flex Musix ↔ FLXTRA".</summary>
-        public string Title => KeptRelease + " ↔ " + GoneRelease;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(KeptRelease), nameof(SwapName))]
+        private LinkSide _kept;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(GoneRelease), nameof(SwapName))]
+        private LinkSide _gone;
+
+        public string KeptRelease => Kept.Name;
+        public string GoneRelease => Gone.Name;
         public string Artist { get; }
         /// <summary>"14 songs · 446 MB".</summary>
-        public string CountText { get; }
-        public IReadOnlyList<LinkRow> Rows { get; }
+        [ObservableProperty] private string _countText = string.Empty;
+        public List<LinkRow> Rows { get; }
+        /// <summary>The swap button's accessible name and tip: "Keep the files of FLXTRA instead".</summary>
+        public string SwapName => L("DuplicateFinder.SwapTip", GoneRelease);
+
+        internal void Swap()
+        {
+            (Kept, Gone) = (Gone, Kept);
+            Refresh();
+        }
+
+        /// <summary>The songs changed: their count and size, and which one ends the card.</summary>
+        internal void Refresh()
+        {
+            CountText = Songs(Rows.Count) + " · " + DupRow.FormatSize(Rows.Sum(r => r.Bytes));
+            for (var i = 0; i < Rows.Count; i++) Rows[i].IsLast = i == Rows.Count - 1;
+        }
     }
 
     /// <summary>Link &amp; Save Space: one song, whose copy on the second release goes and whose
@@ -442,34 +527,46 @@ public partial class DuplicateFinderViewModel : ViewModelBase
     {
         public LinkRow(Track kept, Track removed)
         {
-            Kept = kept;
-            Removed = removed;
-            TrackId = removed.Id;
-            KeptId = kept.Id;
             Title = removed.Title;
-            Bytes = Math.Max(0, removed.FileSize);
-            var showFormat = (kept.SampleRate > 0 && removed.SampleRate > 0 && kept.SampleRate != removed.SampleRate)
-                             || (kept.BitsPerSample > 0 && removed.BitsPerSample > 0 && kept.BitsPerSample != removed.BitsPerSample);
-            Detail = L("DuplicateFinder.LinkDetail", DupRow.BuildQuality(removed, showFormat), DupRow.BuildQuality(kept, showFormat));
-            Paths = removed.FilePath + "\n→ " + kept.FilePath;
             _link = true;
+            Set(kept, removed);
         }
 
-        internal Track Kept { get; }
-        internal Track Removed { get; }
+        /// <summary>Which copy stays and which goes (the scan's choice, or the pair was swapped).</summary>
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Kept), nameof(Removed))]
+        internal void Set(Track kept, Track removed)
+        {
+            Kept = kept;
+            Removed = removed;
+            var showFormat = (kept.SampleRate > 0 && removed.SampleRate > 0 && kept.SampleRate != removed.SampleRate)
+                             || (kept.BitsPerSample > 0 && removed.BitsPerSample > 0 && kept.BitsPerSample != removed.BitsPerSample);
+            // Bit depth and sample rate, when they tell the two apart, stand in for the bitrate: the
+            // column has no room for both.
+            RemovedQuality = DupRow.BuildQuality(removed, showFormat, bitrate: !showFormat);
+            KeptQuality = DupRow.BuildQuality(kept, showFormat, bitrate: !showFormat);
+            foreach (var name in new[] { nameof(RemovedQuality), nameof(KeptQuality), nameof(RemovedPath), nameof(KeptPath) })
+                OnPropertyChanged(name);
+        }
+
+        internal Track Kept { get; private set; }
+        internal Track Removed { get; private set; }
         /// <summary>The copy that goes.</summary>
-        public Guid TrackId { get; }
+        public Guid TrackId => Removed.Id;
         /// <summary>The copy that stays and is listed in its place.</summary>
-        public Guid KeptId { get; }
+        public Guid KeptId => Kept.Id;
         public string Title { get; }
-        /// <summary>"Removes MP3 · 320 kbps · 7.1 MB · keeps FLAC · 1000 kbps · 30.0 MB".</summary>
-        public string Detail { get; }
-        /// <summary>Both files, for the tooltip.</summary>
-        public string Paths { get; }
+        /// <summary>The copy that goes: "MP3 · 320 kbps · 7.1 MB".</summary>
+        public string RemovedQuality { get; private set; } = string.Empty;
+        /// <summary>The copy that stays: "FLAC · 1000 kbps · 30.0 MB".</summary>
+        public string KeptQuality { get; private set; } = string.Empty;
+        public string RemovedPath => Removed.FilePath;
+        public string KeptPath => Kept.FilePath;
+        /// <summary>The pair's last song: it closes the card.</summary>
+        [ObservableProperty] private bool _isLast;
         /// <summary>The song pairs an explicit copy with an untagged one (<see cref="ReleaseCopies.MixedExplicit"/>).</summary>
         internal bool MixedExplicit { get; init; }
         /// <summary>The space the removed file takes.</summary>
-        public long Bytes { get; }
+        public long Bytes => Math.Max(0, Removed.FileSize);
 
         /// <summary>Why the row starts unticked (the release's last files, a live release); empty when it does not.</summary>
         [ObservableProperty]

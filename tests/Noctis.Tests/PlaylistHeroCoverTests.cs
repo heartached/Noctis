@@ -104,22 +104,28 @@ public class PlaylistHeroCoverTests : IDisposable
         Assert.Null(playlist.CoverArtPath);
     }
 
+    /// <summary>12-17e (design D): the cover tile left the header (the wall shows the covers); its
+    /// View Cover / Change Cover are on a right-click on the header's background, in the "..." menu
+    /// and on the pinned row's small cover.</summary>
     [AvaloniaFact]
-    public void View_HeroCover_HasTheMenu_AndAnEasedHoverDim()
+    public async Task View_CoverMenu_OnTheHeader_InTheDotsMenu_AndOnThePinnedCover()
     {
         AddToPlaylistDialogTests.EnsureAppStyles();
         ContextMenuV2ViewsTests.EnsureAppStyles();
         var (vm, _, _, _) = Page(art1: "a.jpg");
+        Avalonia.Visual? anchor = null;
+        vm.PickCoverFile = a => { anchor = a; return Task.FromResult<string?>(null); };
         var view = new PlaylistView { DataContext = vm };
         var win = new Window { Width = 1200, Height = 900, Content = view };
         win.Show();
         Dispatcher.UIThread.RunJobs();
         try
         {
-            var cover = view.FindControl<Border>("HeroCover")!;
-            Assert.NotNull(cover.Cursor);
-            var menu = cover.ContextMenu!;
-            menu.Open(cover);
+            Assert.Null(view.FindControl<Border>("HeroCover"));
+            var background = view.FindControl<Border>("HeaderBackground")!;
+            var menu = background.ContextMenu!;
+            Assert.Equal("CoverMenu", menu.Name);
+            menu.Open(background);
             Dispatcher.UIThread.RunJobs();
             Assert.True(menu.IsOpen);
             Assert.Contains(Noctis.Helpers.MenuV2.MenuClass, menu.Classes);
@@ -127,14 +133,38 @@ public class PlaylistHeroCoverTests : IDisposable
             Assert.Equal(new[] { Loc.T("Playlist.ViewCover"), Loc.T("Playlist.ChangeCover") }, items.Select(i => (string)i.Header!));
             Assert.Equal("Change Cover", (string)items[1].Header!); // owner 12-07: no "…" after it
             Assert.Same(vm.ViewCoverCommand, items[0].Command);
-            Assert.Same(vm.ChangeCoverCommand, items[1].Command);
             Assert.True(items[0].IsVisible);
+            // Change Cover picks with the page as the anchor (its window's file picker).
+            items[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(view, anchor);
             menu.Close();
+            Dispatcher.UIThread.RunJobs();
 
-            var dim = view.FindControl<Border>("HeroCoverDim")!;
-            Assert.Equal(0, dim.Opacity);
-            Assert.NotNull(dim.Transitions);
-            Assert.False(dim.IsHitTestVisible);
+            // The "..." menu holds the same two.
+            var dots = (MenuFlyout)view.FindControl<Button>("PlaylistOptionsButton")!.Flyout!;
+            var headers = dots.Items.OfType<MenuItem>().Select(i => i.Header as string).ToList();
+            Assert.Contains(Loc.T("Playlist.ViewCover"), headers);
+            Assert.Contains(Loc.T("Playlist.ChangeCover"), headers);
+            Assert.True(headers.IndexOf(Loc.T("Playlist.ViewCover")) == headers.IndexOf(Loc.T("Playlist.EditPlaylist")) + 1);
+
+            // The pinned row's cover opens the menu under it, and gives it back to the header after.
+            var pinned = view.FindControl<Button>("PinnedCover")!;
+            pinned.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(menu.IsOpen);
+            Assert.Same(menu, pinned.ContextMenu);
+            menu.Close();
+            // The menu's closing fade ends before it is handed back.
+            for (var i = 0; i < 100 && background.ContextMenu == null; i++)
+            {
+                Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Dispatcher.UIThread.RunJobs();
+                await Task.Delay(10);
+            }
+            Assert.Same(menu, background.ContextMenu);
+            Assert.Null(pinned.ContextMenu);
         }
         finally { win.Close(); }
     }

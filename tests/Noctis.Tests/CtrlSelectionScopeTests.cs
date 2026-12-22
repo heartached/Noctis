@@ -91,6 +91,27 @@ public class CtrlSelectionScopeTests
         Assert.False(c.IsFavorite);
     }
 
+    /// <summary>"Add to Favorites" adds the whole selection: a song of it already there stays.
+    /// The menu stays open, so the next click on it still has the selection.</summary>
+    [AvaloniaFact]
+    public async Task Songs_FavoriteOnAMixedSelection_GoesOneWay_AndKeepsTheSelection()
+    {
+        var lib = new FakeLibraryService();
+        var (player, sidebar, persistence) = Shell(lib);
+        var vm = new LibrarySongsViewModel(lib, player, sidebar, persistence);
+        var (a, b) = (Trk("A"), Trk("B"));
+        b.IsFavorite = true;
+        vm.CtrlSelectedTracks = new List<Track> { a, b };
+
+        await vm.ToggleFavoriteCommand.ExecuteAsync(a);
+        Assert.True(a.IsFavorite);
+        Assert.True(b.IsFavorite);
+
+        await vm.ToggleFavoriteCommand.ExecuteAsync(a);
+        Assert.False(a.IsFavorite);
+        Assert.False(b.IsFavorite);
+    }
+
     // ── Playlist ──
 
     /// <summary>12-06 lead review: the selected places are found in one pass over the playlist

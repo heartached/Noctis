@@ -113,7 +113,7 @@ public class LyricsStudioPolishProbeTests : IDisposable
 
     private void Capture(LyricsStudioViewModel vm, string name, double width, double height, bool showHeader)
     {
-        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = showHeader, ShowChooseSongs = !showHeader };
+        var panel = new LyricsStudioPanel { DataContext = vm, ShowHeader = showHeader };
         var card = new Border { Background = new SolidColorBrush(Color.Parse("#252525")), Child = panel };
         var win = new Window
         {

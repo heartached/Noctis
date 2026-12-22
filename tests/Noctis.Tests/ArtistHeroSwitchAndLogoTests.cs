@@ -306,8 +306,12 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
         Assert.Equal((1, 0, 1), (_lookups, _logoLookups, _logoDownloads));
     }
 
+    /// <summary>Discord 12-15 (Settings › Artwork › Artist Logos): the lettering no longer
+    /// goes with the video. Videos off keeps Apple Music's lettering on the still header (it came
+    /// only with the video before); the Artist Logos source Off takes it away, Apple Music brings
+    /// it back, all without another page read.</summary>
     [AvaloniaFact]
-    public async Task EitherSwitchOff_NoLogo()
+    public async Task VideosOff_KeepTheLettering_ArtistLogosOff_TakesIt()
     {
         var page = await OpenAsync();
         Assert.True(page.HasArtistLogo);
@@ -315,9 +319,19 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             .GetField("_settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(page)!;
         settings.ArtistVideos = false;
         Dispatcher.UIThread.RunJobs();
+        await page.ArtistLogoTask;
+        Assert.False(page.HasArtistVideo);
+        Assert.True(page.HasArtistLogo);
+
+        settings.ArtistLogoSource = Noctis.Models.ArtistArtSources.None;
+        Dispatcher.UIThread.RunJobs();
+        await page.ArtistLogoTask;
         Assert.False(page.HasArtistLogo);
-        page.StartArtistVideo();
-        Assert.False(page.HasArtistLogo);
+        settings.ArtistLogoSource = Noctis.Models.ArtistArtSources.Apple;
+        Dispatcher.UIThread.RunJobs();
+        await page.ArtistLogoTask;
+        Assert.True(page.HasArtistLogo);
+        Assert.Equal((0, 1), (_logoLookups, _logoDownloads));
     }
 
     // ── Does the logo read on the surface under the name ──
@@ -632,8 +646,9 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
     }
 
     /// <summary>
-    /// The pill sits in the hero's top right corner, clear of the name, the Play / Shuffle row and
-    /// the tabs, from a narrow window to a very wide one. Interface Size is a layout transform of
+    /// The pill sits at the tab row's trailing end (owner 12-17; the hero's top right corner until
+    /// then), off the picture, clear of the name, the Play / Shuffle row and the tabs, from a narrow
+    /// window (where it goes under the strip) to a very wide one. Interface Size is a layout transform of
     /// the whole window (UiScale), so 200 % of a 1200 px window lays the page out at 600 px: the
     /// narrow widths cover it.
     /// </summary>
@@ -660,7 +675,9 @@ public class ArtistHeroSwitchAndLogoTests : IDisposable
             Rect R(Visual v) => new(v.TranslatePoint(new Point(0, 0), win)!.Value, v.Bounds.Size);
             var pill = R(view.FindControl<Border>("HeroVideoSwitch")!);
             var hero = R(view.FindControl<Grid>("Hero")!);
-            Assert.True(pill.Width > 0 && pill.Right <= hero.Right - 16 && pill.Y >= hero.Y);
+            var row = R(view.FindControl<Control>("TabRow")!);
+            Assert.True(pill.Width > 0 && pill.Y >= hero.Bottom, $"pill {pill} over the hero {hero}");
+            Assert.Equal(row.Right - 8, pill.Right, 1);
             var others = view.GetVisualDescendants().OfType<Control>()
                 .Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0
                             && (c.Name == "HeroName" || c.Classes.Contains("album-header-action") || c.Classes.Contains("header-icon-btn")

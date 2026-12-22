@@ -24,8 +24,9 @@ public sealed class DroppedFilesService
     }
 
     /// <summary>What a drop did: its tracks in drop order and how many of them were new to
-    /// the target (the library, or the playlist).</summary>
-    public sealed record Result(IReadOnlyList<Track> Tracks, int Added, Playlist? Playlist = null)
+    /// the target (the library, or the playlist). <paramref name="Skipped"/>: files Skip songs
+    /// you already have left out.</summary>
+    public sealed record Result(IReadOnlyList<Track> Tracks, int Added, Playlist? Playlist = null, int Skipped = 0)
     {
         public static readonly Result Empty = new(Array.Empty<Track>(), 0);
     }
@@ -47,7 +48,7 @@ public sealed class DroppedFilesService
         var added = await AddToLibraryAsync(droppedPaths, progress, ct);
         if (added.Tracks.Count == 0) return Result.Empty;
         var playlist = await _sidebar.CreatePlaylistFromTracksAsync(PlaylistNameFor(droppedPaths, fallbackName), added.Tracks);
-        return new Result(added.Tracks, added.Tracks.Count, playlist);
+        return new Result(added.Tracks, added.Tracks.Count, playlist, added.Skipped);
     }
 
     /// <summary>Appends the dropped files to an existing manual playlist (songs it already
@@ -56,7 +57,7 @@ public sealed class DroppedFilesService
         IProgress<(int Done, int Total)>? progress = null, CancellationToken ct = default)
     {
         var added = await AddToLibraryAsync(droppedPaths, progress, ct);
-        return await AddTracksToPlaylistAsync(playlistId, added.Tracks);
+        return await AddTracksToPlaylistAsync(playlistId, added.Tracks) with { Skipped = added.Skipped };
     }
 
     /// <summary>Appends library tracks to an existing manual playlist; Added counts the ones
@@ -81,10 +82,14 @@ public sealed class DroppedFilesService
             .Where(id => _library.GetTrackById(id) != null));
 
         var perFile = progress == null ? null : new Relay(n => progress.Report((Math.Min(n, files.Count), files.Count)));
-        await _library.ImportFilesAsync(files, ct, perFile);
+        var skipped = await _library.ImportDroppedFilesAsync(files, ct, perFile);
 
-        var tracks = TracksFor(files);
-        return new Result(tracks, tracks.Count(t => !alreadyIn.Contains(t.Id)));
+        // Skip songs you already have: a file that stayed out is the copy it stayed out for here, at
+        // its place in the drop (a playlist gets that copy, never twice). That copy is not new.
+        var tracks = TracksFor(files.Select(f => skipped.TryGetValue(f, out var kept) ? kept : f));
+        var keptIds = new HashSet<Guid>(skipped.Values.Select(LibraryService.TrackIdForPath));
+        keptIds.ExceptWith(files.Select(LibraryService.TrackIdForPath));
+        return new Result(tracks, tracks.Count(t => !alreadyIn.Contains(t.Id) && !keptIds.Contains(t.Id)), Skipped: skipped.Count);
     }
 
     /// <summary>The library tracks for <paramref name="files"/>, in order, each once.</summary>

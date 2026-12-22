@@ -42,11 +42,9 @@ public partial class TopBarViewModel : ViewModelBase
         _ => tabName,
     };
 
-    /// <summary>Header title: reflects the Cover Flow / Collage view when active, otherwise the section name.
-    /// Collage is a Cover Flow sub-mode, so its label only applies while Cover Flow is active.</summary>
-    public string PageTitleDisplay => IsCoverFlowMode
-        ? Loc.T(IsCollageMode ? "TopBar.CoverCollage" : "TopBar.CoverFlow")
-        : CurrentTabTitle;
+    /// <summary>Header title: what Cover Flow shows (Up Next / Albums, 12-17) while it is on,
+    /// otherwise the section name.</summary>
+    public string PageTitleDisplay => IsCoverFlowMode ? CoverFlowTitle : CurrentTabTitle;
     [ObservableProperty] private string _searchWatermark = Loc.T("TopBar.SearchIn", Loc.T("Tab.Library"));
 
     /// <summary>Re-reads the localized header/watermark after a language switch (the watermark
@@ -62,7 +60,11 @@ public partial class TopBarViewModel : ViewModelBase
         // 12-01: the "Layout: …" tooltips of the Albums, Artists and Cover Flow layout buttons.
         OnPropertyChanged(nameof(AlbumLayoutLabel));
         OnPropertyChanged(nameof(ArtistLayoutLabel));
+        OnPropertyChanged(nameof(GenreLayoutLabel));
         OnPropertyChanged(nameof(CoverFlowLayoutLabel));
+        // 12-17: the View menu's tiles and the Cover Flow title.
+        OnPropertyChanged(nameof(CoverFlowTitle));
+        RebuildViewTiles();
     }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSearchActionAvailable))]
@@ -109,6 +111,7 @@ public partial class TopBarViewModel : ViewModelBase
         || HasFavoritesActions
         || HasFoldersActions
         || HasArtistSort
+        || HasGenreSort
         || SongsFiltersVisible;
 
     public void ShowBackButton(string text, ICommand command, string? contextTitle = null)
@@ -255,6 +258,7 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private string _artistSortLabel = "Name";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ArtistSortDescending))]
+    [NotifyPropertyChangedFor(nameof(IsArtistSortActive))]
     private bool _artistSortAscending = true;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsArtistSortActive))]
@@ -278,6 +282,58 @@ public partial class TopBarViewModel : ViewModelBase
         HasArtistSort = false;
         ArtistSortCommand = null;
         ToggleArtistViewCommand = null;
+    }
+
+    // Genres page sort (Name / Songs / Albums / Time + direction) and View (Wall / List), the
+    // same corner icons and menus as the Artists page's.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBarContent))]
+    private bool _hasGenreSort;
+    [ObservableProperty] private ICommand? _genreSortCommand;
+    [ObservableProperty] private ICommand? _toggleGenreViewCommand;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GenreLayoutLabel))]
+    private bool _isGenreListView;
+    /// <summary>The Genres View button's tooltip, "Layout: Grid" / "Layout: List".</summary>
+    public string GenreLayoutLabel => Loc.T(IsGenreListView ? "Main.ViewList" : "Main.AlbumGrid");
+    [ObservableProperty] private string _genreSortLabel = "Name";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GenreSortDescending))]
+    [NotifyPropertyChangedFor(nameof(IsGenreSortActive))]
+    private bool _genreSortAscending = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGenreSortActive))]
+    private string _genreSortMode = "name";
+    public bool GenreSortDescending => !GenreSortAscending;
+    /// <summary>Away from the default, Name A to Z. Z to A counts too (as the Songs page counts
+    /// Date Added oldest first, GitHub #156): the icon stayed grey over a reversed list.</summary>
+    public bool IsGenreSortActive => GenreSortMode != "name" || !GenreSortAscending;
+
+    public void ShowGenreSort(ICommand sortCommand, string label, string mode, bool ascending, ICommand toggleViewCommand, bool isListView)
+    {
+        GenreSortCommand = sortCommand;
+        GenreSortLabel = label;
+        GenreSortMode = mode;
+        GenreSortAscending = ascending;
+        ToggleGenreViewCommand = toggleViewCommand;
+        IsGenreListView = isListView;
+        HasGenreSort = true;
+    }
+
+    public void HideGenreSort()
+    {
+        HasGenreSort = false;
+        GenreSortCommand = null;
+        ToggleGenreViewCommand = null;
+    }
+
+    /// <summary>Genres View menu (Grid / List): toggles only when the pick differs.</summary>
+    [RelayCommand]
+    private void SetGenreView(string? mode)
+    {
+        var wantList = string.Equals(mode, "list", StringComparison.OrdinalIgnoreCase);
+        if (wantList != IsGenreListView)
+            ToggleGenreViewCommand?.Execute(null);
     }
 
     /// <summary>Artists View menu (Grid / List): picks a layout, toggling only when it differs,
@@ -330,8 +386,6 @@ public partial class TopBarViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ArtistSortVisible))]
     [NotifyPropertyChangedFor(nameof(PageTitleDisplay))]
     [NotifyPropertyChangedFor(nameof(HasBarContent))]
-    [NotifyPropertyChangedFor(nameof(CoverFlowToggleVisible))]
-    [NotifyPropertyChangedFor(nameof(AlbumsViewToggleVisible))]
     private bool _isCoverFlowMode;
     [ObservableProperty] private ICommand? _setLibraryModeCommand;
     [ObservableProperty] private ICommand? _setCoverFlowModeCommand;
@@ -538,8 +592,6 @@ public partial class TopBarViewModel : ViewModelBase
     // LibraryAlbumsViewModel; the top bar just mirrors them for placement.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBarContent))]
-    [NotifyPropertyChangedFor(nameof(CoverFlowToggleVisible))]
-    [NotifyPropertyChangedFor(nameof(AlbumsViewToggleVisible))]
     private bool _hasReleaseTypeChips;
     [ObservableProperty] private ObservableCollection<ReleaseTypeChip>? _releaseTypeChips;
     [ObservableProperty] private ICommand? _releaseTypeChipCommand;
@@ -591,23 +643,9 @@ public partial class TopBarViewModel : ViewModelBase
     [ObservableProperty] private bool _isAlbumWideSpacing;
     [ObservableProperty] private ICommand? _albumWideSpacingCommand;
 
-    // GitHub #164: on the Albums page the top-right view-mode icon switches the page between
-    // its grid and the album carousel (every album, like the artist page's toggle) instead of
-    // opening the queue-driven Cover Flow, which showed the playing album's tracks and nothing
-    // at all with nothing playing. Cover Flow stays one click away on every other page and in
-    // the Albums View menu. HasReleaseTypeChips is set exactly while the Albums grid is current.
-
-    /// <summary>The "Switch to Cover Flow" icon: every toggle page but Albums (Albums too while
-    /// the Album Carousel feature is off: its View menu, the other way to Cover Flow, is hidden then).</summary>
-    public bool CoverFlowToggleVisible => !IsCoverFlowMode && !(HasReleaseTypeChips && AlbumCarouselAvailable);
-
-    /// <summary>The Albums page's grid / carousel icon in the Cover Flow icon's place.</summary>
-    public bool AlbumsViewToggleVisible => !IsCoverFlowMode && HasReleaseTypeChips && AlbumCarouselAvailable;
-
-    /// <summary>Settings › Plugins › Built-in Features › Album Carousel (mirrored by the main window).</summary>
+    /// <summary>Settings › Plugins › Built-in Features › Album Carousel (mirrored by the main
+    /// window): off, the View menu has no Carousel tile.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CoverFlowToggleVisible))]
-    [NotifyPropertyChangedFor(nameof(AlbumsViewToggleVisible))]
     private bool _albumCarouselAvailable = true;
     /// <summary>Settings › Show Star Ratings (mirrored by the main window; Discord 11-24, Halil): hides Sort ▸ Rating.</summary>
     [ObservableProperty] private bool _showStarRatings = true;
@@ -672,7 +710,7 @@ public partial class TopBarViewModel : ViewModelBase
         "Date Added" => PageSortAscending,
         _ => true,
     };
-    public bool IsArtistSortActive => ArtistSortMode != "name";
+    public bool IsArtistSortActive => ArtistSortMode != "name" || !ArtistSortAscending;
     public bool IsPlaylistSortActive => PlaylistSortMode != "default";
     public bool IsFoldersSortActive => FoldersSortMode != "default";
 

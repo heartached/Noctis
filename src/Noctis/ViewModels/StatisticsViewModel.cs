@@ -76,6 +76,15 @@ public partial class StatisticsViewModel : ViewModelBase
         await Views.WrapDialog.ShowAsync(vm);
     }
 
+    /// <summary>Opens the listening story, "2026 Wrapped" (its year by <see cref="RecapSeason.StoryYear"/>), over the current play log.</summary>
+    [RelayCommand]
+    private async Task OpenRecap()
+    {
+        await RecapMusicApp.LoadMutedAsync();
+        var vm = new RecapViewModel(_playHistory, _library, App.Services?.GetService<IWrapArchiveService>(), audio: RecapMusicApp.Create(), fileExists: File.Exists);
+        await Views.RecapDialog.ShowAsync(vm);
+    }
+
     // ── Period ──
 
     /// <summary>The window every listening figure covers. Streaks always span the whole log.</summary>
@@ -222,6 +231,8 @@ public partial class StatisticsViewModel : ViewModelBase
         var albums = _library.Albums.ToArray();
         var artists = _library.Artists.ToArray();
         var events = _playHistory.Events; // already an immutable published snapshot
+        // The story button's name, "2026 Wrapped": its year may need last year's listening (once a day).
+        _ = RecapOffer.Instance.Refresh(_playHistory, tracks, App.Services?.GetService<IWrapArchiveService>());
         // The device pill (StatisticsViewModel.Devices.cs): every figure below counts its plays.
         var devices = new DeviceScan(events, _device, OwnIds(), _playHistory.DeviceNames);
         var period = Period;
@@ -259,8 +270,12 @@ public partial class StatisticsViewModel : ViewModelBase
         public string DeltaText = "", DeltaCaption = "", DeltaTip = "";
         public string ListeningTimeText = "", ListeningDetailText = "";
         public string StreakText = "", LongestStreakText = "";
+        /// <summary>The period's longest streak alone ("5 days"), and the period's days with music (Settings › Statistics).</summary>
+        public string LongestStreakDaysText = "", DaysWithMusicText = "";
         public string UniqueArtistsText = "", UniqueTracksText = "";
         public string PeakHourText = "";
+        /// <summary>The busiest hour of the period (the accent bar), -1 without plays.</summary>
+        public int PeakHour = -1;
         public string EmptyTitle = Loc.T("Stats.NoHistoryTitle");
         public string EmptyText = Loc.T("Statistics.NoPlaysRecordedYet");
         public List<StatsArtistTile> TopArtists = new();
@@ -270,6 +285,8 @@ public partial class StatisticsViewModel : ViewModelBase
         public List<StatsSkipRow> MostSkipped = new();
         public List<StatsRankRow> ForgottenFavorites = new();
         public List<object> HistoryRows = new();
+        /// <summary>The period's plays cut off within 30 s (Clear history takes them too).</summary>
+        public List<Guid> ShortPlayIds = new();
         public int RecentPlayCount;
         public PlaylistsResult Playlists = new();
 
@@ -291,28 +308,80 @@ public partial class StatisticsViewModel : ViewModelBase
         DateTime nowLocal,
         ArtistImageService? artistImages,
         IReadOnlyList<Playlist>? playlists = null)
+        => Compute(tracks, albums, artists, events, period, nowLocal, artistImages, playlists, settingsTab: false);
+
+    /// <summary>The first rows of each top list the Settings › Statistics tab shows.</summary>
+    internal const int SettingsTopCount = 5;
+
+    /// <summary>The newest plays the Settings › Statistics tab lists (its History).</summary>
+    internal const int SettingsRecentCount = 20;
+
+    /// <summary>
+    /// Settings › Statistics (layout B, owner 12-20): the page's own figures for the period, by
+    /// the page's own code, so the two can never disagree. Only what the tab shows: the first
+    /// five of each top list, the newest twenty plays, no skip / forgotten / playlist lists.
+    /// </summary>
+    internal static StatisticsResult ComputeForSettingsTab(
+        IReadOnlyList<Track> tracks,
+        IReadOnlyList<Album> albums,
+        IReadOnlyList<Artist> artists,
+        IReadOnlyList<PlayHistoryEvent> events,
+        ListeningPeriod period,
+        DateTime nowLocal,
+        ArtistImageService? artistImages)
+        => Compute(tracks, albums, artists, events, period, nowLocal, artistImages, null, settingsTab: true);
+
+    private static StatisticsResult Compute(
+        IReadOnlyList<Track> tracks,
+        IReadOnlyList<Album> albums,
+        IReadOnlyList<Artist> artists,
+        IReadOnlyList<PlayHistoryEvent> events,
+        ListeningPeriod period,
+        DateTime nowLocal,
+        ArtistImageService? artistImages,
+        IReadOnlyList<Playlist>? playlists,
+        bool settingsTab)
     {
         var sw = Stopwatch.StartNew();
         var r = new StatisticsResult();
         ComputeLibrary(r, tracks, albums.Count, artists.Count);
 
         var resolver = new PlayEventResolver(tracks);
-        var report = ListeningReportBuilder.Build(events, resolver, period, nowLocal);
+        var report = ListeningReportBuilder.Build(events, resolver, period, nowLocal,
+            recentLimit: settingsTab ? SettingsRecentCount : int.MaxValue);
         var albumsById = new Dictionary<Guid, Album>(albums.Count);
         foreach (var a in albums) albumsById[a.Id] = a;
 
         ComputeSummary(r, report, nowLocal);
-        r.TopArtists = ArtistTiles(report, artists, artistImages);
-        r.TopAlbums = AlbumRows(report, albumsById);
-        r.TopTracks = TrackRows(report, albumsById);
+        if (settingsTab)
+        {
+            var top = new ListeningReport
+            {
+                TopArtists = report.TopArtists.Take(SettingsTopCount).ToList(),
+                TopAlbums = report.TopAlbums.Take(SettingsTopCount).ToList(),
+                TopTracks = report.TopTracks.Take(SettingsTopCount).ToList(),
+            };
+            r.TopArtists = ArtistTiles(top, artists, artistImages);
+            r.TopAlbums = AlbumRows(top, albumsById);
+            r.TopTracks = TrackRows(top, albumsById);
+        }
+        else
+        {
+            r.TopArtists = ArtistTiles(report, artists, artistImages);
+            r.TopAlbums = AlbumRows(report, albumsById);
+            r.TopTracks = TrackRows(report, albumsById);
+        }
         ComputeHours(r, report);
-        r.MostSkipped = SkipRows(report);
-        r.ForgottenFavorites = ForgottenFavoriteRows(tracks, report, albumsById, nowLocal);
         BuildHistoryRows(r, report, nowLocal);
-        r.Playlists = ComputePlaylists(events, report, playlists);
+        if (!settingsTab)
+        {
+            r.MostSkipped = SkipRows(report);
+            r.ForgottenFavorites = ForgottenFavoriteRows(tracks, report, albumsById, nowLocal);
+            r.Playlists = ComputePlaylists(events, report, playlists);
+        }
 
         DebugLog.Write("Statistics",
-            $"refresh: {events.Count} logged plays, {tracks.Count} tracks, {period}: {report.Plays} plays, " +
+            $"refresh{(settingsTab ? " (Settings tab)" : "")}: {events.Count} logged plays, {tracks.Count} tracks, {period}: {report.Plays} plays, " +
             $"computed in {sw.ElapsedMilliseconds} ms");
         return r;
     }
@@ -347,6 +416,7 @@ public partial class StatisticsViewModel : ViewModelBase
         MostSkipped.ReplaceAll(r.MostSkipped);
         ForgottenFavorites.ReplaceAll(r.ForgottenFavorites);
         RecentPlayCount = r.RecentPlayCount;
+        _shortPlayIds = r.ShortPlayIds;
         HistoryFeed.ReplaceAll(r.HistoryRows.Prepend(_historyHeader));
         ApplyPlaylists(r.Playlists);
         IsEmptyNoteVisible = !r.HasPlayHistory;
@@ -406,7 +476,11 @@ public partial class StatisticsViewModel : ViewModelBase
         r.ListeningTimeText = FormatDuration(TimeSpan.FromTicks(report.ListenedTicks));
         r.ListeningDetailText = Loc.T("Stats.ListenedDetail", Count(report.CompletedPlays), Count(report.SkippedPlays));
         r.StreakText = DaysLabel(report.CurrentStreakDays);
+        // The page's line is the record over the whole log; the Settings tab's figure sits among
+        // the period's figures and counts inside the period.
+        r.LongestStreakDaysText = DaysLabel(report.PeriodLongestStreakDays);
         r.LongestStreakText = Loc.T("Stats.LongestStreak", DaysLabel(report.LongestStreakDays));
+        r.DaysWithMusicText = Count(report.PlayDays);
         r.UniqueArtistsText = Count(report.UniqueArtists);
         r.UniqueTracksText = report.UniqueTracks == 1
             ? Loc.T("Stats.SongCountOne")
@@ -516,8 +590,11 @@ public partial class StatisticsViewModel : ViewModelBase
         }).ToList();
     }
 
-    private static void ComputeHours(StatisticsResult r, ListeningReport report) =>
+    private static void ComputeHours(StatisticsResult r, ListeningReport report)
+    {
         (r.HourBars, r.PeakHourText) = HourChart(report.HourCounts);
+        r.PeakHour = r.HourBars.FirstOrDefault(b => b.IsPeak)?.Hour ?? -1;
+    }
 
     /// <summary>The Listening by Hour bars and the peak line for plays per hour (also one
     /// playlist's, Top Playlists).</summary>
@@ -599,6 +676,7 @@ public partial class StatisticsViewModel : ViewModelBase
     private static void BuildHistoryRows(StatisticsResult r, ListeningReport report, DateTime nowLocal)
     {
         var rows = r.HistoryRows;
+        r.ShortPlayIds = report.ShortRecent.Where(e => e.Id != null).Select(e => e.Id!.Value).ToList();
         if (report.Recent.Count == 0)
         {
             rows.Add(new StatsFeedEmpty
@@ -609,7 +687,11 @@ public partial class StatisticsViewModel : ViewModelBase
         }
 
         var culture = CultureInfo.CurrentCulture;
+        // Weekday and month names in the UI language, beside its "Today" and "Yesterday".
+        var language = Loc.Instance.Culture;
         var today = nowLocal.Date;
+        // A day's x takes the plays of the day cut off within 30 s too (they show nowhere).
+        var shortByDay = ShortPlayIdsByDay(report);
         var i = 0;
         while (i < report.Recent.Count)
         {
@@ -619,9 +701,9 @@ public partial class StatisticsViewModel : ViewModelBase
 
             rows.Add(new StatsDayHeader
             {
-                Text = DayLabel(day, today, culture),
+                Text = DayLabel(day, today, language),
                 CountText = PlaysLabel(end - i),
-                PlayIds = PlayIdsOf(report, i, end),
+                PlayIds = PlayIdsOf(report, i, end, shortByDay.GetValueOrDefault(day)),
             });
             for (; i < end; i++)
             {
@@ -751,8 +833,11 @@ public partial class StatisticsViewModel : ViewModelBase
     /// hours-only format ("348h 10m") beside the library's days, so one screen read two ways.</summary>
     internal static string FormatDuration(TimeSpan duration) => DurationText.Short(duration);
 
+    /// <summary>"Dec 14, 2025", "14. Dez. 2025": the UI language's words and order, as the album
+    /// page's dates (owner 11-30). A fixed "MMM d, yyyy" in the regional culture wrote
+    /// "Verlauf seit Dec 14, 2025" in German on an English Windows.</summary>
     private static string ShortDate(DateTime local) =>
-        local.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
+        LocalDateFormat.Date(local, Loc.Instance.Culture, shortMonth: true);
 
     private static string DayLabel(DateTime day, DateTime today, CultureInfo culture)
     {
@@ -850,6 +935,8 @@ public sealed class StatsFormatRow
     public string Label { get; init; } = string.Empty;
     /// <summary>Songs counted under the label: the length of its list (GitHub #281).</summary>
     public int Count { get; init; }
+    /// <summary>The count alone (Settings › Statistics' Formats chips).</summary>
+    public string CountText => StatisticsViewModel.Count(Count);
     /// <summary>The row's tooltip and accessible name (a click lists its songs).</summary>
     public string OpenTip => Loc.T("Stats.FormatRowTip", Label);
     public double Fraction { get; init; }

@@ -1,0 +1,420 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="using:Noctis.Controls">
+    <!-- The artist page's look shared with the genre page (owner 12-16: "built like the artist
+         page"): section titles, rank numerals, the hero's round chips and accent pills, the tab
+         strip and its pages, album tiles, the ranked song rows and their hover Play, the
+         outline and grey pills. Included by ArtistDetailView and GenreDetailView (each in its
+         UserControl.Styles, so the rules stay scoped to those two pages). Moved here unchanged
+         from ArtistDetailView.axaml. -->
+    <!-- Rank numerals: the theme's text colour at full strength (white on dark, ink on
+         light) — no podium tints, no dimming (user ask 09-13). -->
+    <Style Selector="TextBlock.rank-num">
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="TextBlock.section-title">
+        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="Button.album-header-action">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    </Style>
+    <Style Selector="Button.album-header-action:pointerover">
+        <Setter Property="RenderTransform" Value="scale(1.045)" />
+    </Style>
+    <!-- The favourite star and the options dots beside Play and Shuffle (owner 12-07: "we can
+         make this cleaner"): two round buttons of one size on the chip surface, the tab
+         strip's, with the glyph in the text colour (the star gold once lit). They were bare
+         glyphs of two sizes and two colours, a grey star and accent dots. -->
+    <Style Selector="Button.hero-chip">
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="21" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Bare glyph buttons (the song rows' "…"): no hover box, no scale. -->
+    <Style Selector="Button.header-icon-btn:pointerover">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.header-icon-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.header-icon-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <!-- After the bare buttons' rules, which clear the fill: the round ones light up. -->
+    <Style Selector="Button.header-icon-btn.hero-chip:pointerover /template/ ContentPresenter, Button.header-icon-btn.hero-chip:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <!-- The big round Play in the middle of the header (owner 12-17, design A, Apple Music's): the
+         text colour with the glyph in the page's, white on a dark theme and black on a light one. -->
+    <Style Selector="Button.hero-play">
+        <Setter Property="Width" Value="62" />
+        <Setter Property="Height" Value="62" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="31" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.hero-play:pointerover /template/ ContentPresenter, Button.hero-play:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
+    <!-- A section's title that opens its tab, "Top Songs ›" (design A; a "See all" pill at the
+         right end until then). No plate or zoom; the chevron steps aside under the pointer. -->
+    <Style Selector="Button.section-link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.section-link:pointerover, Button.section-link:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.section-link:pointerover /template/ ContentPresenter, Button.section-link:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.section-link Path.link-chevron">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Data" Value="M 1.5,2.5 L 7,8 L 1.5,13.5" />
+        <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Opacity" Value="0.75" />
+        <Setter Property="RenderTransform" Value="translateX(0px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.section-link:pointerover Path.link-chevron">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="translateX(3px)" />
+    </Style>
+    <!-- "See all": a small accent pill like Play / Shuffle (user ask 10-05), with their hover zoom.
+         Owner 12-09: it sits in the tab strip's bubble (Border.tab-bubble), like the selected
+         tab; the Songs tab's Shuffle buttons are the same pill in the same bubble. -->
+    <Style Selector="Button.see-all-pill">
+        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="14,5" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Tab strip under the hero: one bubble (owner 12-06: "connected", like a segmented
+         control) on the chip surface, the tabs side by side inside it. The selected tab
+         is a solid pill in the text colour (owner 12-17, design A; the accent until then);
+         the others are plain text on the bubble that lights up under the
+         pointer. The pill is the strip's own (ctrl|SlidingPillStrip), which slides to the
+         picked tab (owner 12-17: it "teleported"); the labels' colours cross over meanwhile.
+         The pill's colour and the Video | Picture switch's segments are the shared segmented
+         switch's (SegmentedPillStyles.axaml, owner 12-18: the pop-ups take the same look). -->
+    <StyleInclude Source="avares://Noctis/Views/SegmentedPillStyles.axaml" />
+    <Style Selector="Border.tab-bubble">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.page-tab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,5" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.22" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.page-tab:pointerover">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <!-- The fill under the pointer is set on the template part itself, not glided through the
+         button's Background: a glide that starts as the pointer enters never reached its end
+         (ArtistDetailTabPills1126Tests: the fill stayed at its start colour for as long as
+         the pointer was over the tab), so a tab did not light up. -->
+    <Style Selector="Button.page-tab:pointerover /template/ ContentPresenter, Button.page-tab:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+        <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+    <!-- The selected tab paints no fill of its own: the strip's pill lies under it (and is on its
+         way there for a moment after a click, which a fill of the tab's own would jump ahead of). -->
+    <Style Selector="Button.page-tab.selected">
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.page-tab.selected:pointerover /template/ ContentPresenter, Button.page-tab.selected:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- Tab pages: incoming page fades in with a short upward glide (Settings recipe). -->
+    <Style Selector="StackPanel.tab-page">
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.24" Easing="CubicEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="StackPanel.tab-page[IsVisible=False]">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="RenderTransform" Value="translateY(10px)"/>
+    </Style>
+    <Style Selector="Button.album-tile:pointerover">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <!-- Album spacing as on the Albums page: covers 8px apart (1.6.9) by default, 18px with
+         Settings › "Wider spacing between albums" (GitHub #210). -->
+    <Style Selector="Button.album-tile">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector=".wide-album-gap Button.album-tile">
+        <Setter Property="Margin" Value="3" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style Selector="Button.browse-item:pointerover">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <!-- Song rows (reference: flat list, the playing row filled in accent with light
+         text). Rows are not buttons visually: no press zoom either. -->
+    <Style Selector="Button.song-row:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <!-- Hover fill goes on the template's ContentPresenter, exactly as Home's chart rows:
+         the Fluent Button theme paints that presenter itself on :pointerover, so a
+         Button.Background setter is masked (HomeChartRowBehaviourTests pins this). -->
+    <Style Selector="Button.song-row /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.08" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.song-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
+    </Style>
+    <!-- A flat row (the artist page since 12-17) has no card. A style, before .playing: set on the
+         row itself it would hide the playing row's accent. -->
+    <Style Selector="Button.song-row.flat">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- The hairline under a flat row. -->
+    <Style Selector="Border.song-line">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Opacity" Value="0.1" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <!-- The playing row SNAPS to the accent: the global Button brush transition and the
+         presenter's hover tween both lerp ARGB from the translucent grey (#28FFFFFF) to
+         the opaque accent, and the mid values are a bright pale pink - the row flickered
+         white for a few frames on double click (user, 09-14). Home never tweens because
+         its fill sits on a Border with no transition; do the same here by dropping the
+         transitions while the row is playing (both directions: leaving .playing would
+         otherwise tween the same way back). -->
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing">
+        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+    </Style>
+    <!-- ...and while held down. Fluent paints its own pressed chrome (#66FFFFFF, a 40%
+         white wash) on the presenter, which replaced the accent fill for as long as the
+         button was down: double-clicking a track made the row flash white between the
+         two presses (user, 09-14). Home never showed it because its fill sits on an
+         opaque body Border in front of the presenter, not on the button itself. -->
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+    </Style>
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing TextBlock.song-row-dim">
+        <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <!-- The favourite heart paints itself in the app red (#E74856 default OnBrush): on
+         the accent-filled playing row it vanished into the fill when the accent is red
+         (user, 09-14). Same two setters the track lists use in Styles.axaml's
+         Border.now-playing rule, with this page's playing foreground. -->
+    <Style Selector=":is(Window):not(.playing-title-only) Button.song-row.playing ctrl|HeartIcon">
+        <Setter Property="OnBrush" Value="{DynamicResource AccentForegroundBrush}" />
+        <Setter Property="OffBrush" Value="{DynamicResource AccentForegroundBrush}" />
+    </Style>
+    <!-- Settings › Appearance › Playing Song Highlight "Title Only" (Discord 12-19, Luwi): the rules
+         above stay off (MainWindow's playing-title-only class), the row looks like any other and
+         only its title takes the accent. -->
+    <Style Selector=":is(Window).playing-title-only Button.song-row.playing TextBlock.song-row-title">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
+    </Style>
+    <!-- Row artwork play overlay (09-14): hidden until the row is hovered. -->
+    <Style Selector="Button.art-play-overlay">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.song-row:pointerover Button.art-play-overlay">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.art-play-overlay:pointerover, Button.art-play-overlay:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.art-play-overlay:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#80000000" />
+    </Style>
+    <Style Selector="Button.art-play-overlay Path">
+        <Setter Property="Fill" Value="White" />
+        <Setter Property="Stretch" Value="Uniform" />
+    </Style>
+    <!-- Outline pill (Shuffle): same stroke as the Search box. -->
+    <Style Selector="Button.outline-pill">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.outline-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+    </Style>
+    <!-- Grey pill (Latest Release Play, Albums / Singles & EPs Sort): chip fill, no stroke. -->
+    <Style Selector="Button.grey-pill">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.grey-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
+    </Style>
+    <!-- Joined pill (owner 12-17: "bind them together"): Sort on the leading side, the carousel
+         (Albums, Singles & EPs, Live Albums) or Shuffle (Songs) on the trailing side, a thin line
+         between; the grey pill's fill and size, each half lit under the pointer on its own, the
+         rounded ends from the pill's clip. No zoom (the app-wide Button:pointerover scale in
+         Styles.axaml grew both under the pointer). A right-to-left page mirrors it whole. -->
+    <Style Selector="Border.joined-pill">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half.icon-half">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half:pointerover, Border.joined-pill Button.joined-half:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Border.joined-pill Button.joined-half:pointerover /template/ ContentPresenter#PART_ContentPresenter, Border.joined-pill Button.joined-half:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource HomeCardHoverBackground}" />
+    </Style>
+    <!-- The Songs tab's pager: round chip buttons either side of "51–100 of 228" on the chip pill. -->
+    <Style Selector="Button.pager-btn">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.pager-btn:pointerover, Button.pager-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+    <Style Selector="Button.pager-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pager-btn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="Button.pager-btn:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+    <Style Selector="Button.pager-btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+    </Style>
+    <Style Selector="Border.pager-range">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="16,0" />
+    </Style>
+    <Style Selector="Border.joined-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="Opacity" Value="0.18" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+</Styles>

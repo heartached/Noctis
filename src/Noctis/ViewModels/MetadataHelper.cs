@@ -263,6 +263,41 @@ public static class MetadataHelper
         await ShowDialogOwned(new BulkLyricsDialog(vm));
     }
 
+    /// <summary>
+    /// GitHub #326: the artist page's Upgrade Lyrics. The Find Lyrics dialog over <paramref name="tracks"/>,
+    /// started at once with "Also upgrade" on for this run (<see cref="NewUpgradeRun"/>); Hide keeps it
+    /// going, Stop ends it. A Find Lyrics run the user hasn't finished with comes back instead (#214).
+    /// </summary>
+    public static async Task OpenUpgradeLyricsDialog(IReadOnlyList<Track> tracks)
+    {
+        if (tracks == null || tracks.Count == 0) return;
+        if (ReusableSelectionRun(_selectionLyricsRun, remove: false) is { } pending)
+        {
+            await ShowDialogOwned(new BulkLyricsDialog(pending));
+            return;
+        }
+        var service = App.Services!.GetRequiredService<Services.Lyrics.ILyricsBulkService>();
+        var vm = NewUpgradeRun(tracks, service, LyricsOptionPrefs());
+        _selectionLyricsRun = vm;
+        await ShowDialogOwned(new BulkLyricsDialog(vm));
+    }
+
+    /// <summary>
+    /// GitHub #326: a Find Lyrics run with <see cref="BulkLyricsViewModel.UpgradeExisting"/> on, already
+    /// started. The bulk service then saves a find only when it is richer than what the song has
+    /// (plain → synced, line-synced → word-synced; never equal, never less) and never over a lyrics
+    /// file the app did not write. The user's ticked options are kept as they are: this run's
+    /// "upgrade" is not saved as their choice. Internal for tests.
+    /// </summary>
+    internal static BulkLyricsViewModel NewUpgradeRun(IReadOnlyList<Track> tracks, Services.Lyrics.ILyricsBulkService service,
+        BulkLyricsOptionPrefs? prefs, AppSettings? settings = null)
+    {
+        var vm = new BulkLyricsViewModel(tracks, service, remove: false, openStudio: OpenLyricsStudio,
+            prefs: (prefs ?? new BulkLyricsOptionPrefs(false, false, false)) with { Upgrade = true }, settings: settings);
+        _ = vm.StartCommand.ExecuteAsync(null);
+        return vm;
+    }
+
     /// <summary>GitHub #214: the last album / selection Find Lyrics run, kept while the user isn't done with it.</summary>
     private static BulkLyricsViewModel? _selectionLyricsRun;
 
@@ -348,6 +383,35 @@ public static class MetadataHelper
         }
     }
 
+    private static ArtistArtService? _artistArt;
+
+    /// <summary>
+    /// Settings › Artwork › Artist Logos: the one fanart.tv / TheAudioDB lookup behind every
+    /// artist page (its MusicBrainz pace and its one-lookup-at-a-time are shared), on the data
+    /// folder's <c>artist_art</c>, with the keys of the build and of Settings. Null without the
+    /// app's services (tests).
+    /// </summary>
+    internal static ArtistArtService? ArtistArt
+    {
+        get
+        {
+            if (_artistArt != null) return _artistArt;
+            var services = App.Services;
+            if (services?.GetService<HttpClient>() is not { } http ||
+                services.GetService<IPersistenceService>() is not { } persistence)
+                return null;
+            var library = services.GetService<ILibraryService>();
+            return _artistArt = new ArtistArtService(http, Path.Combine(persistence.DataDirectory, ArtistArtFolder),
+                () => services.GetService<MainWindowViewModel>()?.Settings.ArtistArtKeys() ?? new ArtistLogoKeys(),
+                name => library?.Tracks.Where(t => string.Equals(t.Artist, name, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(t.AlbumArtist, name, StringComparison.OrdinalIgnoreCase)).Select(t => t.Title)
+                    ?? Enumerable.Empty<string>());
+        }
+    }
+
+    /// <summary>The data folder's cache of fanart.tv / TheAudioDB art (Reset Everything deletes it with the folder).</summary>
+    internal const string ArtistArtFolder = "artist_art";
+
     /// <summary>
     /// Settings › Reset Everything: stops both whole-library runs and waits for them to end, so
     /// neither saves its ledger (or a cover / lyric file) after the data folder is emptied, and
@@ -366,6 +430,7 @@ public static class MetadataHelper
         // Its block list and "no match" memory belong to the old data; the next page reloads them.
         _albumArtworkFetcher = null;
         _artistVideoFetcher = null;
+        _artistArt = null;
         // GitHub #195: the background lookup of new songs stops too.
         if (App.Services?.GetService<Services.Lyrics.LyricsAutoFindService>() is { } autoLyrics)
         {
@@ -518,6 +583,10 @@ public static class MetadataHelper
         await ShowDialogOwned(new LyricsStudioDialog(CreateLyricsStudioViewModel(tracks)));
     }
 
+    /// <summary>The Studio's unsaved reviews and checked songs, kept across restarts (lyrics_studio_drafts in the app's data).</summary>
+    public static Services.LyricsStudio.LyricsStudioDraftStore LyricsStudioDrafts() =>
+        new(Path.Combine(App.Services!.GetRequiredService<IPersistenceService>().DataDirectory, "lyrics_studio_drafts"));
+
     /// <summary>The Studio over a track list, wired to the app's engine, writer and prefs (dialog and sidebar page).</summary>
     public static LyricsStudioViewModel CreateLyricsStudioViewModel(IReadOnlyList<Track> tracks)
     {
@@ -530,8 +599,7 @@ public static class MetadataHelper
             main?.Player,
             () => main?.Settings.GetSettings() ?? new AppSettings(),
             s => { if (main is not null) main.Settings.ApplyLyricsStudioSettings(s); },
-            new Services.LyricsStudio.LyricsStudioDraftStore(
-                Path.Combine(App.Services!.GetRequiredService<IPersistenceService>().DataDirectory, "lyrics_studio_drafts")))
+            LyricsStudioDrafts())
         {
             // "Sync with lrc.red's model" beside Lullaby (offered while lrc.red is on in Settings).
             LrcRed = App.Services!.GetService<ILrcRedLyricsService>(),

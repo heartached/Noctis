@@ -11,7 +11,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Noctis.Server</RootNamespace>
     <AssemblyName>noctis-server</AssemblyName>
-    <Version>1.5.0</Version>
+    <Version>1.8.1</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
     <RuntimeIdentifiers>linux-x64;linux-arm64;win-x64;osx-arm64;osx-x64</RuntimeIdentifiers>
     <PublishReadyToRun>true</PublishReadyToRun>

@@ -110,7 +110,8 @@ public class LyricsStudioNudgeBarLayoutTests : IDisposable
             // Every control on one line, one height, in the bar.
             var parts = controls.Children.Cast<Control>().ToList();
             Assert.Equal(3, parts.Count);
-            Assert.All(parts, p => Assert.Equal(30, p.Bounds.Height, 1));
+            // 34: the Studio's one height for its controls (owner 12-17; was 30).
+            Assert.All(parts, p => Assert.Equal(34, p.Bounds.Height, 1));
             Assert.All(parts, p => Assert.Equal(parts[0].Bounds.Top, p.Bounds.Top, 1));
             for (var i = 1; i < parts.Count; i++) Assert.Equal(8, parts[i].Bounds.Left - parts[i - 1].Bounds.Right, 1);
 
@@ -153,21 +154,21 @@ public class LyricsStudioNudgeBarLayoutTests : IDisposable
     [AvaloniaTheory]
     [InlineData(1746)]
     [InlineData(1192)]
-    public void TheSpeedPill_SitsBetweenPreviewAndSave_AtTheirHeight_AndItsValueGoesBackTo1x(double width)
+    public void TheSpeedPill_SitsAfterPlay_InTheListenRow_AtItsHeight_AndItsValueGoesBackTo1x(double width)
     {
         var (win, panel, vm, player) = Mount(width);
         try
         {
-            var actions = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-actions"));
+            // Owner 12-17: the Listen row holds Play, the speed and Show preview (Preview went to the
+            // "…" menu, the round play button left the bar under the song for this row).
+            var actions = panel.GetVisualDescendants().OfType<WrapPanel>().Single(w => w.Classes.Contains("review-listen") && w.IsEffectivelyVisible);
             var pill = actions.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("studio-speed"));
             Assert.DoesNotContain(Bar(panel).GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("studio-speed"));
-            var preview = actions.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.PreviewOnLyricsPageCommand));
-            // Save holds the toolbar's right edge beside the groups (11-26 redesign), not inside them.
-            var save = panel.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.SaveCommand));
-            var p = BoundsIn(preview, actions); var s = BoundsIn(pill, actions); var v = BoundsIn(save, actions);
-            Assert.True(p.Right < s.Left && s.Right < v.Left, $"order: preview {p}, speed {s}, save {v}");
+            var play = actions.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Command, vm.PlayPauseSongCommand));
+            var p = BoundsIn(play, actions); var s = BoundsIn(pill, actions);
+            Assert.True(p.Right < s.Left, $"order: play {p}, speed {s}");
             Assert.Equal(p.Center.Y, s.Center.Y, 1);
-            Assert.Equal(save.Bounds.Height, s.Height, 1);
+            Assert.Equal(play.Bounds.Height, s.Height, 1);
 
             var value = pill.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("speed-value"));
             vm.SlowerCommand.Execute(null);

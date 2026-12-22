@@ -1,0 +1,75 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="using:Noctis.Controls">
+    <!-- The segmented switch of the artist page's tab row (owner 12-17, design A), shared with the
+         pop-ups (owner 12-18: Music Video from YouTube, Lyrics Background's In Cover | Behind
+         Lyrics, Edit Info's Plain | Synced | Timing and Artwork | Animated, Playlist from a Genre
+         or Artist): the options side by side in one rounded track, the picked one a solid pill in
+         the text colour (white on the dark themes, ink on the light ones) with the page colour
+         for its label, and the pill slides to the next pick (ctrl|SlidingPillStrip).
+         Markup: Border.seg-track > ctrl:SlidingPillStrip > RadioButton.seg. Included by
+         ArtistPageStyles.axaml and by each pop-up that has one. -->
+    <Style Selector="ctrl|SlidingPillStrip">
+        <Setter Property="IndicatorBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <!-- The track: the artist page's tab bubble (ArtistPageStyles Border.tab-bubble). -->
+    <Style Selector="Border.seg-track">
+        <Setter Property="Background" Value="{DynamicResource ChipBackground}" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- A segment: the artist page's tab in size and weight (ArtistPageStyles Button.page-tab). -->
+    <Style Selector="RadioButton.seg">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="56" />
+        <Setter Property="Padding" Value="14,5" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <!-- No glide on the label's colour: one that starts while the pointer is over the segment
+             (every click) never reached its end, so the picked label stayed in the unpicked
+             colour, white on the white pill, until the pointer moved (seen live 12-18). -->
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="SegFill"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="999"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter x:Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.seg:pointerover /template/ Border#SegFill">
+        <Setter Property="Background" Value="{DynamicResource ChipHoverBackground}" />
+    </Style>
+    <!-- The picked one's fill is the strip's pill, which slides; the segment paints none. -->
+    <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+         sets its hover / pressed colour on this template part, which turned the picked label
+         into the unpicked colour, white on the white pill (owner 12-18). -->
+    <Style Selector="RadioButton.seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+    </Style>
+    <Style Selector="RadioButton.seg:checked">
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
+    <Style Selector="RadioButton.seg:checked:pointerover /template/ Border#SegFill">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="RadioButton.seg:focus-visible /template/ Border#SegFill">
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+</Styles>

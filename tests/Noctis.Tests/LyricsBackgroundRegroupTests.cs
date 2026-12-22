@@ -88,32 +88,39 @@ public class LyricsBackgroundRegroupTests : IDisposable
                          "Settings.LyricsBackgroundVideo", "Settings.PauseVideoWithPlayback", "Settings.LyricsBackgroundBehindSidebar" })
                 Assert.Contains(Loc.T(key), inCard);
 
-            var local = Texts(view.FindControl<Border>("LocalMusicVideosCard")!).ToList();
+            // Layout B (owner 12-19): the local and the YouTube music video rows are one card now,
+            // the local ones (Show music videos and its three rows) first.
+            var videosCard = view.FindControl<Border>("MusicVideosCard")!;
+            var local = Texts(videosCard).ToList();
             foreach (var key in new[] { "LyricsStudio.ShowMusicVideos", "LyricsStudio.MusicVideoBehindLyrics",
                          "LyricsStudio.RoundedCorners", "LyricsStudio.MusicVideoAudio" })
                 Assert.Contains(Loc.T(key), local);
+            Assert.True(local.IndexOf(Loc.T("LyricsStudio.MusicVideoAudio")) < local.IndexOf(Loc.T("Settings.MusicVideoAutoFind")));
 
-            // Order on the page: Lyrics background, then Music videos (the YouTube card, then the local one).
-            var page = view.FindControl<StackPanel>("LyricsTabPanel")!;
-            var children = page.Children.ToList();
-            var title = children.IndexOf(view.FindControl<TextBlock>("LyricsBackgroundSectionTitle")!);
-            var musicTitle = children.FindIndex(c => c is TextBlock t && t.Text == Loc.T("Settings.Section.MusicVideos"));
-            Assert.Equal(title + 1, children.IndexOf(card));
-            Assert.Equal(title + 2, musicTitle);
-            Assert.Equal(musicTitle + 2, children.IndexOf(view.FindControl<Border>("LocalMusicVideosCard")!));
+            // Order on the page (layout B: one sub-tab each): Lyrics background, then Music videos
+            // two sub-tabs on (Online lyrics and Saving lyrics between them, as the layout puts them).
+            var pages = view.SubTabPagesForTests(SettingsViewModel.TabLyrics).ToList();
+            var background = pages.Single(p => p.SubTab == SettingsViewModel.SubLyricsBackground);
+            var videos = pages.Single(p => p.SubTab == SettingsViewModel.SubLyricsVideos);
+            Assert.Same(background.Children[0], view.FindControl<TextBlock>("LyricsBackgroundSectionTitle"));
+            Assert.Same(background.Children[1], card);
+            Assert.Same(videos.Children[1], videosCard);
+            Assert.Equal(pages.IndexOf(background) + 3, pages.IndexOf(videos));
 
-            // Moved, not copied: the Lyrics page card no longer holds them.
-            var lyricsPageCard = (Border)children[children.FindIndex(c => c is TextBlock t && t.Text == Loc.T("Settings.Section.LyricsPage")) + 1];
-            if (lyricsPageCard.Classes.Contains("group-card") == false) // presets card first when a pack has some
-                lyricsPageCard = (Border)children.Skip(children.IndexOf(lyricsPageCard) + 1).First(c => c is Border b && b.Classes.Contains("group-card"));
-            Assert.DoesNotContain(Loc.T("Settings.FlowingLyricsBackground"), Texts(lyricsPageCard));
-            Assert.DoesNotContain(Loc.T("Settings.LyricsBackgroundBehindSidebar"), Texts(lyricsPageCard));
+            // Moved, not copied: the Lyrics page rows (now Look and Behaviour) no longer hold them.
+            foreach (var key in new[] { SettingsViewModel.SubLyricsLook, SettingsViewModel.SubLyricsBehaviour })
+            {
+                var rows = Texts(pages.Single(p => p.SubTab == key)).ToList();
+                Assert.DoesNotContain(Loc.T("Settings.FlowingLyricsBackground"), rows);
+                Assert.DoesNotContain(Loc.T("Settings.LyricsBackgroundBehindSidebar"), rows);
+            }
 
             // The page's entry lands on the Lyrics tab, on this section.
             vm.SelectedSettingsTab = SettingsViewModel.TabAppearance;
             var before = vm.LyricsBackgroundScrollRequest;
             vm.RequestLyricsBackgroundSection();
             Assert.Equal(SettingsViewModel.TabLyrics, vm.SelectedSettingsTab);
+            Assert.Equal(SettingsViewModel.SubLyricsBackground, vm.SelectedSubTab(SettingsViewModel.TabLyrics));
             Assert.Equal(before + 1, vm.LyricsBackgroundScrollRequest);
         }
         finally
@@ -139,19 +146,6 @@ public class LyricsBackgroundRegroupTests : IDisposable
                 b => Equals(b.Content, Loc.T("PlaybackBar.LyricsBackgroundSettings")));
         }
         finally { win.Close(); }
-    }
-
-    // On the UI thread like the rest of the class: the constructor switches the language, and
-    // off that thread a Settings view left by an earlier test threw "a different thread owns it".
-    [AvaloniaFact]
-    public void LyricsPage_IslandEntry_AsksForTheSettingsSection()
-    {
-        var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(),
-            new TestPersistenceService(), new FakeAnimatedCoverService());
-        var asked = 0;
-        player.LyricsBackgroundSettingsRequested += (_, _) => asked++;
-        player.OpenLyricsBackgroundSettingsCommand.Execute(null);
-        Assert.Equal(1, asked);
     }
 
     /// <summary>The song's own video: the same items, order and commands in the song menus and
@@ -184,7 +178,6 @@ public class LyricsBackgroundRegroupTests : IDisposable
             Assert.Same(LyricsBackgroundOverrides.ToggleInStepForTrackCommand, song[2].Command);
             // The island's lyrics group no longer repeats Music Video from YouTube at the top level.
             Assert.Null(bar.FindControl<MenuItem>("MusicVideoFromYouTubeMenuItem"));
-            Assert.NotNull(bar.FindControl<MenuItem>("LyricsBackgroundSettingsMenuItem"));
         }
         finally { win.Close(); }
     }

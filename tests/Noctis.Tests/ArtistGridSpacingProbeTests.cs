@@ -115,14 +115,14 @@ public class ArtistGridSpacingProbeTests
         var row = view.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("song-row"));
         var art = row.GetVisualDescendants().OfType<Border>().First(b => b.Width == b.Height && b.Width >= 30 && b.Width <= 56);
         var ap = art.TranslatePoint(new Point(0, 0), row)!.Value;
-        var title = row.GetVisualDescendants().OfType<TextBlock>().First(t => t.FontSize == 13);
+        var title = row.GetVisualDescendants().OfType<TextBlock>().First(t => t.FontSize == 13.5);
         var tp = title.TranslatePoint(new Point(0, 0), row)!.Value;
         _o.WriteLine($"row h={row.Bounds.Height:0.#} padding={row.Padding} | art at x={ap.X:0.#} y={ap.Y:0.#} size={art.Width} radius={art.CornerRadius} | title x={tp.X:0.#}");
-        // Home's chart row: 48 tall, rank column 40, 36px art (radius 4) in a 40 column, title 14 in.
-        Assert.Equal(48, row.Bounds.Height, 1);
-        Assert.Equal(36, art.Width); Assert.Equal(4, art.CornerRadius.TopLeft);
-        Assert.Equal(42, ap.X, 1); Assert.Equal(6, ap.Y, 1);
-        Assert.Equal(94, tp.X, 1);
+        // Top Songs (12-17, design A): 56 tall, 44px art (radius 5) at the row's left, the title 58 in; no rank.
+        Assert.Equal(56, row.Bounds.Height, 1);
+        Assert.Equal(44, art.Width); Assert.Equal(5, art.CornerRadius.TopLeft);
+        Assert.Equal(4, ap.X, 1); Assert.Equal(6, ap.Y, 1);
+        Assert.Equal(58, tp.X, 1);
         win.Close();
     }
 }

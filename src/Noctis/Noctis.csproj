@@ -16,12 +16,12 @@
     <RootNamespace>Noctis</RootNamespace>
     <Product>Noctis</Product>
     <Company>Noctis</Company>
-    <Version>1.8.0</Version>
+    <Version>1.8.1</Version>
     <!-- Pre-release marker: numeric Version stays 1.1.16 (update checks + the
          displayed number are unchanged); the "-prerelease" SemVer suffix on the
          informational version is what lights the "Pre-release" badge in Settings.
          Remove this line (or drop the suffix) when cutting a stable release. -->
-    <InformationalVersion>1.8.0</InformationalVersion>
+    <InformationalVersion>1.8.1</InformationalVersion>
     <ApplicationManifest Condition="$([MSBuild]::IsOSPlatform('Windows'))">app.manifest</ApplicationManifest>
 
     <!-- Avalonia requires this for XAML compilation -->
@@ -64,6 +64,16 @@
     <InternalsVisibleTo Include="Noctis.Tests" />
     <!-- The plugin submission check (tools/Noctis.PluginCheck) validates with the app's own plugin rules. -->
     <InternalsVisibleTo Include="Noctis.PluginCheck" />
+  </ItemGroup>
+  <!-- Artist logos (Settings › Artwork › Artist Logos, ArtistArtService): the project's API keys
+       come from the build, never from the repository. Pass -p:NoctisFanartApiKey=... (the
+       fanart.tv PROJECT key: register the app while signed in at https://fanart.tv/get-an-api-key/)
+       and, only with a paid TheAudioDB account, -p:NoctisTheAudioDbApiKey=... (its free key may
+       not be used in a published app), or set environment variables of those names (CI:
+       repository secrets). Without them each user types their own key in Settings. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="NoctisFanartApiKey" Value="$(NoctisFanartApiKey)" Condition="'$(NoctisFanartApiKey)' != ''" />
+    <AssemblyMetadata Include="NoctisTheAudioDbApiKey" Value="$(NoctisTheAudioDbApiKey)" Condition="'$(NoctisTheAudioDbApiKey)' != ''" />
   </ItemGroup>
   <!-- Built-in Noctis server (Settings → Integrations): OpenSubsonic API over Kestrel.
        The shared framework is only loaded when the server is switched on. -->
@@ -154,6 +164,75 @@
           ContinueOnError="true" Condition="Exists('$(PublishDir)$(AssemblyName).exe')" />
   </Target>
 
+  <!-- #310 (smaller Windows payload). VideoLAN.LibVLC.Windows copies libvlc for x64, x86 AND arm64
+       (about 110 MB each) into every build; a process loads only its own architecture's folder
+       (LibVLCSharp's Core.Initialize, VlcPluginCache.BundledPluginsDirectory). A build for a
+       Windows RID keeps only that one; a build with no RID (local Debug, tests) keeps all three as
+       before. The package's own switches: VlcWindows{X64,X86,Arm64}Enabled. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'">
+    <VlcWindowsX64Enabled>false</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x86'">
+    <VlcWindowsX64Enabled>false</VlcWindowsX64Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+  <!-- Files of the package that libvlc never loads for this app, left out of every build (the
+       package's VlcWindows*ExcludeFiles lists, paths relative to its per-architecture folder):
+       - the .lib import libraries (C/C++ linking only);
+       - stream output modules other than the one chain the app builds, VlcEdgeDecoder's
+         "#transcode{...}:std{access=file,mux=wav}": libvlc loads a "sout stream" / "sout access"
+         module only by the name in that chain, so chromecast, srt, rist, udp, http, shout... can
+         never be picked;
+       - services discovery (only a MediaDiscoverer or the services-discovery option starts one;
+         neither is used), visualizations (only the audio-visual / effect-list options), and video
+         splitters (only the video-splitter option). None of these names appears in the app.
+       WindowsPayloadTests checks the list against the code. -->
+  <ItemGroup>
+    <_NoctisUnusedVlcFile Include="libvlc.lib;libvlccore.lib" />
+    <_NoctisUnusedVlcFile Include="plugins\access_output\libaccess_output_dummy_plugin.dll;plugins\access_output\libaccess_output_http_plugin.dll;plugins\access_output\libaccess_output_livehttp_plugin.dll;plugins\access_output\libaccess_output_rist_plugin.dll;plugins\access_output\libaccess_output_shout_plugin.dll;plugins\access_output\libaccess_output_srt_plugin.dll;plugins\access_output\libaccess_output_udp_plugin.dll" />
+    <_NoctisUnusedVlcFile Include="plugins\stream_out\libstream_out_autodel_plugin.dll;plugins\stream_out\libstream_out_bridge_plugin.dll;plugins\stream_out\libstream_out_chromaprint_plugin.dll;plugins\stream_out\libstream_out_chromecast_plugin.dll;plugins\stream_out\libstream_out_delay_plugin.dll;plugins\stream_out\libstream_out_description_plugin.dll;plugins\stream_out\libstream_out_display_plugin.dll;plugins\stream_out\libstream_out_dummy_plugin.dll;plugins\stream_out\libstream_out_duplicate_plugin.dll;plugins\stream_out\libstream_out_es_plugin.dll;plugins\stream_out\libstream_out_gather_plugin.dll;plugins\stream_out\libstream_out_mosaic_bridge_plugin.dll;plugins\stream_out\libstream_out_record_plugin.dll;plugins\stream_out\libstream_out_setid_plugin.dll;plugins\stream_out\libstream_out_smem_plugin.dll;plugins\stream_out\libstream_out_stats_plugin.dll" />
+    <_NoctisUnusedVlcFile Include="plugins\services_discovery\libmicrodns_plugin.dll;plugins\services_discovery\libupnp_plugin.dll;plugins\services_discovery\libwindrive_plugin.dll" />
+    <_NoctisUnusedVlcFile Include="plugins\visualization\libglspectrum_plugin.dll;plugins\visualization\libgoom_plugin.dll;plugins\visualization\libprojectm_plugin.dll;plugins\visualization\libvisual_plugin.dll" />
+    <_NoctisUnusedVlcFile Include="plugins\video_splitter\libclone_plugin.dll;plugins\video_splitter\libpanoramix_plugin.dll;plugins\video_splitter\libwall_plugin.dll" />
+    <VlcWindowsX64ExcludeFiles Include="@(_NoctisUnusedVlcFile)" />
+    <VlcWindowsX86ExcludeFiles Include="@(_NoctisUnusedVlcFile)" />
+    <VlcWindowsArm64ExcludeFiles Include="@(_NoctisUnusedVlcFile)" />
+  </ItemGroup>
+
+  <!-- #310: Whisper.net.Runtime(.NoAvx) copy their libraries for every platform into every build
+       (runtimes/<platform>/ and runtimes/noavx/<platform>/: win-x86, win-arm64, linux-*, macos-*...).
+       Whisper.net loads runtimes/[noavx/]<os>-<arch> for the running process only. A build for a
+       RID keeps that RID's two folders (runtimes/noavx/win-x64 is the real fallback for x64 CPUs
+       without AVX2/FMA, WhisperTranscriber); a build with no RID keeps everything as before. -->
+  <Target Name="KeepOnlyTargetWhisperRuntimes" BeforeTargets="AssignTargetPaths" Condition="'$(RuntimeIdentifier)' != ''">
+    <PropertyGroup>
+      <_WhisperRid>$(RuntimeIdentifier.Replace('osx-', 'macos-'))</_WhisperRid>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Whisper.net.Runtime and .NoAvx only (Whisper.net.Runtime.Vulkan has its own target above). -->
+      <_OtherWhisperRuntime Include="@(None)" Condition="($([System.String]::Copy('%(None.Identity)').ToLowerInvariant().Replace('\','/').Contains('/whisper.net.runtime/')) or $([System.String]::Copy('%(None.Identity)').ToLowerInvariant().Replace('\','/').Contains('/whisper.net.runtime.noavx/')))
+                                                        and $([System.String]::Copy('%(None.TargetPath)').Replace('\','/').StartsWith('runtimes/'))
+                                                        and !$([System.String]::Copy('%(None.TargetPath)').Replace('\','/').StartsWith('runtimes/$(_WhisperRid)/'))
+                                                        and !$([System.String]::Copy('%(None.TargetPath)').Replace('\','/').StartsWith('runtimes/noavx/$(_WhisperRid)/'))" />
+      <None Remove="@(_OtherWhisperRuntime)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- #310: no .pdb in a publish. They are for debugging, not for running: libSkiaSharp.pdb and
+       libHarfBuzzSharp.pdb alone are 105 MB (SkiaSharp's native packages ship them), and the
+       Setup.exe (installer.iss) and the Store package already leave every .pdb out (they carry
+       source paths and internal symbol names). Plain builds and tests keep their symbols. -->
+  <Target Name="LeaveSymbolsOutOfPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
   <!-- MVVM -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
@@ -211,7 +290,7 @@
 
   <!-- YAML: Lyricsfile (word-level sync) parsing -->
   <ItemGroup>
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- Web Remote QR code (Settings → Integrations). Pure managed MIT port of

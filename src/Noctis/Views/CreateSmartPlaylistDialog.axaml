@@ -71,6 +71,12 @@
         <Style Selector="RadioButton.sp-seg:pointerover">
             <Setter Property="Opacity" Value="0.85" />
         </Style>
+        <!-- The label keeps the segment's own colour under the pointer: the theme's RadioButton
+             sets its hover / pressed colour on this template part, which turned the picked label
+             into the unpicked colour, white on the white pill (owner 12-18). -->
+        <Style Selector="RadioButton.sp-seg:pointerover /template/ ContentPresenter#PART_ContentPresenter, RadioButton.sp-seg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{Binding $parent[RadioButton].Foreground}" />
+        </Style>
         <Style Selector="RadioButton.sp-seg:checked">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundPointerOver}" />
@@ -197,7 +203,7 @@
 
 
         <!-- The 28px side margin is also the overlay scrollbar's lane. -->
-        <ScrollViewer Grid.Row="1"
+        <ScrollViewer Grid.Row="1" Classes="card-scroll"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,20,28,24" Spacing="22">
 

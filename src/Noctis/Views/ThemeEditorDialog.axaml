@@ -3,6 +3,8 @@
              xmlns:loc="using:Noctis.Localization"
         xmlns:vm="using:Noctis.ViewModels"
         xmlns:controls="using:Noctis.Controls"
+        xmlns:conv="using:Noctis.Converters"
+        xmlns:helpers="using:Noctis.Helpers"
         x:Class="Noctis.Views.ThemeEditorDialog"
         x:DataType="vm:ThemeEditorViewModel"
         Title="{loc:T ThemeEditor.ThemeEditor}"
@@ -13,14 +15,22 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
 
+    <Window.Resources>
+        <conv:HexColorToBrushConverter x:Key="HexColorConverter" />
+    </Window.Resources>
+
     <!-- Owner 10-27: blurred like every other pop-up. PillDialogHost draws the blurred,
          dimmed app behind, the rounded card with its shadow, and plays the open/close
          animation (Save, the X, Esc and Alt+F4 all animate out once). The result rides on
          Result, never on Close(result), so the deferred close loses nothing. -->
     <controls:PillDialogHost>
 
-        <Border Width="780" Height="540">
-            <Border.Styles>
+        <!-- Owner 12-17, design B: a wide live preview on top, the three colours as one row of
+             tiles under it, name, base mode and Save along the bottom, the round X at the top.
+             960 x 660 as designed; on a smaller window FitCard shrinks the card to the room and
+             the middle (preview, colours) scrolls, the preview giving way first. -->
+        <Grid x:Name="EditorCard" Width="960" Height="660" RowDefinitions="Auto,*,Auto">
+            <Grid.Styles>
                 <!-- Dark/Light pills: absolute set via SetBaseModeCommand; the active
                      pill fills with the accent. -->
                 <Style Selector="Button.mode-pill">
@@ -32,7 +42,9 @@
                     <Setter Property="BorderThickness" Value="1.5"/>
                     <Setter Property="UseLayoutRounding" Value="True"/>
                     <Setter Property="CornerRadius" Value="999"/>
-                    <Setter Property="Padding" Value="18,6"/>
+                    <Setter Property="Padding" Value="18,0"/>
+                    <Setter Property="MinHeight" Value="34"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
                     <Setter Property="Cursor" Value="Hand"/>
                     <Setter Property="FontWeight" Value="SemiBold"/>
                 </Style>
@@ -53,54 +65,79 @@
                     <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
                     <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}"/>
                 </Style>
-                <!-- The name field is the pop-ups' filled pill-field (PillDialog.axaml), as the
-                     Metadata editor's fields: no outline at rest, accent ring on focus. -->
-                <Style Selector="Button.pill-outline">
-                    <Setter Property="BorderBrush" Value="#99A0A0A8"/>
-                    <Setter Property="BorderThickness" Value="1.5"/>
-                    <Setter Property="UseLayoutRounding" Value="True"/>
+                <!-- A colour tile: a quiet filled card in the fields' tones, a shade up on hover.
+                     Anywhere on it but its hex field opens the colour's picker. -->
+                <Style Selector="Border.color-tile">
+                    <Setter Property="Background" Value="{DynamicResource PillFieldBackgroundFocused}"/>
+                    <Setter Property="CornerRadius" Value="18"/>
+                    <Setter Property="Padding" Value="8"/>
+                    <Setter Property="Cursor" Value="Hand"/>
                 </Style>
-                <Style Selector="Button.pill-outline:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pill-outline:pressed /template/ ContentPresenter#PART_ContentPresenter">
-                    <Setter Property="BorderBrush" Value="#99A0A0A8"/>
+                <Style Selector="Border.color-tile:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource PillFieldBackground}"/>
                 </Style>
-                <!-- A colour row is one button: anywhere on it opens the picker (it was only the
-                     26px swatch). No hover grow or press shrink on a list row. -->
-                <Style Selector="Button.color-row">
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="CornerRadius" Value="0"/>
-                    <Setter Property="Padding" Value="12,7"/>
-                    <Setter Property="MinHeight" Value="52"/>
+                <!-- The tile's large colour bar is the picker's own swatch button, stretched to
+                     the tile's width. No hover grow or press shrink: the tile's shade is the cue. -->
+                <Style Selector="controls|ColorPickerFlyout.color-bar Button.color-swatch-btn">
                     <Setter Property="HorizontalAlignment" Value="Stretch"/>
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    <Setter Property="Cursor" Value="Hand"/>
                 </Style>
-                <Style Selector="Button.color-row:pointerover, Button.color-row:pressed">
+                <Style Selector="controls|ColorPickerFlyout.color-bar Button.color-swatch-btn:pointerover, controls|ColorPickerFlyout.color-bar Button.color-swatch-btn:pressed">
                     <Setter Property="RenderTransform" Value="scale(1)"/>
                 </Style>
-                <Style Selector="Button.color-row:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.color-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
-                    <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}"/>
+                <Style Selector="Border.color-bar-fill">
+                    <Setter Property="Height" Value="44"/>
+                    <Setter Property="CornerRadius" Value="12"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+                    <Setter Property="BorderThickness" Value="1.5"/>
                 </Style>
-                <!-- Round header X (same look as the Settings header close). -->
-                <Style Selector="Button.dialog-close">
-                    <Setter Property="Width" Value="34"/>
-                    <Setter Property="Height" Value="34"/>
-                    <Setter Property="CornerRadius" Value="17"/>
-                    <Setter Property="Padding" Value="0"/>
-                    <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="Cursor" Value="Hand"/>
-                    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}"/>
+                <!-- The hex field: the pop-ups' pill field, small and in code letters, dim until
+                     it has the caret. Invalid text gets the error colour's ring. -->
+                <Style Selector="TextBox.hex-field">
+                    <Setter Property="Width" Value="92"/>
+                    <Setter Property="Height" Value="32"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                    <Setter Property="Padding" Value="12,0"/>
+                    <Setter Property="FontFamily" Value="Consolas, Menlo, Courier New, monospace"/>
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <Setter Property="LetterSpacing" Value="0.5"/>
+                    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="Grid.Column" Value="1"/>
+                    <!-- A colour code reads left to right in every language. -->
+                    <Setter Property="FlowDirection" Value="LeftToRight"/>
                 </Style>
-                <Style Selector="Button.dialog-close:pointerover">
-                    <Setter Property="RenderTransform" Value="scale(1)"/>
+                <!-- Narrow tiles (a small window, ColorTiles under 800 wide): the hex field goes
+                     under the name and hint, so the name is not cut short. -->
+                <Style Selector="Grid.narrow TextBox.hex-field">
+                    <Setter Property="Grid.Row" Value="1"/>
+                    <Setter Property="Grid.Column" Value="0"/>
+                    <Setter Property="HorizontalAlignment" Value="Left"/>
+                    <Setter Property="Margin" Value="0,6,0,0"/>
                 </Style>
-                <!-- Quiet secondary actions in the sticky bar: no fill, no border, dims until hovered.
+                <Style Selector="StackPanel.tile-text">
+                    <Setter Property="Margin" Value="0,0,8,0"/>
+                </Style>
+                <Style Selector="Grid.narrow StackPanel.tile-text">
+                    <Setter Property="Grid.ColumnSpan" Value="2"/>
+                    <Setter Property="Margin" Value="0"/>
+                </Style>
+                <Style Selector="TextBox.hex-field:focus, TextBox.hex-field:focus-within">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                </Style>
+                <Style Selector="TextBox.hex-field.invalid /template/ Border#PART_BorderElement, TextBox.hex-field.invalid:pointerover /template/ Border#PART_BorderElement, TextBox.hex-field.invalid:focus /template/ Border#PART_BorderElement, TextBox.hex-field.invalid:focus-within /template/ Border#PART_BorderElement">
+                    <Setter Property="BorderBrush" Value="{DynamicResource ErrorTextBrush}"/>
+                </Style>
+                <!-- Quiet text action (Reset): no fill, no border, dims until hovered.
                      The Fluent template paints a hover fill on the presenter, so pin it transparent. -->
                 <Style Selector="Button.text-btn">
                     <Setter Property="Background" Value="Transparent"/>
                     <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="Padding" Value="10,6"/>
+                    <Setter Property="Padding" Value="4,2"/>
                     <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
                     <Setter Property="Opacity" Value="0.7"/>
                     <Setter Property="Cursor" Value="Hand"/>
                 </Style>
@@ -111,183 +148,43 @@
                     <Setter Property="Background" Value="Transparent"/>
                     <Setter Property="Opacity" Value="1"/>
                 </Style>
-            </Border.Styles>
+                <Style Selector="TextBlock.field-label">
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </Style>
+            </Grid.Styles>
 
-            <DockPanel>
+            <!-- Header: title + one-line description, the round X at the top right. -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="28,22,22,0">
+                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding DialogTitle}" FontSize="20" FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{loc:T ThemeEditor.Subtitle}" FontSize="12" Opacity="0.6"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Button x:Name="CloseButton" Grid.Column="1" Classes="pill-secondary pill-round"
+                        Command="{Binding CancelCommand}"
+                        ToolTip.Tip="{loc:T Common.Close}"
+                        AutomationProperties.Name="{loc:T Common.Close}"
+                        VerticalAlignment="Top" Margin="12,0,0,0">
+                    <Path Classes="pill-glyph" Data="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5"
+                          Stroke="{Binding $parent[Button].Foreground}" />
+                </Button>
+            </Grid>
 
-                <!-- Header: title + one-line description on the left, round X at the top-right. -->
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="24,18,18,4">
-                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DialogTitle}" FontSize="20" FontWeight="Bold"/>
-                        <TextBlock Text="{loc:T ThemeEditor.Subtitle}" FontSize="12" Opacity="0.6" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="1" Classes="dialog-close" Command="{Binding CancelCommand}"
-                            ToolTip.Tip="{loc:T Common.Close}"
-                            VerticalAlignment="Top" Margin="12,0,0,0">
-                        <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="20" Height="20" />
-                    </Button>
-                </Grid>
+            <!-- Middle: the preview and the colours. Scrolls only when the window is too short
+                 for the preview's least height and the tiles (BodyGrid's height, code-behind). -->
+            <ScrollViewer x:Name="BodyScroll" Grid.Row="1"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <Grid x:Name="BodyGrid" RowDefinitions="*,Auto">
 
-                <!-- Sticky bar: accent Save on the right (the header X is the cancel). -->
-                <Border DockPanel.Dock="Bottom"
-                        Padding="24,12,24,16"
-                        Background="#09FFFFFF"
-                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                        BorderThickness="0,1,0,0">
-                    <Grid ColumnDefinitions="*,Auto,Auto">
-                        <Button Grid.Column="2"
-                                Content="{loc:T ThemeEditor.Save}"
-                                Command="{Binding SaveCommand}"
-                                Padding="22,10"
-                                Classes="accent-btn"
-                                Background="{DynamicResource AccentButtonBackground}"
-                                Foreground="{DynamicResource AccentForegroundBrush}"
-                                FontWeight="Bold"
-                                HorizontalContentAlignment="Center"
-                                CornerRadius="999"
-                                Cursor="Hand"/>
-                    </Grid>
-                </Border>
-
-                <Grid ColumnDefinitions="320,*" Margin="24,10,24,16">
-
-                    <!-- Left: name, base mode, the three colours -->
-                    <StackPanel Grid.Column="0" Spacing="16" Margin="0,0,22,0">
-                        <StackPanel Spacing="5">
-                            <TextBlock Text="{loc:T ThemeEditor.Name}" FontSize="13" FontWeight="SemiBold"/>
-                            <!-- An empty box saves under its hint ("My Theme", "My Theme 2", ...). -->
-                            <TextBox x:Name="NameTextBox"
-                                     Classes="pill-field"
-                                     Text="{Binding Name, Mode=TwoWay}"
-                                     Watermark="{loc:T ThemeEditor.MyTheme}"/>
-                            <TextBlock Text="{loc:T ThemeEditor.ThemeNameAlreadyExists}"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource AccentTextExactBrush}"
-                                       IsVisible="{Binding HasDuplicateName}"/>
-                        </StackPanel>
-
-                        <!-- Each pill brings its own page and second colour (the ones it was
-                             left with, or its defaults); picking a page colour of the other
-                             brightness moves the pill, so the mode always fits the page. -->
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{loc:T ThemeEditor.BaseMode}" FontSize="13" FontWeight="SemiBold"/>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="{loc:T ThemeEditor.Dark}"
-                                        Classes="mode-pill"
-                                        Classes.active="{Binding IsDarkMode}"
-                                        Command="{Binding SetBaseModeCommand}"
-                                        CommandParameter="Dark"/>
-                                <Button Content="{loc:T ThemeEditor.Light}"
-                                        Classes="mode-pill"
-                                        Classes.active="{Binding !IsDarkMode}"
-                                        Command="{Binding SetBaseModeCommand}"
-                                        CommandParameter="Light"/>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{loc:T ThemeEditor.Colors}" FontSize="13" FontWeight="SemiBold"/>
-                            <!-- One row per colour: the whole row opens its picker, and the
-                                 line under the name says where the app uses the colour. -->
-                            <Border CornerRadius="14" ClipToBounds="True"
-                                    Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-                                <StackPanel>
-                                    <Button Classes="color-row" Click="OnColorRowClick"
-                                            AutomationProperties.Name="{loc:T ThemeEditor.MainBackground}">
-                                        <Grid ColumnDefinitions="Auto,*,Auto">
-                                            <!-- -3 margin cancels the picker's internal hover-scale headroom
-                                                 so the swatch keeps its resting position. The row is the
-                                                 tab stop; the swatch inside it is not a second one. -->
-                                            <controls:ColorPickerFlyout Grid.Column="0"
-                                                                        Hex="{Binding MainHex, Mode=TwoWay}"
-                                                                        AutomationProperties.Name="{loc:T ThemeEditor.MainBackground}"
-                                                                        KeyboardNavigation.TabNavigation="None"
-                                                                        SwatchSize="26"
-                                                                        Margin="-3"
-                                                                        VerticalAlignment="Center"/>
-                                            <StackPanel Grid.Column="1" Margin="10,0,8,0" Spacing="1"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T ThemeEditor.MainBackground}" FontSize="13"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{loc:T ThemeEditor.MainBackgroundHint}" FontSize="11"
-                                                           Opacity="0.6" TextWrapping="Wrap" MaxLines="2"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding MainHex}"
-                                                       FontFamily="Consolas, Menlo, Courier New, monospace"
-                                                       FontSize="12" FontWeight="Bold"
-                                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Button>
-                                    <Border Height="1" Margin="12,0" Background="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.08"/>
-                                    <Button Classes="color-row" Click="OnColorRowClick"
-                                            AutomationProperties.Name="{loc:T ThemeEditor.MenusAndCards}">
-                                        <Grid ColumnDefinitions="Auto,*,Auto">
-                                            <!-- -3 margin cancels the picker's internal hover-scale headroom
-                                                 so the swatch keeps its resting position. The row is the
-                                                 tab stop; the swatch inside it is not a second one. -->
-                                            <controls:ColorPickerFlyout Grid.Column="0"
-                                                                        Hex="{Binding SidebarHex, Mode=TwoWay}"
-                                                                        AutomationProperties.Name="{loc:T ThemeEditor.MenusAndCards}"
-                                                                        KeyboardNavigation.TabNavigation="None"
-                                                                        SwatchSize="26"
-                                                                        Margin="-3"
-                                                                        VerticalAlignment="Center"/>
-                                            <StackPanel Grid.Column="1" Margin="10,0,8,0" Spacing="1"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T ThemeEditor.MenusAndCards}" FontSize="13"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{loc:T ThemeEditor.MenusAndCardsHint}" FontSize="11"
-                                                           Opacity="0.6" TextWrapping="Wrap" MaxLines="2"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding SidebarHex}"
-                                                       FontFamily="Consolas, Menlo, Courier New, monospace"
-                                                       FontSize="12" FontWeight="Bold"
-                                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Button>
-                                    <Border Height="1" Margin="12,0" Background="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.08"/>
-                                    <Button Classes="color-row" Click="OnColorRowClick"
-                                            AutomationProperties.Name="{loc:T ThemeEditor.Accent}">
-                                        <Grid ColumnDefinitions="Auto,*,Auto">
-                                            <!-- -3 margin cancels the picker's internal hover-scale headroom
-                                                 so the swatch keeps its resting position. The row is the
-                                                 tab stop; the swatch inside it is not a second one. -->
-                                            <controls:ColorPickerFlyout Grid.Column="0"
-                                                                        Hex="{Binding AccentHex, Mode=TwoWay}"
-                                                                        AutomationProperties.Name="{loc:T ThemeEditor.Accent}"
-                                                                        KeyboardNavigation.TabNavigation="None"
-                                                                        SwatchSize="26"
-                                                                        Margin="-3"
-                                                                        VerticalAlignment="Center"/>
-                                            <StackPanel Grid.Column="1" Margin="10,0,8,0" Spacing="1"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{loc:T ThemeEditor.Accent}" FontSize="13"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{loc:T ThemeEditor.AccentHint}" FontSize="11"
-                                                           Opacity="0.6" TextWrapping="Wrap" MaxLines="2"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding AccentHex}"
-                                                       FontFamily="Consolas, Menlo, Courier New, monospace"
-                                                       FontSize="12" FontWeight="Bold"
-                                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- Right: live preview, painted with the theme's final resources. It mirrors
-                         where the app puts each colour: the page, sidebar rail and player bar take
-                         the main background; cards and menus the second colour; the selected page,
+                    <!-- Live preview, painted with the theme's final resources. It mirrors where
+                         the app puts each colour: the page, sidebar rail and player bar take the
+                         main background; cards and menus the second colour; the selected page,
                          buttons, the playing row and the seek line the accent. -->
-                    <Border Grid.Column="1"
+                    <Border x:Name="PreviewCard" Grid.Row="0" Margin="24,16,24,0"
                             CornerRadius="14" ClipToBounds="True"
                             Background="{Binding PreviewMain}"
                             BorderBrush="{Binding PreviewOutline}" BorderThickness="1">
@@ -315,10 +212,12 @@
                             <!-- Page -->
                             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" Margin="14,12,14,12">
                                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                                    <TextBlock Grid.Column="0" Text="{loc:T ThemeEditor.Preview}" FontSize="17" FontWeight="Bold"
+                                    <!-- The theme's name (the one it saves under), not a label. -->
+                                    <TextBlock x:Name="PreviewTitleText" Grid.Column="0" Text="{Binding PreviewTitle}"
+                                               FontSize="17" FontWeight="Bold"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Foreground="{Binding PreviewPrimaryText}"/>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
                                         <Border CornerRadius="999" Padding="12,5"
                                                 Background="{Binding PreviewAccent}">
                                             <TextBlock Text="{loc:T ThemeEditor.Play}" FontSize="12" FontWeight="SemiBold"
@@ -334,40 +233,42 @@
 
                                 <!-- Cards: the second colour -->
                                 <Grid Grid.Row="1" ColumnDefinitions="*,8,*" Margin="0,12,0,0">
-                                        <Border Grid.Column="0" CornerRadius="10" Padding="8"
-                                                Background="{Binding PreviewCard}">
-                                            <Grid ColumnDefinitions="Auto,*">
-                                                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="5"
-                                                        Background="{Binding PreviewAccent}"/>
-                                                <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{loc:T Nav.Albums}" FontSize="12" FontWeight="SemiBold"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{Binding PreviewPrimaryText}"/>
-                                                    <TextBlock Text="{loc:T ThemeEditor.Artist}" FontSize="10.5"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{Binding PreviewSecondaryText}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                        <Border Grid.Column="2" CornerRadius="10" Padding="8"
-                                                Background="{Binding PreviewCard}">
-                                            <Grid ColumnDefinitions="Auto,*">
-                                                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="5"
-                                                        Background="{Binding PreviewSidebarHover}"/>
-                                                <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{loc:T Nav.Favorites}" FontSize="12" FontWeight="SemiBold"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{Binding PreviewPrimaryText}"/>
-                                                    <TextBlock Text="{loc:T ThemeEditor.Artist}" FontSize="10.5"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Foreground="{Binding PreviewSecondaryText}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
+                                    <Border Grid.Column="0" CornerRadius="10" Padding="8"
+                                            Background="{Binding PreviewCard}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="5"
+                                                    Background="{Binding PreviewAccent}"/>
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:T Nav.Albums}" FontSize="12" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{Binding PreviewPrimaryText}"/>
+                                                <TextBlock Text="{loc:T ThemeEditor.Artist}" FontSize="10.5"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{Binding PreviewSecondaryText}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" CornerRadius="10" Padding="8"
+                                            Background="{Binding PreviewCard}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="5"
+                                                    Background="{Binding PreviewSidebarHover}"/>
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:T Nav.Favorites}" FontSize="12" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{Binding PreviewPrimaryText}"/>
+                                                <TextBlock Text="{loc:T ThemeEditor.Artist}" FontSize="10.5"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{Binding PreviewSecondaryText}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </Grid>
 
-                                <!-- Track rows: the playing one is the accent band, as in the lists -->
-                                <Panel Grid.Row="2" Margin="0,10,0,0">
+                                <!-- Track rows: the playing one is the accent band, as in the lists.
+                                     Clipped, so a short preview hides rows instead of drawing
+                                     them over the player bar. -->
+                                <Panel Grid.Row="2" Margin="0,10,0,0" ClipToBounds="True">
                                     <StackPanel Spacing="2" VerticalAlignment="Top">
                                         <Border CornerRadius="8" Padding="8,6"
                                                 Background="{Binding PreviewNowPlayingRow}">
@@ -464,8 +365,162 @@
                             </Grid>
                         </Grid>
                     </Border>
+
+                    <!-- The three colours, one row of equal tiles: a large bar that opens the
+                         picker, the name, where the app uses it, and its editable hex code. -->
+                    <StackPanel x:Name="ColorsPanel" Grid.Row="1" Margin="24,16,24,0">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                            <TextBlock Grid.Column="0" Classes="field-label" Text="{loc:T ThemeEditor.Colors}"/>
+                            <Button x:Name="ResetButton" Grid.Column="1" Classes="text-btn"
+                                    Content="{loc:T ThemeEditor.Reset}"
+                                    ToolTip.Tip="{loc:T ThemeEditor.ResetTip}"
+                                    Command="{Binding ResetCommand}"/>
+                        </Grid>
+                        <Grid x:Name="ColorTiles" ColumnDefinitions="*,12,*,12,*">
+                            <Border Grid.Column="0" Classes="color-tile" Tapped="OnColorTileTapped">
+                                <StackPanel Spacing="10">
+                                    <!-- -3 margin cancels the picker's hover headroom round its swatch. -->
+                                    <controls:ColorPickerFlyout Classes="color-bar" Margin="-3" SwatchSize="NaN"
+                                                                Hex="{Binding MainHex, Mode=TwoWay}"
+                                                                AutomationProperties.Name="{loc:T ThemeEditor.MainBackground}">
+                                        <controls:ColorPickerFlyout.SwatchContent>
+                                            <Border Classes="color-bar-fill"
+                                                    Background="{Binding MainHex, Converter={StaticResource HexColorConverter}}"/>
+                                        </controls:ColorPickerFlyout.SwatchContent>
+                                    </controls:ColorPickerFlyout>
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="8,0,4,4">
+                                        <StackPanel Classes="tile-text" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T ThemeEditor.MainBackground}" FontSize="13" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{loc:T ThemeEditor.MainBackgroundHint}" FontSize="11.5" FontWeight="Medium"
+                                                       Opacity="0.6" TextWrapping="Wrap" MaxLines="3"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBox x:Name="MainHexBox" Classes="pill-field hex-field" Tag="Main"
+                                                 Classes.invalid="{Binding IsMainHexInvalid}"
+                                                 Text="{Binding MainHexText, Mode=TwoWay}"
+                                                 AutomationProperties.Name="{loc:T ThemeEditor.MainBackground}"
+                                                 helpers:CenteredCaret.IsEnabled="True"
+                                                 LostFocus="OnHexBoxLostFocus" KeyDown="OnHexBoxKeyDown"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Classes="color-tile" Tapped="OnColorTileTapped">
+                                <StackPanel Spacing="10">
+                                    <controls:ColorPickerFlyout Classes="color-bar" Margin="-3" SwatchSize="NaN"
+                                                                Hex="{Binding SidebarHex, Mode=TwoWay}"
+                                                                AutomationProperties.Name="{loc:T ThemeEditor.MenusAndCards}">
+                                        <controls:ColorPickerFlyout.SwatchContent>
+                                            <Border Classes="color-bar-fill"
+                                                    Background="{Binding SidebarHex, Converter={StaticResource HexColorConverter}}"/>
+                                        </controls:ColorPickerFlyout.SwatchContent>
+                                    </controls:ColorPickerFlyout>
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="8,0,4,4">
+                                        <StackPanel Classes="tile-text" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T ThemeEditor.MenusAndCards}" FontSize="13" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{loc:T ThemeEditor.MenusAndCardsHint}" FontSize="11.5" FontWeight="Medium"
+                                                       Opacity="0.6" TextWrapping="Wrap" MaxLines="3"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBox x:Name="SidebarHexBox" Classes="pill-field hex-field" Tag="Sidebar"
+                                                 Classes.invalid="{Binding IsSidebarHexInvalid}"
+                                                 Text="{Binding SidebarHexText, Mode=TwoWay}"
+                                                 AutomationProperties.Name="{loc:T ThemeEditor.MenusAndCards}"
+                                                 helpers:CenteredCaret.IsEnabled="True"
+                                                 LostFocus="OnHexBoxLostFocus" KeyDown="OnHexBoxKeyDown"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="4" Classes="color-tile" Tapped="OnColorTileTapped">
+                                <StackPanel Spacing="10">
+                                    <controls:ColorPickerFlyout Classes="color-bar" Margin="-3" SwatchSize="NaN"
+                                                                Hex="{Binding AccentHex, Mode=TwoWay}"
+                                                                AutomationProperties.Name="{loc:T ThemeEditor.Accent}">
+                                        <controls:ColorPickerFlyout.SwatchContent>
+                                            <Border Classes="color-bar-fill"
+                                                    Background="{Binding AccentHex, Converter={StaticResource HexColorConverter}}"/>
+                                        </controls:ColorPickerFlyout.SwatchContent>
+                                    </controls:ColorPickerFlyout>
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="8,0,4,4">
+                                        <StackPanel Classes="tile-text" Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T ThemeEditor.Accent}" FontSize="13" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{loc:T ThemeEditor.AccentHint}" FontSize="11.5" FontWeight="Medium"
+                                                       Opacity="0.6" TextWrapping="Wrap" MaxLines="3"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBox x:Name="AccentHexBox" Classes="pill-field hex-field" Tag="Accent"
+                                                 Classes.invalid="{Binding IsAccentHexInvalid}"
+                                                 Text="{Binding AccentHexText, Mode=TwoWay}"
+                                                 AutomationProperties.Name="{loc:T ThemeEditor.Accent}"
+                                                 helpers:CenteredCaret.IsEnabled="True"
+                                                 LostFocus="OnHexBoxLostFocus" KeyDown="OnHexBoxKeyDown"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
                 </Grid>
-            </DockPanel>
-        </Border>
+            </ScrollViewer>
+
+            <!-- Bottom row: name, base mode, Save (the X is the way out without saving). The
+                 name box takes up to 260 and gives way first on a narrow window. -->
+            <Grid x:Name="FooterRow" Grid.Row="2" Margin="24,16,24,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="100*" MinWidth="120" MaxWidth="260"/>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" MinWidth="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Classes="field-label" Text="{loc:T ThemeEditor.Name}"/>
+                <!-- An empty box saves under its hint ("My Theme", "My Theme 2", ...). The
+                     duplicate-name line hangs under the box, in the row's bottom margin. -->
+                <Panel Grid.Column="2">
+                    <TextBox x:Name="NameTextBox"
+                             Classes="pill-field"
+                             MinHeight="38" Padding="16,0"
+                             Text="{Binding Name, Mode=TwoWay}"
+                             Watermark="{loc:T ThemeEditor.MyTheme}"
+                             AutomationProperties.Name="{loc:T ThemeEditor.Name}"/>
+                    <TextBlock x:Name="DuplicateNameText"
+                               Text="{loc:T ThemeEditor.ThemeNameAlreadyExists}"
+                               FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource ErrorTextBrush}"
+                               VerticalAlignment="Top" Margin="16,42,-400,-22"
+                               IsHitTestVisible="False"
+                               IsVisible="{Binding HasDuplicateName}"/>
+                </Panel>
+                <!-- Each pill brings its own page and second colour (the ones it was left
+                     with, or its defaults); picking a page colour of the other brightness
+                     moves the pill, so the mode always fits the page. -->
+                <TextBlock Grid.Column="4" Classes="field-label" Text="{loc:T ThemeEditor.BaseMode}"/>
+                <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="DarkModeButton"
+                            Content="{loc:T ThemeEditor.Dark}"
+                            Classes="mode-pill"
+                            Classes.active="{Binding IsDarkMode}"
+                            Command="{Binding SetBaseModeCommand}"
+                            CommandParameter="Dark"/>
+                    <Button x:Name="LightModeButton"
+                            Content="{loc:T ThemeEditor.Light}"
+                            Classes="mode-pill"
+                            Classes.active="{Binding !IsDarkMode}"
+                            Command="{Binding SetBaseModeCommand}"
+                            CommandParameter="Light"/>
+                </StackPanel>
+                <Button x:Name="SaveButton" Grid.Column="8"
+                        Classes="pill-primary"
+                        Height="36" MinHeight="0" Padding="22,0"
+                        VerticalAlignment="Center"
+                        Content="{loc:T ThemeEditor.Save}"
+                        Command="{Binding SaveCommand}"/>
+            </Grid>
+        </Grid>
     </controls:PillDialogHost>
 </Window>

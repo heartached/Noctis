@@ -10,15 +10,16 @@
              Margin="0,0,0,84"
              ClipToBounds="False">
     <!-- No clip: a UserControl clips to its bounds by default, and this one is exactly as big as
-         the bar, so the bar's shadow was cut at that rectangle (grey squares at the four corners
-         on a Light theme, owner 12-07).
-         The floating bar of a song list's selection (Songs, album and playlist pages): shown in
-         checkbox mode (Discord, Mapletic 12-05) and while two or more rows are selected. The
-         page wires the buttons (TrackSelectionBar.axaml.cs events). Moved here from the
-         playlist page, which had the only one, 26 px off the bottom: under the playback island
-         (MainWindow: 16 px margin, 50 px tall, drawn above the pages). 84 clears the island,
-         in the lane of the "Playing Next" pill (80). -->
+         the bar, so anything drawn past the pill was cut at that rectangle (the shadow it had,
+         grey squares at the four corners on a Light theme, owner 12-07).
+         The floating bar of a song list's selection (Songs, album, playlist and Artists pages):
+         shown in checkbox mode (Discord, Mapletic 12-05) and while two or more rows are
+         selected. The page wires the buttons (TrackSelectionBar.axaml.cs events). 84 clears the
+         island (MainWindow: 16 px margin, 50 px tall, drawn above the pages); in the main window
+         the bar is then moved onto the island's own centre line and 18 px over its top
+         (PlaceOnLane, owner 12-17: it sat in the middle of the page beside the sidebar). -->
     <UserControl.Styles>
+        <StyleInclude Source="avares://Noctis/Views/IslandSurfaceStyles.axaml" />
         <Style Selector="Border#Bar">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
@@ -35,6 +36,19 @@
             <Setter Property="IsHitTestVisible" Value="True" />
             <Setter Property="RenderTransform" Value="translateY(0px)" />
         </Style>
+        <!-- The frost ignores an ancestor's Opacity (GlassPanel.Fade): it fades on its own, in
+             step, and draws nothing while the bar is down. -->
+        <Style Selector="Border#Bar controls|GlassPanel#BarGlass">
+            <Setter Property="Fade" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Fade" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#Bar.visible controls|GlassPanel#BarGlass">
+            <Setter Property="Fade" Value="1" />
+        </Style>
         <Style Selector="Border#Bar Button">
             <Setter Property="Foreground" Value="{DynamicResource IslandForeground}" />
             <Setter Property="Background" Value="Transparent" />
@@ -44,8 +58,8 @@
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <!-- The bar is island glass in every theme (Light keeps the island dark): island keys,
-             so its text and hover stay readable on a Light or custom theme too. -->
+        <!-- Island keys: the bar wears the island's surface, and its code-behind flips these
+             through IslandContrast where the theme's colours would not read on it. -->
         <Style Selector="Border#Bar Button:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource IslandSliderUnfilled}" />
             <Setter Property="Foreground" Value="{DynamicResource IslandForeground}" />
@@ -101,23 +115,25 @@
         </Style>
     </UserControl.Styles>
 
+    <!-- The player island's surface (IslandSurfaceStyles.axaml: ring, glass, wash; the fill is
+         written by UpdateSurface), no shadow as the island has none. Padding 6 each side: the
+         count sits 16 in from the left edge (its 10 margin) as the last button's label sits 16
+         in from the right (its own 10 padding). -->
     <Border x:Name="Bar"
-            Classes.visible="{Binding IsBarShown}"
-            CornerRadius="18"
-            Padding="16,6,8,6"
-            Background="{DynamicResource IslandBackground}"
-            BorderBrush="{DynamicResource IslandBorder}"
-            BorderThickness="1"
-            TextElement.Foreground="{DynamicResource IslandForeground}"
-            BoxShadow="0 8 30 0 #99000000">
-        <StackPanel Spacing="2">
+            Classes="island-surface"
+            Classes.visible="{Binding IsBarShown}">
+        <controls:GlassPanel x:Name="BarGlass" Classes="island-surface">
+        <Panel>
+        <Border Classes="island-lift" />
+        <StackPanel x:Name="BarContent" Spacing="2" Margin="6"
+                    TextElement.Foreground="{DynamicResource IslandForeground}">
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <TextBlock x:Name="CountLabel"
                            Text="{Binding CountText}"
                            FontSize="12"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
-                           Margin="0,0,8,0" />
+                           Margin="10,0,8,0" />
                 <Button x:Name="AddToPlaylistButton"
                         IsEnabled="{Binding HasAny}"
                         ToolTip.Tip="{loc:T Playlist.AddSelectedTracksPlaylistTip}">
@@ -135,6 +151,7 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="FavoriteButton"
+                        IsVisible="{Binding CanFavorite}"
                         IsEnabled="{Binding HasAny}"
                         ToolTip.Tip="{loc:T SelectionBar.AddToFavoritesTip}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -156,13 +173,6 @@
                         IsVisible="{Binding IsCheckMode}">
                     <TextBlock Text="{loc:T Common.Done}" />
                 </Button>
-                <Button x:Name="ClearButton"
-                        IsVisible="{Binding !IsCheckMode}"
-                        Padding="8,5"
-                        ToolTip.Tip="{loc:T Playlist.ClearSelectionTip}"
-                        AutomationProperties.Name="{loc:T Playlist.ClearSelectionTip}">
-                    <controls:LineIcon Data="{StaticResource MenuLineClose}" Width="12" Height="12" Opacity="0.6" />
-                </Button>
             </StackPanel>
             <StackPanel x:Name="KeyHints"
                         Orientation="Horizontal"
@@ -177,5 +187,7 @@
                 <TextBlock Classes="hint" Text="{loc:T Common.Done}" />
             </StackPanel>
         </StackPanel>
+        </Panel>
+        </controls:GlassPanel>
     </Border>
 </UserControl>

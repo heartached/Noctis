@@ -167,10 +167,10 @@ public class SongVersionTagTests : IDisposable
         var library = new LibraryService(new MetadataService(), _persistence, new SqliteLibraryIndexService(_persistence),
             new FolderMetadataBackfillTests.FakeAuditTrail());
         await library.LoadAsync();
-        await WaitUntil(() => track.Version.Length > 0 && _persistence.Settings.MetadataSchemaVersion == 15);
+        await WaitUntil(() => track.Version.Length > 0 && _persistence.Settings.MetadataSchemaVersion == 16);
 
         Assert.Equal("Acoustic", track.Version);
-        Assert.Equal(15, _persistence.Settings.MetadataSchemaVersion);
+        Assert.Equal(16, _persistence.Settings.MetadataSchemaVersion);
         Assert.Equal(stamp, track.LastModified);   // no forced rescan
     }
 

@@ -56,7 +56,9 @@ public class FoldersToolbarIconTests
     [Fact]
     public void ManageFoldersIcon_IsAnEvenRing_AtTheNeighboursSize()
     {
-        var folder = Icon("FolderIcon");
+        // 12-18: Manage Folders wears the folder with a plus (FolderAddIcon), the same ring; the
+        // plain folder is the page's own picture (sidebar, View button).
+        var folder = Icon("FolderAddIcon");
         var b = folder.TightBounds;
         var neighbours = new[] { "SortIcon", "FilterIcon", "ViewIcon" }.Select(k => Side(Icon(k))).ToList();
         Assert.InRange(Side(folder), neighbours.Min() - 0.5f, neighbours.Max() + 0.5f);
@@ -73,7 +75,16 @@ public class FoldersToolbarIconTests
         foreach (var (name, w) in walls)
             Assert.True(w is >= 1.45f and <= 1.56f, $"{name} wall is {w:0.00}");
 
-        // Hollow inside, like the View glyph (not a filled folder).
-        Assert.False(folder.Contains(b.MidX, b.MidY));
+        // Hollow inside, like the View glyph (not a filled folder), but for its plus: two 1.5 bars
+        // crossing in the middle of the folder's body, clear of the walls.
+        var (cx, cy) = (12f, 13.25f);
+        Assert.True(folder.Contains(cx, cy));
+        Assert.InRange(FirstRun(folder, cx - 1.8f, cy - 3.5f, 0, step), 1.45f, 1.56f);   // horizontal bar's thickness
+        Assert.InRange(FirstRun(folder, cx - 3.5f, cy + 1.8f, step, 0), 1.45f, 1.56f);   // vertical bar's thickness
+        foreach (var (dx, dy) in new[] { (-4.5f, -2.2f), (4.5f, -2.2f), (-4.5f, 2.6f), (4.5f, 2.6f) })
+            Assert.False(folder.Contains(cx + dx, cy + dy), $"filled at {dx},{dy} from the middle");
+        // The plain folder stays hollow.
+        var plain = Icon("FolderIcon");
+        Assert.False(plain.Contains(plain.TightBounds.MidX, plain.TightBounds.MidY));
     }
 }

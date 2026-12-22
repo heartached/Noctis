@@ -1,0 +1,537 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Noctis.Localization"
+             xmlns:vm="using:Noctis.ViewModels"
+             xmlns:m="using:Noctis.Models"
+             xmlns:ctrl="using:Noctis.Controls"
+             xmlns:helpers="using:Noctis.Helpers"
+             x:Class="Noctis.Views.GenreDetailView"
+             x:DataType="vm:GenreDetailViewModel"
+             Classes.wide-album-gap="{Binding IsWideAlbumSpacing}"
+             Background="{DynamicResource AppMainBackground}"
+             ClipToBounds="True">
+
+    <!-- A genre's page (owner's design C, 12-16), built like the artist page and wearing its
+         look (ArtistPageStyles.axaml): a header with the genre's covers as a tilted wall that
+         fades into the page, the name, the counts, Play / Shuffle / "…"; the tab strip; then
+         Overview (Top Songs beside Top Artists, then albums), Albums, Artists and Songs. The
+         page scrolls as one; the Albums, Artists and Songs tabs virtualize their lines inside
+         it (the panel reads the page's viewport, as the artist page's Songs tab), and a line
+         scrolled away stays in the tree for the next one (RetainingVirtualizingStackPanel: with
+         Avalonia's panel every line scrolled in was built afresh, 22 controls a 40 px step on a
+         big genre's Songs tab, PageScrollBench 12-16). -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://Noctis/Views/ArtistPageStyles.axaml" />
+        <Style Selector="ScrollViewer#PageScrollViewer /template/ ScrollContentPresenter#PART_ContentPresenter">
+            <Setter Property="Grid.ColumnSpan" Value="2"/>
+        </Style>
+        <!-- Round artist pictures: the picture is the affordance, no hover plate or zoom. -->
+        <Style Selector="Button.genre-artist-tile">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.genre-artist-tile:pointerover, Button.genre-artist-tile:pressed">
+            <Setter Property="RenderTransform" Value="scale(1)" />
+        </Style>
+        <Style Selector="Button.genre-artist-tile:pointerover /template/ ContentPresenter, Button.genre-artist-tile:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.genre-artist-tile:focus-visible Border.genre-artist-disc">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        </Style>
+        <Style Selector="Border.genre-artist-disc">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- Album tile: the artist page's (cover, hover Play / dots, title, artist · year · songs),
+             its menu the shared v2 album menu (code-behind, OnAlbumTileContextRequested). -->
+        <DataTemplate x:Key="GenreAlbumTile" x:DataType="m:Album">
+            <Button Classes="album-tile"
+                    AutomationProperties.Name="{Binding Name}"
+                    MinHeight="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TileHeight, FallbackValue=0}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Command="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).OpenAlbumCommand, FallbackValue={x:Null}}"
+                    CommandParameter="{Binding}"
+                    ContextRequested="OnAlbumTileContextRequested">
+                <Grid RowDefinitions="Auto,Auto"
+                      Width="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TileArtworkSize, FallbackValue=184}"
+                      Height="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TileHeight, FallbackValue=248}">
+                    <Border Width="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TileArtworkSize, FallbackValue=184}"
+                            Height="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TileArtworkSize, FallbackValue=184}"
+                            CornerRadius="6"
+                            ClipToBounds="True"
+                            Background="{DynamicResource ChipBackground}">
+                        <Panel>
+                            <Path Data="{StaticResource TagIcon}" Stretch="Uniform" Height="40"
+                                  Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.15"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  IsVisible="{Binding ArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            <ctrl:CachedImage SourcePath="{Binding ArtworkPath}"
+                                              Stretch="UniformToFill"
+                                              RenderOptions.BitmapInterpolationMode="HighQuality"
+                                              IsVisible="{Binding ArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <!-- Hover overlay: dim + Play/Pause + dots; styles in Styles.axaml. -->
+                            <Border Classes="tile-dim" />
+                            <Button Classes="tile-play"
+                                    ToolTip.Tip="{loc:T ArtistDetail.Play}"
+                                    Command="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).LibraryAlbumsVm.TogglePlayAlbumCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{Binding}">
+                                <Panel>
+                                    <Viewbox Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" IsVisible="{Binding !IsNowPlaying}"><Path Data="{StaticResource PlayIcon}" Fill="White" /></Viewbox>
+                                    <Viewbox Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsNowPlaying}"><Path Data="{StaticResource PauseIcon}" Fill="White" /></Viewbox>
+                                </Panel>
+                            </Button>
+                            <Button Classes="tile-more" Click="OnTileMoreClick" ToolTip.Tip="{loc:T ArtistDetail.OptionsTip}">
+                                <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"><Path Data="{StaticResource MoreDotsIcon}" Fill="White" /></Viewbox>
+                            </Button>
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Row="1" Classes="tile-text" Spacing="0">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <TextBlock Grid.Column="0"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="2">
+                                <Run Text="{Binding Name}" /><InlineUIContainer BaselineAlignment="Center">
+                                    <Border Classes="explicit-badge compact"
+                                            Margin="4,0,0,0"
+                                            IsVisible="{Binding IsExplicit}"
+                                            ToolTip.Tip="{loc:T ArtistDetail.ExplicitTip}">
+                                        <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                    </Border>
+                                </InlineUIContainer>
+                            </TextBlock>
+                            <ctrl:HeartIcon Grid.Column="1" Size="14" ShowWhenOff="False" VerticalAlignment="Top" Margin="6,2,0,0"
+                                            IsFavorite="{Binding HasFavoriteTrack}" />
+                        </Grid>
+                        <TextBlock FontSize="12"
+                                   Opacity="0.55"
+                                   Margin="0,1,0,0"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="1"
+                                   Text="{Binding TileSubtitle}" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!-- Round artist picture + name; a click opens the artist's page. -->
+        <DataTemplate x:Key="GenreArtistTile" x:DataType="m:Artist">
+            <StackPanel Spacing="10" HorizontalAlignment="Center" Margin="4,4,4,10" Width="160">
+                <Button Classes="genre-artist-tile"
+                        AutomationProperties.Name="{Binding Name}"
+                        ToolTip.Tip="{Binding Name}"
+                        Width="150" Height="150"
+                        CornerRadius="75"
+                        Command="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).OpenArtistCommand, FallbackValue={x:Null}}"
+                        CommandParameter="{Binding}">
+                    <Border Classes="genre-artist-disc" Width="150" Height="150" CornerRadius="75" ClipToBounds="True"
+                            Background="{DynamicResource ArtworkPlaceholderBackground}">
+                        <Panel>
+                            <Path Data="{StaticResource ArtistsIcon}" Stretch="Uniform" Height="46"
+                                  Fill="{DynamicResource SystemControlForegroundBaseHighBrush}" Opacity="0.35"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ctrl:CachedImage SourcePath="{Binding ImagePath}"
+                                              Stretch="UniformToFill"
+                                              DecodeWidth="320"
+                                              IsVisible="{Binding ImagePath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </Panel>
+                    </Border>
+                </Button>
+                <TextBlock Text="{Binding Name}"
+                           FontSize="13" FontWeight="SemiBold"
+                           TextAlignment="Center" HorizontalAlignment="Center"
+                           MaxLines="1" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Ranked song row (the artist page's SongPill): rank · art (hover Play) · title / artist ·
+             heart · length · "…". Double click plays the ranking from it; right click and "…"
+             open the shared track menu; the row drags its file out (DragFileBehavior). -->
+        <DataTemplate x:Key="GenreSongRow" x:DataType="m:TopSongRow">
+            <Button Classes="browse-item song-row flat"
+                    Classes.playing="{Binding Track.IsNowPlaying}"
+                    AutomationProperties.Name="{Binding Track, Converter={x:Static helpers:AccessibleNames.ItemName}}"
+                    BorderThickness="0"
+                    CornerRadius="6"
+                    Padding="0"
+                    Height="48"
+                    Margin="0,3"
+                    Cursor="Hand"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    helpers:DragFileBehavior.EnableFileDrag="True"
+                    ContextRequested="OnSongContextRequested"
+                    DoubleTapped="OnSongRowDoubleTapped">
+                <Grid ColumnDefinitions="40,40,*,Auto,Auto,40">
+                    <Border Grid.ColumnSpan="6" Classes="song-line" Margin="94,0,6,0" />
+                    <TextBlock Grid.Column="0" Classes="rank-num" Text="{Binding Rank}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Width="36" Height="36" CornerRadius="4" ClipToBounds="True" VerticalAlignment="Center"
+                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                        <Panel>
+                            <ctrl:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}"
+                                              Stretch="UniformToFill"
+                                              RenderOptions.BitmapInterpolationMode="HighQuality"
+                                              IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Button Classes="art-play-overlay"
+                                    Background="#66000000" BorderThickness="0" Padding="0" CornerRadius="4"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                    Cursor="Hand"
+                                    ToolTip.Tip="{loc:T LibrarySongs.PlayFromHereTip}"
+                                    Command="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TogglePlaySongCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{Binding Track}">
+                                <Panel>
+                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" IsVisible="{Binding !Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PlayIcon}" /></Viewbox>
+                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PauseIcon}" /></Viewbox>
+                                </Panel>
+                            </Button>
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center" Margin="14,0,16,0">
+                        <TextBlock Classes="song-row-title" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1">
+                            <Run Text="{Binding Track.Title}" /><InlineUIContainer BaselineAlignment="Center">
+                                <Border Classes="explicit-badge compact" Margin="6,0,0,0" IsVisible="{Binding Track.IsExplicit}"
+                                        ToolTip.Tip="{loc:T ArtistDetail.ExplicitTip}">
+                                    <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                </Border>
+                            </InlineUIContainer>
+                        </TextBlock>
+                        <TextBlock Classes="song-row-dim" Text="{Binding Track.Artist}" FontSize="11" Opacity="0.55"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    </StackPanel>
+                    <ctrl:HeartIcon Grid.Column="3" Size="14" ShowWhenOff="False" Margin="0,0,14,0" VerticalAlignment="Center"
+                                    IsFavorite="{Binding Track.IsFavorite}" />
+                    <TextBlock Grid.Column="4" Classes="song-row-dim" Text="{Binding Track.DurationFormatted}" FontSize="12" Opacity="0.7"
+                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Button Grid.Column="5" Classes="header-icon-btn row-menu-btn"
+                            Background="Transparent" BorderThickness="0" Padding="0" Width="28" Height="28"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"
+                            Click="OnRowMenuClick"
+                            ToolTip.Tip="{loc:T ArtistDetail.OptionsTip}">
+                        <PathIcon Classes="row-dots-icon" Data="{StaticResource MoreDotsIcon}" Width="14" Height="14" />
+                    </Button>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!-- Overview › Top Songs: the artist page's cell (SongCell), art · title / artist · heart · "…". -->
+        <DataTemplate x:Key="GenreSongCell" x:DataType="m:TopSongRow">
+            <Button Classes="browse-item song-row flat"
+                    Classes.playing="{Binding Track.IsNowPlaying}"
+                    AutomationProperties.Name="{Binding Track, Converter={x:Static helpers:AccessibleNames.ItemName}}"
+                    BorderThickness="0"
+                    CornerRadius="6"
+                    Padding="0"
+                    Height="56"
+                    Margin="0,1"
+                    Cursor="Hand"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    helpers:DragFileBehavior.EnableFileDrag="True"
+                    ContextRequested="OnSongContextRequested"
+                    DoubleTapped="OnSongRowDoubleTapped">
+                <Grid ColumnDefinitions="52,*,Auto,40">
+                    <Border Grid.ColumnSpan="4" Classes="song-line" Margin="58,0,6,0" />
+                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="5" ClipToBounds="True" VerticalAlignment="Center"
+                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                        <Panel>
+                            <TextBlock Text="{loc:T ArtistDetail.Text}" FontSize="14" Opacity="0.2"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            <ctrl:CachedImage SourcePath="{Binding Track.AlbumArtworkPath}"
+                                              Stretch="UniformToFill"
+                                              RenderOptions.BitmapInterpolationMode="HighQuality"
+                                              IsVisible="{Binding Track.AlbumArtworkPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Button Classes="art-play-overlay"
+                                    Background="#66000000" BorderThickness="0" Padding="0" CornerRadius="4"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                    Cursor="Hand"
+                                    ToolTip.Tip="{loc:T LibrarySongs.PlayFromHereTip}"
+                                    Command="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TogglePlaySongCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{Binding Track}">
+                                <Panel>
+                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0" IsVisible="{Binding !Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PlayIcon}" /></Viewbox>
+                                    <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Track.IsCurrentlyPlaying}"><Path Data="{StaticResource PauseIcon}" /></Viewbox>
+                                </Panel>
+                            </Button>
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" Margin="6,0,12,0">
+                        <TextBlock Classes="song-row-title" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1">
+                            <Run Text="{Binding Track.Title}" /><InlineUIContainer BaselineAlignment="Center">
+                                <Border Classes="explicit-badge compact" Margin="6,0,0,0" IsVisible="{Binding Track.IsExplicit}"
+                                        ToolTip.Tip="{loc:T ArtistDetail.ExplicitTip}">
+                                    <TextBlock Text="E" Classes="explicit-badge-text compact" FontSize="8" Opacity="0.9" />
+                                </Border>
+                            </InlineUIContainer>
+                        </TextBlock>
+                        <TextBlock Classes="song-row-dim" Text="{Binding Track.Artist}" FontSize="12" Opacity="0.62"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    </StackPanel>
+                    <ctrl:HeartIcon Grid.Column="2" Size="14" ShowWhenOff="False" Margin="0,0,14,0" VerticalAlignment="Center"
+                                    IsFavorite="{Binding Track.IsFavorite}" />
+                    <Button Grid.Column="3" Classes="header-icon-btn row-menu-btn"
+                            Background="Transparent" BorderThickness="0" Padding="0" Width="28" Height="28"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"
+                            Click="OnRowMenuClick"
+                            ToolTip.Tip="{loc:T ArtistDetail.OptionsTip}">
+                        <PathIcon Classes="row-dots-icon" Data="{StaticResource MoreDotsIcon}" Width="14" Height="14" />
+                    </Button>
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer x:Name="PageScrollViewer"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto"
+                  SizeChanged="OnPageScrollViewerSizeChanged">
+        <StackPanel x:Name="PageContent" Margin="0,0,16,115">
+
+            <!-- ── Header: the covers as a tilted wall, fading into the page ── -->
+            <Grid x:Name="Hero" Height="430" Margin="0,0,-16,0" ClipToBounds="True">
+                <!-- The wall: a grid of covers turned a little, larger than the band so its
+                     edges never show; it sizes and places itself on the band (CoverWall, shared
+                     with the playlist page's header, 12-17e). -->
+                <ctrl:CoverWall x:Name="HeroWall" Covers="{Binding HeaderCovers}" IsVisible="{Binding HasHeaderCovers}" />
+                <!-- A genre without covers: a soft wash of its tile colour instead of the wall. -->
+                <Border IsVisible="{Binding !HasHeaderCovers}" Background="{Binding HeaderWashBrush}" Opacity="0.55" />
+                <!-- Over the covers: the mockup's darkening on a dark page (code-behind, WallShadeBrush);
+                     on a light page the name's scrim alone, so the theme's dark text reads. -->
+                <Rectangle x:Name="HeroWallShade" IsVisible="{Binding HasHeaderCovers}" />
+                <!-- Behind the name: black on a dark page, the page colour on a light one (the
+                     artist page's scrim, ArtistDetailView.HeroNameScrimBrush). -->
+                <Rectangle x:Name="HeroNameScrim" Height="320" VerticalAlignment="Bottom" />
+                <!-- Into the page: the page colour as a gradient (ArtistDetailView.HeroFadeBrush). -->
+                <Border x:Name="HeroPageFade" Height="400" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+
+                <!-- Centred like the artist page's (owner 12-17, design A): the name, the numbers, then
+                     Shuffle · Play · … with Play in the middle. -->
+                <StackPanel x:Name="HeroText" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="32,0,32,8">
+                    <!-- LineHeight over Inter's natural box, so descenders (g, y, p) never clip. -->
+                    <TextBlock x:Name="HeroName"
+                               Text="{Binding DisplayName}"
+                               FontSize="54"
+                               FontWeight="Bold"
+                               LineHeight="66"
+                               MaxWidth="1100"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               MaxLines="2"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="HeroStats" Text="{Binding StatsLine}" FontSize="14.5" FontWeight="SemiBold" Opacity="0.82" Margin="0,4,0,0" HorizontalAlignment="Center" />
+                    <StackPanel x:Name="HeroActions" Orientation="Horizontal" Spacing="14" Margin="0,18,0,0" HorizontalAlignment="Center">
+                        <Button x:Name="HeroShuffleButton" Classes="header-icon-btn hero-chip"
+                                VerticalAlignment="Center"
+                                Command="{Binding ShuffleAllCommand}"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Shuffle}"
+                                ToolTip.Tip="{loc:T Genres.ShuffleTip}">
+                            <PathIcon Data="{StaticResource ShuffleIcon}" Width="17" Height="17" Opacity="0.85"
+                                      Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                        </Button>
+                        <Button x:Name="HeroPlayButton" Classes="hero-play album-header-action"
+                                Command="{Binding PlayAllCommand}"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Play}"
+                                ToolTip.Tip="{loc:T Genres.PlayTip}">
+                            <PathIcon Data="{StaticResource PlayIcon}" Width="24" Height="24" Margin="3,0,0,0"
+                                      Foreground="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+                        </Button>
+                        <Button x:Name="HeroOptionsButton" Classes="header-icon-btn hero-chip"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{loc:T ArtistDetail.OptionsTip}"
+                                ToolTip.Tip="{loc:T ArtistDetail.OptionsTip}">
+                            <PathIcon Data="{StaticResource MoreDotsIcon}" Width="15" Height="15" Opacity="0.85"
+                                      Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft" helpers:MenuOpenAnimation.EnableFlyoutClose="True">
+                                    <MenuItem Header="{loc:T ArtistDetail.PlayNext}" Command="{Binding PlayNextAllCommand}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLinePlayNext}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:T ArtistDetail.AddQueue}" Command="{Binding AddAllToQueueCommand}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineAddToQueue}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <!-- Discord 12-17: rules inside Noctis, never a tag write (GenreRuleActions). -->
+                                    <Separator IsVisible="{Binding CanEditGenre}" />
+                                    <MenuItem x:Name="RenameGenreItem" Header="{loc:T Genres.Rename}" Command="{Binding RenameGenreCommand}" IsVisible="{Binding CanEditGenre}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineEdit}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem x:Name="MergeGenreItem" Header="{loc:T Genres.MergeInto}" Command="{Binding MergeGenreCommand}" IsVisible="{Binding CanEditGenre}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineGroupAlbums}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem x:Name="UndoGenreItem" Header="{Binding UndoGenreRuleText}" Command="{Binding UndoGenreRuleCommand}" IsVisible="{Binding CanUndoGenreRule}">
+                                        <MenuItem.Icon><ctrl:LineIcon Classes="mv2-icon" Data="{StaticResource MenuLineUngroup}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <!-- See-through page (Liquid Glass, Smoke): the opaque colour the header ends in fades
+                 back out below it (ArtistDetailView.HeroAfterFadeBrush). Takes no room. -->
+            <Panel Height="0" Margin="0,0,-16,0">
+                <Border x:Name="HeroAfterFade" Height="180" VerticalAlignment="Top" IsHitTestVisible="False" />
+            </Panel>
+
+            <!-- ── Tabs ── -->
+            <StackPanel Margin="40,24,24,0">
+                <Border x:Name="TabBubble" Classes="tab-bubble" HorizontalAlignment="Center">
+                    <!-- The artist page's strip: the selected tab's pill slides (owner 12-17). -->
+                    <ctrl:SlidingPillStrip x:Name="TabStrip" Spacing="2">
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabOverview}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="overview"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Overview}">
+                            <TextBlock Text="{loc:T ArtistDetail.Overview}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabAlbums}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="albums"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Albums}">
+                            <TextBlock Text="{loc:T ArtistDetail.Albums}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabArtists}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="artists"
+                                AutomationProperties.Name="{loc:T Nav.Artists}">
+                            <TextBlock Text="{loc:T Nav.Artists}" />
+                        </Button>
+                        <Button Classes="page-tab" Classes.selected="{Binding IsTabSongs}"
+                                Command="{Binding SelectTabCommand}" CommandParameter="songs"
+                                AutomationProperties.Name="{loc:T ArtistDetail.Songs}">
+                            <TextBlock Text="{loc:T ArtistDetail.Songs}" />
+                        </Button>
+                    </ctrl:SlidingPillStrip>
+                </Border>
+            </StackPanel>
+
+            <!-- ── Overview ── -->
+            <StackPanel x:Name="OverviewPanel" Classes="tab-page" Margin="32,22,32,0" Spacing="8" IsVisible="{Binding IsTabOverview}">
+                <!-- Top Songs in columns of three rows (the artist page's), then Albums, then Top Artists. -->
+                <StackPanel x:Name="TopSongsColumn" Spacing="4" IsVisible="{Binding HasSongs}">
+                    <Button Classes="section-link" Margin="2,0,0,0" Command="{Binding SelectTabCommand}" CommandParameter="songs"
+                                    AutomationProperties.Name="{loc:T ArtistDetail.Popular}" ToolTip.Tip="{loc:T ArtistDetail.SeeAll}">
+                                <StackPanel Orientation="Horizontal" Spacing="9">
+                                    <TextBlock Text="{loc:T ArtistDetail.Popular}" Classes="section-title" />
+                                    <Path Classes="link-chevron" />
+                                </StackPanel>
+                            </Button>
+                    <ItemsControl x:Name="TopSongsList" ItemsSource="{Binding TopSongs}" ItemTemplate="{StaticResource GenreSongCell}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ctrl:ColumnFlowPanel Columns="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).TopSongColumns, FallbackValue=3}"
+                                                      MinRows="3" ColumnSpacing="24" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Button x:Name="OverviewAlbumsLink" Classes="section-link" Margin="2,26,0,2" Command="{Binding SelectTabCommand}" CommandParameter="albums"
+                        AutomationProperties.Name="{loc:T ArtistDetail.Albums}" ToolTip.Tip="{loc:T ArtistDetail.SeeAll}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <TextBlock Text="{loc:T ArtistDetail.Albums}" Classes="section-title" />
+                        <TextBlock Text="{Binding AlbumCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                        <Path Classes="link-chevron" />
+                    </StackPanel>
+                </Button>
+                <ItemsControl ItemsSource="{Binding OverviewAlbums}" ItemTemplate="{StaticResource GenreAlbumTile}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).GridColumns, FallbackValue=5}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <StackPanel x:Name="TopArtistsColumn" Spacing="8" Margin="0,26,0,0" IsVisible="{Binding HasArtists}">
+                    <Button Classes="section-link" Margin="2,0,0,2" Command="{Binding SelectTabCommand}" CommandParameter="artists"
+                                    AutomationProperties.Name="{loc:T Home.TopArtists}" ToolTip.Tip="{loc:T ArtistDetail.SeeAll}">
+                                <StackPanel Orientation="Horizontal" Spacing="9">
+                                    <TextBlock Text="{loc:T Home.TopArtists}" Classes="section-title" />
+                                    <Path Classes="link-chevron" />
+                                </StackPanel>
+                            </Button>
+                    <ItemsControl ItemsSource="{Binding TopArtists}" ItemTemplate="{StaticResource GenreArtistTile}" HorizontalAlignment="Left">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ── Albums tab: lines of tiles, virtualized inside the page ── -->
+            <StackPanel x:Name="AlbumsPanel" Classes="tab-page" Margin="32,22,32,0" Spacing="8" IsVisible="{Binding IsTabAlbums}">
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
+                    <TextBlock Text="{loc:T ArtistDetail.Albums}" Classes="section-title" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding AlbumCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                </StackPanel>
+                <ItemsControl x:Name="AlbumLinesList" ItemsSource="{Binding AlbumLines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ctrl:RetainingVirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:AlbumRow">
+                            <ctrl:TileRow Items="{Binding Albums}" ItemTemplate="{StaticResource GenreAlbumTile}" Rows="1"
+                                          Columns="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).GridColumns, FallbackValue=5}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- ── Artists tab ── -->
+            <StackPanel x:Name="ArtistsPanel" Classes="tab-page" Margin="32,22,32,0" Spacing="8" IsVisible="{Binding IsTabArtists}">
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,2">
+                    <TextBlock Text="{loc:T Nav.Artists}" Classes="section-title" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ArtistCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                </StackPanel>
+                <ItemsControl x:Name="ArtistLinesList" ItemsSource="{Binding ArtistLines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ctrl:RetainingVirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:ArtistRow">
+                            <ctrl:TileRow Items="{Binding Artists}" ItemTemplate="{StaticResource GenreArtistTile}" Rows="1"
+                                          Columns="{Binding $parent[UserControl].((vm:GenreDetailViewModel)DataContext).ArtistColumns, FallbackValue=6}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- ── Songs tab: every song, ranked as Top Songs ── -->
+            <StackPanel x:Name="SongsPanel" Classes="tab-page" Margin="32,22,32,0" Spacing="8" IsVisible="{Binding IsTabSongs}">
+                <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T ArtistDetail.Songs}" Classes="section-title" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SongCount}" FontSize="14" Opacity="0.45" VerticalAlignment="Center" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="tab-bubble" VerticalAlignment="Center">
+                        <Button Classes="accent-btn album-header-action see-all-pill" Content="{loc:T ArtistDetail.Shuffle}"
+                                Command="{Binding ShuffleSongsCommand}" VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+                <ItemsControl x:Name="SongsList" ItemsSource="{Binding AllSongs}" ItemTemplate="{StaticResource GenreSongRow}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ctrl:RetainingVirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock Text="{loc:T ArtistDetail.NoSongsMatch}" FontSize="13" Opacity="0.5" Margin="2,4,0,0" IsVisible="{Binding !HasSongs}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

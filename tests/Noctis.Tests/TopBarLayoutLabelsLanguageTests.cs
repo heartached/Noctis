@@ -53,7 +53,7 @@ public class TopBarLayoutLabelsLanguageTests
         var src = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoRoot(), "src", "Noctis", "ViewModels", "MainWindowViewModel.cs"));
         var hook = src.IndexOf("Loc.Instance.CultureChanged += (_, _) =>", System.StringComparison.Ordinal);
         Assert.True(hook > 0);
-        Assert.Contains("TopBar.RefreshLocalizedTitles();", src.Substring(hook, 200));
+        Assert.Contains("TopBar.RefreshLocalizedTitles();", src.Substring(hook, 600)); // the hook posts to the UI thread first
     }
 
     private static string RepoRoot()

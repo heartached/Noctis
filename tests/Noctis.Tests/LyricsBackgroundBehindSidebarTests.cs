@@ -15,7 +15,7 @@ using Xunit;
 namespace Noctis.Tests;
 
 /// <summary>
-/// GitHub #184: Settings › Lyrics › Background Behind the Sidebar. Off (the default) the lyrics
+/// GitHub #184: Settings › Lyrics › Background Behind the Sidebar. Off, the lyrics
 /// page's backdrop starts where the page does, beside the sidebar rail, exactly as before. On,
 /// the same backdrop layers reach the window's left edge (under the rail) while the page's
 /// content keeps its place, the hover slide never opens a gap, and turning it off or leaving
@@ -69,36 +69,50 @@ public class LyricsBackgroundBehindSidebarTests : IDisposable
     // ── Setting ──────────────────────────────────────────────
 
     [Fact]
-    public void FreshInstall_IsOff()
+    public void FreshInstall_IsOn() => Assert.True(new AppSettings().LyricsBackgroundBehindSidebar);
+
+    /// <summary>Discord (Mistery, 12-17): settings from while it was off by default turn it on
+    /// once; switched off after that, it stays off.</summary>
+    [AvaloniaFact]
+    public async Task OldSettings_TurnItOnOnce()
     {
-        Assert.False(new AppSettings().LyricsBackgroundBehindSidebar);
-        Assert.False(CreatePlayer().LyricsBackgroundBehindSidebar);
+        await new PersistenceService(_root).SaveSettingsAsync(new AppSettings { LyricsBackgroundBehindSidebar = false });
+        var vm = CreateSettings();
+        await vm.LoadAsync();
+        Assert.True(vm.LyricsBackgroundBehindSidebar);
+
+        vm.LyricsBackgroundBehindSidebar = false;
+        await vm.SaveAsync();
+        var next = CreateSettings();
+        await next.LoadAsync();
+        Assert.False(next.LyricsBackgroundBehindSidebar);
     }
 
     [AvaloniaFact]
-    public async Task Setting_ReachesThePlayer_SurvivesReload_AndResetTurnsItOff()
+    public async Task Setting_ReachesThePlayer_SurvivesReload_AndResetTurnsItOn()
     {
         var vm = CreateSettings();
         await vm.LoadAsync();
-        Assert.False(vm.LyricsBackgroundBehindSidebar);
+        Assert.True(vm.LyricsBackgroundBehindSidebar);
         var player = CreatePlayer();
         vm.SetPlayer(player);
 
-        vm.LyricsBackgroundBehindSidebar = true;
         Assert.True(player.LyricsBackgroundBehindSidebar);
+        vm.LyricsBackgroundBehindSidebar = false;
+        Assert.False(player.LyricsBackgroundBehindSidebar);
         await vm.SaveAsync();
 
-        Assert.True((await new PersistenceService(_root).LoadSettingsAsync()).LyricsBackgroundBehindSidebar);
+        Assert.False((await new PersistenceService(_root).LoadSettingsAsync()).LyricsBackgroundBehindSidebar);
         var reloaded = CreateSettings();
         await reloaded.LoadAsync();
-        Assert.True(reloaded.LyricsBackgroundBehindSidebar);
+        Assert.False(reloaded.LyricsBackgroundBehindSidebar);
 
         reloaded.ResetSettingsToDefaults(new AppSettings());
-        Assert.False(reloaded.LyricsBackgroundBehindSidebar);
+        Assert.True(reloaded.LyricsBackgroundBehindSidebar);
         await reloaded.SaveAsync();
         var afterReset = CreateSettings();
         await afterReset.LoadAsync();
-        Assert.False(afterReset.LyricsBackgroundBehindSidebar);
+        Assert.True(afterReset.LyricsBackgroundBehindSidebar);
     }
 
     // ── Lyrics page ──────────────────────────────────────────

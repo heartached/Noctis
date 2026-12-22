@@ -837,22 +837,16 @@ public class ArtistApplePictureTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    /// <summary>Owner 12-07: "make the artist profile center/middle". In the centre and the middle
-    /// of the band; where the name runs under the centre, in the middle and right of the name.</summary>
+    /// <summary>Owner 12-17, design A: the round picture over the name, both in the centre of the
+    /// header, which is as tall as what stands in it.</summary>
     [AvaloniaTheory]
-    [InlineData(560, "The Weeknd", false)]  // the window at its least width with the sidebar open
-    [InlineData(780, "The Weeknd", false)]
-    [InlineData(1280, "The Weeknd", true)]
-    [InlineData(3400, "The Weeknd", true)]
-    [InlineData(560, "Florence and the Machine", false)]
-    [InlineData(1280, "Florence and the Machine", false)]
-    [InlineData(3400, "Florence and the Machine", true)]
-    // 12-13: a long name in a narrow window, the picture grown past 190 with the band: the name's
-    // fixed 300 px column left no room right of it and the picture fell back to the centre, under it.
-    [InlineData(780, "Florence and the Machine", false)]
-    [InlineData(780, "Godspeed You! Black Emperor and the Silver Mt. Zion Memorial Orchestra", false)]
-    [InlineData(1000, "Godspeed You! Black Emperor and the Silver Mt. Zion Memorial Orchestra", false)]
-    public void Hero_ThePicture_IsARoundProfile_InTheCentreAndMiddle_ClearOfTheName(int width, string artist, bool centred)
+    [InlineData(560, "The Weeknd")]  // the window at its least width with the sidebar open
+    [InlineData(1280, "The Weeknd")]
+    [InlineData(3400, "The Weeknd")]
+    [InlineData(560, "Florence and the Machine")]
+    [InlineData(780, "Godspeed You! Black Emperor and the Silver Mt. Zion Memorial Orchestra")]
+    [InlineData(1280, "Godspeed You! Black Emperor and the Silver Mt. Zion Memorial Orchestra")]
+    public void Hero_ThePicture_IsARoundProfile_OverTheName_InTheCentre(int width, string artist)
     {
         var (view, win, vm) = Mount(width, artist: artist);
         try
@@ -860,48 +854,27 @@ public class ArtistApplePictureTests : IDisposable
             vm.ImagePath = HeroFile("portrait.jpg");
             var portrait = view.FindControl<CachedImage>("HeroPortrait")!;
             Layout(win, portrait);
+            Settle(win);
             var hero = view.FindControl<Grid>("Hero")!;
+            Rect At(Control c) => new(c.TranslatePoint(default, hero)!.Value, c.Bounds.Size);
             Assert.True(portrait.IsVisible);
-            Assert.Same(hero, portrait.Parent);
-            var box = portrait.Bounds;
-            // 12-12: it grows with the band (244 in this 900 px window's 513 px band).
-            var size = ArtistDetailView.HeroPortraitSizeFor(hero.Bounds.Height);
-            Assert.True(size > ArtistDetailView.HeroPortraitSize, $"size {size} in a band of {hero.Bounds.Height}");
-            // Owner 12-06: a round profile like Apple Music's, not the square photo with soft sides.
-            Assert.Equal(new Size(size, size), box.Size);
+            var box = At(portrait);
+            Assert.Equal(new Size(212, 212), box.Size);
             Assert.Equal(Stretch.UniformToFill, portrait.Stretch);
-            Assert.Equal(new Rect(0, 0, size, size), Assert.IsType<EllipseGeometry>(portrait.Clip).Rect);
-            Assert.Null(portrait.OpacityMask);
-            // Never over the genre line, the name or the fans line, nor past the band's edges.
-            var text = view.FindControl<StackPanel>("HeroText")!;
-            var name = view.FindControl<TextBlock>("HeroName")!;
-            var nameBox = new Rect(name.TranslatePoint(default, hero)!.Value, new Size(name.DesiredSize.Width, name.Bounds.Height));
-            Assert.True(nameBox.Width > 60, $"name {nameBox}");
-            foreach (var line in text.Children.Where(c => c.IsVisible))
+            Assert.Equal(new Rect(0, 0, 212, 212), Assert.IsType<EllipseGeometry>(portrait.Clip).Rect);
+            // Picture, name, buttons: one under the other, each in the centre, none cut off.
+            var name = At(view.FindControl<TextBlock>("HeroName")!);
+            var actions = At(view.FindControl<StackPanel>("HeroActions")!);
+            foreach (var part in new[] { box, name, actions })
             {
-                var lineBox = new Rect(line.TranslatePoint(default, hero)!.Value, new Size(line.DesiredSize.Width, line.Bounds.Height));
-                Assert.False(box.Intersects(lineBox), $"portrait {box} over {line.Name ?? line.GetType().Name} {lineBox} at {width}px");
+                Assert.Equal(hero.Bounds.Width / 2, part.Center.X, 1.0);
+                Assert.True(part.X >= 0 && part.Right <= hero.Bounds.Width, $"{part} in {hero.Bounds}");
             }
-            Assert.True(box.X >= 0 && box.Right <= hero.Bounds.Width - ArtistDetailView.HeroPortraitRightMargin + 0.5, $"portrait {box}");
-            // In the middle, and in the centre unless the name runs under it.
-            Assert.Equal((hero.Bounds.Height - size) / 2, box.Y, 0.5);
-            // 12-12: in the taller band the name block sits under the picture, not beside it, so a
-            // name that runs under the centre no longer pushes the picture aside. It moves right
-            // only for the lines level with it (within HeroPortraitClear), as the page decides.
-            double beside = 0;
-            foreach (var line in text.Children.Where(c => c.IsVisible))
-            {
-                var at = line.TranslatePoint(default, hero)!.Value;
-                if (at.Y < box.Bottom + ArtistDetailView.HeroPortraitClear && at.Y + line.Bounds.Height > box.Y - ArtistDetailView.HeroPortraitClear)
-                    beside = Math.Max(beside, Math.Min(line.DesiredSize.Width, text.Bounds.Width));
-            }
-            Assert.Equal(ArtistDetailView.HeroPortraitPlace(hero.Bounds.Width, hero.Bounds.Height, beside), (box.X, box.Y));
-            if (centred || beside == 0) Assert.Equal(hero.Bounds.Width / 2, box.Center.X, 0.5);
-            else Assert.True(box.Center.X > hero.Bounds.Width / 2 && box.X >= nameBox.Right + ArtistDetailView.HeroPortraitGap - 0.5, $"portrait {box}, name {nameBox}");
-            // Over the scrim and the fade into the page (they washed its lower half out), and it
-            // goes with the stills while a video plays.
-            var layers = hero.Children.ToList();
-            Assert.True(layers.IndexOf(portrait) > layers.IndexOf(view.FindControl<Border>("HeroPageFade")!));
+            Assert.Equal(ArtistDetailView.HeroPlainTop, box.Y, 1.0);
+            Assert.True(name.Y >= box.Bottom && actions.Y >= name.Bottom, $"{box} {name} {actions}");
+            Assert.Equal(hero.Bounds.Height - 8, actions.Bottom, 1.0);
+            Assert.Equal(hero.Bounds.Width / 2, At(view.FindControl<Button>("HeroPlayButton")!).Center.X, 1.0);
+            // It goes with the stills while a video plays.
             Assert.False(portrait.IsHitTestVisible);
             var stills = view.FindControl<Panel>("HeroStills")!;
             stills.Transitions = null;
@@ -919,60 +892,43 @@ public class ArtistApplePictureTests : IDisposable
         }
     }
 
-    /// <summary>Owner 12-12: "move the contents more down so users are able to experience the
-    /// background video and artist profile picture better ... like apple music". The band was
-    /// 400 high whatever the window; it now takes 57% of the page's height (never under 400;
-    /// 62% at first, then "just a little bit up").</summary>
+    /// <summary>Owner 12-17, design A: two thirds of the page's height, at most half its width
+    /// (a wide image is 2:1), 430 to 900.</summary>
     [Theory]
-    [InlineData(600, 400)]     // a small window: the old height
-    [InlineData(700, 400)]
-    [InlineData(900, 513)]
-    [InlineData(1070, 610)]    // the owner's window (2560x1440 at 125%, maximized)
-    [InlineData(1440, 821)]
-    [InlineData(2160, 900)]    // capped
-    [InlineData(0, 400)]
-    [InlineData(double.NaN, 400)]
-    public void HeroHeight_FollowsThePagesHeight(double viewport, double expected)
-        => Assert.Equal(expected, ArtistDetailView.HeroHeightFor(viewport));
-
-    [Theory]
-    [InlineData(400, 190)]
-    [InlineData(558, 265)]
-    [InlineData(663, 300)]     // capped
-    [InlineData(900, 300)]
-    public void HeroPortrait_GrowsWithTheBand(double band, double expected)
-        => Assert.Equal(expected, ArtistDetailView.HeroPortraitSizeFor(band));
+    [InlineData(600, 1600, 430)]
+    [InlineData(1000, 1600, 660)]
+    [InlineData(1070, 2048, 706)]    // the owner's window (2560x1440 at 125%, maximized)
+    [InlineData(1070, 1000, 500)]    // narrow: half the width
+    [InlineData(2160, 3840, 900)]    // capped
+    [InlineData(0, 1600, 430)]
+    [InlineData(double.NaN, 1600, 430)]
+    public void HeroHeight_FollowsThePagesSize(double viewport, double width, double expected)
+        => Assert.Equal(expected, ArtistDetailView.HeroHeightFor(viewport, width));
 
     [AvaloniaFact]
-    public void Hero_IsAsTallAsItsShareOfThePage_AndFollowsTheWindow_ThePageFadeStaysAtItsFoot()
+    public void Hero_WithAWideImage_IsItsShareOfThePage_AndFollowsTheWindow_ThePageFadeStaysAtItsFoot()
     {
         var (view, win, vm) = Mount(1400);
         try
         {
+            vm.HeroWideAspect = 2;
+            vm.HeroWidePath = HeroFile("wide.jpg");
             var hero = view.FindControl<Grid>("Hero")!;
             var scroller = view.FindControl<ScrollViewer>("PageScrollViewer")!;
             Settle(win);
-            Assert.True(scroller.Bounds.Height > 800, $"page {scroller.Bounds}");
-            Assert.Equal(ArtistDetailView.HeroHeightFor(scroller.Bounds.Height), hero.Bounds.Height);
-            Assert.True(hero.Bounds.Height > 480, $"hero {hero.Bounds}");
+            Assert.Equal(ArtistDetailView.HeroHeightFor(scroller.Bounds.Height, scroller.Bounds.Width), hero.Bounds.Height);
+            Assert.True(hero.Bounds.Height > 500, $"hero {hero.Bounds}");
 
-            // The fade into the page keeps its old depth at the band's foot: the video above it is clear.
             var fade = view.FindControl<Border>("HeroPageFade")!;
             Assert.Equal(400, fade.Bounds.Height);
             Assert.Equal(hero.Bounds.Height, fade.Bounds.Bottom, 0.5);
-            // The name and the buttons stay at the band's foot, over that fade.
             var text = view.FindControl<StackPanel>("HeroText")!;
             var textBottom = text.TranslatePoint(new Point(0, text.Bounds.Height), hero)!.Value.Y;
-            Assert.Equal(hero.Bounds.Height - 22, textBottom, 0.5);
+            Assert.Equal(hero.Bounds.Height - 8, textBottom, 0.5);
 
-            // A shorter window: a shorter band, never under 400.
-            win.Height = 700;
-            Settle(win);
-            Assert.Equal(ArtistDetailView.HeroHeightFor(scroller.Bounds.Height), hero.Bounds.Height);
             win.Height = 500;
             Settle(win);
             Assert.Equal(ArtistDetailView.HeroMinHeight, hero.Bounds.Height);
-            Assert.Equal(400, fade.Bounds.Height);
         }
         finally
         {
@@ -981,17 +937,6 @@ public class ArtistApplePictureTests : IDisposable
             ArtworkCache.ClearForTests();
         }
     }
-
-    [Theory]
-    [InlineData(3400, 300, 1605, 105)] // centre and middle
-    [InlineData(1280, 380, 545, 105)]
-    [InlineData(1280, 0, 545, 105)]    // nothing beside it
-    [InlineData(1000, 400, 464, 105)]  // right of the name: 32 + 400 + 32
-    [InlineData(690, 358, 422, 105)]   // the name's column at its widest (690 - 332): room still
-    [InlineData(560, 228, 292, 105)]
-    [InlineData(250, 0, 30, 105)]      // a band narrower than the window can be: the centre
-    public void HeroPortraitPlace_CentreAndMiddle_OrRightOfTheName(double width, double text, double left, double top)
-        => Assert.Equal((left, top), ArtistDetailView.HeroPortraitPlace(width, 400, text));
 
     [AvaloniaTheory]
     [InlineData(780)]
@@ -1026,13 +971,12 @@ public class ArtistApplePictureTests : IDisposable
     }
 
     [Fact]
-    public void Hero_SideScrim_IsBlackOnADarkPage_ThePageColourOnALightOne()
+    public void Hero_NameScrim_IsBlackOnADarkPage_ThePageColourOnALightOne()
     {
-        var dark = (LinearGradientBrush)ArtistDetailView.HeroSideScrimBrush(new SolidColorBrush(Color.Parse("#252525")))!;
-        Assert.Equal(Color.FromArgb(0xA6, 0, 0, 0), dark.GradientStops[0].Color);
-        var light = (LinearGradientBrush)ArtistDetailView.HeroSideScrimBrush(new SolidColorBrush(Color.Parse("#F5F5F5")))!;
-        Assert.Equal(Color.FromArgb(0xE0, 0xF5, 0xF5, 0xF5), light.GradientStops[0].Color);
-        var beige = (LinearGradientBrush)ArtistDetailView.HeroSideScrimBrush(new SolidColorBrush(Color.Parse("#E9DFC9")))!;
-        Assert.Equal(Color.Parse("#E9DFC9").R, beige.GradientStops[0].Color.R);
+        static GradientStop Strongest(string page) => ((LinearGradientBrush)ArtistDetailView.HeroNameScrimBrush(new SolidColorBrush(Color.Parse(page)))!)
+            .GradientStops.MaxBy(g => g.Color.A)!;
+        Assert.Equal(Color.FromArgb(0x80, 0, 0, 0), Strongest("#252525").Color);
+        Assert.Equal(Color.FromArgb(0xE0, 0xF5, 0xF5, 0xF5), Strongest("#F5F5F5").Color);
+        Assert.Equal(Color.FromArgb(0xE0, 0xE9, 0xDF, 0xC9), Strongest("#E9DFC9").Color);
     }
 }

@@ -214,7 +214,6 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{Binding Listing.Error, FallbackValue={x:Null}}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding Installed.Error, FallbackValue={x:Null}}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Selector=\"TextBlock.update-status-text.error\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Selector=\"TextBlock.server-status.error\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding LaunchAtStartupError}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "x:Name=\"MiniPlayerFrostUnavailableNote\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding EqPresetSaveError}\"", "Foreground", 4.5, SettingsCard),
@@ -222,16 +221,18 @@ public class ViewThemeVisibilityTests
             new Case(Settings, "Text=\"{Binding WarningText}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding PreservedCrashBanner}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T Settings.NoteRemovesAllArtwork}\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{Binding ServerUserError}\"", "Foreground", 4.5, SettingsCard),
+            // Two confirms use the line since 12-19: Clear Artwork Cache (first) and Reset Settings.
+            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"@1", "Foreground", 4.5, SettingsCard),
+            new Case(Settings, "Text=\"{loc:T Settings.AreYouSureAction}\"@2", "Foreground", 4.5, SettingsCard),
+            // The account tile's; Create your account's pop-up shows it as popup-error (the case below).
+            new Case(Settings, "Text=\"{Binding ServerUserError}\"@1", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{Binding NoctisServerError}\"", "Foreground", 4.5, SettingsCard),
             new Case(Settings, "Text=\"{loc:T AccountSync.Remove}\"", "Foreground", 4.5, SettingsCard),
-            // Sign out twice: the account card of a computer signed in to another one, and Other computers.
-            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@1", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"@2", "Foreground", 4.5, SettingsCard),
+            // Sign out in Other computer's pop-up (design A, owner 12-17: the account tile's is a red menu row).
+            new Case(Settings, "Text=\"{loc:T PcSync.SignOut}\"", "Foreground", 4.5, DialogCard),
             new Case(Settings, "x:Name=\"ComputerLinkErrorText\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "x:Name=\"LastFmErrorText\"", "Foreground", 4.5, SettingsCard),
-            new Case(Settings, "Text=\"{Binding ListenBrainzError}\"", "Foreground", 4.5, SettingsCard),
+            // Last.fm, ListenBrainz and music server errors: in the Integrations pop-up's card (design C, owner 12-17).
+            new Case(Settings, "Selector=\"Border#IntegrationPopupCard TextBlock.popup-error\"", "Foreground", 4.5, DialogCard),
             new Case("src/Noctis/Views/SendToFolderDialog.axaml", "Selector=\"TextBlock.stf-error\"", "Foreground", 4.5, DialogCard),
             new Case("src/Noctis/Views/AudioConverterDialog.axaml", "Selector=\"TextBlock.cv-error\"", "Foreground", 4.5, DialogCard),
             new Case("src/Noctis/Views/BulkLyricsDialog.axaml", "Selector=\"TextBlock.status.failed\"", "Foreground", 4.5, DialogCard),
@@ -315,7 +316,9 @@ public class ViewThemeVisibilityTests
             ("src/Noctis/Views/FavoritesView.axaml", "CornerRadius=\"6\"\n                                                    ClipToBounds=\"True\"\n                                                    Background="),
             ("src/Noctis/Views/MoreByArtistView.axaml", "CornerRadius=\"6\"\n                                        ClipToBounds=\"True\"\n                                        Background="),
             ("src/Noctis/Views/LibrarySongsView.axaml", "Margin=\"0,0,10,0\"\n                                    VerticalAlignment=\"Center\"\n                                    Background="),
-            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background="),
+            // The list's row and the rows a selection drag adds to the card (GitHub #325).
+            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background=@1"),
+            ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                            Background=@2"),
             ("src/Noctis/Views/PlaylistView.axaml", "VerticalAlignment=\"Center\"\n                                                Background="),
             ("src/Noctis/Views/ServerView.axaml", "<Border Width=\"164\" Height=\"164\" CornerRadius=\"6\" ClipToBounds=\"True\""),
             ("src/Noctis/Views/ServerView.axaml", "<Border Grid.Column=\"0\" Width=\"140\" Height=\"140\" CornerRadius=\"8\" ClipToBounds=\"True\""),
@@ -364,6 +367,19 @@ public class ViewThemeVisibilityTests
         });
     }
 
+    /// <summary>Discord 12-19 (Luwi): Settings › Playing Song Highlight "Title Only" leaves the playing
+    /// row unfilled and draws its title in the accent, on the page as the artist / album links are.</summary>
+    [AvaloniaFact]
+    public void PlayingSongTitleOnly_TitleIsReadableOnEveryTheme()
+    {
+        AssertReadable(new[]
+        {
+            new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).playing-title-only Border.now-playing TextBlock.one-line-explicit-title,", "Foreground", 3.0, Array.Empty<string>()),
+            new Case("src/Noctis/Views/ArtistPageStyles.axaml", "Selector=\":is(Window).playing-title-only Button.song-row.playing TextBlock.song-row-title\"", "Foreground", 3.0, Array.Empty<string>()),
+            new Case("src/Noctis/Views/HomeView.axaml", "Selector=\":is(Window).playing-title-only Border.chart-body.playing TextBlock.chart-title\"", "Foreground", 3.0, Array.Empty<string>()),
+        });
+    }
+
     /// <summary>The playlist's drag card was a fixed #E62A2A2A grey with the title in
     /// AccentForegroundBrush (black for light accents: 1.3:1 on the grey) and the artist in the
     /// theme's accent / secondary text (#99000000 on Light: 1.2:1). It follows the theme now.</summary>
@@ -374,7 +390,10 @@ public class ViewThemeVisibilityTests
         string[] card = { f + "|x:Name=\"PlaylistDragPreview\"|Background" };
         AssertReadable(new[]
         {
+            // The rows a selection drag adds (GitHub #325, PlaylistDragCardRow), then the held row.
             new Case(f, "Text=\"{Binding TitleDisplay}\"@2", "Foreground", 4.5, card),
+            new Case(f, "Text=\"{Binding TitleDisplay}\"@3", "Foreground", 4.5, card),
+            new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                               FontSize=\"12\"@2", "Foreground", 3.0, card, 0.6),
             new Case(f, "Text=\"{Binding DurationFormatted}\"\n                                           FontSize=\"12\"", "Foreground", 3.0, card, 0.6),
             new Case("src/Noctis.UI/Assets/Styles.axaml", "Selector=\":is(Window).plain-track-links controls|HighlightTextBlock.accent-link, :is(Window).plain-track-links TextBlock.accent-link\"", "Foreground", 3.0, card),
         });
@@ -388,7 +407,7 @@ public class ViewThemeVisibilityTests
         const string studio = "src/Noctis/Views/LyricsStudioPanel.axaml";
         const string lrc = "src/Noctis/Views/LrcEditorDialog.axaml";
         const string playlist = "src/Noctis/Views/PlaylistView.axaml";
-        string[] studioCard = { studio + "|<Border CornerRadius=\"14\" ClipToBounds=\"True\" Background=|Background" };
+        string[] studioCard = { studio + "|Selector=\"Border.studio-card\"|Background" };
         string[] lrcCard = { "SystemControlBackgroundChromeMediumBrush" };
         AssertReadable(new[]
         {
@@ -399,6 +418,10 @@ public class ViewThemeVisibilityTests
             new Case(studio, "Selector=\"Button.word-chip\"", "Background", 1.1, studioCard),
             new Case(studio, "Selector=\"Button.word-toggle\"", "Background", 1.1, studioCard),
             new Case(studio, "Selector=\"Border.stage-step Ellipse.stage-dot\"", "Fill", 2.0, studioCard),
+            // The step flow (owner 12-16): the step bar's dots and joins on the page, the songs' state pills on their cards.
+            new Case(studio, "Selector=\"Button.step-btn Ellipse.step-dot\"", "Fill", 1.1, Array.Empty<string>()),
+            new Case(studio, "Selector=\"Border.step-line\"", "Background", 1.1, Array.Empty<string>()),
+            new Case(studio, "Selector=\"Border.state-pill\"", "Background", 1.1, studioCard),
             new Case(lrc, "Selector=\"Button.lrc-pill\"", "Background", 1.1, lrcCard),
             new Case(lrc, "Selector=\"Button.lrc-nudge\"", "Background", 1.1, lrcCard),
             new Case(playlist, "Selector=\"Button.suggest-add\"", "BorderBrush", 1.3, Array.Empty<string>()),

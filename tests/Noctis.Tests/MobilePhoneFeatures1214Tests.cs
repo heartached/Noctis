@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia;
 using Noctis.Mobile.Services;
 using Noctis.Mobile.ViewModels;
 using Noctis.Mobile.Views;
@@ -413,6 +414,12 @@ public class MobilePhoneFeatures1214Tests
         Assert.True(MobileFixtures.Named<StackPanel>(pane, "StatsSection").IsEffectivelyVisible);
         Assert.Equal("4", MobileFixtures.Named<TextBlock>(pane, "PlaysValue").Text);
         Assert.True(MobileFixtures.Named<Border>(pane, "WeekCard").IsEffectivelyVisible);   // the week card stays
+
+        // All Time, the default and the last chip, stands whole in its row (cut off at the edge, 12-17).
+        var periods = MobileFixtures.Named<ScrollViewer>(pane, "PeriodScroll");
+        var allTime = MobileFixtures.Named<Button>(pane, "PeriodAll");
+        var chipRight = allTime.TranslatePoint(new Point(allTime.Bounds.Width, 0), periods)!.Value.X;
+        Assert.True(chipRight <= periods.Bounds.Width + 0.5, $"{chipRight} in {periods.Bounds.Width}");
 
         MobileFixtures.Named<Button>(pane, "PeriodDay").Command!.Execute(ListeningPeriod.Today);
         await stats.PendingRefresh;

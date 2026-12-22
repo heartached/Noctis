@@ -159,7 +159,8 @@ public class SettingsSearchIndexTests
             var cards = view.GetLogicalDescendants().OfType<Border>()
                 .Where(b => b.Classes.Contains(SettingsSearchIndex.CardClass)).ToList();
             var trayCard = cards.Single(c => c.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == minimizeLabel));
-            var animCard = cards.Single(c => c.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Text Animation"));
+            // Layout B (owner 12-19): Appearance › Scrolling text, whose note line is the old Text Animation row's description.
+            var animCard = cards.Single(c => c.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Scrolls titles and names that are too long to fit."));
             Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, trayCard.Classes);
             Assert.Contains(SettingsSearchIndex.HiddenClass, animCard.Classes);
             Assert.True(vm.Sections.Single(s => s.Key == SettingsViewModel.TabGeneral).MatchCount >= 1);

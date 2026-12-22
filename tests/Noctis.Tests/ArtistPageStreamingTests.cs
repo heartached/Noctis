@@ -107,7 +107,8 @@ public class ArtistPageStreamingTests : IDisposable
         vm.SelectTabCommand.Execute("songs");
         for (var i = 0; i < 10; i++) Frame(win);
 
-        Assert.Equal(175, vm.AllSongs.Count);   // the whole ranking is there to scroll to...
+        Assert.Equal(175, vm.SongsTotal);        // the whole ranking is there to page through...
+        Assert.Equal(ArtistDetailViewModel.SongsPageSize, vm.AllSongs.Count); // ...a page of it to scroll
         Assert.InRange(prepared, 1, 40);         // ...but only the rows in view were built
         Assert.Equal(0, cleared);                // and none was torn down by a later slice
 
@@ -116,7 +117,7 @@ public class ArtistPageStreamingTests : IDisposable
         scroll.Offset = new Vector(0, scroll.Extent.Height);
         for (var i = 0; i < 4; i++) Frame(win);
         var realized = RealizedRows(view, "SongsPanel");
-        Assert.Contains(realized, r => r.Rank == 175);
+        Assert.Contains(realized, r => r.Rank == ArtistDetailViewModel.SongsPageSize);
         Assert.InRange(realized.Count, 1, 40);
         win.Close();
     }
@@ -128,10 +129,11 @@ public class ArtistPageStreamingTests : IDisposable
         vm.SelectTabCommand.Execute("songs");
         for (var i = 0; i < 10; i++) Frame(win);
         var scroll = view.FindControl<ScrollViewer>("PageScrollViewer")!;
-        scroll.Offset = new Vector(0, 5000);
+        // Down the first page (50 rows: the page is about 2,400 px past the tabs here).
+        scroll.Offset = new Vector(0, 2000);
         for (var i = 0; i < 4; i++) Frame(win);
         var left = scroll.Offset.Y;
-        Assert.Equal(5000, left, 1);
+        Assert.Equal(2000, left, 1);
         var shown = RealizedRows(view, "SongsPanel").Select(r => r.Rank).Where(r => r > 6).ToList();
 
         // Album page and Back: the VM lives on in history, the view is rebuilt.

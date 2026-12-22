@@ -33,32 +33,21 @@ public class AlbumsViewMenuCaseStyleTests
         throw new DirectoryNotFoundException("Could not locate repo root from " + System.AppContext.BaseDirectory);
     }
 
+    /// <summary>12-17 (owner, View menu design A): the menu shows only the options of the view in
+    /// use, so the case styles appear with the carousel and are gone (not greyed) with the grid.</summary>
     [Fact]
-    public void EveryCaseStyleItem_IsEnabledOnlyInTheCarousel_WithTheExplainingTooltip()
+    public void EveryCaseStyle_ShowsOnlyWithTheCarousel()
     {
         var xaml = File.ReadAllText(Path.Combine(FindRepoRoot(), "src", "Noctis", "Views", "MainWindow.axaml"));
+        var panel = Regex.Match(xaml, @"<StackPanel IsVisible=""\{Binding ShowCarouselOptions\}""[^>]*>.*?</StackPanel>",
+            RegexOptions.Singleline).Value;
+        Assert.NotEmpty(panel);
         foreach (var style in Styles)
         {
-            var tag = Regex.Match(xaml,
-                $@"<MenuItem\b[^>]*CommandParameter=""{style}""[^>]*>").Value;
+            var tag = Regex.Match(panel, $@"<Button\b[^>]*CommandParameter=""{style}""[^>]*/>", RegexOptions.Singleline).Value;
             Assert.Contains("Command=\"{Binding AlbumCarouselStyleCommand}\"", tag);
-            Assert.Contains("IsEnabled=\"{Binding IsAlbumCarouselView}\"", tag);
-            Assert.Contains("ToolTip.Tip=\"{loc:T Main.CarouselStyleCarouselOnly}\"", tag);
-            Assert.Contains("ToolTip.ShowOnDisabled=\"True\"", tag);
-            Assert.Contains("ToolTip.ServiceEnabled=\"{Binding !IsAlbumCarouselView}\"", tag);
+            Assert.Contains($"ConverterParameter={style}}}", tag); // ticked when on
         }
-    }
-
-    [Fact]
-    public void TooltipString_ExistsInEveryLanguageThatHasTheCaseStyles()
-    {
-        var dir = Path.Combine(FindRepoRoot(), "src", "Noctis.UI", "Localization");
-        var files = Directory.GetFiles(dir, "Strings*.resx")
-            .Where(f => File.ReadAllText(f).Contains("name=\"Main.CarouselCassette\""))
-            .ToList();
-        Assert.NotEmpty(files);
-        foreach (var f in files)
-            Assert.Contains("name=\"Main.CarouselStyleCarouselOnly\"", File.ReadAllText(f));
     }
 
     [AvaloniaFact]

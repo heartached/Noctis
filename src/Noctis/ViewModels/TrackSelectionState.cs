@@ -27,6 +27,10 @@ public sealed partial class TrackSelectionState : ObservableObject
     /// from its rules, and the library pages have no "remove from here").</summary>
     [ObservableProperty] private bool _canRemove;
 
+    /// <summary>The bar offers Add to Favorites. Off on the Artists page (GitHub #318): its rows
+    /// are artists, and favoriting every song of theirs is not what an artist's star means.</summary>
+    public bool CanFavorite { get; init; } = true;
+
     /// <summary>"3 selected", in the UI language.</summary>
     public string CountText => Localization.Loc.T("AddSongs.SelectedCount", Count);
 

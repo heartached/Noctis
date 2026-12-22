@@ -59,6 +59,11 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
         // Re-filter when the source playlists change
         _sidebar.Playlists.CollectionChanged += (_, _) => { _isDirty = true; ApplyFilter(_currentFilter); };
         _sidebar.PlaylistItems.CollectionChanged += (_, _) => { _isDirty = true; ApplyFilter(_currentFilter); };
+        // ...and when a playlist's name, songs or dates change in place (a rename or Edit
+        // Playlist in the sidebar, songs added): the tile takes its sorted place, or leaves a search.
+        _sidebar.PlaylistRowsChanged += (_, _) => ApplyFilter(_currentFilter);
+        // Settings is a sheet over this page: the top bar's Sort label follows a language switch.
+        Localization.Loc.Instance.CultureChanged += (_, _) => OnPropertyChanged(nameof(SortLabel));
         // One order for the page, the Add to Playlist dialog and the sidebar (GitHub #285).
         _sortMode = _sidebar.PlaylistsSortMode;
         _sidebar.PropertyChanged += (_, e) =>
@@ -165,7 +170,7 @@ public partial class LibraryPlaylistsViewModel : ViewModelBase, ISearchable
 
         return playlist.TrackIds
             .Select(id => _library.GetTrackById(id))
-            .Where(t => t != null)
+            .Where(t => t != null && !_library.IsOffline(t.Id))
             .Cast<Track>()
             .ToList();
     }

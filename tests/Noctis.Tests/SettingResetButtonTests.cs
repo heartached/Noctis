@@ -126,7 +126,9 @@ public class SettingResetButtonTests
                 }
             }
             _o.WriteLine($"{done.Count} reset pills");
-            Assert.Equal(17, done.Count);
+            // 12-17: the five lyrics background knobs (Drift, Kawarp) moved to the Lyrics
+            // Background pop-up, where LyricsBackgroundPopupTests checks their pills.
+            Assert.Equal(12, done.Count);
 
             // The settings behind them are back at what a fresh install has.
             var fresh = new AppSettings();
@@ -141,37 +143,76 @@ public class SettingResetButtonTests
 
     private static string Loc(string key) => Noctis.Localization.Loc.T(key);
 
-    /// <summary>The Kawarp knobs had no double-click reset; the pill beside each one adds it.</summary>
+    /// <summary>The Kawarp knobs had no double-click reset; the pill beside each one adds it.
+    /// They live in the Lyrics Background pop-up since 12-17.</summary>
     [AvaloniaFact]
     public Task DoubleClickOnTheKnob_ResetsASliderThatHadNoHandler_ButNotOnTheLine() =>
-        WithSettingsAsync(SettingsViewModel.TabLyrics, (vm, view, window) =>
+        WithSettingsAsync(SettingsViewModel.TabLyrics, async (vm, _, _) =>
         {
             var fresh = new AppSettings();
-            // The Kawarp knobs only unfold while a Kawarp background is chosen.
-            vm.LyricsFlowingLightEnabled = true;
-            vm.LyricsFlowingStyle = FlowingStyles.Kawarp;
-            Assert.True(vm.IsKawarpStyle);
-            var slider = view.GetLogicalDescendants().OfType<Slider>()
-                .Single(s => Avalonia.Automation.AutomationProperties.GetName(s) == Loc("Settings.KawarpWarp"));
-            for (var i = 0; i < 40 && !slider.GetVisualDescendants().OfType<Thumb>().Any(); i++)
+            var player = new PlayerViewModel(new FakeAudioPlayer(), new FakeLibraryService(), new TestPersistenceService(), new FakeAnimatedCoverService());
+            vm.SetPlayer(player);
+            var lyrics = new LyricsViewModel(player, new NoLrcLib(), new NoNetEase(), new NoMetadata(), new TestPersistenceService(), new FakeLibraryService());
+            using var model = new LyricsBackgroundViewModel(lyrics, player, vm);
+            var window = new LyricsBackgroundColorDialog { DataContext = model, Width = 1000, Height = 900 };
+            window.Show();
+            try
             {
-                window.UpdateLayout();
+                // The Kawarp knobs only unfold while a Kawarp background is chosen.
+                vm.LyricsFlowingLightEnabled = true;
+                vm.LyricsFlowingStyle = FlowingStyles.Kawarp;
+                Assert.True(vm.IsKawarpStyle);
+                var slider = window.GetLogicalDescendants().OfType<Slider>()
+                    .Single(s => Avalonia.Automation.AutomationProperties.GetName(s) == Loc("Settings.KawarpWarp"));
+                for (var i = 0; i < 40 && !slider.GetVisualDescendants().OfType<Thumb>().Any(); i++)
+                {
+                    window.UpdateLayout();
+                    Dispatcher.UIThread.RunJobs();
+                    await Task.Delay(10);
+                }
+                var thumb = slider.GetVisualDescendants().OfType<Thumb>().First();
+
+                vm.LyricsKawarpWarp = 2.4;
                 Dispatcher.UIThread.RunJobs();
+
+                // On the line, away from the knob: nothing.
+                DoubleTap(slider, window);
+                Assert.Equal(2.4, vm.LyricsKawarpWarp, 3);
+
+                // On the knob: back to the default.
+                DoubleTap(thumb, window);
+                Assert.Equal(fresh.LyricsKawarpWarp, vm.LyricsKawarpWarp, 3);
             }
-            var thumb = slider.GetVisualDescendants().OfType<Thumb>().First();
-
-            vm.LyricsKawarpWarp = 2.4;
-            Dispatcher.UIThread.RunJobs();
-
-            // On the line, away from the knob: nothing.
-            DoubleTap(slider, window);
-            Assert.Equal(2.4, vm.LyricsKawarpWarp, 3);
-
-            // On the knob: back to the default.
-            DoubleTap(thumb, window);
-            Assert.Equal(fresh.LyricsKawarpWarp, vm.LyricsKawarpWarp, 3);
-            return Task.CompletedTask;
+            finally { window.Close(); }
         });
+
+    private sealed class NoLrcLib : ILrcLibService
+    {
+        public Task<LrcLibResult?> GetLyricsAsync(string artist, string trackName, double durationSeconds, CancellationToken ct = default)
+            => Task.FromResult<LrcLibResult?>(null);
+        public Task<List<LrcLibResult>> SearchLyricsAsync(string artist, string trackName, CancellationToken ct = default)
+            => Task.FromResult(new List<LrcLibResult>());
+    }
+
+    private sealed class NoNetEase : INetEaseService
+    {
+        public Task<LrcLibResult?> SearchLyricsAsync(string artist, string trackName, double durationSeconds, CancellationToken ct = default)
+            => Task.FromResult<LrcLibResult?>(null);
+    }
+
+    private sealed class NoMetadata : IMetadataService
+    {
+        public Noctis.Models.Track? ReadTrackMetadata(string filePath) => null;
+        public Noctis.Models.Track? ReadTrackMetadata(string filePath, out byte[]? embeddedArt) { embeddedArt = null; return null; }
+        public byte[]? ExtractAlbumArt(string filePath) => null;
+        public bool WriteTrackMetadata(Noctis.Models.Track track) => false;
+        public bool WriteTrackMetadata(Noctis.Models.Track track, string targetFilePath, string? titleOverride = null) => false;
+        public bool WriteAlbumArt(string filePath, byte[]? imageData) => false;
+        public bool WriteRating(string filePath, int rating, bool isDisliked) => false;
+        bool IMetadataService.WriteAdvancedFields(string filePath, AdvancedTagIO.AdvancedFields fields,
+            AdvancedTagIO.AdvancedFields original) => false;
+        public AudioFileInfo? ReadFileInfo(string filePath) => null;
+    }
 
     [AvaloniaFact]
     public void ThePillAlone_ShowsOnlyOffTheDefault_AndAClickWritesItBack()

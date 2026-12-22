@@ -24,7 +24,7 @@ public class SettingsGlideRevealSweepTests
         "PlaybackBarShowStop", "PlaybackBarShowQuickPlaylist", "PlaybackBarShowTrash", "PlaybackBarShowSkipButtons",
         "ShowTrashFolderMissingHint", "ShowArtworkLyricsHint", "MiniPlayerFrostUnavailable",
         // Lyrics
-        "LyricsPresetStatus", "LyricsVisualizerEnabled", "IsDriftStyle", "IsKawarpStyle",
+        "LyricsPresetStatus", "LyricsVisualizerEnabled",
         "MusicVideoUseBrowserCookies", "ShowMusicVideoToolInstall", "HasMusicVideoProblem",
         // Audio
         "ExclusiveAudioEnabled", "SongTransitionsEnabled", "IsCrossfadeStyle", "PlayPauseFadeEnabled", "OutputDeviceMissing",
@@ -74,6 +74,24 @@ public class SettingsGlideRevealSweepTests
         var text = File.ReadAllText(Path.Combine(dir!, "src", "Noctis", "Views", "SettingsView.axaml"));
         return (text, XDocument.Parse(text));
     });
+
+    /// <summary>12-17: the Drift and Kawarp knobs moved out of Settings into the Lyrics Background
+    /// pop-up; they are still glides bound to their style there.</summary>
+    [Theory]
+    [InlineData("IsDriftStyle")]
+    [InlineData("IsKawarpStyle")]
+    public void LyricsBackgroundPopUp_StyleKnobs_AreGlides(string property)
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir != null && !Directory.Exists(Path.Combine(dir, "src", "Noctis")))
+            dir = Path.GetDirectoryName(dir);
+        Assert.NotNull(dir);
+        var path = Path.Combine(dir!, "src", "Noctis", "Views", "LyricsBackgroundColorDialog.axaml");
+        var bound = XDocument.Parse(File.ReadAllText(path)).Descendants()
+            .Where(e => e.Name.LocalName == "CollapsibleContent" && Property((string?)e.Attribute("IsOpen")) == "Settings." + property).ToList();
+        Assert.True(bound.Count > 0, $"no CollapsibleContent opens on {property}");
+        Assert.All(bound, c => Assert.Equal("Glide", (string?)c.Attribute("Motion")));
+    }
 
     private static IEnumerable<XElement> Collapsibles =>
         View.Value.Doc.Descendants().Where(e => e.Name.LocalName == "CollapsibleContent");

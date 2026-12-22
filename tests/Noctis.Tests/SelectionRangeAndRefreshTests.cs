@@ -126,7 +126,7 @@ public class SelectionRangeAndRefreshTests
     public async Task Albums_LibraryUpdatesWithTheSameAlbums_LeaveTheGridAndSelectionAlone()
     {
         var (lib, vm, view, win) = await MountAlbums(30);
-        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+        win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary); Pump(2);
         var tiles = Tiles(view);
         Assert.All(tiles, t => Assert.True(Selected(t)));
 
@@ -150,7 +150,7 @@ public class SelectionRangeAndRefreshTests
         var (lib, vm, view, win) = await MountAlbums(30);
         var albums = (List<Album>)lib.Albums;
         // Ctrl-click the first album, Shift+click the sixth: six albums.
-        Click(win, TileOf(view, albums[0]), RawInputModifiers.Control);
+        Click(win, TileOf(view, albums[0]), TestKeys.Primary);
         Click(win, TileOf(view, albums[5]), RawInputModifiers.Shift);
         Assert.Equal(6, view.GetSelectedTracks().Count);
 
@@ -184,7 +184,7 @@ public class SelectionRangeAndRefreshTests
     {
         var (lib, vm, view, win) = await MountAlbums(30);
         var albums = (List<Album>)lib.Albums;
-        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+        win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary); Pump(2);
         var firstRowTiles = Tiles(view).Take(vm.GridColumns).ToList();
 
         var actions = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
@@ -232,11 +232,11 @@ public class SelectionRangeAndRefreshTests
         // are on screen).
         Click(win, TileOf(view, albums[292]), RawInputModifiers.Shift);
         Assert.Equal(293, view.GetSelectedTracks().Count);
-        Click(win, TileOf(view, albums[297]), RawInputModifiers.Shift | RawInputModifiers.Control);
+        Click(win, TileOf(view, albums[297]), RawInputModifiers.Shift | TestKeys.Primary);
         Assert.Equal(298, view.GetSelectedTracks().Count);
 
         // A Ctrl+click moves the anchor; the next Shift+click spans from there only.
-        Click(win, TileOf(view, albums[295]), RawInputModifiers.Control); // toggles 295 off
+        Click(win, TileOf(view, albums[295]), TestKeys.Primary); // toggles 295 off
         Click(win, TileOf(view, albums[297]), RawInputModifiers.Shift);
         Assert.Equal(new[] { 295, 296, 297 }, view.GetSelectedTracks().Select(t => lib.TrackList.IndexOf(t)).OrderBy(i => i));
         win.Close();
@@ -275,7 +275,7 @@ public class SelectionRangeAndRefreshTests
         ClickRow(0, RawInputModifiers.Shift); // re-spans from the same anchor
         Assert.Equal(new[] { 0, 1, 2 }, SelectedRows());
 
-        ClickRow(9, RawInputModifiers.Shift | RawInputModifiers.Control);
+        ClickRow(9, RawInputModifiers.Shift | TestKeys.Primary);
         Assert.Equal(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, SelectedRows());
 
         // A library update that hands back a re-read song (new object, same id) keeps it selected.
@@ -337,7 +337,7 @@ public class SelectionRangeAndRefreshTests
         // between two covers of the third row (a tile's own padding).
         var third = TileOf(view, albums[2 * cols + 3]);
         var gap = third.TranslatePoint(new Point(2, 30), win)!.Value;
-        await Drag(win, gap, Centre(TileOf(view, albums[2 * cols + 3]), win), RawInputModifiers.Control);
+        await Drag(win, gap, Centre(TileOf(view, albums[2 * cols + 3]), win), TestKeys.Primary);
         Assert.Equal(expected.Append(2 * cols + 3).ToArray(), SelectedIndices(view, lib));
 
         await Drag(win, gap, Centre(TileOf(view, albums[2 * cols + 3]), win));
@@ -392,7 +392,7 @@ public class SelectionRangeAndRefreshTests
         Assert.Empty(view.GetSelectedTracks());
 
         // A click (no drag) beside the tiles still just clears.
-        win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control); Pump(2);
+        win.KeyPressQwerty(PhysicalKey.A, TestKeys.Primary); Pump(2);
         Assert.Equal(30, view.GetSelectedTracks().Count);
         var beside = new Point(4, Centre(TileOf(view, albums[0]), win).Y);
         win.MouseDown(beside, MouseButton.Left); win.MouseUp(beside, MouseButton.Left); Pump(2);

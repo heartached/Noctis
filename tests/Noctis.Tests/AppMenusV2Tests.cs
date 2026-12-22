@@ -351,7 +351,16 @@ public class AppMenusV2Tests
             Assert.DoesNotContain(menu.Descendants(), e => e.Name.LocalName == "PathIcon");
             Assert.DoesNotContain(menu.Descendants(), e => ((string?)e.Attribute("ResourceKey"))?.StartsWith("IconMask") == true);
             foreach (var icon in menu.Descendants().Where(e => e.Name.LocalName == "MenuItem.Icon").SelectMany(i => i.Elements()))
-                Assert.Equal("LineIcon", icon.Name.LocalName);
+            {
+                // Save Lyrics to File: the line icon with the check that draws itself over it.
+                var isSaveTick = icon.Parent!.Parent!.Attribute("Classes")?.Value == "save-tick";
+                if (isSaveTick)
+                {
+                    Assert.Equal(new[] { "LineIcon", "Path" }, icon.Elements().Select(e => e.Name.LocalName));
+                    Assert.Equal("tick-check", icon.Elements().Last().Attribute("Classes")?.Value);
+                }
+                else Assert.Equal("LineIcon", icon.Name.LocalName);
+            }
         }
     }
 

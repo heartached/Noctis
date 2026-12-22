@@ -135,6 +135,10 @@ public class UiText1213bTests : IDisposable
     private static readonly Dictionary<string, string> MarkedDerivedFolds = new()
     {
         ["ShowAnimatedArtworkCacheOptions"] = "AnimatedArtworkAutoFetch || ArtistVideos, both switches of the Animated Artwork card",
+        ["ShowsFanartKey"] = "the key box of a logo source, opened by the two source pickers of the Artist Logos card",
+        ["ShowsTheAudioDbKey"] = "the key box of a logo source, opened by the two source pickers of the Artist Logos card",
+        ["IsLyricsLocationSubfolder"] = "Subfolder name, opened by the Lyrics Location picker of the Saving Lyrics card",
+        ["IsLyricsLocationCentral"] = "Lyrics folder, opened by the Lyrics Location picker of the Saving Lyrics card",
     };
 
     /// <summary>Marked folds opened by signing in, not by a switch: the card's Connect button shows
@@ -142,8 +146,8 @@ public class UiText1213bTests : IDisposable
     /// their options finds the card with the way to open them (IsOpen path -> why).</summary>
     private static readonly Dictionary<string, string> MarkedConnectFolds = new()
     {
-        ["IsLastFmConnected"] = "Last.fm options, opened by Connect in the same card",
-        ["IsListenBrainzConnected"] = "ListenBrainz options, opened by Connect in the same card",
+        ["IsLastFmConnected"] = "Last.fm options, opened by Connect in the same pop-up",
+        ["IsListenBrainzConnected"] = "ListenBrainz options, opened by Connect in the same pop-up",
     };
 
     private static string? BoundPath(string? binding)
@@ -169,7 +173,10 @@ public class UiText1213bTests : IDisposable
             var path = BoundPath((string?)fold.Attribute("IsOpen"));
             var marked = HasClass(fold, SettingsSearchIndex.SearchWhileFoldedClass);
             var line = ((IXmlLineInfo)fold).LineNumber;
-            var card = fold.Ancestors().FirstOrDefault(a => HasClass(a, SettingsSearchIndex.CardClass));
+            // Integrations design C (owner 12-17): a tile's options sit in its pop-up page, which the
+            // search reads as the tile's own (SettingsSearchIndex.SearchBody): the page is the card.
+            var card = fold.Ancestors().FirstOrDefault(a => HasClass(a, SettingsSearchIndex.CardClass))
+                       ?? fold.Ancestors().FirstOrDefault(a => HasClass(a, "int-popup-page"));
             var switchOfCard = path != null && card != null && card.Descendants()
                 .Any(d => BoundPath((string?)d.Attribute("IsChecked")) == path);
             if (switchOfCard)
@@ -231,7 +238,8 @@ public class UiText1213bTests : IDisposable
     }
 
     /// <summary>Signed out of Last.fm and ListenBrainz, a search for one of their options (shown
-    /// only once signed in) finds the scrobbling card with its Connect buttons.</summary>
+    /// only once signed in) finds the service's tile with its Connect button (Integrations design C,
+    /// owner 12-17: the options live in the tile's pop-up).</summary>
     [AvaloniaFact]
     public async Task SettingsSearch_FindsScrobblingOptions_WhileSignedOut()
     {
@@ -250,14 +258,12 @@ public class UiText1213bTests : IDisposable
             {
                 box.Text = word;
                 Dispatcher.UIThread.RunJobs();
-                var hit = view.SearchIndexForTests!.Query(word)
-                    .FirstOrDefault(e => e.Card.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == Loc.T("Settings.LastFmScrobbling")));
-                Assert.True(hit != null, $"'{word}' did not find the scrobbling card");
+                var hit = view.SearchIndexForTests!.Query(word).FirstOrDefault(e => e.Card.Name == "LastFmTile");
+                Assert.True(hit != null, $"'{word}' did not find the Last.fm tile");
                 Assert.DoesNotContain(SettingsSearchIndex.HiddenClass, hit!.Card.Classes);
-                var connects = hit.Card.GetLogicalDescendants().OfType<Button>()
-                    .Where(b => Equals(b.Content, Loc.T("Settings.Connect"))).ToList();
-                Assert.Equal(2, connects.Count);
-                Assert.All(connects, b => Assert.True(b.IsVisible));
+                var connect = Assert.Single(hit.Card.GetLogicalDescendants().OfType<Button>());
+                Assert.Equal(Loc.T("Settings.Connect"), connect.Content);
+                Assert.True(connect.IsVisible);
             }
         }
         finally { window.Close(); }

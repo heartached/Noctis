@@ -26,6 +26,7 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
     private readonly Func<bool> _wordTimings;
     private readonly Func<IReadOnlyList<Track>, LyricsStudioViewModel> _createStudio;
     private readonly DetectFormatsFunc _detectFormats;
+    private readonly Func<IReadOnlyCollection<Guid>>? _checkedDraftIds;
     private int _generation;
 
     // The format scan reads every .lrc/.elrc in the library (thousands of files), so its result
@@ -50,13 +51,18 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
     public bool ShowEmpty => !IsLoading && Studio is null;
     public bool HasCounts => Counts.Count > 0;
 
+    /// <param name="checkedDraftIds">The songs marked "Looks right" and not saved yet (the draft store's
+    /// checked drafts; read off the UI thread): every new Studio of the page lists them too, so they come
+    /// back after a restart even when the page's own pick no longer holds them.</param>
     public LyricsStudioPageViewModel(ILibraryService library, Func<bool> wordTimings,
-        Func<IReadOnlyList<Track>, LyricsStudioViewModel> createStudio, DetectFormatsFunc? detectFormats = null)
+        Func<IReadOnlyList<Track>, LyricsStudioViewModel> createStudio, DetectFormatsFunc? detectFormats = null,
+        Func<IReadOnlyCollection<Guid>>? checkedDraftIds = null)
     {
         _library = library;
         _wordTimings = wordTimings;
         _createStudio = createStudio;
         _detectFormats = detectFormats ?? ExistingLyricsLoader.DetectFormats;
+        _checkedDraftIds = checkedDraftIds;
         _library.LibraryUpdated += (_, _) => MarkScanDirty();
     }
 
@@ -74,11 +80,62 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         if (oldValue is not null)
         {
             oldValue.LyricsSaved -= OnStudioLyricsSaved;
+            oldValue.PropertyChanged -= OnStudioPropertyChanged;
             // Its timers stop with it (a model download kept its tick running).
             oldValue.Detach();
         }
-        if (newValue is not null) newValue.LyricsSaved += OnStudioLyricsSaved;
+        if (newValue is not null)
+        {
+            newValue.LyricsSaved += OnStudioLyricsSaved;
+            newValue.PropertyChanged += OnStudioPropertyChanged;
+            // The page's Studio opens on its list (step 1); the per-song pop-up lands on checking.
+            newValue.Step = StudioStep.Pick;
+            if (_picker is { } picker) picker.WordTimings = newValue.WordTimings;
+        }
     }
+
+    /// <summary>The format chosen in the Studio is the one the songs on the right are suggested for.</summary>
+    private void OnStudioPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LyricsStudioViewModel.WordTimings) && sender is LyricsStudioViewModel studio
+            && _picker is { } picker && picker.WordTimings != studio.WordTimings)
+            picker.WordTimings = studio.WordTimings;
+    }
+
+    // ── Step 1's library side (owner 12-16, design D): the coverage and Choose songs, on the page ──
+
+    private LyricsStudioPickerViewModel? _picker;
+    /// <summary>How many missing-format songs the picker lists before any search.</summary>
+    internal const int PickerSuggestionCap = 80;
+
+    /// <summary>Choose songs, on the page itself (it was a pop-up): search songs and albums, tick, Add.
+    /// Made on first use; a new one after every Add (a pick is handed over once).</summary>
+    public LyricsStudioPickerViewModel Picker => _picker ??= NewPicker();
+
+    private LyricsStudioPickerViewModel NewPicker()
+    {
+        var vm = new LyricsStudioPickerViewModel(_library, Studio?.WordTimings ?? _wordTimings(),
+            suggest: wordTimings => SuggestMissingAsync(wordTimings, PickerSuggestionCap));
+        vm.Confirmed += (_, pick) =>
+        {
+            UsePicked(pick.Tracks, pick.WordTimings);
+            // A fresh picker (the old one hands over once), keeping the format.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                _picker = NewPicker();
+                OnPropertyChanged(nameof(Picker));
+            });
+        };
+        return vm;
+    }
+
+    /// <summary>Every local song the scan met.</summary>
+    public int TotalSongs => Counts.Sum(c => c.Count);
+    /// <summary>"4,333 songs".</summary>
+    public string TotalSongsText => TotalSongs == 1 ? Localization.Loc.T("StudioPicker.OneSong") : Localization.Loc.T("StudioPicker.SongCount", TotalSongs.ToString("N0"));
+    /// <summary>"92% have timed lyrics" (word or line timings).</summary>
+    public string CoverageText => TotalSongs == 0 ? string.Empty
+        : Localization.Loc.T("LyricsStudio.CoveragePercent", (int)Math.Round(100.0 * Counts.Take(2).Sum(c => c.Count) / TotalSongs));
 
     private void OnStudioLyricsSaved(object? sender, Track track) => _ = UpdateSavedFormatAsync(track);
 
@@ -117,11 +174,18 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         _scannedFormats = updated;
         Counts = SettingsViewModel.BuildLyricsStudioCounts(updated);
     }
-    partial void OnCountsChanged(IReadOnlyList<LyricsStudioCount> value) => OnPropertyChanged(nameof(HasCounts));
+    partial void OnCountsChanged(IReadOnlyList<LyricsStudioCount> value)
+    {
+        OnPropertyChanged(nameof(HasCounts));
+        OnPropertyChanged(nameof(TotalSongs));
+        OnPropertyChanged(nameof(TotalSongsText));
+        OnPropertyChanged(nameof(CoverageText));
+    }
 
     /// <summary>True when the open Studio must not be replaced by a rescan: a run, a review on screen,
-    /// or lyrics typed or transcribed into a song's box (a rescan after a save used to drop them).</summary>
-    public bool IsBusy => Studio is { IsRunning: true } or { HasReview: true } or { HasUnsavedLyricsBox: true };
+    /// or lyrics typed or transcribed into a song's box (a rescan after a save used to drop them).
+    /// Songs checked and not saved yet keep it too (they are only drafts until step 3's Save).</summary>
+    public bool IsBusy => Studio is { IsRunning: true } or { HasReview: true } or { HasUnsavedLyricsBox: true } or { HasChecked: true };
 
     /// <summary>The queue was hand-picked (Choose songs): a visit keeps it until every pick is saved, skipped or failed.</summary>
     private bool _customQueue;
@@ -169,7 +233,7 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         if (!_customQueue) return false;
         if (Studio is { } s && s.Queue.Any(i => i.Status is LyricsStudioViewModel.StudioStatus.Waiting
                 or LyricsStudioViewModel.StudioStatus.Working or LyricsStudioViewModel.StudioStatus.Ready
-                or LyricsStudioViewModel.StudioStatus.Loaded))
+                or LyricsStudioViewModel.StudioStatus.Loaded or LyricsStudioViewModel.StudioStatus.Checked))
             return true;
         _customQueue = false;
         return false;
@@ -186,7 +250,8 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         if (!_scanDirty && _scannedLocal is { } cachedLocal && _scannedFormats is { } cachedFormats
             && cachedLocal.Count == _library.Tracks.Count(t => t.SourceType == SourceType.Local))
         {
-            var repick = PickMissing(cachedLocal, cachedFormats, wordTimings, MaxQueue);
+            var repick = WithChecked(PickMissing(cachedLocal, cachedFormats, wordTimings, MaxQueue), await CheckedDraftsAsync());
+            if (generation != _generation) return;
             if (!SameQueue(Studio, repick))
                 Studio = repick.Count > 0 ? _createStudio(repick) : null;
             StatusText = repick.Count == 0 ? "Every local song already has the chosen format." : string.Empty;
@@ -202,7 +267,8 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
             // took 35-55 s for 7,212 songs, so the queue opens as soon as the scan has met its songs;
             // the counts, which need every song, follow when the scan finishes.
             var scan = StartOrJoinScan(local);
-            var picked = await PickFirstMissingAsync(scan, wordTimings, MaxQueue);
+            var checkedIds = CheckedDraftsAsync();
+            var picked = WithChecked(await PickFirstMissingAsync(scan, wordTimings, MaxQueue), await checkedIds);
             if (generation != _generation) return;
             Studio = picked.Count > 0 ? _createStudio(picked) : null;
             StatusText = picked.Count == 0
@@ -352,6 +418,29 @@ public partial class LyricsStudioPageViewModel : ViewModelBase
         }
 
         private int Missing(bool wordTimings) => wordTimings ? _missingWords : _missingLines;
+    }
+
+    /// <summary>The checked drafts' ids, read off the UI thread (empty when there is no store or it fails).</summary>
+    private async Task<IReadOnlyCollection<Guid>> CheckedDraftsAsync()
+    {
+        if (_checkedDraftIds is not { } read) return Array.Empty<Guid>();
+        try { return await Task.Run(read); }
+        catch (Exception ex)
+        {
+            DebugLog.Write("Lyrics", $"Lyrics Studio: reading the checked songs failed: {ex.Message}");
+            return Array.Empty<Guid>();
+        }
+    }
+
+    /// <summary>The page's pick, then every checked song not in it yet (local songs the library still has).</summary>
+    private List<Track> WithChecked(List<Track> picked, IReadOnlyCollection<Guid> checkedIds)
+    {
+        if (checkedIds.Count == 0) return picked;
+        var have = picked.Select(t => t.Id).ToHashSet();
+        foreach (var id in checkedIds)
+            if (!have.Contains(id) && _library.GetTrackById(id) is { SourceType: SourceType.Local } track && have.Add(id))
+                picked.Add(track);
+        return picked;
     }
 
     private static bool SameQueue(LyricsStudioViewModel? studio, List<Track> picked)

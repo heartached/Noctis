@@ -33,6 +33,9 @@ namespace Noctis.Services;
 ///     stands in for): the song then sits there whatever its own tag says, and rows show
 ///     that number (<see cref="Album.PlaceOf"/>). An own copy of the song still wins, so a
 ///     file put back from the Recycle Bin is listed instead of the linked one.
+///   * Discord (Halil, 12-17): a release whose last own file Link &amp; Save Space took stays,
+///     listing the kept songs through its song links (<see cref="LinkedReleaseAlbums"/>, its
+///     rules there). Its <see cref="Album.Tracks"/> is empty; this attaches its list as any other.
 /// </summary>
 public static class AlbumLinks
 {

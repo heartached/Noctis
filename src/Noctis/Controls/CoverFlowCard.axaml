@@ -162,14 +162,16 @@
                                                    VerticalAlignment="Center" />
                                     </Border>
                                 </Button>
+                                <!-- The Albums tile's badge (owner 12-20): an 8 px glyph, 4 px after the title
+                                     (2 of them are the link wash's right padding). -->
                                 <Border Grid.Column="1"
                                         Classes="explicit-badge compact"
-                                        Margin="6,0,0,0"
+                                        Margin="2,0,0,0"
                                         VerticalAlignment="Center"
                                         IsVisible="{Binding #Root.IsExplicit}">
                                     <TextBlock Text="E"
                                                Classes="explicit-badge-text compact"
-                                               FontSize="10"
+                                               FontSize="8"
                                                Opacity="0.9" />
                                 </Border>
                             </Grid>

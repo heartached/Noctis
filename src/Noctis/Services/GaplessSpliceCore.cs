@@ -603,6 +603,16 @@ public sealed class GaplessTrackSegment
             return _started || _endOfStream || _abandoned || _count >= thresholdSamples;
     }
 
+    /// <summary>
+    /// Nothing of it was rendered yet, it still takes audio, and its ring has at most
+    /// <paramref name="freeSamples"/> free: a staged input about to wait on a full ring.
+    /// </summary>
+    internal bool UnreadAndNearlyFull(int freeSamples)
+    {
+        lock (_gate)
+            return !_started && !_endOfStream && !_abandoned && !_retired && _ring.Length - _count <= freeSamples;
+    }
+
     /// <summary>Kill the segment and unblock any writer (call BEFORE player.Stop()).</summary>
     public void Abandon()
     {

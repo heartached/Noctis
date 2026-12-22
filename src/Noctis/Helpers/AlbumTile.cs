@@ -64,7 +64,7 @@ public static class AlbumTile
     /// as its Play and the album page's Add to Playlist), several albums' own songs (a song one of
     /// them links in is added once, from its own album).</summary>
     public static List<Track> PlaylistTracks(IReadOnlyList<Album> albums)
-        => albums.Count == 1 ? EditionOrder(albums[0]) : albums.SelectMany(a => a.Tracks ?? new()).ToList();
+        => albums.Count == 1 ? EditionOrder(albums[0]) : albums.SelectMany(a => a.ActionTracks ?? new()).ToList();
 }
 
 /// <summary>

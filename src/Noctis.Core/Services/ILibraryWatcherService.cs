@@ -27,4 +27,8 @@ public interface ILibraryWatcherService : IDisposable
     /// <param name="paths">Absolute paths that are about to change.</param>
     /// <param name="window">How long to ignore events for them.</param>
     void SuppressPaths(IEnumerable<string> paths, TimeSpan window);
+
+    /// <summary>A watcher failed while running (its drive pulled out, its share gone): the drive
+    /// check looks at the music folders (OfflineFoldersCoordinator).</summary>
+    event EventHandler? WatchFailed { add { } remove { } }
 }

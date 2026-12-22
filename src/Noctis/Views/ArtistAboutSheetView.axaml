@@ -151,7 +151,7 @@
 
         <!-- The text scrolls inside the card; the bar's gutter is always held back (as Settings'),
              so the text never re-wraps when the bar shows. -->
-        <ScrollViewer x:Name="SheetScroll" Grid.Row="1"
+        <ScrollViewer x:Name="SheetScroll" Grid.Row="1" Classes="card-scroll"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto"
                       Focusable="True">

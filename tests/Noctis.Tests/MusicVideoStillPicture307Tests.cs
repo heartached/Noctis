@@ -214,6 +214,9 @@ public class MusicVideoStillPicture307Tests : IDisposable
         public List<string> Searches { get; } = new();
         public List<string> InfoCalls { get; } = new();
         public List<string> SheetCalls { get; } = new();
+        public List<string> ResolveCalls { get; } = new();
+        /// <summary>Holds every page read until it completes (null: none held).</summary>
+        public Task? PageGate { get; set; }
         public Action<CancellationToken>? OnSheet { get; set; }
         public bool IsAvailable => true;
 
@@ -228,16 +231,20 @@ public class MusicVideoStillPicture307Tests : IDisposable
                 : Results.ToList());
         }
 
-        public Task<YouTubeVideoInfo?> GetInfoAsync(string url, CancellationToken ct)
+        public async Task<YouTubeVideoInfo?> GetInfoAsync(string url, CancellationToken ct)
         {
             var id = YouTubeLinks.TryGetVideoId(url)!;
             InfoCalls.Add(id);
+            if (PageGate is { } gate) await gate;
             var r = Results.FirstOrDefault(v => v.Id == id);
-            return Task.FromResult(r is null ? null : r with { Storyboard = BoardFor(id) });
+            return r is null ? null : r with { Storyboard = BoardFor(id) };
         }
 
         public Task<string> ResolveStreamUrlAsync(string videoId, int maxHeight, CancellationToken ct)
-            => Task.FromResult($"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1795679982&id={videoId}");
+        {
+            ResolveCalls.Add(videoId);
+            return Task.FromResult($"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1795679982&id={videoId}");
+        }
 
         public Task<byte[]?> GetStoryboardSheetAsync(string url, CancellationToken ct)
         {
@@ -276,6 +283,24 @@ public class MusicVideoStillPicture307Tests : IDisposable
 
     private static readonly byte[] Still = Sheet(Cover);
     private static readonly byte[] Moving = Sheet(Scene);
+
+    // Discord 12-18 ("loading times are way slower now at first"): the picture's page read and the
+    // stream address are two runs of 4 to 5 s each; they run side by side.
+    [Fact]
+    public async Task TheStreamAddress_IsAskedForWhileThePictureIsRead_AndOnlyOnce()
+    {
+        var source = Source(Moving);
+        var gate = new TaskCompletionSource();
+        source.PageGate = gate.Task;
+        var service = Service(source);
+        var lookup = service.FindForTrackAsync(Song(), autoFind: true, CancellationToken.None);
+        Assert.False(lookup.IsCompleted);
+        Assert.Equal(new[] { Ids[0] }, source.InfoCalls);    // the page read is still out
+        Assert.Equal(new[] { Ids[0] }, source.ResolveCalls); // and the address is on its way
+        gate.SetResult();
+        Assert.Equal(Ids[0], (await lookup)?.VideoId);
+        Assert.Equal(new[] { Ids[0] }, source.ResolveCalls);
+    }
 
     [Fact]
     public async Task TheBestIsAStill_TheNextIsTaken()

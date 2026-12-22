@@ -131,6 +131,13 @@ public class LyricsBackgroundColorDialogTests : IDisposable
 
     private static void Click(Button button) => button.Command!.Execute(button.CommandParameter);
 
+    /// <summary>What a click on a part of the mode switch runs.</summary>
+    private static void Pick(Visual dialog, string segment)
+    {
+        var part = Named<RadioButton>(dialog, segment);
+        part.Command!.Execute(part.CommandParameter);
+    }
+
     /// <summary>The page in a window with its view model, the way MainWindow hosts it.</summary>
     private static (Window Owner, LyricsView View) ShowPage(LyricsViewModel vm, ThemeVariant? theme = null)
     {
@@ -267,26 +274,28 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             var card = Named<Grid>(dialog, "PickerCard");
             Assert.Equal(HorizontalAlignment.Center, host.Card!.HorizontalAlignment);
             Assert.Equal(VerticalAlignment.Center, host.Card.VerticalAlignment);
-            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Loc.T("PlaybackBar.BackgroundColor"));
+            // Discord 12-17: the Lyrics Background pop-up (it grew out of Background Color).
+            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Loc.T("LyricsBg.Title"));
             // Owner 12-13: the round X top right, as in Edit Info; no footer, no Done.
             Assert.Contains("pill-round", Named<Button>(dialog, "CloseButton").Classes);
             Assert.DoesNotContain(dialog.GetVisualDescendants().OfType<Button>(), b => b.Name == "DoneButton" || Equals(b.Content, Loc.T("Common.Done")));
 
-            var segments = new[] { "ArtworkSegment", "SolidSegment", "GradientSegment" }.Select(n => Named<RadioButton>(dialog, n)).ToList();
-            Assert.Equal(new[] { Loc.T("Lyrics.Artwork"), Loc.T("Lyrics.Solid"), Loc.T("Lyrics.Gradient") }, segments.Select(s => s.Content));
-            Assert.Same(vm.SelectColorModeArtworkCommand, segments[0].Command);
+            var model = Assert.IsType<LyricsBackgroundViewModel>(dialog.DataContext);
+            Assert.Same(vm, model.Lyrics);
+            var segments = new[] { "ArtworkSegment", "SolidSegment", "GradientSegment", "VideoSegment" }.Select(n => Named<RadioButton>(dialog, n)).ToList();
+            Assert.Equal(new[] { Loc.T("Lyrics.Artwork"), Loc.T("Lyrics.Solid"), Loc.T("Lyrics.Gradient"), Loc.T("LyricsBg.Video") }, segments.Select(s => s.Content));
+            Assert.All(segments, s => Assert.Same(model.SelectModeCommand, s.Command));
+            Assert.Equal(new[] { "Artwork", "Solid", "Gradient", "Video" }, segments.Select(s => s.CommandParameter));
             Assert.Equal(Loc.T("Lyrics.ShowBlurredAlbumArtworkTip"), ToolTip.GetTip(segments[0]));
-            Assert.Same(vm.SelectColorModeSolidCommand, segments[1].Command);
-            Assert.Same(vm.SelectColorModeGradientCommand, segments[2].Command);
             Assert.True(segments[0].IsChecked);
-            Assert.True(Named<Border>(dialog, "ArtworkPanel").IsEffectivelyVisible);
+            Assert.True(Named<StackPanel>(dialog, "ArtworkPanel").IsEffectivelyVisible);
             Assert.False(Named<StackPanel>(dialog, "SolidPanel").IsEffectivelyVisible);
 
             vm.SelectColorModeSolidCommand.Execute(null);
             Assert.True(PumpUntil(() => Named<StackPanel>(dialog, "SolidPanel").IsEffectivelyVisible));
             Assert.True(segments[1].IsChecked);
             Assert.False(segments[0].IsChecked);
-            Assert.False(Named<Border>(dialog, "ArtworkPanel").IsEffectivelyVisible);
+            Assert.False(Named<StackPanel>(dialog, "ArtworkPanel").IsEffectivelyVisible);
             var solid = Swatches(dialog, "SolidGrid");
             Assert.Equal(33, solid.Count);
             Assert.Equal(11, Assert.IsType<Avalonia.Controls.Primitives.UniformGrid>(Named<ItemsControl>(dialog, "SolidGrid").ItemsPanelRoot).Columns);
@@ -306,14 +315,15 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.Equal("Purple Night", ToolTip.GetTip(gradient[1]));
             Assert.Equal(30, gradient.Count(b => ((string)b.CommandParameter!).StartsWith("grad:")));
 
-            // Switching modes keeps one card height (no jump).
-            var height = card.Bounds.Height;
-            vm.SelectColorModeSolidCommand.Execute(null);
-            Pump(50);
-            Assert.Equal(height, card.Bounds.Height);
+            // Owner 12-18: each mode's card is as tall as its choices, Artwork's keeping no room
+            // for the colour grids under it (it glides there: LyricsBackgroundPopupTests).
+            var gridHeight = card.Bounds.Height;
             vm.SelectColorModeArtworkCommand.Execute(null);
-            Pump(50);
-            Assert.Equal(height, card.Bounds.Height);
+            Assert.True(PumpUntil(() => card.Bounds.Height < gridHeight - 40, 1500), $"Artwork's card is {card.Bounds.Height} tall, the grids' {gridHeight}");
+            vm.SelectColorModeSolidCommand.Execute(null);
+            Assert.True(PumpUntil(() => Math.Abs(card.Bounds.Height - gridHeight) < 0.5, 1500), $"Solid's card is {card.Bounds.Height} tall, Gradient's {gridHeight}");
+            vm.SelectColorModeArtworkCommand.Execute(null);
+            Assert.True(PumpUntil(() => card.Bounds.Height < gridHeight - 40, 1500));
 
             // A second request while it is up doesn't stack another one.
             vm.OpenBackgroundColorPickerCommand.Execute(null);
@@ -341,7 +351,7 @@ public class LyricsBackgroundColorDialogTests : IDisposable
         try
         {
             var dialog = OpenFromMenu(vm, owner);
-            Named<RadioButton>(dialog, "SolidSegment").Command!.Execute(null);
+            Pick(dialog, "SolidSegment");
             Assert.True(PumpUntil(() => Named<StackPanel>(dialog, "SolidPanel").IsEffectivelyVisible));
             Assert.False(settings.Current.LyricsShowArtworkBackground);
 
@@ -360,7 +370,7 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.Equal(Color.Parse("#5C8A6E"), ((ISolidColorBrush)page.Background!).Color);
             Assert.Equal("#5C8A6E", settings.Current.LyricsBackgroundColorHex);
 
-            Named<RadioButton>(dialog, "GradientSegment").Command!.Execute(null);
+            Pick(dialog, "GradientSegment");
             Assert.True(PumpUntil(() => Named<StackPanel>(dialog, "GradientPanel").IsEffectivelyVisible));
             var gradient = Swatches(dialog, "GradientGrid");
             var dusk = gradient.Single(b => (string)b.CommandParameter! == "grad:#134E5E,#71B280");
@@ -376,8 +386,8 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.Equal("", settings.Current.LyricsBackgroundColorHex);
             Assert.True(vm.IsColorModeGradient);
 
-            Named<RadioButton>(dialog, "ArtworkSegment").Command!.Execute(null);
-            Assert.True(PumpUntil(() => Named<Border>(dialog, "ArtworkPanel").IsEffectivelyVisible));
+            Pick(dialog, "ArtworkSegment");
+            Assert.True(PumpUntil(() => Named<StackPanel>(dialog, "ArtworkPanel").IsEffectivelyVisible));
             Assert.True(settings.Current.LyricsShowArtworkBackground);
             Assert.True(Named<Grid>(view, "LyricsBlurBackdrop").IsVisible);
             dialog.Close();
@@ -434,25 +444,6 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             Assert.True(PumpUntil(() => !dialog.IsVisible), "a click outside the card never closed it");
         }
         finally { owner.Close(); }
-    }
-
-    /// <summary>The note about a background video, which plays over every mode, shows only
-    /// while one is on.</summary>
-    [AvaloniaFact]
-    public void VideoNote_ShowsOnlyWhileAVideoPlays()
-    {
-        EnsureAppStyles();
-        var (vm, player, _) = MakeViewModel();
-        var dialog = new LyricsBackgroundColorDialog { DataContext = vm, Width = 1000, Height = 760 };
-        dialog.Show();
-        try
-        {
-            var note = Named<TextBlock>(dialog, "VideoNote");
-            Assert.False(note.IsVisible);
-            player.LyricsBackgroundMediaPath = System.IO.Path.Combine(_dir, "clip.mp4");
-            Assert.True(PumpUntil(() => note.IsVisible));
-        }
-        finally { dialog.Close(); PumpUntil(() => !dialog.IsVisible); }
     }
 
     // ── Shots ──
@@ -647,7 +638,7 @@ public class LyricsBackgroundColorDialogTests : IDisposable
             double XOf(string segment) => Named<RadioButton>(dialog, segment).Bounds.X;
             Assert.Equal(Named<RadioButton>(dialog, "ArtworkSegment").Bounds.Width, pill.Bounds.Width);
             Assert.Equal(XOf("ArtworkSegment"), PillX());                      // on Artwork, in place
-            Assert.Equal(1, Named<Border>(dialog, "ArtworkPanel").Opacity);   // no fade on open
+            Assert.Equal(1, Named<StackPanel>(dialog, "ArtworkPanel").Opacity);   // no fade on open
 
             // The slide and the fade run on the real-time frame clock, so every frame is looked
             // at: a slide passes through positions between the two labels, a snap goes straight

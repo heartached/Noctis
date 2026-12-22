@@ -152,6 +152,11 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     /// <summary>The stats on screen.</summary>
     public WrapStats Stats => _stats;
 
+    // The sources the recap story opened from this dialog reads (RecapViewModel).
+    internal IPlayHistoryService PlayHistory => _playHistory;
+    internal ILibraryService Library => _library;
+    internal IWrapArchiveService Archive => _archive;
+
     /// <summary>"Noctis Wrap December 2026.png": the period's name, without characters a file
     /// name cannot hold (a culture's date can carry a slash).</summary>
     public string SuggestedFileName
@@ -366,7 +371,7 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
     /// The portrait the Artists page and Home's Top Artists show: ArtistImageService's cache,
     /// keyed by the artist id (custom pictures included). Nothing is downloaded here.
     /// </summary>
-    private static string? CachedArtistImage(string name)
+    internal static string? CachedArtistImage(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
         if (App.Services?.GetService(typeof(ArtistImageService)) is not ArtistImageService images) return null;
@@ -392,13 +397,13 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             ? Loc.T("Wrap.NewCount", n.ToString("N0", culture))
             : string.Empty;
         UniqueAlbumsText = stats.UniqueAlbums.ToString("N0", culture);
-        LosslessText = $"{stats.LosslessPercent:0}%";
-        HiResText = $"{stats.HiResPercent:0}%";
+        LosslessText = WrapStatsBuilder.FormatShare(stats.LosslessPercent);
+        HiResText = WrapStatsBuilder.FormatShare(stats.HiResPercent);
         TopGenreText = stats.TopGenre;
 
         var coverage = new List<string>();
         if (stats.RecordedSince is { } since)
-            coverage.Add(Loc.T("Wrap.RecordedSince", since.ToString("MMM d", culture)));
+            coverage.Add(Loc.T("Wrap.RecordedSince", WrapPeriod.MonthDay(since, culture)));
         if (stats.ShortPlays > 0)
             coverage.Add(stats.ShortPlays == 1
                 ? Loc.T("Wrap.OneShortPlayLeftOut")
@@ -417,9 +422,9 @@ public partial class WrapViewModel : ViewModelBase, IDisposable
             : "—";
         LongestStreakText = stats.LongestStreakDays > 0 ? FormatDays(stats.LongestStreakDays) : "—";
         LongestStreakRangeText = stats.LongestStreakStart is { } streakStart && stats.LongestStreakDays > 1
-            ? $"{streakStart.ToString("MMM d", culture)} – {streakStart.AddDays(stats.LongestStreakDays - 1).ToString("MMM d", culture)}"
+            ? $"{WrapPeriod.MonthDay(streakStart, culture)} – {WrapPeriod.MonthDay(streakStart.AddDays(stats.LongestStreakDays - 1), culture)}"
             : string.Empty;
-        MostActiveDayText = stats.MostActiveDay is { } busiest ? busiest.ToString("MMM d", culture) : "—";
+        MostActiveDayText = stats.MostActiveDay is { } busiest ? WrapPeriod.MonthDay(busiest, culture) : "—";
         MostActiveDayDetailText = stats.MostActiveDay != null
             ? $"{WrapStatsBuilder.FormatPlays(stats.MostActiveDayPlays)} · {Loc.T("Wrap.MinutesShort", stats.MostActiveDayMinutes.ToString("N0", culture))}"
             : string.Empty;

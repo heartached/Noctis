@@ -22,10 +22,11 @@ namespace Noctis.ViewModels;
 /// <b>Compilations</b> (only when the artist has any, GitHub #122), <b>Songs</b>,
 /// <b>Similar Artists</b>.
 /// <list type="bullet">
-/// <item>Overview: <b>Popular</b> (top five by play count) | <b>Latest Release</b> |
-/// <b>About</b> card (MusicBrainz + Wikipedia via <see cref="ArtistInfoService"/>, link
-/// row, library stat tiles), then <b>Albums</b> | <b>Singles &amp; EPs</b> side by side
-/// (four newest each, "See all" jumps to the tab) and <b>Appears On</b> for features.</item>
+/// <item>Overview: <b>Top Songs</b> | <b>Latest Release</b>, then a row each of <b>Albums</b>,
+/// <b>Singles &amp; EPs</b> (and Live Albums / Compilations), <b>Similar Artists</b> and
+/// <b>Appears On</b> for features. The biography and the facts (MusicBrainz + Wikipedia via
+/// <see cref="ArtistInfoService"/>) are in the About pop-up, the hero's ⓘ (owner 12-17: no
+/// About / Facts / In your library at the end of the page any more).</item>
 /// <item>Albums / Singles &amp; EPs: the full grids.</item>
 /// <item>Songs: <b>Top Favorites</b> (the user's hearts by this artist) then every song
 /// ranked by play count.</item>
@@ -39,7 +40,15 @@ namespace Noctis.ViewModels;
 public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDisposable
 {
     /// <summary>Ranked songs shown in the Overview's Popular section (uncapped while searching).</summary>
-    public const int MaxPopular = 5;
+    /// <summary>Top Songs stand in columns of this many rows (the Latest Release cover beside
+    /// them is as tall), up to <see cref="MaxPopularColumns"/> where the page has room.</summary>
+    public const int PopularRows = 3, MaxPopularColumns = 4;
+    public const int MaxPopular = PopularRows * MaxPopularColumns;
+    /// <summary>How many columns of Top Songs the page has room for (set by the view).</summary>
+    [ObservableProperty] private int _popularColumns = MaxPopularColumns;
+    partial void OnPopularColumnsChanged(int value) { if (_allSongs.Count > 0) ApplyLists(); }
+    /// <summary>Columns of the Songs tab's Top Favorites (set by the view).</summary>
+    [ObservableProperty] private int _favoriteColumns = MaxPopularColumns;
     /// <summary>Favourited songs shown in the Songs tab's Top Favorites section.</summary>
     public const int MaxFavorites = 6;
     /// <summary>Tiles per Overview release row: four beside the other row, eight alone.</summary>
@@ -122,17 +131,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// Info); the Options menu then offers "Use Automatic Artist Info".</summary>
     [ObservableProperty] private bool _hasArtistInfoPick;
 
-    /// <summary>Deezer fan count for the hero ("7,994,069 fans", 09-15); -1 until known.
-    /// The cached number paints at once, the weekly re-check swaps in behind it.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasFans))]
-    [NotifyPropertyChangedFor(nameof(FansDisplay))]
-    private long _fanCount = -1;
-    public bool HasFans => FanCount > 0;
-    public string FansDisplay => HasFans
-        ? Loc.T("ArtistDetail.FansCount", FanCount.ToString("N0", System.Globalization.CultureInfo.CurrentCulture))
-        : string.Empty;
-
     /// <summary>Hero kicker above the name ("HIP HOP"): the artist's most common library
     /// genre tag, else the first MusicBrainz genre once About loads, else hidden.</summary>
     [ObservableProperty]
@@ -149,9 +147,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>The kicker's genre as the library tags it ("Hip-Hop"); empty when the kicker
     /// came from MusicBrainz. Only a library genre opens a genre page (GitHub #220).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanOpenKickerGenre))]
+    [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
     private string _kickerGenre = string.Empty;
-    public bool CanOpenKickerGenre => KickerGenre.Length > 0;
 
     /// <summary>Every genre tag on the artist's songs (case-insensitive, as tagged), so a
     /// MusicBrainz genre in the GENRE fact links to the library genre of the same name.</summary>
@@ -232,8 +229,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     private List<Album>? _singlesFilled;
     private List<Album>? _liveFilled;
     private List<Album>? _compilationsFilled;
-    /// <summary>Overview rows: the newest four (eight when the other row is empty), or
-    /// every match while searching.</summary>
+    /// <summary>Overview rows, one line of tiles each: the Essential Albums (EssentialRow) and the
+    /// newest of the others, or every match while searching.</summary>
     public ObservableCollection<Album> OverviewAlbums { get; } = new();
     public ObservableCollection<Album> OverviewSingles { get; } = new();
     public ObservableCollection<Album> OverviewLive { get; } = new();
@@ -252,6 +249,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     public bool HasSingles => _tabSingles.Count > 0;
     public bool HasOverviewAlbums => OverviewAlbums.Count > 0;
     public bool HasOverviewSingles => OverviewSingles.Count > 0;
+    /// <summary>The Overview's albums row is the most played ones, not every match or every album.</summary>
+    public bool IsOverviewEssential => _query.Trim().Length == 0 && !IsOverviewShowingAllReleases;
     public bool HasLive => _tabLive.Count > 0;
     public bool HasCompilations => _tabCompilations.Count > 0;
     public bool HasOverviewLive => OverviewLive.Count > 0;
@@ -274,7 +273,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     // ── Albums / Singles & EPs tab sort (GitHub #100) ──
     /// <summary>"newest" (the page's order since the redesign), "oldest" or "name". One
     /// setting for both tabs and every artist (<see cref="SettingsViewModel.ArtistReleaseSortMode"/>);
-    /// the Overview rows, Latest Release and Appears On stay newest-first.</summary>
+    /// the Overview rows (Essential Albums apart), Latest Release and Appears On stay newest-first.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ReleaseSortLabel))]
     private string _releaseSortMode = "newest";
@@ -435,7 +434,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAbout))]
     [NotifyPropertyChangedFor(nameof(HasAboutFacts))]
-    [NotifyPropertyChangedFor(nameof(HasCardFacts))]
     [NotifyPropertyChangedFor(nameof(GenreFact))]
     [NotifyPropertyChangedFor(nameof(HasGenreFact))]
     [NotifyPropertyChangedFor(nameof(GenreFactLinks))]
@@ -443,27 +441,15 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [NotifyCanExecuteChangedFor(nameof(OpenAboutCommand))]
     private ArtistInfo? _about;
     public bool HasAbout => About != null;
-    /// <summary>True from page open until the web lookup settles; the card says so instead
-    /// of "no biography" (which is only true once the lookup has answered).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowNoBiography))]
-    private bool _isAboutLoading;
-    public bool ShowNoBiography => !IsAboutLoading && About is not { HasBio: true };
-    partial void OnAboutChanged(ArtistInfo? value) => OnPropertyChanged(nameof(ShowNoBiography));
+    /// <summary>The web lookup of <see cref="About"/> in flight (tests wait on it).</summary>
+    internal Task? AboutTask { get; private set; }
     /// <summary>FROM / BORN (FORMED) / GENRE, Apple Music style; GENRE alone can come from
     /// the library, so the block shows even before (or without) the web lookup.</summary>
     public bool HasAboutFacts => (About is { } a && (a.HasFrom || a.HasBegin)) || HasGenreFact;
-    /// <summary>FROM / BORN (FORMED): the facts the page's About card previews. The genres
-    /// and the links are in the About pop-up only (owner 12-06).</summary>
-    public bool HasCardFacts => About is { } a && (a.HasFrom || a.HasBegin);
-    /// <summary>Set by the view from the text layout: true when the seven-line bio in the card
-    /// was actually cut off. "Read more" only shows when there is more to read.</summary>
-    [ObservableProperty] private bool _bioOverflows;
 
     /// <summary>
-    /// Owner 11-30: the About card's title (and "Read more") opens the About pop-up over the
-    /// blurred page. Only once the lookup has something to show in it: a text, a fact, a link.
-    /// While nothing has loaded yet, or the lookup found nothing, the title is a plain title.
+    /// Owner 11-30: the About pop-up over the blurred page (the hero's ⓘ). Only once the lookup
+    /// has something to show in it: a text, a fact, a link; until then the ⓘ is dimmed.
     /// </summary>
     public bool CanOpenAbout => About is { } a && (a.HasBio || a.HasLinks || HasAboutFacts);
     /// <summary>The page asks the window to show its About pop-up (MainWindowViewModel).</summary>
@@ -471,30 +457,13 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [RelayCommand(CanExecute = nameof(CanOpenAbout))]
     private void OpenAbout() => AboutRequested?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Library-side facts for the About card — what no web service knows.</summary>
-    [ObservableProperty] private string _mostPlayedTitle = string.Empty;
-    [ObservableProperty] private string _inLibrarySince = string.Empty;
-    /// <summary>When the artist's first song was added (local time); the tile writes it in the UI
-    /// language (LocalDateConverter "yearmonth"), following a language switch.</summary>
-    public DateTime? InLibrarySinceDate { get; private set; }
     [ObservableProperty] private int _favoriteCount;
-    [ObservableProperty] private int _releaseCount;
+    /// <summary>Songs by the artist in the library (the Songs tab's title).</summary>
     [ObservableProperty] private int _songCount;
-    /// <summary>Summed length of every song by the artist in the library ("44h 21m").</summary>
-    [ObservableProperty] private string _totalLengthDisplay = string.Empty;
-    private TimeSpan? _totalLength; // null until the first load
 
-    /// <summary>The Total length tile again in the current language (a language switch while the
-    /// page is up; the view calls it).</summary>
-    public void RefreshLocalizedTexts()
-    {
-        if (_totalLength is { } length) TotalLengthDisplay = Localization.DurationText.HoursMinutes(length);
-    }
-    public bool HasMostPlayed => MostPlayedTitle.Length > 0;
-    public bool HasInLibrarySince => InLibrarySince.Length > 0;
-    /// <summary>The Overview's "in library since" tile takes the most-played tile's place when
-    /// there is none (the tiles are five equal columns).</summary>
-    public int InLibrarySinceColumn => HasMostPlayed ? 4 : 3;
+    /// <summary>The texts written in the UI language again (a language switch while the page is
+    /// up; the view calls it): the Songs pager's "1–50 of 228".</summary>
+    public void RefreshLocalizedTexts() => OnPropertyChanged(nameof(SongsPageText));
 
     // ── Similar artists ──
     [ObservableProperty] private bool _isSimilarLoading;
@@ -638,6 +607,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         ArtistName = (artistName ?? string.Empty).Trim();
         _settings = settings;
         ReleaseSortMode = settings?.ArtistReleaseSortMode ?? "newest";
+        SongSortMode = NormalizeSongSort(settings?.ArtistSongSortMode);
         _library = library;
         _player = player;
         LibraryAlbumsVm = libraryAlbumsVm;
@@ -659,8 +629,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
         Rebuild();
         ResolveImage();
-        _ = LoadFansAsync();
-        _ = LoadAboutAsync();
+        AboutTask = LoadAboutAsync();
         // The Overview carries a Similar Artists row, so load on open — unless it is folded.
         if (IsOverviewSimilarExpanded) _ = LoadSimilarAsync();
         // Settings › Artwork › Artist videos: the page is on screen from construction.
@@ -669,6 +638,10 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // Apple Music's picture and wide header image (owner 12-05), after the video lookup,
         // whose page read it then reuses.
         AppleHeaderTask = LoadAppleHeaderAsync();
+        // Settings › Artwork › Artist Logos / Picture / Page Colour (Discord 12-15): the other
+        // services' wide image where Apple has none, after Apple's header.
+        WatchArtistArtSettings();
+        StartExternalWide();
 
         // A scan's progressive fill publishes only the tracks found SO FAR every 1.5 s, so
         // rebuilding on it shrank the lists mid-scan and re-ran Classify each time; the
@@ -735,7 +708,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// else January 1 of the year, else the epoch (untagged sinks to the bottom).</summary>
     internal static DateTime ReleaseSortDate(Album album)
     {
-        var tagged = album.Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate;
+        var tagged = album.Tracks?.FirstOrDefault(t => !string.IsNullOrWhiteSpace(t.ReleaseDate))?.ReleaseDate
+            ?? (album.IsLinkedOnly ? album.LinkedRelease!.ReleaseDate : null);
         if (Track.TryParseReleaseDate(tagged, out var date)) return date;
         if (album.Year is > 0 and < 10000) return new DateTime(album.Year, 1, 1);
         return DateTime.MinValue;
@@ -825,6 +799,19 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     }
 
     /// <summary>Overview row contents: the newest <paramref name="cap"/> (0 = all).</summary>
+    /// <summary>
+    /// Overview › Essential Albums (owner 12-17, design A): the most played albums, the newest
+    /// first among equals (<paramref name="albums"/> is newest first). One edition of an album
+    /// each; the other editions only fill places that would stay empty.
+    /// </summary>
+    internal static List<Album> EssentialRow(IReadOnlyList<Album> albums, int cap)
+    {
+        var ranked = albums.OrderByDescending(a => a.Tracks?.Sum(t => t.PlayCount) ?? 0).ToList();
+        var titles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var first = ranked.Where(a => titles.Add(AlbumTitle.NormalizeForEdition(a.Name))).ToList();
+        return first.Concat(ranked.Except(first)).Take(cap).ToList();
+    }
+
     internal static List<Album> OverviewRow(IReadOnlyList<Album> releases, int cap)
         => cap > 0 ? releases.Take(cap).ToList() : releases.ToList();
 
@@ -851,7 +838,11 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             }
             // The tab sort is shared by every artist page: a pick made on another page
             // while this one sat in history applies on the way back.
-            if (value && _settings != null) ReleaseSortMode = _settings.ArtistReleaseSortMode;
+            if (value && _settings != null)
+            {
+                ReleaseSortMode = _settings.ArtistReleaseSortMode;
+                SongSortMode = NormalizeSongSort(_settings.ArtistSongSortMode);
+            }
             if (value && _settings != null) IsOverviewSimilarExpanded = _settings.ArtistSimilarExpanded;
             if (value && _settings != null) IsOverviewShowingAllReleases = _settings.ArtistOverviewShowAllReleases;
             if (value) AdoptAlbumsView();
@@ -882,29 +873,13 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _allSongs = songs;
 
         LatestRelease = releases.FirstOrDefault();
-        var total = TimeSpan.FromTicks(songs.Sum(t => t.Duration.Ticks));
-        ReleaseCount = releases.Count;
         SongCount = songs.Count;
-        _totalLength = total;
-        // In the UI language ("52h 10m", "52 Std. 10 Min."); English in every language before 11-30,
-        // and "42m" below an hour where the album and playlist headers say "42 min".
-        TotalLengthDisplay = Localization.DurationText.HoursMinutes(total);
         _libraryGenres = new HashSet<string>(songs.SelectMany(t => Track.SplitGenres(t.Genre)), StringComparer.OrdinalIgnoreCase);
         KickerGenre = DominantGenreName(songs) ?? string.Empty;
         GenreKicker = KickerGenre.ToUpperInvariant() is { Length: > 0 } kicker
             ? kicker
             : (About?.Genres.FirstOrDefault() ?? string.Empty).ToUpperInvariant();
         OnPropertyChanged(nameof(GenreFactLinks));
-
-        // Library-side About facts.
-        var mostPlayed = songs.OrderByDescending(t => t.PlayCount).FirstOrDefault();
-        MostPlayedTitle = mostPlayed is { PlayCount: > 0 } ? mostPlayed.Title : string.Empty;
-        InLibrarySinceDate = songs.Count > 0 ? songs.Min(t => t.DateAdded).ToLocalTime() : null;
-        InLibrarySince = InLibrarySinceDate is { } since ? LocalDateFormat.YearMonth(since, Loc.Instance.Culture) : string.Empty;
-        OnPropertyChanged(nameof(InLibrarySinceDate));
-        OnPropertyChanged(nameof(HasMostPlayed));
-        OnPropertyChanged(nameof(HasInLibrarySince));
-        OnPropertyChanged(nameof(InLibrarySinceColumn));
 
         ApplyLists();
         OnPropertyChanged(nameof(CanUseAlbumCover));
@@ -926,7 +901,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     /// <summary>Same tracks at the same ranks: TopSongRow is rebuilt per pass, so compare what it shows.</summary>
     internal static bool SameRows(IList<TopSongRow> current, IList<TopSongRow> next)
         => current.Count == next.Count &&
-           current.Zip(next).All(p => ReferenceEquals(p.First.Track, p.Second.Track) && p.First.Rank == p.Second.Rank);
+           current.Zip(next).All(p => ReferenceEquals(p.First.Track, p.Second.Track) && p.First.Rank == p.Second.Rank
+               && ReferenceEquals(p.First.GroupAlbum, p.Second.GroupAlbum));
 
     private static void ReplaceAlbums(ObservableCollection<Album> target, IList<Album> next)
     {
@@ -959,7 +935,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // the pointer flickered, and a track menu whose owner row left the tree was
         // closed by Avalonia and could not re-open (same root cause as Home, 09-13).
         ReplaceRows(FavoriteSongs, RankPopular(favorites, q, searching ? 0 : MaxFavorites));
-        ReplaceRows(PopularSongs, RankPopular(_allSongs, q, searching ? 0 : MaxPopular));
+        ReplaceRows(PopularSongs, RankPopular(_allSongs, q, searching ? 0 : PopularRows * PopularColumns));
 
         var matching = _allReleases.Where(a => AlbumMatches(a, q)).ToList();
         var albums = FilterReleases(matching, "albums").ToList();
@@ -985,7 +961,8 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // them while searching, or with Show All Releases on).
         var albumCap = searching || IsOverviewShowingAllReleases ? 0 : GridColumns;
         var singleCap = albumCap;
-        ReplaceAlbums(OverviewAlbums, OverviewRow(albums, albumCap).ToList());
+        ReplaceAlbums(OverviewAlbums, albumCap > 0 ? EssentialRow(albums, albumCap) : OverviewRow(albums, 0));
+        OnPropertyChanged(nameof(IsOverviewEssential));
         ReplaceAlbums(OverviewSingles, OverviewRow(singles, singleCap).ToList());
         ReplaceAlbums(OverviewLive, OverviewRow(live, singleCap).ToList());
         ReplaceAlbums(OverviewCompilations, OverviewRow(compilations, singleCap).ToList());
@@ -1028,27 +1005,171 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             SelectedTab = "overview";
     }
 
+    // ── Songs tab: order and filter (owner 12-17, design B) ──
+
+    /// <summary>"plays" (the page's order until then), "newest", "added", "title" or "album". One
+    /// setting for every artist (<see cref="SettingsViewModel.ArtistSongSortMode"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SongSortLabel))]
+    private string _songSortMode = "plays";
+
+    public string SongSortLabel => Loc.T(SongSortMode switch
+    {
+        "newest" => "ArtistDetail.SortNewest",
+        "added" => "Main.RecentlyAdded",
+        "title" => "Main.TitleZ",
+        "album" => "Main.Album",
+        _ => "Main.MostPlayed",
+    });
+
+    partial void OnSongSortModeChanged(string value)
+    {
+        if (_settings != null) _settings.ArtistSongSortMode = value;
+        _songsPage = 0;
+        if (IsTabSongs) FillAllSongs();
+        else NotifySongsPage();
+    }
+
+    [RelayCommand]
+    private void SetSongSort(string? mode) => SongSortMode = NormalizeSongSort(mode);
+
+    private static string NormalizeSongSort(string? mode) => mode is "newest" or "added" or "title" or "album" ? mode : "plays";
+
+    /// <summary>The Songs tab's own filter box; narrows the list on top of the page's search.</summary>
+    [ObservableProperty] private string _songFilter = string.Empty;
+    partial void OnSongFilterChanged(string value)
+    {
+        _songsPage = 0;
+        if (IsTabSongs) FillAllSongs();
+        else NotifySongsPage();
+    }
+
+    private List<TopSongRow> SongRows()
+    {
+        var rows = RankPopular(_allSongs, _query.Trim(), 0);
+        if (SongFilter.Trim() is { Length: > 0 } filter)
+            rows = RankPopular(rows.Select(r => r.Track).ToList(), filter, 0);
+        return SortSongRows(rows, SongSortMode, _allReleases.Concat(_allAppearsOn));
+    }
+
+    /// <summary>Orders the ranked <paramref name="rows"/>; the number shown is the place in the
+    /// list. By album: the releases' own order, songs by disc and track with their track numbers,
+    /// the first of each carrying its album; songs of no listed album last.</summary>
+    internal static List<TopSongRow> SortSongRows(List<TopSongRow> rows, string mode, IEnumerable<Album> albums)
+    {
+        if (mode == "plays") return rows;
+        var songs = rows.Select(r => r.Track);
+        if (mode != "album")
+        {
+            songs = mode switch
+            {
+                "newest" => songs.OrderByDescending(t => t.DisplayYear)
+                    .ThenByDescending(t => t.ReleaseDate ?? string.Empty, StringComparer.Ordinal)
+                    .ThenBy(t => t.Album, StringComparer.CurrentCultureIgnoreCase)
+                    .ThenBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber),
+                "added" => songs.OrderByDescending(t => t.DateAdded),
+                _ => songs.OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase),
+            };
+            return songs.Select((t, i) => new TopSongRow { Track = t, Rank = i + 1 }).ToList();
+        }
+
+        var place = new Dictionary<Guid, (int Index, Album Album)>();
+        foreach (var album in albums) place.TryAdd(album.Id, (place.Count, album));
+        var result = new List<TopSongRow>(rows.Count);
+        foreach (var group in songs.GroupBy(t => t.AlbumId)
+                     .OrderBy(g => place.TryGetValue(g.Key, out var p) ? p.Index : int.MaxValue))
+        {
+            var first = true;
+            var number = 0;
+            foreach (var t in group.OrderBy(t => t.DiscNumber <= 0 ? 1 : t.DiscNumber).ThenBy(t => t.TrackNumber))
+            {
+                number++;
+                result.Add(new TopSongRow
+                {
+                    Track = t,
+                    Rank = t.TrackNumber > 0 ? t.TrackNumber : number,
+                    GroupAlbum = first && place.TryGetValue(group.Key, out var p) ? p.Album : null,
+                });
+                first = false;
+            }
+        }
+        return result;
+    }
+
     /// <summary>The ranking the Songs list was last filled from (null once cleared).</summary>
     private List<TopSongRow>? _allSongsRanking;
 
-    /// <summary>Songs tab: the full ranking, streamed in slices (first slice synchronous).
-    /// Skipped when the ranking is the one already filled or in flight: a heart (FavoritesChanged)
-    /// or a play-count save (LibraryUpdated) used to reset every row of the list each time,
-    /// which stalled the page and tore down the row under the pointer or under an open menu.</summary>
+    /// <summary>Songs tab: the full ranking (sorted and filtered), of which <see cref="AllSongs"/>
+    /// holds the page on show. Skipped when the ranking is the one already filled or in flight: a
+    /// heart (FavoritesChanged) or a play-count save (LibraryUpdated) used to reset every row of
+    /// the list each time, which stalled the page and tore down the row under the pointer or under
+    /// an open menu. A sort, a filter or a search starts at the first page (their handlers reset
+    /// it); a library change keeps the page, as far as there still is one.</summary>
     private void FillAllSongs()
     {
-        var rows = RankPopular(_allSongs, _query.Trim(), 0);
-        if (_allSongsRanking != null && SameRows(_allSongsRanking, rows)) return;
-        // Same songs in the same order, the stream finished: new objects swap in place (#223).
-        if (_allSongsRanking != null && InPlaceUpdate.TryReplace(AllSongs, rows, RowKey))
+        var rows = SongRows();
+        if (_allSongsRanking == null || !SameRows(_allSongsRanking, rows)) _allSongsRanking = rows;
+        ShowSongsPage();
+    }
+
+    // ── Songs tab: pages of SongsPageSize (owner 12-17: "like 50 per tab") ──
+
+    /// <summary>Songs on one page of the Songs tab.</summary>
+    public const int SongsPageSize = ListPaging.PageSize;
+
+    /// <summary>The page on show, from 0.</summary>
+    private int _songsPage;
+
+    public int SongsPage => _songsPage;
+    /// <summary>Songs in the sorted, filtered list (every page).</summary>
+    public int SongsTotal => _allSongsRanking?.Count ?? 0;
+    public int SongsPageCount => ListPaging.PageCount(SongsTotal, SongsPageSize);
+    /// <summary>The pager shows only when there is more than one page.</summary>
+    public bool HasSongsPages => ListPaging.HasPages(SongsTotal, SongsPageSize);
+    public bool CanShowPreviousSongsPage => _songsPage > 0;
+    public bool CanShowNextSongsPage => _songsPage < SongsPageCount - 1;
+    /// <summary>"51–100 of 228".</summary>
+    public string SongsPageText => ListPaging.RangeText(_songsPage, SongsTotal, SongsPageSize);
+
+    /// <summary>Another page came up (not a refill of the same one): the view brings the list's top
+    /// into view.</summary>
+    public event EventHandler? SongsPageChanged;
+
+    [RelayCommand(CanExecute = nameof(CanShowPreviousSongsPage))]
+    private void PreviousSongsPage() => ShowSongsPage(_songsPage - 1);
+
+    [RelayCommand(CanExecute = nameof(CanShowNextSongsPage))]
+    private void NextSongsPage() => ShowSongsPage(_songsPage + 1);
+
+    /// <summary>Puts page <paramref name="page"/> (default: the current one, kept in range) of the
+    /// ranking into <see cref="AllSongs"/>. Rows keep their place in the whole list as their number.</summary>
+    internal void ShowSongsPage(int? page = null)
+    {
+        var rows = _allSongsRanking ?? new List<TopSongRow>();
+        var before = _songsPage;
+        _songsPage = ListPaging.Clamp(page ?? _songsPage, rows.Count, SongsPageSize);
+        var slice = rows.Skip(_songsPage * SongsPageSize).Take(SongsPageSize).ToList();
+        if (!SameRows(AllSongs, slice) && !InPlaceUpdate.TryReplace(AllSongs, slice, RowKey))
         {
-            _allSongsRanking = rows;
-            return;
+            var generation = ++_songsGeneration;
+            StreamingFill.Into(AllSongs, slice, generation, () => _songsGeneration, first: 30, chunk: 40);
         }
-        _allSongsRanking = rows;
-        var generation = ++_songsGeneration;
-        StreamingFill.Into(AllSongs, rows, generation, () => _songsGeneration, first: 30, chunk: 40);
         OnPropertyChanged(nameof(HasAllSongs));
+        NotifySongsPage();
+        if (page != null && _songsPage != before) SongsPageChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void NotifySongsPage()
+    {
+        OnPropertyChanged(nameof(SongsPage));
+        OnPropertyChanged(nameof(SongsTotal));
+        OnPropertyChanged(nameof(SongsPageCount));
+        OnPropertyChanged(nameof(HasSongsPages));
+        OnPropertyChanged(nameof(SongsPageText));
+        OnPropertyChanged(nameof(CanShowPreviousSongsPage));
+        OnPropertyChanged(nameof(CanShowNextSongsPage));
+        PreviousSongsPageCommand.NotifyCanExecuteChanged();
+        NextSongsPageCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Tiles per slice for the tab grids: one row with the switch, two rows per idle turn.</summary>
@@ -1117,25 +1238,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (IsTabSimilar) _ = LoadSimilarAsync();
         if (IsTabMissing) _ = LoadMissingAsync();
         TabChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    // ── Deezer fan count ──
-
-    private async Task LoadFansAsync()
-    {
-        if (_images == null) return;
-        if (_images.TryGetCachedFanCount(Artist.Id) is { } cached) FanCount = cached;
-        try
-        {
-            var fans = await _images.GetFanCountAsync(Artist.Id, ArtistName, _cts.Token).ConfigureAwait(false);
-            if (fans is not { } f || _cts.IsCancellationRequested) return;
-            await Dispatcher.UIThread.InvokeAsync(() => FanCount = f);
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            DebugLogger.Warn(DebugLogger.Category.UI, "Artist.Fans", ex.Message);
-        }
     }
 
     private void ResolveImage()
@@ -1243,7 +1345,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     partial void OnHeroArtPathChanged(string? value)
     {
         var generation = ++_heroGeneration;
-        if (string.IsNullOrEmpty(value)) { HeroBackgroundBrush = null; return; }
+        if (string.IsNullOrEmpty(value)) { HeroBackgroundBrush = null; HeroEdgeColor = null; return; }
         var path = value;
         _ = Task.Run(() =>
         {
@@ -1252,6 +1354,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             {
                 if (generation != _heroGeneration) return;
                 HeroBackgroundBrush = color is { } c ? BuildHeroBrush(c) : null;
+                HeroEdgeColor = color;
             });
         });
     }
@@ -1285,7 +1388,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         // Whatever the cache holds paints immediately; the refresh (if the entry is
         // stale or partial) swaps in behind it, so a revisited artist never shows a spinner.
         About = _info.TryGetCached(Artist.Id);
-        IsAboutLoading = true;
         try
         {
             var info = await _info.GetAsync(Artist.Id, ArtistName, _cts.Token).ConfigureAwait(false);
@@ -1302,11 +1404,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         catch (Exception ex)
         {
             DebugLogger.Warn(DebugLogger.Category.UI, "Artist.About", ex.Message);
-        }
-        finally
-        {
-            if (!_cts.IsCancellationRequested)
-                await Dispatcher.UIThread.InvokeAsync(() => IsAboutLoading = false);
         }
     }
 
@@ -1404,7 +1501,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
 
     public void ApplyFilter(string query)
     {
-        _query = query ?? string.Empty;
+        var next = query ?? string.Empty;
+        if (next != _query) _songsPage = 0; // a new search starts the Songs list at its first page
+        _query = next;
         ApplyLists();
     }
 
@@ -1446,6 +1545,24 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     [RelayCommand]
     private Task SendArtistToFolder() => MetadataHelper.OpenSendToFolderDialog(GetAllTracks());
 
+    /// <summary>GitHub #326: every song of the artist → Find Lyrics with "upgrade" on, started at once
+    /// (<see cref="MetadataHelper.OpenUpgradeLyricsDialog"/>). Test seam: what the row opens.</summary>
+    internal Func<IReadOnlyList<Track>, Task> OpenUpgradeLyrics { get; set; } = MetadataHelper.OpenUpgradeLyricsDialog;
+
+    [RelayCommand]
+    private Task UpgradeArtistLyrics()
+    {
+        var tracks = GetAllTracks();
+        return tracks.Count == 0 ? Task.CompletedTask : OpenUpgradeLyrics(tracks);
+    }
+
+    /// <summary>The row's label: "Upgrade Lyrics", or the way back to a Find Lyrics run still open
+    /// (GitHub #214: that run comes back instead of a new one). Read as the menu opens.</summary>
+    [ObservableProperty] private string _upgradeLyricsHeader = Loc.T("ArtistDetail.UpgradeLyrics");
+
+    internal void RefreshUpgradeLyricsHeader() =>
+        UpgradeLyricsHeader = MetadataHelper.PendingFindLyricsMenuHeader() ?? Loc.T("ArtistDetail.UpgradeLyrics");
+
     [RelayCommand]
     private void PlayAll()
     {
@@ -1475,11 +1592,19 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         _player.AddRangeToQueue(GetAllTracks(), ArtistName);
     }
 
+    /// <summary>GitHub #318: the header menu's Add to Playlist, with the songs Play All plays.</summary>
+    [RelayCommand]
+    private Task AddAllToPlaylist()
+    {
+        var tracks = GetAllTracks();
+        return tracks.Count == 0 || _sidebar == null ? Task.CompletedTask : _sidebar.OpenAddToPlaylistAsync(tracks);
+    }
+
     [RelayCommand]
     private void PlayLatestRelease()
     {
         var album = LatestRelease;
-        if (album == null || album.Tracks.Count == 0) return;
+        if (album == null || album.EditionTracks.Count == 0) return;
         // The album page's order (a linked song at the place its link names, Discord 12-13).
         var tracks = AlbumTile.EditionOrder(album);
         _player.WithSource(PlaySource.ForAlbum(album)).PlayAll(tracks);
@@ -1495,6 +1620,30 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         if (track == null) return;
         if (track.IsNowPlaying) { _player.PlayPauseCommand.Execute(null); return; }
         PlaySong(track);
+    }
+
+    /// <summary>The Play button over a row's artwork.</summary>
+    [RelayCommand]
+    private void TogglePlayRow(TopSongRow? row)
+    {
+        if (row == null) return;
+        if (row.Track.IsNowPlaying) { _player.PlayPauseCommand.Execute(null); return; }
+        PlayRow(row);
+    }
+
+    /// <summary>Plays a row and goes on down the list it stands in: Top Favorites, the Songs list
+    /// in the order it shows, else (Top Songs) every song by plays.</summary>
+    [RelayCommand]
+    private void PlayRow(TopSongRow? row)
+    {
+        if (row == null) return;
+        var rows = FavoriteSongs.Contains(row) ? FavoriteSongs.ToList()
+            : _allSongsRanking is { } list && list.Contains(row) ? list
+            : RankPopular(_allSongs, string.Empty, 0);
+        var songs = rows.Select(r => r.Track).ToList();
+        var index = songs.IndexOf(row.Track);
+        if (index < 0) { songs.Insert(0, row.Track); index = 0; }
+        _player.WithSource(PlaySource.ForArtist(ArtistName)).ReplaceQueueAndPlay(songs, index);
     }
 
     [RelayCommand]
@@ -1611,9 +1760,9 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     }
 
     /// <summary>
-    /// Keeps the picked Deezer account for this artist: its photo and fan count now, and the
-    /// About card from the MusicBrainz artist linked to that account (MusicBrainz or Wikidata
-    /// know the link for most artists; without one the About card stays automatic).
+    /// Keeps the picked Deezer account for this artist: its photo and Similar Artists now, and the
+    /// About pop-up from the MusicBrainz artist linked to that account (MusicBrainz or Wikidata
+    /// know the link for most artists; without one the About pop-up stays automatic).
     /// </summary>
     public async Task ApplyArtistPickAsync(DeezerArtistPhotos.SearchHit pick)
     {
@@ -1621,7 +1770,6 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         var old = ImagePath;
         var path = await _images.PinDeezerArtistAsync(Artist, pick, _cts.Token);
         HasArtistInfoPick = true;
-        FanCount = pick.Fans;
         ShowPortrait(old, path);
         ReloadSimilar();
 
@@ -1641,12 +1789,12 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
             if (_info.GetPinnedMusicBrainzId(Artist.Id) == null) return;
             _info.SetPinnedMusicBrainzId(Artist.Id, null);
             About = null;
-            _ = LoadAboutAsync();
+            AboutTask = LoadAboutAsync();
             return;
         }
         _info.SetPinnedMusicBrainzId(Artist.Id, mbid);
         About = null;
-        _ = LoadAboutAsync();
+        AboutTask = LoadAboutAsync();
     }
 
     /// <summary>"Use Automatic Artist Info": forgets the pick and looks the artist up by name again.</summary>
@@ -1660,12 +1808,11 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
         HasArtistInfoPick = false;
         // Apple's picture, or none: the picked account's photo goes either way.
         ShowPortrait(old, path);
-        _ = LoadFansAsync();
         ReloadSimilar();
         if (pinnedFacts)
         {
             About = null;
-            _ = LoadAboutAsync();
+            AboutTask = LoadAboutAsync();
         }
     }
 
@@ -1740,6 +1887,7 @@ public partial class ArtistDetailViewModel : ViewModelBase, ISearchable, IDispos
     {
         StopArtistVideo();
         UnwatchArtistVideoSettings();
+        UnwatchArtistArtSettings();
         _cts.Cancel();
         _cts.Dispose();
         _songsGeneration++; // stops an in-flight Songs-tab slice fill

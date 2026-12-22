@@ -120,6 +120,9 @@ public class PlaybackBarSpreadControlsTests
     [AvaloniaFact]
     public void StockWidth_AndTheLyricsPagePill_LookTheSameWithTheOptionOn()
     {
+        // The ring's width is an app resource (IslandOutlineThickness, Settings › Appearance ›
+        // Borders): without the app's styles the ring had no width and the track box more room.
+        AddToPlaylistDialogTests.EnsureAppStyles();
         var player = MakePlayer();
         player.IslandSpreadControls = true;
         var bar = new PlaybackBarView { DataContext = player, CompactWhenLyricsPageActive = false };

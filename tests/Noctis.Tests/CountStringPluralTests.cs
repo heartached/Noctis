@@ -93,6 +93,29 @@ public class CountStringPluralTests
         finally { Loc.Instance.SetCulture("en"); }
     }
 
+    /// <summary>Dutch (GitHub #308): one|other like English, so 0 and 21 take the plural; the count
+    /// groups thousands with a dot.</summary>
+    [AvaloniaFact]
+    public void Dutch_HasTwoForms_OneIsSingular()
+    {
+        try
+        {
+            Loc.Instance.SetCulture("nl");
+            foreach (var (key, args) in PluralKeys)
+                foreach (var count in new long[] { 0, 1, 2, 21 }) AssertClean(Loc.Plural(key, count, args), $"nl {key} n={count}");
+            Assert.Equal("0 nummers", Loc.Plural("Count.Songs", 0));
+            Assert.Equal("1 nummer", Loc.Plural("Count.Songs", 1));
+            Assert.Equal("2 nummers", Loc.Plural("Count.Songs", 2));
+            Assert.Equal("21 nummers", Loc.Plural("Count.Songs", 21));
+            Assert.Equal("1.234 nummers", Loc.Plural("Count.Songs", 1234));
+            Assert.Equal("1 artiest geselecteerd", Loc.Plural("Metadata.ArtistsSelected", 1));
+            Assert.Equal("2 artiesten geselecteerd", Loc.Plural("Metadata.ArtistsSelected", 2));
+            Assert.Equal("1 van 1 nummer geïmporteerd", Loc.Plural("Mobile.Import.Result", 1, 1));
+            Assert.Equal("2 van 3 nummers geïmporteerd", Loc.Plural("Mobile.Import.Result", 3, 2));
+        }
+        finally { Loc.Instance.SetCulture("en"); }
+    }
+
     [AvaloniaFact]
     public void Arabic_HasSixForms_AndEachCountTakesItsOwn()
     {

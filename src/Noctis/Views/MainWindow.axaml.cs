@@ -18,6 +18,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 {
 
     private TaskbarIntegrationService? _taskbar;
+    private Helpers.VolumeChangeHook? _volumeHook;
     private SmtcService? _smtc;
     private MprisService? _mpris;
     private LinuxResumeWatcher? _resumeWatcher;
@@ -124,6 +125,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// the accent-link names in song lists (Styles.axaml) to the plain text colour.</summary>
     private void ApplyTrackLinkAccent(bool accent) => Classes.Set("plain-track-links", !accent);
 
+    /// <summary>Discord 12-19: Settings › Highlight Clicked Song off (quiet-click-select: a row picked
+    /// by a plain click shows no mark) and Playing Song Highlight "Title Only" (playing-title-only:
+    /// no fill on the playing row, its title in the accent). Styles.axaml and each list's styles.</summary>
+    internal static void ApplySongRowMarks(StyledElement window, SettingsViewModel settings)
+    {
+        window.Classes.Set("quiet-click-select", !settings.HighlightClickedSong);
+        window.Classes.Set("playing-title-only", settings.PlayingSongHighlight == SettingsViewModel.PlayingHighlightTitleOnly);
+    }
+
     private EventHandler? _accentWindowTintGlassHandler;
     private EventHandler? _themeResourcesApplyingHandler;
 
@@ -216,6 +226,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     private SidebarResizeGrip? _sidebarGrip;
     private SidebarMotion? _sidebarMotion;
     private int _sidebarHoverEpoch;
+    /// <summary>Set while the saved sidebar state is applied at start-up: it lands at once.</summary>
+    private bool _sidebarRestoring;
     private Border? _lyricsPanelWrapper;
     private DockPanel? _contentDockPanel;
     private DockPanel? _rootPanel;
@@ -515,6 +527,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         InitializeComponent();
         Services.StartupTrace.Mark("mainwindow-xaml-initialized");
+        WireTopBarTitleInset();
         // Menus, submenus and tooltips frost in this window's overlay layer while Liquid Glass
         // is on (GitHub #169); other windows' frost in their own popups.
         GlassMenus.SetHost(this, true);
@@ -549,6 +562,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         };
 
         WireWindowLevelHandlers();
+        // Settings › Appearance › Title Bar: the system bar or the page up to the top edge.
+        InitializeTitleBar();
     }
 
     /// <summary>Shows a non-fatal "couldn't finish starting" notice. Never throws.</summary>
@@ -749,8 +764,18 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         && !name.EndsWith("StatusIsError", StringComparison.Ordinal)
         && !(name.StartsWith("Is", StringComparison.Ordinal)
              && (name.EndsWith("TabSelected", StringComparison.Ordinal) || name.EndsWith("TabVisible", StringComparison.Ordinal)))
+        // Disk Usage: its sizes and loading circles live on the sheet alone (12-16).
+        && !name.StartsWith("Storage", StringComparison.Ordinal) && !name.StartsWith("IsStorage", StringComparison.Ordinal)
+        // Statistics: its figures live on the sheet alone, and a play logged while the tab is
+        // shown refreshes them (owner 12-20).
+        && !name.StartsWith("Stats", StringComparison.Ordinal)
+        && name is not (nameof(SettingsViewModel.TotalPlays) or nameof(SettingsViewModel.TimeListened)
+            or nameof(SettingsViewModel.HasPlays) or nameof(SettingsViewModel.LibrarySummary)
+            or nameof(SettingsViewModel.AvgTrackLength))
         && name is not (nameof(SettingsViewModel.SelectedSettingsTab) or nameof(SettingsViewModel.SelectedTabTitle)
             or nameof(SettingsViewModel.SelectedTabDescription) or nameof(SettingsViewModel.SearchQuery)
+            or nameof(SettingsViewModel.SelectedTabSubTabs) or nameof(SettingsViewModel.SelectedSubTabKey)
+            or nameof(SettingsViewModel.IsSubTabStripVisible) or nameof(SettingsViewModel.IsSearchActive)
             or nameof(SettingsViewModel.DevLogText) or nameof(SettingsViewModel.DevLogsCopied));
 
     /// <summary>Reads a theme surface color from Application resources for the active
@@ -810,12 +835,18 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                         ApplyArtworkAccent();
                     else if (e.PropertyName == nameof(SettingsViewModel.AccentTrackLinks))
                         ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
+                    else if (e.PropertyName is nameof(SettingsViewModel.HighlightClickedSong) or nameof(SettingsViewModel.PlayingSongHighlight))
+                        ApplySongRowMarks(this, vm.Settings);
                     else if (e.PropertyName == nameof(SettingsViewModel.TintWindowWithAccent))
                         ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
+                    else if (e.PropertyName == nameof(SettingsViewModel.Borders))
+                        (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 };
                 vm.Settings.PropertyChanged += _artworkAccentSettingsHandler;
                 ApplyTrackLinkAccent(vm.Settings.AccentTrackLinks);
+                ApplySongRowMarks(this, vm.Settings);
                 ApplyAccentWindowTint(vm.Settings.TintWindowWithAccent);
+                (Avalonia.Application.Current as App)?.SetBorders(vm.Settings.Borders);
                 _accentWindowTintGlassHandler = (_, _) => RefreshLiquidGlassForAccentTint();
                 App.AccentApplied += _accentWindowTintGlassHandler;
                 _themeResourcesApplyingHandler = (_, _) => FollowThemeWithLiquidGlass();
@@ -880,6 +911,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
                 InitializeQueuePopupBinding(vm);
                 InitializeTaskbarButtons(vm);
+                // Discord (jfoifs): a card or drive arriving / leaving, for the drive check.
+                if (Helpers.PlatformHelper.IsWindows)
+                    _volumeHook = new Helpers.VolumeChangeHook(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero, vm.NotifyVolumesChanged);
                 InitializeTrayIcon(vm);
                 _trayHost = LinuxTrayHost.TryStart();
                 _smtc = new SmtcService(vm.Player, TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
@@ -1138,12 +1172,20 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                                        || (_sidebarWrapper.IsPointerOver
                                            && vm.Settings.SidebarHoverExpand);
                         ++_sidebarHoverEpoch; // a pending hover move must not undo this
+                        var pageLeft = (pinned ? SidebarOpenWidth(vm) : SidebarEdgePeek.RailWidth) + SidebarPageInset;
+                        // Owner 12-17: the saved state restored at start-up (the settings load, or
+                        // this catch-up call) lands at once; only a toggle afterwards moves.
+                        if (_sidebarRestoring || !vm.Settings.IsSettingsLoaded)
+                        {
+                            RestoreSidebar(vm, expanded, overPage: !pinned);
+                            if (_rootPanel != null) SidebarMotion.PlacePage(_rootPanel, pageLeft);
+                            return;
+                        }
                         MoveSidebar(vm, expanded, overPage: !pinned);
                         // The page takes its new margin in one layout and slides there with
                         // the rail's edge (render transform), instead of jumping at once.
                         if (_rootPanel != null)
-                            SidebarMotion.SlidePage(_rootPanel,
-                                (pinned ? SidebarOpenWidth(vm) : SidebarEdgePeek.RailWidth) + SidebarPageInset, opening: pinned);
+                            SidebarMotion.SlidePage(_rootPanel, pageLeft);
                     };
                     vm.Settings.SidebarAlwaysExpandedChanged += _sidebarAlwaysExpandedHandler;
 
@@ -1191,8 +1233,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
                     if (hiddenBeforeWiring && vm.IsSidebarHidden)
                         _mainVmPropertyChangedHandler(vm, new System.ComponentModel.PropertyChangedEventArgs(nameof(MainWindowViewModel.IsSidebarHidden)));
                     // The settings load may have finished before this subscription existed,
-                    // so apply the current value once now (idempotent).
-                    _sidebarAlwaysExpandedHandler(vm.Settings, vm.Settings.SidebarAlwaysExpanded);
+                    // so apply the current value once now (idempotent, without a motion).
+                    _sidebarRestoring = true;
+                    try { _sidebarAlwaysExpandedHandler(vm.Settings, vm.Settings.SidebarAlwaysExpanded); }
+                    finally { _sidebarRestoring = false; }
                 }
 
             }
@@ -1223,6 +1267,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         });
     }
 
+    /// <summary>The state <see cref="MoveSidebar"/> ends in, at once (start-up restore).</summary>
+    private void RestoreSidebar(MainWindowViewModel vm, bool expanded, bool overPage)
+    {
+        if (_sidebarWrapper is not { } rail || _sidebarMotion == null) return;
+        vm.Sidebar.IsExpanded = expanded;
+        rail.Background = expanded && overPage ? SidebarOverPageBacking(vm) : null;
+        _sidebarMotion.Snap(expanded ? SidebarOpenWidth(vm) : SidebarEdgePeek.RailWidth);
+    }
+
     /// <summary>The page's left margin past the rail's width: the rail's 8 px margin and the
     /// 8 px gap the resize grip fills.</summary>
     private const double SidebarPageInset = Noctis.Views.SidebarResizeGrip.RailLeft + 8;
@@ -1244,10 +1297,15 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         // Not a rail, nor one closing (its labels stay up until it is narrow).
         if (!pinned && !(vm.Sidebar.IsExpanded && _sidebarMotion.TargetWidth > SidebarEdgePeek.RailWidth)) return;
         var width = SidebarOpenWidth(vm);
-        var opening = width > _sidebarMotion.TargetWidth;
+        if (!vm.Settings.IsSettingsLoaded)
+        {
+            RestoreSidebar(vm, expanded: true, overPage: !pinned);
+            if (pinned && _rootPanel != null) SidebarMotion.PlacePage(_rootPanel, width + SidebarPageInset);
+            return;
+        }
         MoveSidebar(vm, expanded: true, overPage: !pinned);
         if (pinned && _rootPanel != null)
-            SidebarMotion.SlidePage(_rootPanel, width + SidebarPageInset, opening);
+            SidebarMotion.SlidePage(_rootPanel, width + SidebarPageInset);
     }
 
     /// <summary>
@@ -1638,6 +1696,13 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// </summary>
     internal void RestoreWindowPlacementAtLaunch(string dataDirectory)
     {
+        // The title bar before the size: the saved size is the client area's. Merged only by the
+        // settings load, the caption's 31 px joined a client area already restored, and the window
+        // came back that much taller at every start (live 12-16: 1000, 1031, 1062, 1093).
+        if (DataContext is MainWindowViewModel vm)
+            vm.Settings.TitleBarStyle = TitleBarStyleSettings.Parse(
+                PersistenceService.ReadStringSettingAtLaunch(dataDirectory, nameof(AppSettings.TitleBarStyle))).ToString();
+
         var x = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowX), double.NaN);
         var y = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowY), double.NaN);
         var width = PersistenceService.ReadDoubleSettingAtLaunch(dataDirectory, nameof(AppSettings.WindowWidth), double.NaN);
@@ -2131,6 +2196,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         _detachReopenActivation = null;
 
         _taskbar?.Dispose();
+        _volumeHook?.Dispose();
+        _volumeHook = null;
         _smtc?.Dispose();
         _smtc = null;
         _mpris?.Dispose();
@@ -2836,6 +2903,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         // presses that control. After a mouse click it stays play/pause, so clicking Next and
         // then pressing Space doesn't skip again.
         if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Space or Key.Enter && IsKeyboardFocusedControl(e.Source)) return;
+        // Cover Flow with the focus (12-17): Space and Enter play its middle cover (pause it when
+        // it is the one playing), the same rule as a click on it.
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Space or Key.Enter
+            && e.Source is CoverFlowView { DataContext: CoverFlowViewModel { HasItems: true } }) return;
 
         // An unmodified key (Space, or whatever the user bound) must still type in an
         // edit box: typing a space in the search box stays typing a space. Ctrl+←/→ in
@@ -3000,6 +3071,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             // A plugin's view is the topmost surface in Settings: back to its page, like the
             // Back pill (a search typed in it isn't thrown away with Settings).
             vm.Settings.ClosePluginViewCommand.Execute(null);
+        }
+        else if (vm.IsSettingsModalOpen && vm.Settings.IsIntegrationPopupOpen)
+        {
+            // Integrations' pop-up over the sheet (owner 12-17): Esc closes it, not Settings.
+            vm.Settings.CloseIntegrationPopupCommand.Execute(null);
         }
         else if (vm.IsSettingsModalOpen)
         {
@@ -3198,6 +3274,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// <summary>Re-applies the selection class to the realized rows (they are recycled).</summary>
     private void SyncQueueSelectionVisuals(ListBox listBox)
     {
+        // One selected row is a quiet fill, two or more have the outline, as in the song lists.
+        listBox.Classes.Set(TrackListKeys<Track>.MultiClass, _queueSelection is { Count: > 1 });
+        listBox.Classes.Set(TrackListKeys<Track>.ClickClass, _queueSelection is { IsClickPick: true });
         foreach (var container in listBox.GetRealizedContainers())
             container.Classes.Set(QueueSelectedClass,
                 _queueSelection?.Contains(listBox.IndexFromContainer(container)) == true);
@@ -3246,6 +3325,16 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
     private void OnQueueKeyDown(object? sender, KeyEventArgs e)
     {
+        // GitHub #325: Escape during a row drag cancels it: the rows go back, nothing moves and the
+        // selection stays. It used to clear the selection under the drag (or close the panel), and
+        // the drop then moved the held row alone, not the block the card showed.
+        if (e.Key == Key.Escape && _queueDragActive)
+        {
+            _queuePendingCollapseRow = -1;
+            ResetQueueDragState();
+            e.Handled = true;
+            return;
+        }
         if (DataContext is not MainWindowViewModel vm || _queueSelection is not { } selection) return;
         if (e.Source is TextBox || !IsQueueKeyTarget()) return;
 
@@ -3308,6 +3397,9 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     /// out), or null for a one-row drag; re-read when the dragged row's index shifts.</summary>
     private int[]? _queueDragBlock;
     private int _queueDragBlockSource = -1;
+    /// <summary>GitHub #325: how far the card reaches above the held row (the carried rows
+    /// before it in the queue): the card's top is the held row's top less this.</summary>
+    private double _queueDragCardLead;
     /// <summary>Last pointer Y in the list's coordinates, and the card's top in the wrapper's.</summary>
     private double _queueDragPointerY;
     private double _queueDragCardTop;
@@ -3335,7 +3427,11 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             var listBox = this.FindControl<ListBox>("QueuePopupListBox");
             var preview = this.FindControl<Border>("QueueDragPreview");
             if (listBox == null || preview == null) return null;
-            return _queueLiquid = new LiquidReorder(this, listBox, preview, () => preview.DataContext = null);
+            return _queueLiquid = new LiquidReorder(this, listBox, preview, () =>
+            {
+                preview.DataContext = null;
+                ClearQueueDragCardRows();
+            });
         }
     }
 
@@ -3408,8 +3504,8 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         _queueDragPointerY = e.GetPosition(listBox).Y;
         _queueDragCardTop = e.GetPosition(wrapper).Y - _queueDragRowOffsetY;
-        liquid.MoveCardTo(_queueDragCardTop);
         UpdateQueueDragTarget(liquid, vm.Player, listBox, wrapper);
+        liquid.MoveCardTo(_queueDragCardTop - _queueDragCardLead);
         QueueDragFrameRequest();
     }
 
@@ -3427,6 +3523,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             _queueDragBlock = QueueDragBlock(player, source);
             _queueDragBlockSource = source;
             liquid.SourceRows = _queueDragBlock;
+            _queueDragCardLead = FillQueueDragCard(player, _queueDragBlock, source, liquid.Pitch);
         }
         var target = LiquidReorder.NearestSlot(listBox, wrapper, _queueDragCardTop + _queueDragRowHeight / 2);
         if (target < 0) return;
@@ -3519,13 +3616,64 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
             if (badge.Child is TextBlock count)
                 count.Text = (_queueDragBlock?.Length ?? 1).ToString(System.Globalization.CultureInfo.CurrentCulture);
         }
+        _queueDragCardLead = FillQueueDragCard(player, _queueDragBlock, source, liquid.Pitch);
         // Start exactly over the grabbed row so the lift reads as the row rising.
         var rowTop = rowControl.TranslatePoint(new Point(0, 0), wrapper)?.Y
                      ?? e.GetPosition(wrapper).Y - _queueDragRowOffsetY;
         _queueDragCardTop = rowTop;
         _queueDragPointerY = e.GetPosition(listBox).Y;
-        liquid.Begin(rowTop);
+        liquid.Begin(rowTop - _queueDragCardLead);
         return true;
+    }
+
+    /// <summary>
+    /// GitHub #325: the card carries every row of the dragged block, in queue order, stacked at
+    /// the list's row pitch, so each song sits over its own slot of the gap the block opens (only
+    /// the held row showed before, the rest of the gap read as empty space). The held row is the
+    /// card's own (with the count badge); the others are built from QueueDragCardRow around it.
+    /// Rows farther from the held one than the window is tall can never be on screen while the
+    /// pointer is in the window, so they are left out (Ctrl+A on a long queue would build them
+    /// all). Returns how far the card reaches above the held row.
+    /// </summary>
+    private double FillQueueDragCard(PlayerViewModel player, int[]? block, int source, double pitch)
+    {
+        ClearQueueDragCardRows();
+        if (block == null || pitch <= 0
+            || this.FindControl<StackPanel>("QueueDragRows") is not { } stack
+            || this.FindControl<Grid>("QueueDragHeldRow") is not { } held
+            || this.FindControl<Border>("QueueDragPreview")?.Resources["QueueDragCardRow"] is not Avalonia.Controls.Templates.IDataTemplate template)
+            return 0;
+        var rank = Array.IndexOf(block, source);
+        if (rank < 0) return 0;
+        stack.Spacing = Math.Max(0, pitch - held.Height);
+        var reach = (int)Math.Ceiling(Bounds.Height / pitch) + 1;
+        var first = Math.Max(0, rank - reach);
+        var last = Math.Min(block.Length - 1, rank + reach);
+        var rows = player.QueueRows;
+        Control? Build(int k)
+        {
+            if (block[k] >= rows.Count || template.Build(rows[block[k]]) is not { } row) return null;
+            row.DataContext = rows[block[k]];
+            return row;
+        }
+        var above = 0;
+        for (var k = rank - 1; k >= first; k--)
+        {
+            if (Build(k) is not { } row) continue;
+            stack.Children.Insert(0, row);
+            above++;
+        }
+        for (var k = rank + 1; k <= last; k++)
+            if (Build(k) is { } row) stack.Children.Add(row);
+        return above * pitch;
+    }
+
+    /// <summary>Takes the carried rows off the card, leaving the held row.</summary>
+    private void ClearQueueDragCardRows()
+    {
+        if (this.FindControl<StackPanel>("QueueDragRows") is not { } stack) return;
+        for (var i = stack.Children.Count - 1; i >= 0; i--)
+            if (stack.Children[i].Name != "QueueDragHeldRow") stack.Children.RemoveAt(i);
     }
 
     private void QueueDragFrameRequest()
@@ -3628,7 +3776,10 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
 
         // The landing spot is the target slot's layout position (its row is sliding away
         // from it), plus the row card's own 1px top margin inside the item.
-        var landing = LiquidReorder.SlotTop(listBox, landingRow, wrapper) is { } top ? top + 1 : liquid.CardY;
+        // GitHub #325: the card reaches above the held row by the carried rows before it.
+        var landing = LiquidReorder.SlotTop(listBox, landingRow, wrapper) is { } top
+            ? top + 1 - _queueDragCardLead
+            : liquid.CardY;
         _queueDragActive = false;
         _queueDragTrack = null;
         _queueDragRow = null;
@@ -3664,6 +3815,7 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
         _queueDragTrack = null;
         _queueDragRow = null;
         _queueDragBlock = null;
+        _queueDragCardLead = 0;
     }
 
     // ── GitHub #88: rubber-band selection ────────────────────────────────────
@@ -4042,5 +4194,12 @@ public partial class MainWindow : Window, IPageKeyOverlayHost
     private void OnArtistAboutBackdropTapped(object? sender, TappedEventArgs e)
     {
         if (DataContext is MainWindowViewModel vm) vm.CloseArtistAboutCommand.Execute(null);
+    }
+
+    /// <summary>The View menu's "View Options" row (Songs): the menu closes before the row's
+    /// command opens the dialog, or it would stay open behind it.</summary>
+    private void OnSongsViewOptionsRowClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (this.FindControl<Button>("ViewMenuButton")?.Flyout is { } flyout) flyout.Hide();
     }
 }

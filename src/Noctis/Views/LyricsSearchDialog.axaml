@@ -192,52 +192,65 @@
         <!-- One row per source on the left (rows that found nothing are dimmed);
              the selected answer's match and lyrics on the right. -->
         <Grid Grid.Row="2" ColumnDefinitions="200,16,*" Margin="28,0,28,24">
-            <ListBox Grid.Column="0" Classes="ls-results"
-                     ItemsSource="{Binding Results}"
-                     SelectedItem="{Binding SelectedResult}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:LyricsSearchResultRow">
-                        <Border Classes="pill-well ls-row" CornerRadius="16" Padding="14,10">
-                            <StackPanel Spacing="2" Opacity="{Binding RowOpacity}">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Grid.Column="0" Text="{Binding Source}" FontSize="13" FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    <Border Grid.Column="1" CornerRadius="999" Padding="7,1" Margin="6,0,0,0"
-                                            Background="{DynamicResource AccentColorBrush}"
-                                            IsVisible="{Binding IsBest}" VerticalAlignment="Center">
-                                        <TextBlock Text="{loc:T LyricsSearch.Best}" FontSize="10" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource AccentForegroundBrush}" />
-                                    </Border>
-                                </Grid>
-                                <TextBlock Text="{Binding FormatLabel}" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
-                                <!-- lrc.red's row when it has the song only line-synced or plain: its
-                                     in-house model can time every word (one request per press). -->
-                                <TextBlock Text="{Binding ModelSyncStatus}" FontSize="11" Opacity="0.65" TextWrapping="Wrap"
-                                           Margin="0,4,0,0" IsVisible="{Binding HasModelSyncStatus}" />
-                                <Button Classes="pill-secondary ls-model"
-                                        BorderThickness="1"
-                                        Margin="0,6,0,0" Padding="10,4" FontSize="11.5" HorizontalAlignment="Left"
-                                        IsVisible="{Binding CanModelSync}"
-                                        Command="{Binding $parent[ListBox].((vm:LyricsSearchViewModel)DataContext).WordSyncWithLrcRedCommand}"
-                                        CommandParameter="{Binding}"
-                                        AutomationProperties.Name="{Binding ModelSyncLabel}">
-                                    <TextBlock Text="{Binding ModelSyncLabel}" TextWrapping="Wrap" />
-                                </Button>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+            <DockPanel Grid.Column="0">
+                <!-- GitHub #317: no source has it right: time or fix this song's lyrics in the Studio. -->
+                <Button x:Name="StudioButton" DockPanel.Dock="Bottom"
+                        Classes="pill-secondary ls-head-pill"
+                        Margin="0,12,0,0"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        ToolTip.Tip="{loc:T LyricsSearch.StudioTip}"
+                        AutomationProperties.Name="{loc:T LyricsStudio.Title}"
+                        Command="{Binding OpenInStudioCommand}"
+                        IsVisible="{Binding CanOpenStudio}">
+                    <TextBlock Text="{loc:T LyricsStudio.Title}" TextTrimming="CharacterEllipsis" />
+                </Button>
+                <ListBox Classes="ls-results"
+                         ItemsSource="{Binding Results}"
+                         SelectedItem="{Binding SelectedResult}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LyricsSearchResultRow">
+                            <Border Classes="pill-well ls-row" CornerRadius="16" Padding="14,10">
+                                <StackPanel Spacing="2" Opacity="{Binding RowOpacity}">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding Source}" FontSize="13" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <Border Grid.Column="1" CornerRadius="999" Padding="7,1" Margin="6,0,0,0"
+                                                Background="{DynamicResource AccentColorBrush}"
+                                                IsVisible="{Binding IsBest}" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:T LyricsSearch.Best}" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentForegroundBrush}" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="{Binding FormatLabel}" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
+                                    <!-- lrc.red's row when it has the song only line-synced or plain: its
+                                         in-house model can time every word (one request per press). -->
+                                    <TextBlock Text="{Binding ModelSyncStatus}" FontSize="11" Opacity="0.65" TextWrapping="Wrap"
+                                               Margin="0,4,0,0" IsVisible="{Binding HasModelSyncStatus}" />
+                                    <Button Classes="pill-secondary ls-model"
+                                            BorderThickness="1"
+                                            Margin="0,6,0,0" Padding="10,4" FontSize="11.5" HorizontalAlignment="Left"
+                                            IsVisible="{Binding CanModelSync}"
+                                            Command="{Binding $parent[ListBox].((vm:LyricsSearchViewModel)DataContext).WordSyncWithLrcRedCommand}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.Name="{Binding ModelSyncLabel}">
+                                        <TextBlock Text="{Binding ModelSyncLabel}" TextWrapping="Wrap" />
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
 
-            <Border Grid.Column="2" Classes="pill-well" CornerRadius="20">
+            <Border Grid.Column="2" Classes="pill-well" CornerRadius="20" ClipToBounds="True" Padding="0,10">
                 <Panel>
                     <DockPanel IsVisible="{Binding HasPreview}">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding PreviewDetail}"
-                                   FontSize="11.5" Opacity="0.5" Margin="18,14,18,0"
+                                   FontSize="11.5" Opacity="0.5" Margin="18,4,18,0"
                                    TextTrimming="CharacterEllipsis" />
                         <!-- Right padding is the overlay scrollbar's lane, so it never sits on the text. -->
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                                      Padding="18,8,18,16">
+                        <ScrollViewer x:Name="PreviewScroller" Classes="well-scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                      Padding="18,8,18,6">
                             <SelectableTextBlock Text="{Binding PreviewText}" FontSize="13" TextWrapping="Wrap" LineHeight="20" />
                         </ScrollViewer>
                     </DockPanel>

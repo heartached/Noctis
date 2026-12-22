@@ -32,7 +32,7 @@ public class PlaylistNewBadgeDaysTests : IDisposable
         return new PlaylistAddedConverter().Convert(values, typeof(bool), "new", CultureInfo.InvariantCulture);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Converter_FollowsTheChosenDays_SevenWhenNotGiven()
     {
         var fiveDaysAgo = DateTime.UtcNow.AddDays(-5);
@@ -46,7 +46,7 @@ public class PlaylistNewBadgeDaysTests : IDisposable
         Assert.Equal(true, New(DateTime.UtcNow.AddHours(-20), 1));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Settings_DefaultIsSeven_AndAHandEditedValueSnaps()
     {
         Assert.Equal(7, new AppSettings().PlaylistNewBadgeDays);

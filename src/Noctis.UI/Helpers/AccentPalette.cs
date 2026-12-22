@@ -107,6 +107,12 @@ public static class AccentPalette
             // page (or a pale one on Light) still draws a visible edge.
             ["SelectionFillBrush"]           = new SolidColorBrush(color, isLightTheme ? 0.16 : 0.2),
             ["SelectionStrokeBrush"]         = new SolidColorBrush(accentTextExact, 0.9),
+            // One selected song row (Discord 12-17): a fill with no outline that is also where the
+            // arrow keys are, so it must read on the page and on the now-playing row (the accent
+            // box, where the 20 % accent plate vanishes). The theme's text colour with a hint of
+            // the accent, at 25 %, as the row reveal's wash: TrackListKeys1217Tests checks it on
+            // every theme's page and every preset's now-playing row.
+            ["SelectionQuietFillBrush"]      = new SolidColorBrush(Mix(themeRowForeground, color, 0.15), 0.25),
             ["ToggleSwitchFillOn"]                 = new SolidColorBrush(color),
             ["ToggleSwitchFillOnPointerOver"]      = new SolidColorBrush(light1),
             ["ToggleSwitchFillOnPressed"]          = new SolidColorBrush(dark1),

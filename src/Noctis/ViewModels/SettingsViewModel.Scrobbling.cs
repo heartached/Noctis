@@ -99,6 +99,8 @@ public partial class SettingsViewModel
         ScrobbleNowPlaying = defaults.ScrobbleNowPlaying;
         IsNotScrobbledListOpen = false;
         OnScrobbleExclusionsChanged();
+        // Integrations design C: the own-server field folds away again, as on a fresh install.
+        IsListenBrainzServerFieldShown = false; // the address itself is reset to blank with the account
     }
 
     private void RelabelScrobbleRules()
@@ -107,6 +109,8 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(SelectedScrobbleThresholdOption));
         OnPropertyChanged(nameof(NotScrobbledToggleLabel));
         OnScrobbleExclusionsChanged(raise: false);
+        RaiseIntegrationTiles();
+        RaiseAccountTiles();
     }
 
     // ── Not scrobbled ──

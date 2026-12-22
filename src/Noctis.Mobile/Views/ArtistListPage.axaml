@@ -77,7 +77,7 @@
                                        Columns="{x:Static vm:ArtistListPageViewModel.Columns}">
                             <views:SlotRow.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ArtistListItem">
-                                    <Button Classes="row" VerticalAlignment="Top"
+                                    <Button Classes="row" VerticalAlignment="Top" AutomationProperties.Name="{Binding Name}"
                                             views:LongPress.Command="{Binding $parent[views:ShellView].((vm:ShellViewModel)DataContext).OpenArtistSheetCommand}"
                                             Command="{Binding $parent[views:ArtistListPage].((vm:ArtistListPageViewModel)DataContext).OpenCommand}"
                                             CommandParameter="{Binding}">

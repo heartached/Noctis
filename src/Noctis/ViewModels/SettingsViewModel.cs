@@ -91,6 +91,8 @@ public partial class SettingsViewModel : ViewModelBase
     public const string TabPlayer = "Player";
     public const string TabLyrics = "Lyrics";
     public const string TabAdvanced = "Advanced";
+    /// <summary>What each page shows (owner 12-19, layout B): Home, albums, artists, songs, playlists.</summary>
+    public const string TabPages = "Pages";
 
     [ObservableProperty] private string _selectedSettingsTab = TabGeneral;
 
@@ -112,7 +114,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             // Rail* keys are one icon family (Fluent regular) so every page reads at the same weight;
             // RailFolderIcon is the open-folder shape the sidebar's Folders entry uses.
-            G("App", (TabGeneral, "RailSettingsIcon"), (TabAppearance, "RailPaletteIcon"), (TabPlayer, "RailPlayIcon"), (TabLyrics, "LyricsBubbleIcon"), (TabShortcuts, "RailKeyboardIcon")),
+            G("App", (TabGeneral, "RailSettingsIcon"), (TabAppearance, "RailPaletteIcon"), (TabPages, "RailPagesIcon"), (TabPlayer, "RailPlayIcon"), (TabLyrics, "LyricsBubbleIcon"), (TabShortcuts, "RailKeyboardIcon")),
             G("Playback", (TabAudio, "RailSpeakerIcon")),
             G("Library", (TabLibrary, "RailFolderIcon"), (TabAdvanced, "RailWrenchIcon")),
             G("Connect", (TabAccountDevices, "RailPersonIcon"), (TabIntegrations, "RailPlugIcon"), (TabPlugins, "RailPuzzleIcon")),
@@ -155,6 +157,8 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsLyricsTabVisible => IsLyricsTabSelected;
     public bool IsAdvancedTabSelected => SelectedSettingsTab == TabAdvanced;
     public bool IsAdvancedTabVisible => IsAdvancedTabSelected;
+    public bool IsPagesTabSelected => SelectedSettingsTab == TabPages;
+    public bool IsPagesTabVisible => IsPagesTabSelected;
 
     // ── Plugins tab ──
     /// <summary>The plugin host, attached by MainWindowViewModel once the player exists.</summary>
@@ -426,6 +430,7 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnSelectedSettingsTabChanged(string value)
     {
         LeavePluginView();
+        CloseDestructiveConfirms();
         foreach (var section in Sections)
             section.IsSelected = section.Key == value;
 
@@ -455,11 +460,16 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsLyricsTabVisible));
         OnPropertyChanged(nameof(IsAdvancedTabSelected));
         OnPropertyChanged(nameof(IsAdvancedTabVisible));
+        OnPropertyChanged(nameof(IsPagesTabSelected));
+        OnPropertyChanged(nameof(IsPagesTabVisible));
+        OnSubTabsTabChanged();
         OnPropertyChanged(nameof(SelectedTabTitle));
         OnPropertyChanged(nameof(SelectedTabDescription));
         OnFeatureTabOpened(value);
         // The pairing QR lives only on its own tab: leaving folds the panel and kills the code.
         if (value != TabAccountDevices) IsPairingVisible = false;
+        // The storage count is the Advanced tab's: leaving stops it (and its loading circles).
+        if (value != TabAdvanced) CancelStorageRefresh();
         if (value == TabPlugins) OnPluginsPageOpened();
 
         // Transient validation hints (e.g. ListenBrainz "Token required") are tied to
@@ -483,7 +493,12 @@ public partial class SettingsViewModel : ViewModelBase
     private void SelectSettingsTab(string tab) => SelectedSettingsTab = tab;
 
     /// <summary>Settings opened: refresh what the tab it opens on shows (see <see cref="RefreshTabData"/>).</summary>
-    public void RefreshShownTabData() => RefreshTabData(SelectedSettingsTab);
+    public void RefreshShownTabData()
+    {
+        RefreshTabData(SelectedSettingsTab);
+        // Closing stopped the devices' ticker (OnSettingsLeft): back on with its tab.
+        SetPhoneDevicesTicker(SelectedSettingsTab == TabAccountDevices);
+    }
 
     /// <summary>
     /// Refreshes the figures <paramref name="tab"/> shows that change while Settings is
@@ -502,6 +517,8 @@ public partial class SettingsViewModel : ViewModelBase
             // TotalPlaylists has no other writer, so without this the Statistics tab
             // reported "0 playlists" to every user who had any.
             _ = RefreshPlaylistCountAsync();
+            // A play logged while the tab is shown refreshes it (owner 12-20, layout B).
+            StartStatsWatch();
         }
         // Snoozes expire and Remove ("Keep Files") happens outside Settings; both lists
         // used to ride on the open's stats pass.
@@ -514,6 +531,8 @@ public partial class SettingsViewModel : ViewModelBase
         {
             _ = RefreshStorageInfoAsync();
             RefreshDataFolderState();
+            // The log pane is rebuilt only while it can be seen: bring it up to date.
+            if (DeveloperMode) DevLogText = ComposeDevLogPaneText();
         }
         // Albums opened since the last look filled the animated artwork cache; the usage
         // line was read once at launch and kept saying "0 B".
@@ -534,6 +553,10 @@ public partial class SettingsViewModel : ViewModelBase
             // Windows' Transparency effects can be switched while Noctis runs; the note under
             // Frosted Background was only re-read when the switch itself moved.
             OnPropertyChanged(nameof(MiniPlayerFrostUnavailable));
+        }
+        else if (tab == TabIntegrations)
+        {
+            RefreshTidalConnected();
         }
     }
 
@@ -644,7 +667,7 @@ public partial class SettingsViewModel : ViewModelBase
     /// backdrops button: the Lyrics tab, scrolled to its Lyrics background section.</summary>
     public void RequestLyricsBackgroundSection()
     {
-        SelectSettingsTab(TabLyrics);
+        ShowSettingsTab(TabLyrics, SubLyricsBackground);
         LyricsBackgroundScrollRequest++;
     }
 
@@ -652,7 +675,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         // The media-folders card lives on the Library tab; switch there so the
         // scroll anchor is actually in the visual tree before the view scrolls.
-        SelectSettingsTab(TabLibrary);
+        ShowSettingsTab(TabLibrary, SubLibraryFolders);
         MediaFoldersScrollRequest++;
     }
 
@@ -784,6 +807,68 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    /// <summary>Discord 12-19 (Andre): a row picked by a plain click keeps its mark (MainWindow's
+    /// quiet-click-select class when off).</summary>
+    [ObservableProperty] private bool _highlightClickedSong = true;
+
+    partial void OnHighlightClickedSongChanged(bool value)
+    {
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>Playing Song Highlight values: the accent fill, or the title alone in the accent.</summary>
+    public const string PlayingHighlightFullRow = "FullRow";
+    public const string PlayingHighlightTitleOnly = "TitleOnly";
+
+    /// <summary>Discord 12-19 (Luwi): how song lists mark the playing song (MainWindow's
+    /// playing-title-only class for <see cref="PlayingHighlightTitleOnly"/>).</summary>
+    [ObservableProperty] private string _playingSongHighlight = PlayingHighlightFullRow;
+
+    private static string NormalizePlayingHighlight(string? value) =>
+        value == PlayingHighlightTitleOnly ? PlayingHighlightTitleOnly : PlayingHighlightFullRow;
+
+    partial void OnPlayingSongHighlightChanged(string value)
+    {
+        var normal = NormalizePlayingHighlight(value);
+        if (normal != value)
+        {
+            PlayingSongHighlight = normal;
+            return;
+        }
+        OnPropertyChanged(nameof(SelectedPlayingHighlightOption));
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>One row of the Playing Song Highlight picker.</summary>
+    public sealed record PlayingHighlightOption(string Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<PlayingHighlightOption> PlayingHighlightOptions
+    {
+        get => _playingHighlightOptions;
+        private set => SetProperty(ref _playingHighlightOptions, value);
+    }
+    private IReadOnlyList<PlayingHighlightOption> _playingHighlightOptions = BuildPlayingHighlightOptions();
+
+    private static IReadOnlyList<PlayingHighlightOption> BuildPlayingHighlightOptions() => new[]
+    {
+        new PlayingHighlightOption(PlayingHighlightFullRow, Loc.T("Settings.PlayingSongHighlightFullRow")),
+        new PlayingHighlightOption(PlayingHighlightTitleOnly, Loc.T("Settings.PlayingSongHighlightTitleOnly")),
+    };
+
+    public PlayingHighlightOption? SelectedPlayingHighlightOption
+    {
+        get => PlayingHighlightOptions.FirstOrDefault(o => o.Value == PlayingSongHighlight);
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            PlayingSongHighlight = value.Value;
+        }
+    }
+
     /// <summary>GitHub #240: the window and page background take a subtle shade of the accent
     /// (MainWindow applies it through App.SetTintWindowWithAccent).</summary>
     [ObservableProperty] private bool _tintWindowWithAccent;
@@ -791,6 +876,49 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnTintWindowWithAccentChanged(bool value)
     {
         if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>Discord 12-15 (Halil): Settings › Appearance › Borders (MainWindow applies it
+    /// through App.SetBorders). One of <see cref="BorderStrength.Levels"/>.</summary>
+    [ObservableProperty] private string _borders = BorderStrength.Normal;
+
+    partial void OnBordersChanged(string value)
+    {
+        var level = BorderStrength.Normalize(value);
+        if (level != value)
+        {
+            Borders = level;
+            return;
+        }
+        OnPropertyChanged(nameof(SelectedBordersOption));
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    /// <summary>One row of the Borders picker.</summary>
+    public sealed record BordersOption(string Level, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<BordersOption> BordersOptions
+    {
+        get => _bordersOptions;
+        private set => SetProperty(ref _bordersOptions, value);
+    }
+    private IReadOnlyList<BordersOption> _bordersOptions = BuildBordersOptions();
+
+    private static IReadOnlyList<BordersOption> BuildBordersOptions() =>
+        BorderStrength.Levels.Select(l => new BordersOption(l, Loc.T("Settings.Borders" + l))).ToArray();
+
+    public BordersOption? SelectedBordersOption
+    {
+        get => BordersOptions.FirstOrDefault(o => o.Level == Borders);
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            Borders = value.Level;
+        }
     }
 
     /// <summary>Drives the custom colour-picker flyout.</summary>
@@ -890,8 +1018,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Settings ▸ Lyrics ▸ Preferred lyrics type (GitHub #135): "WordSynced", "LineSynced" or "Plain".</summary>
     [ObservableProperty] private string _lyricsPreferredType = nameof(Models.LyricsPreferredType.WordSynced);
 
-    /// <summary>Settings ▸ Lyrics ▸ Upgrade plain lyrics (GitHub #194).</summary>
+    /// <summary>Settings ▸ Lyrics ▸ Upgrade lyrics (GitHub #194): on = at least plain → synced.</summary>
     [ObservableProperty] private bool _lyricsUpgradePlain;
+    /// <summary>GitHub #326: the same row's "To word-synced": line-synced lyrics are looked up too.</summary>
+    [ObservableProperty] private bool _lyricsUpgradeLineSynced;
 
     /// <summary>Settings ▸ Lyrics ▸ Find lyrics for new songs (GitHub #195).</summary>
     [ObservableProperty] private bool _lyricsAutoFindNew;
@@ -953,6 +1083,37 @@ public partial class SettingsViewModel : ViewModelBase
         {
             if (value is null) return;
             LyricsPreferredType = value.Value;
+        }
+    }
+
+    /// <summary>GitHub #326: Upgrade lyrics' choices, over the two saved switches (older files keep
+    /// their meaning: <see cref="LyricsUpgradePlain"/> alone is "Plain to synced").</summary>
+    internal const string LyricsUpgradeOff = "Off", LyricsUpgradeSynced = "Synced", LyricsUpgradeWordSynced = "WordSynced";
+
+    public IReadOnlyList<LyricsChoiceOption> LyricsUpgradeOptions
+    {
+        get => _lyricsUpgradeOptions;
+        private set => SetProperty(ref _lyricsUpgradeOptions, value);
+    }
+    private IReadOnlyList<LyricsChoiceOption> _lyricsUpgradeOptions = BuildLyricsUpgradeOptions();
+
+    private static IReadOnlyList<LyricsChoiceOption> BuildLyricsUpgradeOptions() =>
+        new[] { LyricsUpgradeOff, LyricsUpgradeSynced, LyricsUpgradeWordSynced }
+            .Select(v => new LyricsChoiceOption(v, Loc.T($"Settings.LyricsUpgrade.{v}")))
+            .ToList();
+
+    public LyricsChoiceOption? SelectedLyricsUpgradeOption
+    {
+        get
+        {
+            var current = !LyricsUpgradePlain ? LyricsUpgradeOff : LyricsUpgradeLineSynced ? LyricsUpgradeWordSynced : LyricsUpgradeSynced;
+            return LyricsUpgradeOptions.FirstOrDefault(o => o.Value == current);
+        }
+        set
+        {
+            if (value is null) return;
+            LyricsUpgradeLineSynced = value.Value == LyricsUpgradeWordSynced;
+            LyricsUpgradePlain = value.Value != LyricsUpgradeOff;
         }
     }
 
@@ -1108,6 +1269,14 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnLyricsUpgradePlainChanged(bool value)
     {
+        OnPropertyChanged(nameof(SelectedLyricsUpgradeOption));
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    partial void OnLyricsUpgradeLineSyncedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SelectedLyricsUpgradeOption));
         ApplyPlayerSettings();
         if (_settingsLoaded) _ = SaveAsync();
     }
@@ -1256,6 +1425,50 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Settings ▸ Appearance ▸ Title Bar (Discord 12-15): a <see cref="TitleBarStyleSettings"/>
+    /// name. The main window applies it live (MainWindow.TitleBar.cs).</summary>
+    [ObservableProperty] private string _titleBarStyle = TitleBarStyleSettings.DefaultSetting;
+
+    /// <summary>The style the window shows: the stored one where this platform draws it, else the
+    /// system bar (WindowTitleBar).</summary>
+    public Noctis.Models.TitleBarStyle TitleBarStyleMode =>
+        Noctis.Helpers.WindowTitleBar.Effective(TitleBarStyleSettings.Parse(TitleBarStyle));
+
+    /// <summary>The row shows where there is more than the system bar (not on Linux).</summary>
+    public bool IsTitleBarStyleChoiceOffered => Noctis.Helpers.WindowTitleBar.IsChoiceOffered;
+
+    /// <summary>The Title Bar picker's choices this platform draws.</summary>
+    public IReadOnlyList<LyricsChoiceOption> TitleBarStyleOptions
+    {
+        get => _titleBarStyleOptions;
+        private set => SetProperty(ref _titleBarStyleOptions, value);
+    }
+    private IReadOnlyList<LyricsChoiceOption> _titleBarStyleOptions = BuildTitleBarStyleOptions();
+
+    private static IReadOnlyList<LyricsChoiceOption> BuildTitleBarStyleOptions() =>
+        Enum.GetValues<Noctis.Models.TitleBarStyle>()
+            .Where(Noctis.Helpers.WindowTitleBar.IsSupported)
+            .Select(s => new LyricsChoiceOption(s.ToString(), Loc.T("Settings.TitleBar." + s)))
+            .ToList();
+
+    public LyricsChoiceOption? SelectedTitleBarStyleOption
+    {
+        get => TitleBarStyleOptions.FirstOrDefault(o => o.Value == TitleBarStyleMode.ToString());
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            TitleBarStyle = value.Value;
+        }
+    }
+
+    partial void OnTitleBarStyleChanged(string value)
+    {
+        OnPropertyChanged(nameof(TitleBarStyleMode));
+        OnPropertyChanged(nameof(SelectedTitleBarStyleOption));
+        if (_settingsLoaded && !_suspendSettingPersistence) QueueSettingsSave();
+    }
+
     /// <summary>GitHub #71: drops import into the library or play/queue in place (the default).</summary>
     [ObservableProperty] private bool _importDroppedMedia;
 
@@ -1266,6 +1479,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _playlistShowFavoriteColumn = true;
     /// <summary>Album page song rows: clickable heart on every row (Discord 11-24, sina).</summary>
     [ObservableProperty] private bool _albumShowSongHearts = true;
+    /// <summary>Album page: the songs of the album the library lacks (Discord 12-15, Otter).</summary>
+    [ObservableProperty] private bool _albumShowMissingSongs = true;
     [ObservableProperty] private bool _trackTitleMarqueeEnabled = true;
     [ObservableProperty] private bool _artistMarqueeEnabled = true;
     [ObservableProperty] private bool _coverFlowMarqueeEnabled = true;
@@ -1556,6 +1771,16 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsCoverFlowCascade { get => CoverFlowLayoutMode == Models.CoverFlowLayout.Cascade; set { if (value) CoverFlowLayout = nameof(Models.CoverFlowLayout.Cascade); } }
     public bool IsCoverFlowCollage { get => CoverFlowLayoutMode == Models.CoverFlowLayout.Collage; set { if (value) CoverFlowLayout = nameof(Models.CoverFlowLayout.Collage); } }
 
+    /// <summary>Persisted name of what Cover Flow shows ("UpNext", "Albums"); two-way with
+    /// CoverFlowViewModel.Source via MainWindowViewModel (the View menu's Show row).</summary>
+    [ObservableProperty] private string _coverFlowSource = CoverFlowSources.DefaultSetting;
+
+    public CoverFlowSource CoverFlowSourceMode
+    {
+        get => CoverFlowSources.Parse(CoverFlowSource);
+        set => CoverFlowSource = value.ToString();
+    }
+
     /// <summary>Explicit Content toggle (Audio tab). Off = explicit tracks never play
     /// automatically; see <see cref="AppSettings.AllowExplicitContent"/>.</summary>
     [ObservableProperty] private bool _allowExplicitContent = true;
@@ -1632,10 +1857,13 @@ public partial class SettingsViewModel : ViewModelBase
         }
         finally { _relabelingLanguages = false; }
         RefreshPackItems(); // "by <pack>" labels
+        RelabelPluginCards();
         OnPropertyChanged(nameof(SelectedTabTitle));
         OnPropertyChanged(nameof(SelectedTabDescription));
         OnPropertyChanged(nameof(ShowOlderVersionsLabel));
         foreach (var group in SectionGroups) group.Relabel();
+        RelabelSubTabs();
+        RelabelStatistics();
         RelabelSidebarPages();
         RefreshFlowingStyleOptions();
         RefreshLyricsRendererOptions(); // "Noctis", "<name> (plugin off)"
@@ -1644,11 +1872,21 @@ public partial class SettingsViewModel : ViewModelBase
         RelabelScrobbleRules();
         MissingSongsOptions = BuildMissingSongsOptions();
         OnPropertyChanged(nameof(SelectedMissingSongsOption));
+        ReplayGainModeChoices = BuildReplayGainModeChoices();
+        OnPropertyChanged(nameof(SelectedReplayGainModeOption));
         NewPlaylistPositionOptions = BuildNewPlaylistPositionOptions();
         OnPropertyChanged(nameof(SelectedNewPlaylistPositionOption));
+        RelabelBackupIntervalOptions();
         UiScaleOptions = BuildUiScaleOptions();
         OnPropertyChanged(nameof(SelectedUiScaleOption));
+        TitleBarStyleOptions = BuildTitleBarStyleOptions();
+        OnPropertyChanged(nameof(SelectedTitleBarStyleOption));
+        BordersOptions = BuildBordersOptions();
+        OnPropertyChanged(nameof(SelectedBordersOption));
+        PlayingHighlightOptions = BuildPlayingHighlightOptions();
+        OnPropertyChanged(nameof(SelectedPlayingHighlightOption));
         RelabelAnimatedArtworkStrings();
+        RelabelMusicVideoStrings();
         SystemDarkThemeOptions = BuildSystemDarkThemeOptions();
         OnPropertyChanged(nameof(SelectedSystemDarkThemeOption));
         LyricsSaveTargetOptions = BuildLyricsSaveTargetOptions();
@@ -1656,11 +1894,14 @@ public partial class SettingsViewModel : ViewModelBase
         LyricsLocationOptions = BuildLyricsLocationOptions();
         OnPropertyChanged(nameof(SelectedLyricsLocationOption));
         RelabelPlaylistNewBadgeDays();
+        RelabelSmallArtistMinSongs();
         RebuildArtworkClickOptions();
         MiniPlayerLayerOptions = BuildMiniPlayerLayerOptions();
         OnPropertyChanged(nameof(SelectedMiniPlayerLayerOption));
         LyricsPreferredTypeOptions = BuildLyricsPreferredTypeOptions();
         OnPropertyChanged(nameof(SelectedLyricsPreferredTypeOption));
+        LyricsUpgradeOptions = BuildLyricsUpgradeOptions();
+        OnPropertyChanged(nameof(SelectedLyricsUpgradeOption));
         DiscordStatusDisplayOptions = BuildDiscordStatusDisplayOptions();
         OnPropertyChanged(nameof(SelectedDiscordStatusDisplayOption));
         QueueLine1Options = BuildQueueFieldOptions(QueueRowLayout.Line1Choices);
@@ -1679,6 +1920,8 @@ public partial class SettingsViewModel : ViewModelBase
         // Endpoint list is live, but its labels (default marker, disconnected row)
         // are localized — rebuild it with the same selection.
         RebuildOutputDeviceOptions(_selectedOutputDeviceId);
+        // The view gives each drop-down its choice back (SettingsViewModel.DropDowns.cs).
+        OnPropertyChanged(DropDownsRelabeled);
     }
 
     public VisualizerStyle LyricsVisualizerStyleMode => VisualizerStyles.Parse(LyricsVisualizerStyle);
@@ -1690,8 +1933,24 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLyricsBackgroundMedia))]
     [NotifyPropertyChangedFor(nameof(LyricsBackgroundMediaName))]
+    [NotifyPropertyChangedFor(nameof(IsLyricsBackgroundVideoMode))]
     private string _lyricsBackgroundMediaPath = string.Empty;
     public bool HasLyricsBackgroundMedia => !string.IsNullOrEmpty(LyricsBackgroundMediaPath);
+
+    /// <summary>The Lyrics Background pop-up's Video mode (Discord 12-17): off keeps the default
+    /// clip on disk and in <see cref="LyricsBackgroundMediaPath"/> but hands the player none, so
+    /// the colour mode shows; switching back to Video plays it again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLyricsBackgroundVideoMode))]
+    private bool _lyricsBackgroundMediaOn = true;
+
+    /// <summary>The default clip shows behind every song without its own (Video mode).</summary>
+    public bool IsLyricsBackgroundVideoMode => HasLyricsBackgroundMedia && LyricsBackgroundMediaOn;
+
+    /// <summary>Settings › Lyrics › Lyrics background: the current choice in words ("Artwork,
+    /// Drift"). Kept up to date by the Lyrics Background pop-up's view model, which knows the
+    /// lyrics page's colour mode.</summary>
+    [ObservableProperty] private string _lyricsBackgroundSummary = string.Empty;
     public string LyricsBackgroundMediaName =>
         string.IsNullOrEmpty(LyricsBackgroundMediaPath) ? "None" : Path.GetFileName(LyricsBackgroundMediaPath);
     /// <summary>Per-song / per-album clips ("track:{id}" / "album:{id}" → copied file); see
@@ -1839,6 +2098,8 @@ public partial class SettingsViewModel : ViewModelBase
 
         LaunchAtStartupError = !value
             ? Loc.T("Settings.LaunchAtLoginRemoveFailed")
+            : Helpers.StartupHelper.IsStoreCopy
+                ? Loc.T("Settings.LaunchAtLoginStore")
             : OperatingSystem.IsMacOS() && !Helpers.StartupHelper.IsRunningFromMacAppBundle
                 ? Loc.T("Settings.LaunchAtLoginNeedsAppBundle")
                 : Loc.T("Settings.LaunchAtLoginRegisterFailed");
@@ -1954,10 +2215,14 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _artistSortAscending = true;
     /// <summary>Artists page layout: "grid" (portrait tiles, default) or "list" (Songs-style rows).</summary>
     [ObservableProperty] private string _artistViewMode = "grid";
+    [ObservableProperty] private string _genreSortMode = "name";
+    [ObservableProperty] private bool _genreSortAscending = true;
+    [ObservableProperty] private string _genreViewMode = "grid";
     [ObservableProperty] private string _foldersSortMode = "default";
     /// <summary>GitHub #285: Playlists page, Add to Playlist and sidebar playlist order (PlaylistOrder).</summary>
     [ObservableProperty] private string _playlistsSortMode = "default";
     [ObservableProperty] private string _artistReleaseSortMode = "newest";
+    [ObservableProperty] private string _artistSongSortMode = "plays";
     [ObservableProperty] private bool _artistSimilarExpanded = true;
     [ObservableProperty] private bool _artistOverviewShowAllReleases;
     [ObservableProperty] private bool _albumOtherVersionsExpanded = true;
@@ -2033,55 +2298,50 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnArtistSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistSortAscendingChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistViewModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnGenreSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnGenreSortAscendingChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnGenreViewModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnFoldersSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnPlaylistsSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistReleaseSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnArtistSongSortModeChanged(string value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistSimilarExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnArtistOverviewShowAllReleasesChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumOtherVersionsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumMoreByExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
 
-    // ── Home section collapse state ──
+    // ── Home (owner 12-18, Home design E) ──
     //
-    // Same arrangement as the Songs/Albums view state above: persisted UI state, not a
-    // Settings toggle. HomeViewModel reads and writes these through this view model.
-
-    [ObservableProperty] private bool _homeTopSongsExpanded = true;
-    [ObservableProperty] private bool _homeTopArtistsExpanded = true;
-    [ObservableProperty] private bool _homeRecentlyPlayedExpanded = true;
-    [ObservableProperty] private bool _homeTimeRotationExpanded = true;
-    [ObservableProperty] private bool _homeHeavyRotationExpanded = true;
-    [ObservableProperty] private bool _homeRediscoveredExpanded = true;
-    [ObservableProperty] private bool _homeLastPlayedExpanded = true;
+    // Persisted UI state, not Settings toggles: each Home section's ⌄ menu moves or hides it,
+    // and Most Played's Show pill sets its size. HomeViewModel reads and writes these here.
 
     /// <summary>Appearance toggle: whether Home shows the "Heavy rotation" row at all.</summary>
     [ObservableProperty] private bool _homeShowHeavyRotation = true;
 
-    partial void OnHomeTopSongsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeTopArtistsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeRecentlyPlayedExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeTimeRotationExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeHeavyRotationExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeLastPlayedExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    /// <summary>Home's sections top to bottom (every key of <see cref="HomeSections"/>).</summary>
+    [ObservableProperty] private IReadOnlyList<string> _homeSectionOrder = HomeSections.DefaultOrder.ToList();
+
+    /// <summary>The Home sections hidden with their menu's Hide.</summary>
+    [ObservableProperty] private IReadOnlyList<string> _homeHiddenSections = Array.Empty<string>();
+
+    /// <summary>Songs Home's Most Played list shows (12 or 24).</summary>
+    [ObservableProperty] private int _homeMostPlayedCount = 12;
+
+    /// <summary>Settings › Home: the "Show again" row shows while any section is hidden.</summary>
+    public bool HasHiddenHomeSections => HomeHiddenSections.Count > 0;
+
     partial void OnHomeShowHeavyRotationChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeRediscoveredExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnHomeSectionOrderChanged(IReadOnlyList<string> value) { if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnHomeHiddenSectionsChanged(IReadOnlyList<string> value)
+    {
+        OnPropertyChanged(nameof(HasHiddenHomeSections));
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+    partial void OnHomeMostPlayedCountChanged(int value) { if (_settingsLoaded) _ = SaveAsync(); }
 
-    // GitHub #159: Home's album row sizes and order (Appearance › Home, and each row's own pill).
-    [ObservableProperty] private int _homeRecentAlbumsCount = 6;
-    [ObservableProperty] private int _homeNewAlbumsCount = 10;
-    [ObservableProperty] private bool _homeNewAlbumsExpanded = true;
-    [ObservableProperty] private bool _homeLastFmExpanded = true;
-    [ObservableProperty] private bool _homeLastFmDiscoverExpanded = true;
-    [ObservableProperty] private bool _homeNewAlbumsFirst;
-
-    public IReadOnlyList<int> HomeAlbumCountChoices => AppSettings.HomeAlbumCountChoices;
-
-    partial void OnHomeRecentAlbumsCountChanged(int value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeNewAlbumsCountChanged(int value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeNewAlbumsExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeLastFmExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeLastFmDiscoverExpandedChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
-    partial void OnHomeNewAlbumsFirstChanged(bool value) { if (_settingsLoaded) _ = SaveAsync(); }
+    /// <summary>Settings › Home: every section hidden from Home shows again.</summary>
+    [RelayCommand]
+    private void ShowHiddenHomeSections() => HomeHiddenSections = Array.Empty<string>();
 
     // ── Noctis server (OpenSubsonic API for phones / other clients) ──
 
@@ -2137,8 +2397,6 @@ public partial class SettingsViewModel : ViewModelBase
     {
         // Cleared straight (the account removed, the tab left): the panel closes with it.
         IsIssuedApiKeyOpen = value.Length > 0;
-        // The key shows in the phone card's Advanced row: open it, or the key would be folded away.
-        if (value.Length > 0) IsPhoneAdvancedOpen = true;
         IsIssuedApiKeyRevealed = false;
         IssuedApiKeyCopied = false;
         OnPropertyChanged(nameof(HasIssuedApiKey));
@@ -2892,7 +3150,10 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsTaskbarProgressSupported => OperatingSystem.IsWindows();
 
     // ── File types (Windows "Open with" / Default apps registration) ──
-    public bool IsFileAssociationSupported => OperatingSystem.IsWindows();
+    // Not in a Microsoft Store copy: the package manifest declares the file types, and
+    // registry keys written from here would stay private to the package.
+    public bool IsFileAssociationSupported =>
+        OperatingSystem.IsWindows() && UpdateService.Source != InstallSource.Store;
     [ObservableProperty] private bool _isRegisteredForAudioFiles;
     [ObservableProperty] private string _fileTypesStatus = string.Empty;
 
@@ -2945,6 +3206,8 @@ public partial class SettingsViewModel : ViewModelBase
         if (string.Equals(LyricsBackgroundMediaPath, target, StringComparison.OrdinalIgnoreCase))
             LyricsBackgroundMediaPath = string.Empty;
         LyricsBackgroundMediaPath = target;
+        // A video just chosen is meant to show: Video mode.
+        LyricsBackgroundMediaOn = true;
     }
 
     /// <summary>Removes the lyrics background video/GIF and its copy under the data root.</summary>
@@ -3070,14 +3333,31 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>The threshold, one of <see cref="SmallArtistMinSongsValues"/>.</summary>
     [ObservableProperty] private int _smallArtistMinSongs = 3;
 
-    public IReadOnlyList<ArtistMinSongsOption> SmallArtistMinSongsOptions { get; } =
-        SmallArtistMinSongsValues.Select(n => new ArtistMinSongsOption(n)).ToArray();
-
-    /// <summary>The picker's selection (records compare by value, so a fresh one selects).</summary>
-    public ArtistMinSongsOption SmallArtistMinSongsChoice
+    /// <summary>Rebuilt on a language switch (<see cref="RelabelSmallArtistMinSongs"/>): the shown
+    /// choice only re-reads its "3 songs" when it is a different value.</summary>
+    public IReadOnlyList<ArtistMinSongsOption> SmallArtistMinSongsOptions
     {
-        get => new(SmallArtistMinSongs);
+        get => _smallArtistMinSongsOptions;
+        private set => SetProperty(ref _smallArtistMinSongsOptions, value);
+    }
+    private IReadOnlyList<ArtistMinSongsOption> _smallArtistMinSongsOptions = BuildSmallArtistMinSongsOptions();
+
+    private static IReadOnlyList<ArtistMinSongsOption> BuildSmallArtistMinSongsOptions() =>
+        SmallArtistMinSongsValues.Select(n => new ArtistMinSongsOption(n, Loc.Plural("Count.Songs", n))).ToArray();
+
+    /// <summary>The picker's selection, the option of the current threshold.</summary>
+    public ArtistMinSongsOption? SmallArtistMinSongsChoice
+    {
+        get => _reselectingRebuiltPicker ? null : SmallArtistMinSongsOptions.FirstOrDefault(o => o.Songs == SmallArtistMinSongs);
+        // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
         set { if (value != null) SmallArtistMinSongs = value.Songs; }
+    }
+
+    /// <summary>The UI language changed: the picker's "3 songs" read in it.</summary>
+    private void RelabelSmallArtistMinSongs()
+    {
+        SmallArtistMinSongsOptions = BuildSmallArtistMinSongsOptions();
+        ReselectRebuiltPicker(nameof(SmallArtistMinSongsChoice));
     }
 
     /// <summary>The threshold in force: 0 while the toggle is off. MainWindowViewModel pushes it
@@ -3123,12 +3403,44 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private string _externalOpenAppPath = string.Empty;
 
-    public string[] ReplayGainModeOptions { get; } = { "Off", "Track", "Album", "Auto" };
-    [ObservableProperty] private string _replayGainMode = "Off";
+    /// <summary>One row of the ReplayGain Mode picker: the stored mode and its name in the app
+    /// language (the picker listed the raw "Off" / "Track" / "Album" / "Auto" in every language).</summary>
+    public sealed record ReplayGainModeOption(string Mode, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    public IReadOnlyList<ReplayGainModeOption> ReplayGainModeChoices
+    {
+        get => _replayGainModeChoices;
+        private set => SetProperty(ref _replayGainModeChoices, value);
+    }
+    private IReadOnlyList<ReplayGainModeOption> _replayGainModeChoices = BuildReplayGainModeChoices();
+
+    private static IReadOnlyList<ReplayGainModeOption> BuildReplayGainModeChoices() =>
+        new[] { "Off", "Track", "Album", "Auto" }
+            .Select(m => new ReplayGainModeOption(m, Loc.T("Settings.ReplayGainMode" + m)))
+            .ToList();
+
+    public ReplayGainModeOption? SelectedReplayGainModeOption
+    {
+        get => ReplayGainModeChoices.FirstOrDefault(o => string.Equals(o.Mode, ReplayGainMode, StringComparison.OrdinalIgnoreCase));
+        set
+        {
+            // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
+            if (value is null) return;
+            ReplayGainMode = value.Mode;
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedReplayGainModeOption))]
+    private string _replayGainMode = "Off";
     [ObservableProperty] private double _replayGainPreampDb;
     /// <summary>On/off mirror of <see cref="ReplayGainMode"/> for the Settings toggle.</summary>
     [ObservableProperty] private bool _replayGainEnabled;
-    private string _lastActiveReplayGainMode = "Auto";
+    private const string FirstReplayGainMode = "Auto";
+    private string _lastActiveReplayGainMode = FirstReplayGainMode;
     private bool _suppressRgNotify;
 
     [ObservableProperty] private bool _gaplessPlaybackEnabled = true;
@@ -3142,6 +3454,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Keep Shuffle On (Discord 11-23): starting new music leaves Shuffle on. Off by default.</summary>
     [ObservableProperty] private bool _keepShuffleOn;
+
+    /// <summary>Previous Restarts the Song (Discord 12-16, PlayerViewModel.PreviousRestartsSong). On by default.</summary>
+    [ObservableProperty] private bool _previousRestartsSong = true;
 
     /// <summary>Discord 11-24 (sina): "Playing from …" in the queue drawer (PlayerViewModel.ShowPlaySource).</summary>
     [ObservableProperty] private bool _showPlaySource = true;
@@ -3319,7 +3634,6 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Master switch (GitHub #94). Off bypasses the EQ — per-track presets included —
     /// without touching the curve, so switching back on restores it exactly.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EqualizerControlsOpacity))]
     private bool _equalizerEnabled = true;
     // 0 = Custom curve (also a user preset, named by SelectedEqPresetName), 1 = Flat, 2+ = VLC preset
     [ObservableProperty] private int _selectedEqPresetIndex = 1;
@@ -3343,9 +3657,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool CanAddEqBand => EqBands.Count < ParametricEqMath.MaxBands;
     public bool CanRemoveEqBand => EqBands.Count > ParametricEqMath.MinBands;
-
-    /// <summary>Greys the EQ card's controls while the master switch is off (values kept).</summary>
-    public double EqualizerControlsOpacity => EqualizerEnabled ? 1.0 : 0.5;
 
     // ── EQ presets (GitHub #95) ──
     // User presets are Custom curves with a name: selecting one loads its bands + pre-amp and
@@ -3524,6 +3835,12 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _watchFoldersEnabled = true;
 
+    /// <summary>Settings › Library › Hide Songs on Disconnected Drives (AppSettings.HideSongsOnDisconnectedDrives).</summary>
+    [ObservableProperty] private bool _hideSongsOnDisconnectedDrives;
+
+    /// <summary>Settings › Folders and scanning › Skip songs you already have (AppSettings.SkipKnownSongs).</summary>
+    [ObservableProperty] private bool _skipKnownSongs;
+
     /// <summary>Settings › Library › Inbox for New Music (AppSettings.InboxEnabled).</summary>
     [ObservableProperty] private bool _inboxEnabled;
 
@@ -3556,7 +3873,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _avgTrackLength = "0:00";
     [ObservableProperty] private int _likedTracks;
 
-    /// <summary>Any play in the log: without one the Listening card and top lists show a note.</summary>
+    /// <summary>Any play in the picked period (<see cref="StatsPeriod"/>): without one the listening
+    /// cards and top lists show a note (<see cref="StatsEmptyText"/>).</summary>
     [ObservableProperty] private bool _hasPlays;
 
     /// <summary>The Library block, the same one the Statistics page shows.</summary>
@@ -3573,11 +3891,30 @@ public partial class SettingsViewModel : ViewModelBase
 
     // ── Storage ──
 
-    [ObservableProperty] private string _storageLibraryData = "0 B";
-    [ObservableProperty] private string _storageArtwork = "0 B";
-    [ObservableProperty] private string _storagePlaylists = "0 B";
-    [ObservableProperty] private string _storageSettings = "0 B";
-    [ObservableProperty] private string _storageTotal = "0 B";
+    // Each figure is null until it has been counted (owner 12-16: the rows said "0 B" while the
+    // sizes were being counted and looked frozen). While a count runs a row with no number yet
+    // shows the loading circle (Is…Pending); a row counted before keeps its number until the
+    // new one lands, so opening Settings again shows the last numbers at once.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageLibrarySizePending))] private string? _storageLibrarySize;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageLibraryDataPending))] private string? _storageLibraryData;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageArtworkPending))] private string? _storageArtwork;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStoragePlaylistsPending))] private string? _storagePlaylists;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageSettingsPending))] private string? _storageSettings;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStorageTotalPending))] private string? _storageTotal;
+
+    /// <summary>A storage count is running (<see cref="RefreshStorageInfoAsync"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStorageLibrarySizePending), nameof(IsStorageLibraryDataPending),
+        nameof(IsStorageArtworkPending), nameof(IsStoragePlaylistsPending), nameof(IsStorageSettingsPending),
+        nameof(IsStorageTotalPending))]
+    private bool _isStorageCounting;
+
+    public bool IsStorageLibrarySizePending => IsStorageCounting && StorageLibrarySize == null;
+    public bool IsStorageLibraryDataPending => IsStorageCounting && StorageLibraryData == null;
+    public bool IsStorageArtworkPending => IsStorageCounting && StorageArtwork == null;
+    public bool IsStoragePlaylistsPending => IsStorageCounting && StoragePlaylists == null;
+    public bool IsStorageSettingsPending => IsStorageCounting && StorageSettings == null;
+    public bool IsStorageTotalPending => IsStorageCounting && StorageTotal == null;
 
     // ── Files / Scan ──
 
@@ -3638,7 +3975,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     // ── About ──
 
-    public string AppVersion => UpdateService.CurrentVersionDisplay;
+    /// <summary>About's version line, "Version 1.8.0" in the UI language (CurrentVersionDisplay is
+    /// English; the phone's server line keeps it). The word is the phone Settings' own.</summary>
+    public string AppVersion => $"{Loc.T("Mobile.Settings.Version")} {UpdateService.CurrentVersion.ToString(3)}";
 
     /// <summary>True when the installed build is a pre-release — drives the
     /// "Pre-release" badge next to the version in the About section.</summary>
@@ -3760,7 +4099,8 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Shows the "Update available" button that opens GitHub for Scoop /
     /// portable copies, which can't safely use the in-app installer.</summary>
-    public bool ShowManualUpdateButton => IsUpdateAvailable && !CanInstallInApp;
+    public bool ShowManualUpdateButton =>
+        IsUpdateAvailable && !CanInstallInApp && UpdateService.Source != InstallSource.Store;
 
     /// <summary>Manager-specific update guidance for Scoop / portable copies
     /// (e.g. "Update with: scoop update noctis"); null for in-app-updatable builds.</summary>
@@ -3794,6 +4134,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// from the Settings → Statistics tab. The shell closes the modal and navigates.</summary>
     public event EventHandler? OpenStatisticsRequested;
 
+    /// <summary>Raised when the user asks for the listening story from the Settings › Statistics
+    /// tab. The shell closes the modal and opens the story for this year.</summary>
+    public event EventHandler? OpenRecapRequested;
+
     public SettingsViewModel(IPersistenceService persistence, ILibraryService library, IPlayHistoryService playHistory,
         IMediaServerService? mediaServer = null, ShortcutService? shortcuts = null)
     {
@@ -3807,6 +4151,8 @@ public partial class SettingsViewModel : ViewModelBase
         // view-model only owns persistence. Saved through the same debounce as every toggle.
         ShortcutService = shortcuts ?? new ShortcutService();
         ShortcutService.Changed += (_, _) => { if (_settingsLoaded) QueueSettingsSave(); };
+        HookIntegrationTiles();
+        HookAccountTiles();
         Shortcuts = new ShortcutsSettingsViewModel(ShortcutService);
         RefreshFlowingStyleOptions();
 
@@ -3834,6 +4180,19 @@ public partial class SettingsViewModel : ViewModelBase
         // pressing Refresh to fix silent playback learned nothing. Remember the roots;
         // RunScanCoreAsync turns them into the status line once ScanAsync returns.
         _library.ScanAborted += (_, roots) => _scanAbortedRoots = roots;
+        _library.FoldersHeldBack += (_, roots) => _scanHeldBackRoots = roots;
+        // Skip songs you already have: a Settings scan says how many at its end; a scan or import
+        // started elsewhere (on start, the folder watcher, a drop) says it on its own.
+        _library.KnownSongsSkipped += (_, count) =>
+        {
+            Interlocked.Add(ref _skippedKnownSongs, count);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsScanning) return;
+                var skipped = Interlocked.Exchange(ref _skippedKnownSongs, 0);
+                if (skipped > 0) SetScanStatus(SkippedKnownSongsText(skipped));
+            });
+        };
 
         // GitHub #190: songs grouped after a later scan are written in the background; the
         // status line says so, and how many files could not be saved.
@@ -3872,7 +4231,9 @@ public partial class SettingsViewModel : ViewModelBase
                 Dispatcher.UIThread.Post(() =>
                 {
                     Volatile.Write(ref _devLogRefreshQueued, 0);
-                    if (DeveloperMode)
+                    // Only while the pane can be seen (Advanced, Settings open); its tab
+                    // showing makes it current (RefreshTabData).
+                    if (DeveloperMode && SelectedSettingsTab == TabAdvanced && SafeIsSettingsShown())
                         DevLogText = ComposeDevLogPaneText();
                 }, DispatcherPriority.Background);
             }
@@ -3984,8 +4345,13 @@ public partial class SettingsViewModel : ViewModelBase
     private ITidalAuthService? _tidal;
     [ObservableProperty] private bool _isTidalConnected;
     [ObservableProperty] private bool _isTidalBusy;
-    /// <summary>The card only shows in builds that carry a TIDAL client id.</summary>
-    public bool IsTidalAvailable => TidalOAuth.IsConfigured;
+    /// <summary>The tile only shows in builds that carry a TIDAL client id (settable for tests).</summary>
+    public bool IsTidalAvailable
+    {
+        get => _isTidalAvailable;
+        internal set => SetProperty(ref _isTidalAvailable, value);
+    }
+    private bool _isTidalAvailable = TidalOAuth.IsConfigured;
 
     public void SetTidal(ITidalAuthService tidal)
     {
@@ -3998,8 +4364,15 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (_tidal is null || IsTidalBusy) return;
         IsTidalBusy = true;
-        try { IsTidalConnected = await _tidal.LoginAsync(); }
-        finally { IsTidalBusy = false; }
+        using var cts = new CancellationTokenSource();
+        _tidalLoginCts = cts;
+        try { IsTidalConnected = await _tidal.LoginAsync(cts.Token); }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            _tidalLoginCts = null;
+            IsTidalBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -4085,7 +4458,10 @@ public partial class SettingsViewModel : ViewModelBase
             CustomAccentHex = ActiveAccentHex;
             AccentFollowsArtwork = _settings.AccentFollowsArtwork;
             AccentTrackLinks = _settings.AccentTrackLinks;
+            HighlightClickedSong = _settings.HighlightClickedSong;
+            PlayingSongHighlight = NormalizePlayingHighlight(_settings.PlayingSongHighlight);
             TintWindowWithAccent = _settings.TintWindowWithAccent;
+            Borders = BorderStrength.Normalize(_settings.Borders);
             AppIcon = AppIconService.Normalize(_settings.AppIcon);
             AppIconService.Apply(AppIcon); // also when it equals the field default (no change event)
             try
@@ -4099,6 +4475,8 @@ public partial class SettingsViewModel : ViewModelBase
 
             ScanOnStartup = _settings.ScanOnStartup;
             WatchFoldersEnabled = _settings.WatchFoldersEnabled;
+            HideSongsOnDisconnectedDrives = _settings.HideSongsOnDisconnectedDrives;
+            SkipKnownSongs = _settings.SkipKnownSongs;
             InboxEnabled = _settings.InboxEnabled;
             UseEmbeddedArtwork = _settings.UseEmbeddedArtwork;
             OrganizePattern = _settings.OrganizePattern;
@@ -4121,6 +4499,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaylistShowAddedColumn = _settings.PlaylistShowAddedColumn;
             PlaylistShowFavoriteColumn = _settings.PlaylistShowFavoriteColumn;
             AlbumShowSongHearts = _settings.AlbumShowSongHearts;
+            AlbumShowMissingSongs = _settings.AlbumShowMissingSongs;
             CrossfadeDuration = Math.Clamp(_settings.CrossfadeDuration, 1, 12);
             SongTransitionsEnabled = _settings.SongTransitionsEnabled;
             TransitionStyle = string.IsNullOrWhiteSpace(_settings.TransitionStyle) ? "Crossfade" : _settings.TransitionStyle;
@@ -4148,6 +4527,7 @@ public partial class SettingsViewModel : ViewModelBase
             NowPlayingArtworkStyle = ArtworkMediums.Parse(_settings.NowPlayingArtworkStyle).ToString();
             DiscScratching = _settings.DiscScratching;
             CoverFlowLayout = CoverFlowLayouts.Parse(_settings.CoverFlowLayout).ToString();
+            CoverFlowSource = CoverFlowSources.Parse(_settings.CoverFlowSource).ToString();
             MiniPlayerStyle = MiniPlayerStyles.Parse(_settings.MiniPlayerStyle).ToString();
             PlaybackBarShowSkipButtons = _settings.PlaybackBarShowSkipButtons;
             PlaybackBarSkipSeconds = _settings.PlaybackBarSkipSeconds;
@@ -4191,6 +4571,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsBackgroundMediaPath = File.Exists(_settings.LyricsBackgroundMediaPath)
                 ? _settings.LyricsBackgroundMediaPath
                 : string.Empty;
+            LyricsBackgroundMediaOn = _settings.LyricsBackgroundMediaOn;
             _lyricsBackgroundOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (key, path) in _settings.LyricsBackgroundMediaOverrides ?? new Dictionary<string, string>())
                 if (!string.IsNullOrEmpty(path) && File.Exists(path)) _lyricsBackgroundOverrides[key] = path;
@@ -4230,7 +4611,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsPanelDocked = _settings.LyricsPanelDocked;
             LyricsPanelWidth = LyricsPanelMetrics.Clamp(_settings.LyricsPanelWidth);
             LyricsPageHideLyrics = _settings.LyricsPageHideLyrics;
-            LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar;
+            LyricsBackgroundBehindSidebar = _settings.LyricsBackgroundBehindSidebar || !_settings.LyricsBehindSidebarDefaultApplied;
             LyricsPanelPlainBackground = _settings.LyricsPanelPlainBackground;
             LyricsSaveTarget = LyricsSaveOptions.ParseTarget(_settings.LyricsSaveTarget).ToString();
             LyricsFolder = _settings.LyricsFolder ?? string.Empty;
@@ -4240,6 +4621,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsAutoDownload = _settings.LyricsAutoDownload;
             LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(_settings.LyricsPreferredType).ToString();
             LyricsUpgradePlain = _settings.LyricsUpgradePlain;
+            LyricsUpgradeLineSynced = _settings.LyricsUpgradeLineSynced;
             LyricsAutoFindNew = _settings.LyricsAutoFindNew;
             LyricsAutoFindLibrary = _settings.LyricsAutoFindLibrary;
             LyricsShowTranslations = _settings.LyricsShowTranslations;
@@ -4302,33 +4684,28 @@ public partial class SettingsViewModel : ViewModelBase
             ArtistSortMode = _settings.ArtistSortMode;
             ArtistSortAscending = _settings.ArtistSortAscending;
             ArtistViewMode = _settings.ArtistViewMode;
+            GenreSortMode = _settings.GenreSortMode;
+            GenreSortAscending = _settings.GenreSortAscending;
+            GenreViewMode = _settings.GenreViewMode;
             HideSmallArtists = _settings.HideSmallArtists;
             SmallArtistMinSongs = _settings.SmallArtistMinSongs;
             FoldersSortMode = _settings.FoldersSortMode;
             PlaylistsSortMode = Helpers.PlaylistOrder.Normalize(_settings.PlaylistsSortMode);
             ArtistReleaseSortMode = _settings.ArtistReleaseSortMode;
+            ArtistSongSortMode = _settings.ArtistSongSortMode;
             ArtistSimilarExpanded = _settings.ArtistSimilarExpanded;
             ArtistOverviewShowAllReleases = _settings.ArtistOverviewShowAllReleases;
             AlbumOtherVersionsExpanded = _settings.AlbumOtherVersionsExpanded;
             AlbumMoreByExpanded = _settings.AlbumMoreByExpanded;
-            HomeTopSongsExpanded = _settings.HomeTopSongsExpanded;
-            HomeTopArtistsExpanded = _settings.HomeTopArtistsExpanded;
-            HomeRecentlyPlayedExpanded = _settings.HomeRecentlyPlayedExpanded;
-            HomeTimeRotationExpanded = _settings.HomeTimeRotationExpanded;
-            HomeHeavyRotationExpanded = _settings.HomeHeavyRotationExpanded;
-            HomeRediscoveredExpanded = _settings.HomeRediscoveredExpanded;
-            HomeLastPlayedExpanded = _settings.HomeLastPlayedExpanded;
             HomeShowHeavyRotation = _settings.HomeShowHeavyRotation;
-            HomeRecentAlbumsCount = AppSettings.SnapHomeAlbumCount(_settings.HomeRecentAlbumsCount);
-            HomeNewAlbumsCount = AppSettings.SnapHomeAlbumCount(_settings.HomeNewAlbumsCount);
-            HomeNewAlbumsExpanded = _settings.HomeNewAlbumsExpanded;
-            HomeLastFmExpanded = _settings.HomeLastFmExpanded;
-            HomeLastFmDiscoverExpanded = _settings.HomeLastFmDiscoverExpanded;
-            HomeNewAlbumsFirst = _settings.HomeNewAlbumsFirst;
+            HomeSectionOrder = HomeSections.NormalizeOrder(_settings.HomeSectionOrder);
+            HomeHiddenSections = HomeSections.NormalizeHidden(_settings.HomeHiddenSections);
+            HomeMostPlayedCount = AppSettings.SnapHomeMostPlayedCount(_settings.HomeMostPlayedCount);
             PlaybackBarBackgroundOpacity = Math.Clamp(_settings.PlaybackBarBackgroundOpacity, 0, 1);
             BackgroundBlurAmount = Math.Clamp(_settings.BackgroundBlurAmount, 0, 1);
             Noctis.Controls.BackdropSnapshot.BlurRadius = BackdropRadiusFor(BackgroundBlurAmount);
             UiScalePercent = AppSettings.SnapUiScale(_settings.UiScalePercent);
+            TitleBarStyle = TitleBarStyleSettings.Parse(_settings.TitleBarStyle).ToString();
             PlaybackBarTrackBoxOpacity = Math.Clamp(_settings.PlaybackBarTrackBoxOpacity, 0, 1);
             MiniPlayerBackgroundOpacity = Math.Clamp(_settings.MiniPlayerBackgroundOpacity, 0, 1);
             MiniPlayerFrostedBackground = _settings.MiniPlayerFrostedBackground;
@@ -4360,6 +4737,7 @@ public partial class SettingsViewModel : ViewModelBase
             ReplaceArtistTagSeparators(_settings.ArtistTagSeparators);
             ReplaceArtistProtectedNames(_settings.ArtistProtectedNames ?? ArtistCredit.DefaultProtectedNames.ToList());
             ReplaceGenreTagSeparators(_settings.GenreTagSeparators ?? GenreSeparators.Defaults.ToList());
+            LoadGenreRules(_settings);
             IgnoreLeadingWordsInArtistSort = _settings.IgnoreLeadingWordsInArtistSort;
             ReplaceArtistSortIgnoredWords(_settings.ArtistSortIgnoredWords);
 
@@ -4381,6 +4759,7 @@ public partial class SettingsViewModel : ViewModelBase
             AutoplayEnabled = _settings.AutoplayEnabled;
             KeepPlayedInQueue = _settings.KeepPlayedInQueue;
             KeepShuffleOn = _settings.KeepShuffleOn;
+            PreviousRestartsSong = _settings.PreviousRestartsSong;
             ShowPlaySource = _settings.ShowPlaySource;
             TitleOpensPlaySource = _settings.TitleOpensPlaySource;
             RemoveMissingFromQueue = _settings.RemoveMissingFromQueue;
@@ -4467,6 +4846,7 @@ public partial class SettingsViewModel : ViewModelBase
             LastFmTasteEnabled = _settings.LastFmTasteEnabled;
             StatisticsSource = _settings.StatisticsSource ?? "Library";
             LoadPlayCountImportSettings(_settings);
+            LoadBackupSettings(_settings);
             LoadScrobbleRuleSettings(_settings);
 
             if (_lastFm != null && !string.IsNullOrEmpty(_settings.LastFmSessionKey))
@@ -4790,11 +5170,16 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AccentBeforeCustomThemeName = _accentBeforeCustomThemeName;
         _settings.AccentFollowsArtwork = AccentFollowsArtwork;
         _settings.AccentTrackLinks = AccentTrackLinks;
+        _settings.HighlightClickedSong = HighlightClickedSong;
+        _settings.PlayingSongHighlight = NormalizePlayingHighlight(PlayingSongHighlight);
         _settings.TintWindowWithAccent = TintWindowWithAccent;
+        _settings.Borders = BorderStrength.Normalize(Borders);
         _settings.AppIcon = AppIconService.Normalize(AppIcon);
 
         _settings.ScanOnStartup = ScanOnStartup;
         _settings.WatchFoldersEnabled = WatchFoldersEnabled;
+        _settings.HideSongsOnDisconnectedDrives = HideSongsOnDisconnectedDrives;
+        _settings.SkipKnownSongs = SkipKnownSongs;
         _settings.InboxEnabled = InboxEnabled;
         _settings.UseEmbeddedArtwork = UseEmbeddedArtwork;
         _settings.OrganizePattern = OrganizePattern;
@@ -4833,6 +5218,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.PlaylistShowAddedColumn = PlaylistShowAddedColumn;
         _settings.PlaylistShowFavoriteColumn = PlaylistShowFavoriteColumn;
         _settings.AlbumShowSongHearts = AlbumShowSongHearts;
+        _settings.AlbumShowMissingSongs = AlbumShowMissingSongs;
         _settings.TransitionStyle = TransitionStyle ?? "Crossfade";
         _settings.SongTransitionStrength = SongTransitionStrength ?? "Balanced";
         _settings.SongTransitionBeatMatch = SongTransitionBeatMatch;
@@ -4858,6 +5244,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.NowPlayingArtworkStyle = NowPlayingArtworkStyle ?? ArtworkMediums.DefaultSetting;
         _settings.DiscScratching = DiscScratching;
         _settings.CoverFlowLayout = CoverFlowLayout ?? CoverFlowLayouts.DefaultSetting;
+        _settings.CoverFlowSource = CoverFlowSource ?? CoverFlowSources.DefaultSetting;
         _settings.MiniPlayerStyle = MiniPlayerStyle ?? MiniPlayerStyles.DefaultSetting;
         _settings.PlaybackBarShowSkipButtons = PlaybackBarShowSkipButtons;
         _settings.PlaybackBarSkipSeconds = PlaybackBarSkipSeconds;
@@ -4896,6 +5283,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsVisualizerArtworkColor = LyricsVisualizerArtworkColor;
         _settings.LyricsVisualizerFullSpectrum = LyricsVisualizerFullSpectrum;
         _settings.LyricsBackgroundMediaPath = LyricsBackgroundMediaPath ?? string.Empty;
+        _settings.LyricsBackgroundMediaOn = LyricsBackgroundMediaOn;
         _settings.LyricsBackgroundMediaOverrides = new Dictionary<string, string>(_lyricsBackgroundOverrides);
         _settings.LyricsBackgroundSyncModes = _lyricsBackgroundSyncModes.Count > 0
             ? new Dictionary<string, string>(_lyricsBackgroundSyncModes)
@@ -4931,6 +5319,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsPanelWidth = LyricsPanelMetrics.Clamp(LyricsPanelWidth);
         _settings.LyricsPageHideLyrics = LyricsPageHideLyrics;
         _settings.LyricsBackgroundBehindSidebar = LyricsBackgroundBehindSidebar;
+        _settings.LyricsBehindSidebarDefaultApplied = true;
         _settings.LyricsPanelPlainBackground = LyricsPanelPlainBackground;
         _settings.LyricsSaveTarget = LyricsSaveOptions.ParseTarget(LyricsSaveTarget).ToString();
         _settings.LyricsFolder = LyricsFolder ?? string.Empty;
@@ -4939,6 +5328,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LyricsAutoDownload = LyricsAutoDownload;
         _settings.LyricsPreferredType = LyricsSaveOptions.ParsePreferredType(LyricsPreferredType).ToString();
         _settings.LyricsUpgradePlain = LyricsUpgradePlain;
+        _settings.LyricsUpgradeLineSynced = LyricsUpgradeLineSynced;
         _settings.LyricsAutoFindNew = LyricsAutoFindNew;
         _settings.LyricsAutoFindLibrary = LyricsAutoFindLibrary;
         _settings.LyricsShowTranslations = LyricsShowTranslations;
@@ -4998,32 +5388,27 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ArtistSortMode = ArtistSortMode;
         _settings.ArtistSortAscending = ArtistSortAscending;
         _settings.ArtistViewMode = ArtistViewMode;
+        _settings.GenreSortMode = GenreSortMode;
+        _settings.GenreSortAscending = GenreSortAscending;
+        _settings.GenreViewMode = GenreViewMode;
         _settings.HideSmallArtists = HideSmallArtists;
         _settings.SmallArtistMinSongs = SmallArtistMinSongs;
         _settings.FoldersSortMode = FoldersSortMode;
         _settings.PlaylistsSortMode = PlaylistsSortMode;
         _settings.ArtistReleaseSortMode = ArtistReleaseSortMode;
+        _settings.ArtistSongSortMode = ArtistSongSortMode;
         _settings.ArtistSimilarExpanded = ArtistSimilarExpanded;
         _settings.ArtistOverviewShowAllReleases = ArtistOverviewShowAllReleases;
         _settings.AlbumOtherVersionsExpanded = AlbumOtherVersionsExpanded;
         _settings.AlbumMoreByExpanded = AlbumMoreByExpanded;
-        _settings.HomeTopSongsExpanded = HomeTopSongsExpanded;
-        _settings.HomeTopArtistsExpanded = HomeTopArtistsExpanded;
-        _settings.HomeRecentlyPlayedExpanded = HomeRecentlyPlayedExpanded;
-        _settings.HomeTimeRotationExpanded = HomeTimeRotationExpanded;
-        _settings.HomeHeavyRotationExpanded = HomeHeavyRotationExpanded;
-        _settings.HomeRediscoveredExpanded = HomeRediscoveredExpanded;
-        _settings.HomeLastPlayedExpanded = HomeLastPlayedExpanded;
         _settings.HomeShowHeavyRotation = HomeShowHeavyRotation;
-        _settings.HomeRecentAlbumsCount = AppSettings.SnapHomeAlbumCount(HomeRecentAlbumsCount);
-        _settings.HomeNewAlbumsCount = AppSettings.SnapHomeAlbumCount(HomeNewAlbumsCount);
-        _settings.HomeNewAlbumsExpanded = HomeNewAlbumsExpanded;
-        _settings.HomeLastFmExpanded = HomeLastFmExpanded;
-        _settings.HomeLastFmDiscoverExpanded = HomeLastFmDiscoverExpanded;
-        _settings.HomeNewAlbumsFirst = HomeNewAlbumsFirst;
+        _settings.HomeSectionOrder = HomeSectionOrder.SequenceEqual(HomeSections.DefaultOrder) ? new() : HomeSectionOrder.ToList();
+        _settings.HomeHiddenSections = HomeHiddenSections.ToList();
+        _settings.HomeMostPlayedCount = AppSettings.SnapHomeMostPlayedCount(HomeMostPlayedCount);
         _settings.PlaybackBarBackgroundOpacity = Math.Clamp(PlaybackBarBackgroundOpacity, 0, 1);
         _settings.BackgroundBlurAmount = Math.Clamp(BackgroundBlurAmount, 0, 1);
         _settings.UiScalePercent = AppSettings.SnapUiScale(UiScalePercent);
+        _settings.TitleBarStyle = TitleBarStyleSettings.Parse(TitleBarStyle).ToString();
         _settings.PlaybackBarTrackBoxOpacity = Math.Clamp(PlaybackBarTrackBoxOpacity, 0, 1);
         _settings.MiniPlayerBackgroundOpacity = Math.Clamp(MiniPlayerBackgroundOpacity, 0, 1);
         _settings.MiniPlayerFrostedBackground = MiniPlayerFrostedBackground;
@@ -5054,6 +5439,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.ArtistTagSeparators = ArtistTagSeparators.ToList();
         _settings.ArtistProtectedNames = ArtistProtectedNames.ToList();
         _settings.GenreTagSeparators = GenreTagSeparators.ToList();
+        SaveGenreRules(_settings);
         _settings.IgnoreLeadingWordsInArtistSort = IgnoreLeadingWordsInArtistSort;
         _settings.ArtistSortIgnoredWords = ArtistSortIgnoredWords.ToList();
         _settings.LrcLibEnabled = LrcLibEnabled;
@@ -5067,6 +5453,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AutoplayEnabled = AutoplayEnabled;
         _settings.KeepPlayedInQueue = KeepPlayedInQueue;
         _settings.KeepShuffleOn = KeepShuffleOn;
+        _settings.PreviousRestartsSong = PreviousRestartsSong;
         _settings.ShowPlaySource = ShowPlaySource;
         _settings.TitleOpensPlaySource = TitleOpensPlaySource;
         _settings.RemoveMissingFromQueue = RemoveMissingFromQueue;
@@ -5120,6 +5507,7 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.LastFmTasteEnabled = LastFmTasteEnabled;
         _settings.StatisticsSource = StatisticsSource;
         SavePlayCountImportSettings(_settings);
+        SaveBackupSettings(_settings);
         SaveScrobbleRuleSettings(_settings);
         if (_lastFm is LastFmService lfm)
             _settings.LastFmSessionKey = lfm.GetSessionKey() ?? "";
@@ -5267,7 +5655,7 @@ public partial class SettingsViewModel : ViewModelBase
             // A ComboBox nulls its selection while items are rebuilt; ignore that, keep the state.
             if (value is null) return;
             var layer = MiniPlayerLayerSettings.Parse(value.Value);
-            // Echoing the shown option back is no pick (a stored Desktop shown as On top on a
+            // Echoing the shown option back is no pick (a stored Desktop shown as Normal on a
             // platform without it stays stored).
             if (layer == Noctis.Helpers.MiniPlayerLayers.Effective(MiniPlayerLayerMode)) return;
             SetMiniPlayerLayer(layer);
@@ -5411,6 +5799,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.AutoplayEnabled = AutoplayEnabled;
         _player.KeepPlayedInQueue = KeepPlayedInQueue;
         _player.KeepShuffleOn = KeepShuffleOn;
+        _player.PreviousRestartsSong = PreviousRestartsSong;
         _player.SkipSilenceThresholdDb = SkipSilenceThresholdDb;
         _player.SkipSilenceEnabled = SkipSilenceEnabled;
         _player.ShowPlaySource = ShowPlaySource;
@@ -5465,7 +5854,9 @@ public partial class SettingsViewModel : ViewModelBase
         _player.LyricsVisualizerStyle = LyricsVisualizerStyle;
         _player.LyricsVisualizerArtworkColor = LyricsVisualizerArtworkColor;
         _player.LyricsVisualizerFullSpectrum = LyricsVisualizerFullSpectrum;
-        _player.SetLyricsBackgroundSources(LyricsBackgroundMediaPath ?? string.Empty,
+        // Video mode off: the default clip stays chosen but the colour mode shows (songs and
+        // albums with their own keep theirs).
+        _player.SetLyricsBackgroundSources(LyricsBackgroundMediaOn ? LyricsBackgroundMediaPath ?? string.Empty : string.Empty,
             new Dictionary<string, string>(_lyricsBackgroundOverrides, StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, string>(_lyricsBackgroundSyncModes, StringComparer.OrdinalIgnoreCase));
         _player.SetLocalMusicVideoOffsets(_localMusicVideoOffsets);
@@ -5492,6 +5883,7 @@ public partial class SettingsViewModel : ViewModelBase
         _player.LyricsAutoDownload = LyricsAutoDownload;
         _player.LyricsPreferredType = LyricsPreferredType;
         _player.LyricsUpgradePlain = LyricsUpgradePlain;
+        _player.LyricsUpgradeLineSynced = LyricsUpgradeLineSynced;
         _player.LyricsShowTranslations = LyricsShowTranslations;
         _player.LyricsShowRomanization = LyricsShowRomanization;
         _player.LyricsShowBackgroundVocals = LyricsShowBackgroundVocals;
@@ -5908,11 +6300,19 @@ public partial class SettingsViewModel : ViewModelBase
             {
                 Name = p.Name,
                 Hex = p.Hex,
-                IsActive = string.Equals(p.Name, ActiveAccentName, StringComparison.OrdinalIgnoreCase),
+                IsActive = IsAccentSwatch(p.Name, p.Hex, ActiveAccentName, ActiveAccentHex),
             });
         }
-        IsCustomAccentSelected = string.Equals(ActiveAccentName, "Custom", StringComparison.OrdinalIgnoreCase);
+        IsCustomAccentSelected = !AccentSwatches.Any(s => s.IsActive);
     }
+
+    /// <summary>Whether the accent (<paramref name="name"/>, <paramref name="hex"/>) is this swatch:
+    /// its name and its colour both. The 08-31 palette dropped names ("Red") and recoloured kept ones
+    /// ("Navy"), so a saved name alone ringed no swatch, or one showing another colour; such an
+    /// accent is a custom colour.</summary>
+    private static bool IsAccentSwatch(string swatchName, string swatchHex, string? name, string? hex) =>
+        string.Equals(swatchName, name, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(swatchHex, hex, StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
     private void ApplyAccentPreset(AccentSwatch? swatch)
@@ -5941,8 +6341,8 @@ public partial class SettingsViewModel : ViewModelBase
         _settings.AccentColorHex = hex;
         _settings.AccentPresetName = presetName;
         foreach (var s in AccentSwatches)
-            s.IsActive = string.Equals(s.Name, presetName, StringComparison.OrdinalIgnoreCase);
-        IsCustomAccentSelected = string.Equals(presetName, "Custom", StringComparison.OrdinalIgnoreCase);
+            s.IsActive = IsAccentSwatch(s.Name, s.Hex, presetName, hex);
+        IsCustomAccentSelected = !AccentSwatches.Any(s => s.IsActive);
 
         // Keep the custom picker in sync when the change comes from a preset click,
         // without re-entering OnPickerColorChanged and stomping the preset name.
@@ -6063,6 +6463,21 @@ public partial class SettingsViewModel : ViewModelBase
         _ = SaveAsync();
         // Start/stop the filesystem watchers to match the new preference.
         App.Services?.GetService<ILibraryWatcherService>()?.Refresh();
+    }
+
+    partial void OnHideSongsOnDisconnectedDrivesChanged(bool value)
+    {
+        _settings.HideSongsOnDisconnectedDrives = value;
+        if (!_settingsLoaded) return;
+        // Saved first, so a scan starting meanwhile reads the switch as it is now. The drive
+        // check (OfflineFoldersCoordinator) follows the property change.
+        _ = SaveAsync();
+    }
+
+    partial void OnSkipKnownSongsChanged(bool value)
+    {
+        _settings.SkipKnownSongs = value;
+        if (_settingsLoaded) _ = SaveAsync();
     }
 
     partial void OnInboxEnabledChanged(bool value)
@@ -6228,6 +6643,7 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnPlaylistShowAddedColumnChanged(bool value) { _settings.PlaylistShowAddedColumn = value; if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnPlaylistShowFavoriteColumnChanged(bool value) { _settings.PlaylistShowFavoriteColumn = value; if (_settingsLoaded) _ = SaveAsync(); }
     partial void OnAlbumShowSongHeartsChanged(bool value) { _settings.AlbumShowSongHearts = value; if (_settingsLoaded) _ = SaveAsync(); }
+    partial void OnAlbumShowMissingSongsChanged(bool value) { _settings.AlbumShowMissingSongs = value; if (_settingsLoaded) _ = SaveAsync(); }
 
     partial void OnSongTransitionsEnabledChanged(bool value)
     {
@@ -6465,12 +6881,27 @@ public partial class SettingsViewModel : ViewModelBase
     // Guards the status line against a superseded flip finishing after a newer one.
     private int _albumGroupingApplyGeneration;
 
+    /// <summary>
+    /// Owner 12-18: the switch folds "Save Grouping to Files" in or out (CollapsibleContent's
+    /// Glide), and the regroup waits for that fold to play out. Started with the flip, the
+    /// library's rebuild allocated 3-21 MB on a 4,333-song library while the fold moved, with
+    /// 5-40 ms of GC pauses in it (SettingsGroupingFold1218Tests's probe; Hide Small Artists'
+    /// fold: 0.3 MB, none), so this one fold stuttered where every other glides.
+    /// </summary>
+    internal static TimeSpan AlbumGroupingFoldWait(bool opening) =>
+        (opening ? Noctis.Controls.CollapsibleContent.GlideOpenDuration : Noctis.Controls.CollapsibleContent.GlideCloseDuration)
+        + TimeSpan.FromMilliseconds(40);
+
     /// <summary>GitHub #193: regroups or splits the indexed library right away (a rescan reuses
-    /// unchanged files, so it never would) and says how many songs moved.</summary>
+    /// unchanged files, so it never would) and says how many songs moved. Right after the
+    /// switch's fold (<see cref="AlbumGroupingFoldWait"/>); flipped again meanwhile, only the
+    /// last flip runs.</summary>
     private async Task ApplyAlbumGroupingAsync(bool value)
     {
         var generation = ++_albumGroupingApplyGeneration;
         SetScanStatus(Loc.T(value ? "Settings.AlbumGroupingGrouping" : "Settings.AlbumGroupingSplitting"));
+        await Task.Delay(AlbumGroupingFoldWait(opening: value));
+        if (generation != _albumGroupingApplyGeneration) return;
         int changed;
         try
         {
@@ -6762,6 +7193,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         var before = GenreSeparators.Version;
         GenreSeparators.Configure(GenreTagSeparators);
+        OnPropertyChanged(nameof(CanAddSlashGenreSeparator));
         if (_suspendSettingPersistence) return;
         _ = SaveAsync();
         if (GenreSeparators.Version == before) return;
@@ -6883,6 +7315,23 @@ public partial class SettingsViewModel : ViewModelBase
         // which may no longer split; re-read those tracks in the background.
         if (!string.Equals(joinBefore, ArtistCredit.JoinText, StringComparison.Ordinal))
             _ = ApplyArtistCreditJoinToLibraryAsync();
+        // A kept name ("Leo/need") stored split by an earlier read ("Leo, need") only joins back
+        // from the file; the pass reads just those songs (Discord, Riri 12-15).
+        _ = RejoinProtectedNamesInLibraryAsync();
+    }
+
+    private async Task RejoinProtectedNamesInLibraryAsync()
+    {
+        try
+        {
+            var changed = await _library.RejoinProtectedNamesAsync();
+            if (changed > 0)
+                SetScanStatus(ArtistCreditsUpdatedText(changed), autoClear: true);
+        }
+        catch (Exception)
+        {
+            // Non-fatal: the next start repeats the pass.
+        }
     }
 
     private async Task ApplyArtistCreditJoinToLibraryAsync()
@@ -7032,6 +7481,12 @@ public partial class SettingsViewModel : ViewModelBase
         if (_settingsLoaded) _ = SaveAsync();
     }
 
+    partial void OnLyricsBackgroundMediaOnChanged(bool value)
+    {
+        ApplyPlayerSettings();
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
     partial void OnLyricsBackgroundPausesWithPlaybackChanged(bool value)
     {
         ApplyPlayerSettings();
@@ -7173,6 +7628,12 @@ public partial class SettingsViewModel : ViewModelBase
         // Push straight to the player: turning it off prunes explicit tracks from the
         // live queue immediately, not at the next track change.
         if (_player != null) _player.AllowExplicitContent = value;
+        if (_settingsLoaded) _ = SaveAsync();
+    }
+
+    partial void OnCoverFlowSourceChanged(string value)
+    {
+        OnPropertyChanged(nameof(CoverFlowSourceMode));
         if (_settingsLoaded) _ = SaveAsync();
     }
 
@@ -7564,7 +8025,8 @@ public partial class SettingsViewModel : ViewModelBase
         // falls back to Drift on its own, and the choice comes back with the plugin.
         var options = new List<FlowingOption>
         {
-            new(FlowingOff, Loc.T("Settings.FlowingOff")),
+            // "Still": the Lyrics Background pop-up lists this under Artwork › Motion.
+            new(FlowingOff, Loc.T("LyricsBg.Still")),
             new(FlowingStyles.Drift, Loc.T("Settings.FlowingDrift")),
             new(FlowingStyles.DriftCalm, Loc.T("Settings.FlowingDriftCalm")),
             new(FlowingStyles.Kawarp, Loc.T("Settings.FlowingKawarp")),
@@ -7880,6 +8342,13 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnKeepShuffleOnChanged(bool value)
     {
         if (_player != null) _player.KeepShuffleOn = value;
+        if (_suspendSettingPersistence) return;
+        _ = SaveAsync();
+    }
+
+    partial void OnPreviousRestartsSongChanged(bool value)
+    {
+        if (_player != null) _player.PreviousRestartsSong = value;
         if (_suspendSettingPersistence) return;
         _ = SaveAsync();
     }
@@ -8245,9 +8714,12 @@ public partial class SettingsViewModel : ViewModelBase
         _lastFmAuthCts = cts;
 
         LastFmError = "";
+        IsLastFmAuthWaiting = true;
         var authUrl = await _lastFm.GetAuthUrlAsync();
+        if (cts.IsCancellationRequested) return; // Cancel while the page was being asked for
         if (string.IsNullOrEmpty(authUrl))
         {
+            IsLastFmAuthWaiting = false;
             LastFmError = Loc.T("Settings.LastFmAuthUrlFailed");
             return;
         }
@@ -8258,6 +8730,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
         catch
         {
+            IsLastFmAuthWaiting = false;
             LastFmError = Loc.T("Settings.OpenBrowserFailed");
             return;
         }
@@ -8303,7 +8776,10 @@ public partial class SettingsViewModel : ViewModelBase
         {
             // Only clear the shared handle if a newer attempt hasn't already replaced it.
             if (ReferenceEquals(_lastFmAuthCts, cts))
+            {
                 _lastFmAuthCts = null;
+                IsLastFmAuthWaiting = false;
+            }
             cts.Dispose();
         }
     }
@@ -8372,7 +8848,10 @@ public partial class SettingsViewModel : ViewModelBase
         ListenBrainzError = "";
         _listenBrainz.Configure(ListenBrainzToken);
         _listenBrainz.SetApiUrl(apiUrl);
-        var username = await _listenBrainz.ValidateTokenAsync();
+        string? username;
+        IsListenBrainzChecking = true;
+        try { username = await _listenBrainz.ValidateTokenAsync(); }
+        finally { IsListenBrainzChecking = false; }
         if (!string.IsNullOrEmpty(username))
         {
             ListenBrainzUsername = username!;
@@ -8663,6 +9142,9 @@ public partial class SettingsViewModel : ViewModelBase
         if (idx < 0) return;
 
         _suppressEqNotify = true;
+        // "Custom" picked over a built-in plays its bands on the Custom path: fold the
+        // built-in's pre-amp in first, as a band edit does, or the level jumps (+7 dB on Rock).
+        if (idx == 0) FoldBuiltInPreampIntoUserPreamp();
         SelectedEqPresetIndex = idx;
         _suppressEqNotify = false;
 
@@ -9049,117 +9531,104 @@ public partial class SettingsViewModel : ViewModelBase
     /// </summary>
     public async Task RefreshLibraryStatsAsync()
     {
+        var generation = ++_statsGeneration;
         // Snapshot on the caller's (UI) thread: the library collections are mutated by
         // scans and watcher batches, so the background pass must not enumerate them live.
         var tracks = _library.Tracks.ToArray();
         var albums = _library.Albums.ToArray();
         var artists = _library.Artists.ToArray();
         var events = _playHistory.Events; // already an immutable published snapshot
+        _statsEventsSeen = events;
+        var period = StatsPeriod;
         // Portraits the Artists page already cached (never a download), like the Statistics page.
         var images = App.Services?.GetService<ArtistImageService>();
 
-        var stats = await Task.Run(() => ComputeLibraryStats(tracks, albums, artists, events, images))
+        var now = StatsNow();
+        var stats = await Task.Run(() => ComputeLibraryStats(tracks, albums, artists, events, period, now, images))
             .ConfigureAwait(false);
 
-        await Dispatcher.UIThread.InvokeAsync(() => ApplyLibraryStats(stats));
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            // A newer pass (another period picked, a play logged) started meanwhile: its numbers win.
+            if (generation == _statsGeneration) ApplyLibraryStats(stats);
+        });
     }
+
+    /// <summary>Bumped by every refresh of the tab: a pass that finishes after a newer one started is dropped.</summary>
+    private int _statsGeneration;
 
     /// <summary>Everything the Statistics tab shows, computed without touching the UI.</summary>
     private sealed record LibraryStatsResult(
         int TotalSongs, int TotalArtists, int TotalAlbums,
-        string TotalFileSize, string TotalListeningTime, string TotalPlays,
-        string TimeListened, string AvgTrackLength, int LikedTracks,
-        int LosslessCount, int LossyCount, int HiResCount, int Plays,
-        StatsLibrarySummary Library,
-        List<StatsArtistTile> TopArtists, List<StatsRankRow> TopAlbums);
+        string TotalFileSize, string TotalListeningTime,
+        int LikedTracks, int LosslessCount, int LossyCount, int HiResCount,
+        StatisticsViewModel.StatisticsResult Stats);
 
     /// <summary>The tab's top lists are the page's first five, built the same way (with covers
     /// and portraits).</summary>
-    internal const int TopPlayedCount = 5;
+    internal const int TopPlayedCount = StatisticsViewModel.SettingsTopCount;
 
     private static LibraryStatsResult ComputeLibraryStats(
         IReadOnlyList<Track> tracks,
         IReadOnlyList<Album> albums,
         IReadOnlyList<Artist> artists,
         IReadOnlyList<PlayHistoryEvent> events,
+        ListeningPeriod period,
+        DateTime nowLocal,
         ArtistImageService? images)
     {
-        // Single pass over Tracks: Sum(FileSize) + Sum(Duration) + Count(IsLossless)
-        // + Count(IsHiResLossless) all in one iteration. Previously 4 LINQ passes
-        // over the same collection plus a redundant tracks.Count subtraction.
         long totalBytes = 0;
-        long totalDurationTicks = 0;
         int losslessCount = 0;
         int hiResCount = 0;
         int likedCount = 0;
         foreach (var t in tracks)
         {
             totalBytes += t.FileSize;
-            totalDurationTicks += t.Duration.Ticks;
             if (t.IsLossless) losslessCount++;
             if (t.IsHiResLossless) hiResCount++;
             if (t.IsFavorite) likedCount++;
         }
-        var library = StatsLibrarySummary.From(tracks.Count, albums.Count, artists.Count,
-            totalDurationTicks, losslessCount, hiResCount, likedCount);
 
-        // Plays, time listened and the top lists come from the same all-time report as the
-        // Statistics page and the Wrap (the play log, each play placed on its library track,
-        // plays cut off within seconds left out). They used to add up each track's PlayCount,
-        // which a re-added library resets: this tab said 60 plays while the page and the Wrap
-        // counted 2,081 on the owner's dev profile (10-09).
-        var report = ListeningReportBuilder.Build(events, new PlayEventResolver(tracks), ListeningPeriod.AllTime);
-        var albumsById = new Dictionary<Guid, Album>(albums.Count);
-        foreach (var a in albums) albumsById[a.Id] = a;
-        var top = new ListeningReport
-        {
-            TopArtists = report.TopArtists.Take(TopPlayedCount).ToList(),
-            TopAlbums = report.TopAlbums.Take(TopPlayedCount).ToList(),
-        };
+        // Every figure the tab shows (owner 12-20, layout B: "make sure the information is
+        // accurate") is the Statistics page's own, for the same period, by the page's own code
+        // (StatisticsViewModel.ComputeForSettingsTab): the play log, each play placed on its
+        // library track, plays cut off within seconds left out. The tab used to add up each
+        // track's PlayCount, which a re-added library resets (60 plays beside the page's 2,081, 10-09).
+        var stats = StatisticsViewModel.ComputeForSettingsTab(tracks, albums, artists, events, period, nowLocal, images);
 
         return new LibraryStatsResult(
             TotalSongs: tracks.Count,
             TotalArtists: artists.Count,
             TotalAlbums: albums.Count,
             TotalFileSize: FormatLibrarySize(totalBytes),
-            // The Statistics page's formatters, so both show a figure the same way: this tab said
-            // "3.4K" where the page said "3,412", and the page "152h 50m" where the tab said
-            // "6d 8h 50m"; now one count format and one duration format (DurationText, 11-30).
-            TotalListeningTime: library.DurationText,
-            TotalPlays: StatisticsViewModel.Count(report.Plays),
-            TimeListened: StatisticsViewModel.FormatDuration(TimeSpan.FromTicks(report.ListenedTicks)),
-            // The library's average, like the Statistics page's tile of the same name. It was
-            // the average logged play, where a play of a song no longer in the library counts
-            // as 3.5 min (ListeningStatsCalculator), so the two tiles disagreed.
-            AvgTrackLength: library.AvgLengthText,
+            TotalListeningTime: stats.Library.DurationText,
             LikedTracks: likedCount,
             LosslessCount: losslessCount,
             LossyCount: tracks.Count - losslessCount,
             HiResCount: hiResCount,
-            Plays: report.Plays,
-            Library: library,
-            TopArtists: StatisticsViewModel.ArtistTiles(top, artists, images),
-            TopAlbums: StatisticsViewModel.AlbumRows(top, albumsById));
+            Stats: stats);
     }
 
     private void ApplyLibraryStats(LibraryStatsResult s)
     {
+        var r = s.Stats;
         TotalSongs = s.TotalSongs;
         TotalArtists = s.TotalArtists;
         TotalAlbums = s.TotalAlbums;
         TotalFileSize = s.TotalFileSize;
         TotalListeningTime = s.TotalListeningTime;
-        TotalPlays = s.TotalPlays;
-        TimeListened = s.TimeListened;
-        AvgTrackLength = s.AvgTrackLength;
+        TotalPlays = r.PlaysText;
+        TimeListened = r.ListeningTimeText;
+        AvgTrackLength = r.Library.AvgLengthText;
         LikedTracks = s.LikedTracks;
-        HasPlays = s.Plays > 0;
-        LibrarySummary = s.Library with { Playlists = TotalPlaylists };
-        TopArtists.ReplaceAll(s.TopArtists);
-        TopAlbums.ReplaceAll(s.TopAlbums);
+        HasPlays = r.HasPeriodPlays;
+        LibrarySummary = r.Library with { Playlists = TotalPlaylists };
+        TopArtists.ReplaceAll(r.TopArtists);
+        TopAlbums.ReplaceAll(r.TopAlbums);
         LosslessCount = s.LosslessCount;
         LossyCount = s.LossyCount;
         HiResCount = s.HiResCount;
+        ApplyStatsTab(r);
         RefreshSnoozedTracks();
         _ = RefreshRemovedTracksAsync();
     }
@@ -9192,63 +9661,133 @@ public partial class SettingsViewModel : ViewModelBase
 
     public void RefreshStorageInfo(bool forceRefresh = false)
     {
+        CancelStorageRefresh();
+        StorageLibrarySize = FormatLibrarySize(LibraryFileBytes(_library.Tracks));
         var dataDir = _persistence.DataDirectory;
-        if (!Directory.Exists(dataDir)) return;
+        if (!Directory.Exists(dataDir))
+        {
+            StorageLibraryData = StorageArtwork = StoragePlaylists = StorageSettings = StorageTotal = FormatBytes(0);
+            return;
+        }
 
-        long librarySize = GetFileSize(Path.Combine(dataDir, "library.json"));
-        long queueSize = GetFileSize(Path.Combine(dataDir, "queue.json"));
-        long playlistsSize = GetFileSize(Path.Combine(dataDir, "playlists.json"));
-        long settingsSize = GetFileSize(Path.Combine(dataDir, "settings.json"));
-        long artworkSize = GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh);
+        var data = AddSizes(GetFileSize(Path.Combine(dataDir, "library.json")), GetFileSize(Path.Combine(dataDir, "queue.json")));
+        var playlists = GetFileSize(Path.Combine(dataDir, "playlists.json"));
+        var settings = GetFileSize(Path.Combine(dataDir, "settings.json"));
+        var artwork = GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh, CancellationToken.None);
 
-        StorageLibraryData = FormatBytes(librarySize + queueSize);
-        StorageArtwork = FormatBytes(artworkSize);
-        StoragePlaylists = FormatBytes(playlistsSize);
-        StorageSettings = FormatBytes(settingsSize);
-        StorageTotal = FormatBytes(librarySize + queueSize + playlistsSize + settingsSize + artworkSize);
+        StorageLibraryData = FormatSize(data);
+        StorageArtwork = FormatSize(artwork);
+        StoragePlaylists = FormatSize(playlists);
+        StorageSettings = FormatSize(settings);
+        StorageTotal = FormatSize(AddSizes(data, playlists, settings, artwork));
+    }
+
+    /// <summary>The count in flight (<see cref="RefreshStorageInfoAsync"/>); cancelled on leaving the tab or Settings.</summary>
+    private CancellationTokenSource? _storageCts;
+
+    /// <summary>Stops a running storage count (Advanced tab or Settings left): its rows keep what
+    /// they had, and no loading circle is left turning.</summary>
+    public void CancelStorageRefresh()
+    {
+        _storageCts?.Cancel();
+        _storageCts = null;
+        IsStorageCounting = false;
     }
 
     /// <summary>
     /// Async variant of <see cref="RefreshStorageInfo"/> for click paths (e.g. opening Settings).
-    /// Computes sizes on a background thread, then marshals formatted strings back to the UI.
+    /// Each figure is counted off the UI thread and shown as soon as it is known: the music
+    /// files' size and the data files first, the artwork folder (a walk of every cached cover)
+    /// next, the total last.
     /// </summary>
     public async Task RefreshStorageInfoAsync(bool forceRefresh = false)
     {
+        _storageCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _storageCts = cts;
+        var ct = cts.Token;
         var dataDir = _persistence.DataDirectory;
-        if (!Directory.Exists(dataDir)) return;
+        // Snapshot here: scans replace the list while the count runs.
+        var tracks = _library.Tracks.ToArray();
 
-        var result = await Task.Run(() =>
+        void Show(Action set) => Dispatcher.UIThread.Post(() => { if (!ct.IsCancellationRequested) set(); });
+
+        if (Dispatcher.UIThread.CheckAccess()) IsStorageCounting = true;
+        else await Dispatcher.UIThread.InvokeAsync(() => IsStorageCounting = true);
+        try
         {
-            long librarySize = GetFileSize(Path.Combine(dataDir, "library.json"));
-            long queueSize = GetFileSize(Path.Combine(dataDir, "queue.json"));
-            long playlistsSize = GetFileSize(Path.Combine(dataDir, "playlists.json"));
-            long settingsSize = GetFileSize(Path.Combine(dataDir, "settings.json"));
-            long artworkSize = GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh);
+            var musicBytes = await Task.Run(() => LibraryFileBytes(tracks), ct).ConfigureAwait(false);
+            Show(() => StorageLibrarySize = FormatLibrarySize(musicBytes));
 
-            return new
+            if (!await Task.Run(() => Directory.Exists(dataDir), ct).ConfigureAwait(false))
             {
-                LibraryData = FormatBytes(librarySize + queueSize),
-                Artwork = FormatBytes(artworkSize),
-                Playlists = FormatBytes(playlistsSize),
-                Settings = FormatBytes(settingsSize),
-                Total = FormatBytes(librarySize + queueSize + playlistsSize + settingsSize + artworkSize),
-            };
-        }).ConfigureAwait(false);
+                Show(() => StorageLibraryData = StorageArtwork = StoragePlaylists = StorageSettings = StorageTotal = FormatBytes(0));
+                return;
+            }
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+            var (data, playlists, settings) = await Task.Run(() => (
+                AddSizes(GetFileSize(Path.Combine(dataDir, "library.json")), GetFileSize(Path.Combine(dataDir, "queue.json"))),
+                GetFileSize(Path.Combine(dataDir, "playlists.json")),
+                GetFileSize(Path.Combine(dataDir, "settings.json"))), ct).ConfigureAwait(false);
+            Show(() =>
+            {
+                StorageLibraryData = FormatSize(data);
+                StoragePlaylists = FormatSize(playlists);
+                StorageSettings = FormatSize(settings);
+            });
+
+            var artwork = await Task.Run(() => GetDirectorySize(Path.Combine(dataDir, "artwork"), forceRefresh, ct), ct)
+                .ConfigureAwait(false);
+            Show(() =>
+            {
+                StorageArtwork = FormatSize(artwork);
+                StorageTotal = FormatSize(AddSizes(data, playlists, settings, artwork));
+            });
+        }
+        catch (OperationCanceledException)
         {
-            StorageLibraryData = result.LibraryData;
-            StorageArtwork = result.Artwork;
-            StoragePlaylists = result.Playlists;
-            StorageSettings = result.Settings;
-            StorageTotal = result.Total;
-        });
+            // Left the tab or Settings, or a newer count took over.
+        }
+        finally
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (!ReferenceEquals(_storageCts, cts)) return;
+                _storageCts = null;
+                IsStorageCounting = false;
+            });
+            cts.Dispose();
+        }
     }
 
-    private static long GetFileSize(string path)
+    /// <summary>The music files' size on disk, as the Statistics tab adds it up.</summary>
+    private static long LibraryFileBytes(IEnumerable<Track> tracks)
+    {
+        long total = 0;
+        foreach (var t in tracks) total += t.FileSize;
+        return total;
+    }
+
+    /// <summary>The sum, or null when any part could not be read.</summary>
+    private static long? AddSizes(params long?[] sizes)
+    {
+        long total = 0;
+        foreach (var size in sizes)
+        {
+            if (size is not { } bytes) return null;
+            total += bytes;
+        }
+        return total;
+    }
+
+    /// <summary>A figure, or "Couldn't read" when it could not be read (never a made-up 0 B).</summary>
+    internal static string FormatSize(long? bytes) => bytes is { } b ? FormatBytes(b) : Loc.T("Settings.StorageSizeUnreadable");
+
+    /// <summary>The file's size; 0 when there is no such file; null when it could not be read.</summary>
+    private static long? GetFileSize(string path)
     {
         try { return File.Exists(path) ? new FileInfo(path).Length : 0; }
-        catch (Exception ex) { Debug.WriteLine($"[Settings] GetFileSize failed for '{path}': {ex.Message}"); return 0; }
+        catch (Exception ex) { Debug.WriteLine($"[Settings] GetFileSize failed for '{path}': {ex.Message}"); return null; }
     }
 
     // Cache the recursive artwork-folder walk for a few seconds so repeated
@@ -9261,7 +9800,9 @@ public partial class SettingsViewModel : ViewModelBase
         _dirSizeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan _dirSizeCacheTtl = TimeSpan.FromSeconds(5);
 
-    private static long GetDirectorySize(string path, bool forceRefresh)
+    /// <summary>The folder's size on disk; 0 when there is no such folder; null when it could not
+    /// be read. Stops (throws) when <paramref name="ct"/> is cancelled.</summary>
+    internal static long? GetDirectorySize(string path, bool forceRefresh, CancellationToken ct)
     {
         try
         {
@@ -9275,11 +9816,16 @@ public partial class SettingsViewModel : ViewModelBase
             }
 
             // Shared per-song covers (one file, several names) count once.
-            long size = Noctis.Helpers.HardLinks.DiskBytes(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories));
+            long size = Noctis.Helpers.HardLinks.DiskBytes(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+                .Select(f => { ct.ThrowIfCancellationRequested(); return f; }));
             _dirSizeCache[path] = (DateTime.UtcNow, size);
             return size;
         }
-        catch (Exception ex) { Debug.WriteLine($"[Settings] GetDirectorySize failed for '{path}': {ex.Message}"); return 0; }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Debug.WriteLine($"[Settings] GetDirectorySize failed for '{path}': {ex.Message}");
+            return null;
+        }
     }
 
     private static string FormatBytes(long bytes)
@@ -9403,11 +9949,13 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>True when <paramref name="candidate"/> is a descendant of <paramref name="root"/>.
     /// Both must already be normalized. The separator check stops "C:\MusicVideos" from
-    /// matching the root "C:\Music".</summary>
-    private static bool IsUnder(string candidate, string root)
+    /// matching the root "C:\Music". A drive root keeps its separator ("W:\"): every folder on the
+    /// drive is under it.</summary>
+    internal static bool IsUnder(string candidate, string root)
         => candidate.Length > root.Length
            && candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase)
-           && (candidate[root.Length] == Path.DirectorySeparatorChar
+           && (Path.EndsInDirectorySeparator(root)
+               || candidate[root.Length] == Path.DirectorySeparatorChar
                || candidate[root.Length] == Path.AltDirectorySeparatorChar);
 
     /// <summary>The songs removing <paramref name="folder"/> takes out of the library: those under
@@ -9559,8 +10107,19 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Roots the library reported unreachable during the scan in flight (see ctor).</summary>
     private string[]? _scanAbortedRoots;
+    // Music folders a scan kept away as another card (Hide Songs on Disconnected Drives).
+    private string[]? _scanHeldBackRoots;
+
+    /// <summary>Files Skip songs you already have left out since the status line last said so (see ctor).</summary>
+    private int _skippedKnownSongs;
+
+    /// <summary>"12 songs you already have were skipped."</summary>
+    internal static string SkippedKnownSongsText(int count) => Loc.Plural("Library.SkippedKnownSongs", count);
 
     /// <summary>Status line for a scan the library abandoned because these folders were unreachable.</summary>
+    internal static string ScanHeldBackStatus(IReadOnlyList<string> roots) =>
+        Loc.T("Settings.ScanHeldBackOtherMusic", string.Join(", ", roots));
+
     internal static string ScanAbortedStatus(IReadOnlyList<string> roots) =>
         Loc.T("Settings.ScanAbortedUnreachable", string.Join(", ", roots));
 
@@ -9579,20 +10138,35 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             _scanAbortedRoots = null;
+            _scanHeldBackRoots = null;
+            Interlocked.Exchange(ref _skippedKnownSongs, 0);
             await _library.ScanAsync(MusicFolders, cts.Token);
             if (cts.IsCancellationRequested) return;
 
+            if (_scanHeldBackRoots is { Length: > 0 } heldBack)
+            {
+                // The one way out must be said in words: nothing else tells why the songs stay hidden.
+                SetScanStatus(ScanHeldBackStatus(heldBack));
+                RefreshLibraryStats();
+                return;
+            }
             if (_scanAbortedRoots is { Length: > 0 } unreachable)
             {
                 // Stays up (no autoClear): this is the one thing the user must read.
-                SetScanStatus(ScanAbortedStatus(unreachable));
+                SetScanStatus(HideSongsOnDisconnectedDrives
+                    ? Loc.T("Settings.ScanSkippedAway", string.Join(", ", unreachable))
+                    : ScanAbortedStatus(unreachable));
                 RefreshLibraryStats();
                 return;
             }
 
-            SetScanStatus(_library.Tracks.Count == 0
+            // The skipped count stays up (no autoClear): it is the one thing the scan did not do.
+            var skippedKnown = Interlocked.Exchange(ref _skippedKnownSongs, 0);
+            var found = _library.Tracks.Count == 0
                 ? Loc.T("Settings.NoTracksFound")
-                : $"{_library.Tracks.Count} tracks found.", autoClear: true);
+                : Loc.Plural("Settings.SongsFound", _library.Tracks.Count);
+            SetScanStatus(skippedKnown > 0 ? found + " " + SkippedKnownSongsText(skippedKnown) : found,
+                autoClear: skippedKnown == 0);
             RefreshLibraryStats();
             // Fire-and-forget async variant: the forced artwork-cache walk scales
             // with library size and froze the UI right as the scan finished.
@@ -9802,6 +10376,7 @@ public partial class SettingsViewModel : ViewModelBase
         // Update ViewModel with defaults (suspend persistence during update)
         var albumGroupingBefore = AlbumGroupingEnabled;
         var albumGroupingWriteTagsBefore = AlbumGroupingWriteTags;
+        var genresBefore = (GenreSeparators.Version, GenreRules.Version);
         _suspendSettingPersistence = true;
         try
         {
@@ -9833,7 +10408,10 @@ public partial class SettingsViewModel : ViewModelBase
             CustomAccentHex = ActiveAccentHex;
             AccentFollowsArtwork = defaultSettings.AccentFollowsArtwork;
             AccentTrackLinks = defaultSettings.AccentTrackLinks;
+            HighlightClickedSong = defaultSettings.HighlightClickedSong;
+            PlayingSongHighlight = NormalizePlayingHighlight(defaultSettings.PlayingSongHighlight);
             TintWindowWithAccent = defaultSettings.TintWindowWithAccent;
+            Borders = BorderStrength.Normalize(defaultSettings.Borders);
             AppIcon = AppIconService.Normalize(defaultSettings.AppIcon);
             try
             {
@@ -9850,6 +10428,8 @@ public partial class SettingsViewModel : ViewModelBase
             // Preferences
             ScanOnStartup = true;
             WatchFoldersEnabled = true;
+            HideSongsOnDisconnectedDrives = defaultSettings.HideSongsOnDisconnectedDrives;
+            SkipKnownSongs = defaultSettings.SkipKnownSongs;
             InboxEnabled = defaultSettings.InboxEnabled;
             UseEmbeddedArtwork = defaultSettings.UseEmbeddedArtwork;
             OrganizePattern = "{AlbumArtist}/{Album}/{TrackNo} {Title}";
@@ -9881,6 +10461,7 @@ public partial class SettingsViewModel : ViewModelBase
             ReplaceArtistTagSeparators(defaultSettings.ArtistTagSeparators);
             ReplaceArtistProtectedNames(defaultSettings.ArtistProtectedNames);
             ReplaceGenreTagSeparators(defaultSettings.GenreTagSeparators);
+            LoadGenreRules(defaultSettings);
             IgnoreLeadingWordsInArtistSort = defaultSettings.IgnoreLeadingWordsInArtistSort;
             ReplaceArtistSortIgnoredWords(defaultSettings.ArtistSortIgnoredWords);
             EnableAnimatedCovers = defaultSettings.EnableAnimatedCovers;
@@ -9890,12 +10471,13 @@ public partial class SettingsViewModel : ViewModelBase
             AlbumPageTintWholePage = defaultSettings.AlbumPageTintWholePage;
             AlbumPageTintWholeWindow = defaultSettings.AlbumPageTintWholeWindow;
             HomeShowHeavyRotation = defaultSettings.HomeShowHeavyRotation;
-            HomeRecentAlbumsCount = defaultSettings.HomeRecentAlbumsCount;
-            HomeNewAlbumsCount = defaultSettings.HomeNewAlbumsCount;
-            HomeNewAlbumsFirst = defaultSettings.HomeNewAlbumsFirst;
+            HomeSectionOrder = HomeSections.NormalizeOrder(defaultSettings.HomeSectionOrder);
+            HomeHiddenSections = HomeSections.NormalizeHidden(defaultSettings.HomeHiddenSections);
+            HomeMostPlayedCount = defaultSettings.HomeMostPlayedCount;
             NowPlayingArtworkStyle = defaultSettings.NowPlayingArtworkStyle;
             DiscScratching = defaultSettings.DiscScratching;
             CoverFlowLayout = defaultSettings.CoverFlowLayout;
+            CoverFlowSource = defaultSettings.CoverFlowSource;
             MiniPlayerStyle = defaultSettings.MiniPlayerStyle;
             PlaybackBarShowSkipButtons = defaultSettings.PlaybackBarShowSkipButtons;
             PlaybackBarSkipSeconds = defaultSettings.PlaybackBarSkipSeconds;
@@ -9936,6 +10518,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsVisualizerFullSpectrum = defaultSettings.LyricsVisualizerFullSpectrum;
             LanguageChoice = LanguageOptions[0];
             LyricsBackgroundMediaPath = defaultSettings.LyricsBackgroundMediaPath;
+            LyricsBackgroundMediaOn = defaultSettings.LyricsBackgroundMediaOn;
             _lyricsBackgroundOverrides.Clear(); // ApplyPlayerSettings below pushes the empty map
             _lyricsBackgroundSyncModes.Clear();
             _localMusicVideoOffsets.Clear();
@@ -9976,6 +10559,7 @@ public partial class SettingsViewModel : ViewModelBase
             LyricsAutoDownload = defaultSettings.LyricsAutoDownload;
             LyricsPreferredType = defaultSettings.LyricsPreferredType;
             LyricsUpgradePlain = defaultSettings.LyricsUpgradePlain;
+            LyricsUpgradeLineSynced = defaultSettings.LyricsUpgradeLineSynced;
             LyricsAutoFindNew = defaultSettings.LyricsAutoFindNew;
             LyricsAutoFindLibrary = defaultSettings.LyricsAutoFindLibrary;
             LyricsShowTranslations = defaultSettings.LyricsShowTranslations;
@@ -9987,6 +10571,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaybackBarBackgroundOpacity = defaultSettings.PlaybackBarBackgroundOpacity;
             BackgroundBlurAmount = defaultSettings.BackgroundBlurAmount;
             UiScalePercent = defaultSettings.UiScalePercent;
+            TitleBarStyle = defaultSettings.TitleBarStyle;
             PlaybackBarTrackBoxOpacity = defaultSettings.PlaybackBarTrackBoxOpacity;
             MiniPlayerBackgroundOpacity = defaultSettings.MiniPlayerBackgroundOpacity;
             MiniPlayerFrostedBackground = defaultSettings.MiniPlayerFrostedBackground;
@@ -10013,6 +10598,7 @@ public partial class SettingsViewModel : ViewModelBase
             PlaylistShowAddedColumn = defaultSettings.PlaylistShowAddedColumn;
             PlaylistShowFavoriteColumn = defaultSettings.PlaylistShowFavoriteColumn;
             AlbumShowSongHearts = defaultSettings.AlbumShowSongHearts;
+            AlbumShowMissingSongs = defaultSettings.AlbumShowMissingSongs;
             ShowArtworkColumn = defaultSettings.ShowArtworkColumn;
             ShowGenreColumn = defaultSettings.ShowGenreColumn;
             ShowRatingColumn = defaultSettings.ShowRatingColumn;
@@ -10058,25 +10644,19 @@ public partial class SettingsViewModel : ViewModelBase
             ArtistSortMode = defaultSettings.ArtistSortMode;
             ArtistSortAscending = defaultSettings.ArtistSortAscending;
             ArtistViewMode = defaultSettings.ArtistViewMode;
+            GenreSortMode = defaultSettings.GenreSortMode;
+            GenreSortAscending = defaultSettings.GenreSortAscending;
+            GenreViewMode = defaultSettings.GenreViewMode;
             HideSmallArtists = defaultSettings.HideSmallArtists;
             SmallArtistMinSongs = defaultSettings.SmallArtistMinSongs;
             FoldersSortMode = defaultSettings.FoldersSortMode;
             PlaylistsSortMode = defaultSettings.PlaylistsSortMode;
             ArtistReleaseSortMode = defaultSettings.ArtistReleaseSortMode;
+            ArtistSongSortMode = defaultSettings.ArtistSongSortMode;
             ArtistSimilarExpanded = defaultSettings.ArtistSimilarExpanded;
             ArtistOverviewShowAllReleases = defaultSettings.ArtistOverviewShowAllReleases;
             AlbumOtherVersionsExpanded = defaultSettings.AlbumOtherVersionsExpanded;
             AlbumMoreByExpanded = defaultSettings.AlbumMoreByExpanded;
-            HomeTopSongsExpanded = defaultSettings.HomeTopSongsExpanded;
-            HomeTopArtistsExpanded = defaultSettings.HomeTopArtistsExpanded;
-            HomeRecentlyPlayedExpanded = defaultSettings.HomeRecentlyPlayedExpanded;
-            HomeTimeRotationExpanded = defaultSettings.HomeTimeRotationExpanded;
-            HomeHeavyRotationExpanded = defaultSettings.HomeHeavyRotationExpanded;
-            HomeRediscoveredExpanded = defaultSettings.HomeRediscoveredExpanded;
-            HomeLastPlayedExpanded = defaultSettings.HomeLastPlayedExpanded;
-            HomeNewAlbumsExpanded = defaultSettings.HomeNewAlbumsExpanded;
-            HomeLastFmExpanded = defaultSettings.HomeLastFmExpanded;
-            HomeLastFmDiscoverExpanded = defaultSettings.HomeLastFmDiscoverExpanded;
             ProfileName = defaultSettings.ProfileName;
             ProfileAvatarPath = defaultSettings.ProfileAvatarPath;
 
@@ -10095,6 +10675,7 @@ public partial class SettingsViewModel : ViewModelBase
             AutoplayEnabled = defaultSettings.AutoplayEnabled;
             KeepPlayedInQueue = defaultSettings.KeepPlayedInQueue;
             KeepShuffleOn = defaultSettings.KeepShuffleOn;
+            PreviousRestartsSong = defaultSettings.PreviousRestartsSong;
             ShowPlaySource = defaultSettings.ShowPlaySource;
             TitleOpensPlaySource = defaultSettings.TitleOpensPlaySource;
             RemoveMissingFromQueue = defaultSettings.RemoveMissingFromQueue;
@@ -10108,6 +10689,8 @@ public partial class SettingsViewModel : ViewModelBase
             BpmKeyAnalysisEnabled = defaultSettings.BpmKeyAnalysisEnabled;
             WriteAnalysisToTags = defaultSettings.WriteAnalysisToTags;
             AutoReplayGainScanEnabled = defaultSettings.AutoReplayGainScanEnabled;
+            // The mode the switch brings back, as on a fresh install (it kept the last one used).
+            _lastActiveReplayGainMode = FirstReplayGainMode;
             ReplayGainMode = defaultSettings.ReplayGainMode;
             TrackTitleMarqueeEnabled = true;
             ArtistMarqueeEnabled = true;
@@ -10176,6 +10759,7 @@ public partial class SettingsViewModel : ViewModelBase
             LastFmTasteEnabled = defaultSettings.LastFmTasteEnabled;
             StatisticsSource = defaultSettings.StatisticsSource;
             ResetPlayCountImportSettings(defaultSettings);
+            ResetBackupSettings(defaultSettings);
             ResetScrobbleRuleSettings(defaultSettings);
             IsLastFmConnected = false;
             LastFmError = "";
@@ -10226,6 +10810,12 @@ public partial class SettingsViewModel : ViewModelBase
                 _ = ApplyAlbumGroupingAsync(AlbumGroupingEnabled);
             if (AlbumGroupingWriteTags != albumGroupingWriteTagsBefore)
                 _ = ApplyAlbumGroupingWriteTagsAsync(AlbumGroupingWriteTags);
+            // The genre separators and renames went back too: regroup as their own changes do.
+            if ((GenreSeparators.Version, GenreRules.Version) != genresBefore)
+            {
+                _library.NotifyMetadataChanged();
+                NotifyGenreLines();
+            }
 
             // Apply theme
             ThemeChanged?.Invoke(this, ResolveActiveThemeKey());
@@ -10242,9 +10832,29 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Clear Cache asks first, as Reset Settings does: the picked artist photos and the
+    /// covers only Noctis had are gone for good (its own note says so in red).</summary>
+    [ObservableProperty] private bool _isClearArtworkCacheConfirmVisible;
+
+    /// <summary>"Are you sure?" under Clear Artwork Cache and Reset Settings goes with its page:
+    /// left open when Settings closed or the tab changed, the next visit found it already armed
+    /// (seen live 12-19).</summary>
+    private void CloseDestructiveConfirms()
+    {
+        IsClearArtworkCacheConfirmVisible = false;
+        IsResetConfirmVisible = false;
+    }
+
+    [RelayCommand]
+    private void ShowClearArtworkCacheConfirm() => IsClearArtworkCacheConfirmVisible = true;
+
+    [RelayCommand]
+    private void CancelClearArtworkCache() => IsClearArtworkCacheConfirmVisible = false;
+
     [RelayCommand]
     private async Task ClearArtworkCache()
     {
+        IsClearArtworkCacheConfirmVisible = false;
         try
         {
             // What it deletes and what follows: SettingsViewModel.Reset.cs (ClearArtworkCacheAsync).
@@ -11283,11 +11893,16 @@ public partial class SettingsViewModel : ViewModelBase
     {
         OpenStatisticsRequested?.Invoke(this, EventArgs.Empty);
     }
+
+    [RelayCommand]
+    private void OpenRecap()
+    {
+        OpenRecapRequested?.Invoke(this, EventArgs.Empty);
+    }
 }
 
 /// <summary>One choice of Settings › Artists › Hide small artists: "3 songs".</summary>
-public sealed record ArtistMinSongsOption(int Songs)
+public sealed record ArtistMinSongsOption(int Songs, string Label)
 {
-    public string Label => Noctis.Localization.Loc.Plural("Count.Songs", Songs);
     public override string ToString() => Label;
 }

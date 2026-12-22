@@ -508,6 +508,16 @@ public sealed class YtDlpTool : IYouTubeVideoSource
             return url ?? throw new YtDlpRunException(code, stderr, YtDlpParsing.FirstErrorLine(stderr) ?? "No stream URL.", stdout);
         }, null, ct);
 
+    /// <inheritdoc/>
+    public Task<string?> ResolveAudioUrlAsync(string videoId, CancellationToken ct) =>
+        RunWithBlockedRetryAsync<string?>("VideoAudio", async (exe, js) =>
+        {
+            var (code, stdout, stderr) = await RunLoggedAsync("VideoAudio", exe,
+                YtDlpParsing.AudioUrlArgs(YouTubeLinks.WatchUrl(videoId), js), null, ct).ConfigureAwait(false);
+            var url = code == 0 ? YtDlpParsing.ParseStreamUrl(stdout) : null;
+            return url ?? throw new YtDlpRunException(code, stderr, YtDlpParsing.FirstErrorLine(stderr) ?? "No audio URL.", stdout);
+        }, null, ct);
+
     /// <summary>Largest storyboard sheet read (the 48 x 27 sheets are a few KB).</summary>
     internal const int StoryboardSheetMaxBytes = 512 * 1024;
     internal static readonly TimeSpan StoryboardSheetTimeout = TimeSpan.FromSeconds(10);

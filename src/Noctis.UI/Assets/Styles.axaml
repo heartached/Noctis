@@ -50,6 +50,13 @@
                     <SolidColorBrush x:Key="TrackListHoverBrush" Color="#0AFFFFFF" />
                     <!-- Context menu v2 (ContextMenu.v2): translucent so every dark theme background shows through. -->
                     <SolidColorBrush x:Key="MenuV2BorderBrush" Color="#17FFFFFF" />
+                    <!-- Pop-up card rim (PillDialog.axaml), 1px: brighter along the top edge, as
+                         light catching the card. Settings › Appearance › Borders scales it. -->
+                    <LinearGradientBrush x:Key="PillDialogRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Offset="0" Color="#38FFFFFF" />
+                        <GradientStop Offset="0.25" Color="#14FFFFFF" />
+                        <GradientStop Offset="1" Color="#0AFFFFFF" />
+                    </LinearGradientBrush>
                     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#A6FFFFFF" />
@@ -182,6 +189,8 @@
                          an accent-tinted plate with an accent outline. App.SetAccent re-derives both. -->
                     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
                     <SolidColorBrush x:Key="SelectionStrokeBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.9" />
+                    <!-- The one-row fill (no outline): App.SetAccent derives it (AccentPalette). -->
+                    <SolidColorBrush x:Key="SelectionQuietFillBrush" Color="#40FFFFFF" />
                     <!-- GitHub #218: the soft shadow under a hovered album (Album Hover Zoom). Dark and
                          tight (Discord 11-25): the old 24px white glow was a light plate behind the
                          white title text and spilled past a selected tile's outline; this one fits in
@@ -234,6 +243,8 @@
                     <SolidColorBrush x:Key="TrackListHoverBrush" Color="#08000000" />
                     <!-- Context menu v2 (ContextMenu.v2): translucent so every light theme background shows through. -->
                     <SolidColorBrush x:Key="MenuV2BorderBrush" Color="#17000000" />
+                    <!-- Pop-up card rim (PillDialog.axaml); Settings › Appearance › Borders scales it. -->
+                    <SolidColorBrush x:Key="PillDialogRimBrush" Color="#14000000" />
                     <SolidColorBrush x:Key="MenuV2SeparatorBrush" Color="#12000000" />
                     <SolidColorBrush x:Key="MenuV2HoverBrush" Color="#0F000000" />
                     <SolidColorBrush x:Key="MenuV2IconBrush" Color="#99000000" />
@@ -361,6 +372,8 @@
                          an accent-tinted plate with an accent outline. App.SetAccent re-derives both. -->
                     <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.2" />
                     <SolidColorBrush x:Key="SelectionStrokeBrush" Color="{StaticResource SystemAccentColor}" Opacity="0.9" />
+                    <!-- The one-row fill (no outline): App.SetAccent derives it (AccentPalette). -->
+                    <SolidColorBrush x:Key="SelectionQuietFillBrush" Color="#40000000" />
                     <BoxShadows x:Key="AlbumHoverGlow">0 1 3 0 #40000000</BoxShadows>
                     <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#484C54" />
                     <SolidColorBrush x:Key="ToggleKnobOffBrush" Color="White" />
@@ -374,6 +387,13 @@
             <!-- Liquid Glass menu / tooltip tint (the Glass Opacity setting): MainWindow keeps
                  its own copy in step with the island; this is the default (GitHub #169). -->
             <x:Double x:Key="GlassMenuTintOpacity">0.4</x:Double>
+            <!-- Settings › Appearance › Borders (Discord 12-15): the outlines' widths and the edges
+                 that were literals, as drawn at Normal. Other levels are laid over these (and
+                 over the themes' outline brushes) by BorderStrength through the accent overlay. -->
+            <Thickness x:Key="IslandOutlineThickness">1.5</Thickness>
+            <Thickness x:Key="OutlineThickness">1</Thickness>
+            <SolidColorBrush x:Key="SheetOutlineBrush" Color="#22FFFFFF" />
+            <SolidColorBrush x:Key="GlassEdgeBrush" Color="White" Opacity="0.22" />
 
             <!-- Track-list item theme: minimal template with no inherited Fluent hover overrides.
                  Without BasedOn, there are no ControlTheme pseudo-class setters competing
@@ -619,9 +639,21 @@
         <Setter Property="Width" Value="14"/>
         <Setter Property="Margin" Value="2,0,0,0"/>
     </Style>
-    <!-- A ComboBox list's bar clears the list's rounded corners (see Border#PopupBorder above). -->
-    <Style Selector="ComboBox /template/ Border#PopupBorder ScrollViewer /template/ ScrollBar:vertical">
+    <!-- A ComboBox list's bar clears the list's rounded corners (see Border#PopupBorder above).
+         Any drop-down template's list, not only Fluent's PopupBorder: Settings' pill drop-down
+         (ComboBox.pill-combo, radius 12, the EQ presets) ran its bar into its top corner (12-16). -->
+    <Style Selector="ComboBox /template/ Popup ScrollViewer /template/ ScrollBar:vertical">
         <Setter Property="Margin" Value="2,10,0,10" />
+    </Style>
+    <!-- A card's own scroll area (card-scroll): a ScrollViewer that runs down to the bottom edge of
+         a rounded card that clips it (a PillDialogHost pop-up, radius 30; the Artist About sheet,
+         radius 22) has its bar at the card's right edge, so scrolled to the end the bar and thumb
+         ran out through the card's lower right corner (owner 12-16, What's New). The bar stops a
+         full card radius above the end, as SettingsScrollViewer does in its card; the content
+         still scrolls to the card's edge. The well's sibling is well-scroll (PillDialog.axaml).
+         Pinned by ScrollBarCorner1216Tests, which checks every pop-up. -->
+    <Style Selector="ScrollViewer.card-scroll /template/ ScrollBar:vertical">
+        <Setter Property="Margin" Value="2,0,0,30" />
     </Style>
 
     <!-- Vertical scrollbar thumb (rounded pill). Apple-Music style: idle = thin + dim,
@@ -776,7 +808,7 @@
     <Style Selector="ContextMenu, MenuFlyoutPresenter">
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="6" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="{DynamicResource OutlineThickness}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MenuV2BorderBrush}" />
         <Setter Property="MinWidth" Value="248" />
         <Setter Property="MaxWidth" Value="330" />
@@ -872,6 +904,7 @@
                                             HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
                                             Fade="{TemplateBinding (helpers:MenuOpenAnimation.Fade)}">
                     <controls:GlassPanel Name="GlassMenuRoot"
+                                         EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                          Background="{TemplateBinding Background}"
                                          CornerRadius="{TemplateBinding CornerRadius}"
                                          Padding="{TemplateBinding Padding}"
@@ -905,6 +938,7 @@
                                             HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
                                             Fade="{TemplateBinding (helpers:MenuOpenAnimation.Fade)}">
                     <controls:GlassPanel Name="GlassMenuRoot"
+                                         EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                          Background="{TemplateBinding Background}"
                                          CornerRadius="{TemplateBinding CornerRadius}"
                                          Padding="{TemplateBinding Padding}"
@@ -957,6 +991,7 @@
                                             CornerRadius="{TemplateBinding CornerRadius}"
                                             Fade="{Binding #GlassTipRoot.Fade}">
                     <controls:GlassPanel Name="GlassTipRoot"
+                                         EdgeBrush="{DynamicResource GlassEdgeBrush}"
                                          Background="{TemplateBinding Background}"
                                          CornerRadius="{TemplateBinding CornerRadius}"
                                          Padding="{TemplateBinding Padding}"
@@ -1130,6 +1165,56 @@
          lit rating star, rather than the muted action-icon grey. -->
     <Style Selector="controls|LineIcon.mv2-icon.mv2-check">
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <!-- Owner 12-16: Save Lyrics to File says "Saved" on the row itself (or on the "…" button when
+         the menu had to close for a question). The label and icon rise and fade out, "Saved" comes
+         in from below (the Copy buttons' motion) and the check draws itself (RunButton's): its
+         15.9 px line is 8.8 stroke widths, so the 9.5 dash covers it at offset 0 and the gap hides
+         it, round caps included, at 10.5. -->
+    <Style Selector="MenuItem.save-tick TextBlock.tick-off, MenuItem.save-tick TextBlock.tick-on, MenuItem.save-tick controls|LineIcon.tick-off, Button.save-tick Viewbox.tick-off">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick TextBlock.tick-on">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="RenderTransform" Value="translateY(6px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick.ticked TextBlock.tick-off, MenuItem.save-tick.ticked controls|LineIcon.tick-off, Button.save-tick.ticked Viewbox.tick-off">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="RenderTransform" Value="translateY(-6px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick.ticked TextBlock.tick-on">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="RenderTransform" Value="translateY(0px)"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick Path.tick-check, Button.save-tick Path.tick-check">
+        <Setter Property="Data" Value="M2.5,8.2 L6.3,11.9 L13.5,4.1"/>
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="StrokeThickness" Value="1.8"/>
+        <Setter Property="StrokeLineCap" Value="Round"/>
+        <Setter Property="StrokeJoin" Value="Round"/>
+        <Setter Property="StrokeDashArray" Value="9.5,11.5"/>
+        <Setter Property="StrokeDashOffset" Value="10.5"/>
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.12"/>
+                <DoubleTransition Property="StrokeDashOffset" Duration="0:0:0.42" Easing="CubicEaseOut"/>
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="MenuItem.save-tick Path.tick-check">
+        <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+    </Style>
+    <Style Selector="MenuItem.save-tick.ticked Path.tick-check, Button.save-tick.ticked Path.tick-check">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="StrokeDashOffset" Value="0"/>
     </Style>
     <Style Selector="MenuItem.danger controls|LineIcon.mv2-icon">
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
@@ -1320,8 +1405,9 @@
         <Setter Property="Background" Value="{DynamicResource TrackListHoverBrush}" />
     </Style>
 
-    <!-- Shared row accents: artist/album/genre links and the row 3-dot icon are
-         accent-coloured on normal rows. Declared as classes (not local values) so
+    <!-- Shared row accents: artist/album/genre links are accent-coloured on normal rows; the
+         row 3-dot icon takes the row's text colour (owner 12-18: accent dots read as red on
+         the Songs page). Declared as classes (not local values) so
          the now-playing overrides below can flip them to white on the tinted box —
          a local Foreground would always beat a style setter. Must stay ABOVE the
          now-playing styles: equal-origin styles resolve by declaration order. -->
@@ -1335,7 +1421,7 @@
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
     </Style>
     <Style Selector="PathIcon.row-dots-icon">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="ListBox.track-list controls|RatingStars">
         <Setter Property="Foreground" Value="{DynamicResource StarGoldBrush}" />
@@ -1349,20 +1435,24 @@
          Lives on the row's inner Border (class toggled by Track.IsNowPlaying), so when the
          class is removed the setters revert cleanly and the row returns to normal.
          PlaylistView's row-body carries its own stripe/hover backgrounds at view
-         scope (which outranks app styles), so it re-applies this fill locally. -->
-    <Style Selector="Border.now-playing">
+         scope (which outranks app styles), so it re-applies this fill locally.
+         Settings › Appearance › Playing Song Highlight "Title Only" (Discord 12-19, Luwi: the
+         filled playing row reads as selected): MainWindow's playing-title-only class turns the
+         fill and its row foreground off (each list's own fill rule carries the same :not), the
+         playing row looks like any other and only its title takes the accent (below). -->
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing">
         <Setter Property="Background" Value="{DynamicResource NowPlayingRowBrush}" />
         <Setter Property="CornerRadius" Value="4" />
     </Style>
-    <Style Selector="Border.now-playing :is(TextBlock)">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing :is(TextBlock)">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
-    <Style Selector="Border.now-playing PathIcon.row-dots-icon">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing PathIcon.row-dots-icon">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
     <!-- The playing row is filled with the accent: gold stars on it could not be read on a
          yellow or orange accent, so they take the row's own text colour here. -->
-    <Style Selector="Border.now-playing controls|RatingStars">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing controls|RatingStars">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         <Setter Property="EmptyForeground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
@@ -1379,14 +1469,18 @@
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <!-- Keep the explicit "E" badge glyph on the row foreground, not the page foreground. -->
-    <Style Selector="Border.now-playing TextBlock.explicit-badge-text">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing TextBlock.explicit-badge-text">
         <Setter Property="Foreground" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
     </Style>
     <!-- The favorite heart defaults to the app's red; on a red (or any dark) accent row
          it vanished into the fill. Both states take the row foreground here. -->
-    <Style Selector="Border.now-playing controls|HeartIcon">
+    <Style Selector=":is(Window):not(.playing-title-only) Border.now-playing controls|HeartIcon">
         <Setter Property="OnBrush" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
         <Setter Property="OffBrush" Value="{DynamicResource NowPlayingRowForegroundBrush}" />
+    </Style>
+    <!-- "Title Only": the playing song's title in the accent, as the artist / album links. -->
+    <Style Selector=":is(Window).playing-title-only Border.now-playing TextBlock.one-line-explicit-title, :is(Window).playing-title-only Border.now-playing controls|HighlightTextBlock.one-line-explicit-title">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextExactBrush}" />
     </Style>
 
     <!-- Note: track-list items get their container template from TrackListBoxItemTheme
@@ -1534,6 +1628,27 @@
     <Style Selector="Button.album-tile.ctrl-selected /template/ Border.select-ring">
         <Setter Property="RenderTransform" Value="scale(1)" />
     </Style>
+    <!-- One selected song row (Discord, Halil 12-17: "the selection border effect should only
+         show up when a second song is selected"): a quiet fill alone, which is also where the
+         arrow keys are, so it reads on the now-playing row too (SelectionQuietFillBrush). The
+         accent plate and its outline come back while two or more rows are selected (the list
+         carries .sel-multi, TrackListKeys) and in checkbox mode, as before. -->
+    <!-- Not only on .ctrl-selected: a row that leaves the selection fades out in the same look. -->
+    <Style Selector="ListBoxItem /template/ Border.select-ring">
+        <Setter Property="Background" Value="{DynamicResource SelectionQuietFillBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.sel-multi ListBoxItem /template/ Border.select-ring, ListBox.check-mode ListBoxItem /template/ Border.select-ring">
+        <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <!-- Settings › Appearance › Highlight Clicked Song off (Discord 12-19, Andre: the row clicked
+         to play a song stayed marked while the next one played): one row picked by a plain
+         click (the list's .sel-click, TrackListKeys) shows no mark. Two or more rows, checkbox
+         mode and a row reached with the arrow keys keep theirs. After the .ctrl-selected rule. -->
+    <Style Selector=":is(Window).quiet-click-select ListBox.sel-click:not(.sel-multi):not(.check-mode) ListBoxItem /template/ Border.select-ring">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
     <!-- MultiSelectHelper sets .sel-instant around a selection change that must land on this
          frame: a container realized or recycled on scroll takes its state without a fade. -->
     <Style Selector="Button.album-tile.sel-instant /template/ Border.select-ring, ListBoxItem.sel-instant /template/ Border.select-ring">
@@ -1637,11 +1752,17 @@
     <Style Selector="Button.album-tile:pointerover Button.tile-play, Button.album-tile:pointerover Button.tile-more">
         <Setter Property="Opacity" Value="1" />
     </Style>
+    <!-- The hovered fill is the shade of a mid-dark cover under the 30 % dim, where the disc
+         vanished (12-17, the Genres tiles' fault): a light ring keeps its edge on any cover. -->
     <Style Selector="Button.tile-play:pointerover /template/ ContentPresenter, Button.tile-more:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="#E6303032" />
+        <Setter Property="BorderBrush" Value="#59FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Button.tile-play:pressed /template/ ContentPresenter, Button.tile-more:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="#E6303032" />
+        <Setter Property="BorderBrush" Value="#59FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <!-- Glyphs sit in a centred Viewbox. Stretch=Uniform drops the geometry's origin
          offset (the 24-unit icon grid's padding); with Stretch=None the Path measures

@@ -83,33 +83,39 @@ public class SettingsCopyAndHeaderButtons1212Tests
     }
 
     [Fact]
-    public void SyncWithAnotherComputer_ConnectIsTopRight_NotUnderTheForm()
+    public void SyncWithAnotherComputer_ConnectIsAtTheBottomRight_NotUnderTheForm()
     {
+        // Account & Devices design A (owner 12-17): the form is in the Other computer pop-up, and
+        // Connect is its one red button at the bottom right (it was top right); the X cancels.
         var doc = Settings();
         var connect = Named(doc, "ComputerLinkConnectButton");
-        var header = connect.Parent!;
+        var footer = connect.Parent!;
 
-        Assert.Equal("Grid", header.Name.LocalName);
-        Assert.Equal("1", (string?)connect.Attribute("Grid.Column"));
-        Assert.Contains(header.Descendants(), e => (string?)e.Attribute("Text") == "{loc:T PcSync.Title}");
-        Assert.Equal("{Binding IsComputerLinkFormVisible}", (string?)connect.Attribute("IsVisible"));
+        Assert.Equal("StackPanel", footer.Name.LocalName);
+        Assert.Contains("int-popup-foot", ((string?)footer.Attribute("Classes"))!.Split(' '));
+        Assert.Contains("accent-btn", ((string?)connect.Attribute("Classes"))!.Split(' '));
+        Assert.Equal("{Binding IsComputerLinkFormVisible}", (string?)footer.Attribute("IsVisible"));
+        Assert.Equal("ComputerPopup", (string?)footer.Ancestors().First(a => a.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) != null).Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")));
         Assert.DoesNotContain(Named(doc, "ComputerLinkForm").Descendants(), e => e.Name.LocalName == "Button");
         // Enter in the password box still connects.
         Assert.Contains(Named(doc, "ComputerLinkPasswordBox").Descendants(), e => (string?)e.Attribute("Command") == "{Binding ConnectComputerLinkCommand}");
     }
 
     [Fact]
-    public void GuestAccounts_CreateIsTopRight_BesideCancel()
+    public void GuestAccounts_CreateIsAtTheBottomRight_BesideCancel()
     {
+        // Account & Devices design A (owner 12-17): the form is in the Guests pop-up; Create is its
+        // one red button at the bottom right, after Cancel as in every pop-up (it was top right).
         var doc = Settings();
         var create = Named(doc, "CreateGuestButton");
         var cancel = Named(doc, "CancelGuestButton");
 
         Assert.Same(create.Parent, cancel.Parent);
-        Assert.True(create.IsBefore(cancel));
+        Assert.True(cancel.IsBefore(create));
         Assert.Equal("{Binding IsAddGuestVisible}", (string?)create.Parent!.Attribute("IsVisible"));
-        var header = create.Ancestors().First(a => a.Name.LocalName == "Grid");
-        Assert.Contains(header.Descendants(), e => (string?)e.Attribute("Text") == "{loc:T Guests.Title}");
+        Assert.Contains("int-popup-foot", ((string?)create.Parent!.Attribute("Classes"))!.Split(' '));
+        var page = create.Ancestors().First(a => (string?)a.Attribute(X + "Name") == "GuestsPopup");
+        Assert.Contains(page.Descendants(), e => (string?)e.Attribute("Text") == "{loc:T Guests.Title}");
         Assert.DoesNotContain(Named(doc, "AddGuestForm").Descendants(), e => e.Name.LocalName == "Button");
         Assert.Contains(Named(doc, "GuestPasswordBox").Descendants(), e => (string?)e.Attribute("Command") == "{Binding AddGuestCommand}");
     }
