@@ -8,8 +8,8 @@ $url64        = "https://github.com/heartached/Noctis/releases/download/v$versio
 # updating BOTH produces a package that downloads the new installer and then always fails
 # the hash check. It fails closed, which is right, but it was eight releases stale and
 # silent about it. Assert the pairing here so the mismatch is named, not guessed at.
-$checksumForVersion = '1.8.0'
-$checksum64         = '3db99689b24ea22dda4b56d9493f18fcc2e74c0594728c8eaf225f1e90586832'
+$checksumForVersion = '1.8.1'
+$checksum64         = '3f82d12fe57d963451f7817066bd08b6bfbf72b24161cda17c3c2fda5bd75131'
 
 if ($version -ne $checksumForVersion) {
   throw ("This Chocolatey package's checksum is pinned to Noctis v$checksumForVersion but " +
