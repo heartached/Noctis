@@ -276,9 +276,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>Коллаж обложек</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>Поиск: {0}</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -415,10 +412,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Сохранять объединение в файлы</value>
     <comment>Text in SettingsView.axaml (GitHub #190)</comment>
   </data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve">
-    <value>Записывает исполнителя альбома в файлы объединённых песен, чтобы другие плееры и устройства показывали тот же альбом. Это изменяет файлы: они останутся одним альбомом, даже если позже выключить объединение.</value>
-    <comment>Text in SettingsView.axaml (GitHub #190)</comment>
-  </data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve">
     <value>Объединение альбомов…</value>
     <comment>Settings status line (GitHub #193/#190)</comment>
@@ -459,10 +452,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Сохранить в файлы сейчас</value>
     <comment>Button in SettingsView.axaml (GitHub #201)</comment>
   </data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve">
-    <value>Один раз записывает ранее объединённые альбомы в их файлы, чтобы другие плееры тоже показывали один альбом.</value>
-    <comment>Text in SettingsView.axaml (GitHub #201)</comment>
-  </data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve">
     <value>Во всех объединённых файлах альбом уже сохранён.</value>
     <comment>Settings status line (GitHub #201)</comment>
@@ -473,10 +462,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>Показывать исполнителей как в тегах</value>
-    <comment>Text in SettingsView.axaml (GitHub #187)</comment>
-  </data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve">
-    <value>Строки исполнителей в списках, очереди, плеере и на странице текста показывают текст тега исполнителя («Kraak &amp; Smaak», «A feat. B», «A x B»), а не разделители в виде запятых. Раздел «Исполнители» по-прежнему делит авторов на исполнителей.</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
@@ -509,10 +494,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Settings.ArtistTagSeparators" xml:space="preserve">
     <value>Разделители в теге исполнителя</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>Текст, который делит один тег исполнителя на несколько. Удалите разделитель, чтобы имена вроде «Simon &amp; Garfunkel» оставались целыми.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -587,14 +568,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Обновлять автоматически</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve">
-    <value>Новые версии загружаются в фоне и устанавливаются при следующем запуске Noctis. Воспроизведение не прерывается.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve">
-    <value>Новые версии загружаются в фоне. Нажмите «Установить и перезапустить», когда будете готовы.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Postpone" xml:space="preserve">
     <value>Отложить</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -606,10 +579,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>Показать последние выпуски</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>Щёлкните правой кнопкой по песне или альбому, чтобы задать для него отдельное видео.</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>Ставить видео на паузу вместе с музыкой</value>
@@ -995,10 +964,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Переместить в корзину</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve">
-    <value>Добавляет кнопку, которая отправляет текущую песню в папку корзины ниже или в корзину.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ChaptersButton" xml:space="preserve">
     <value>Главы</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
@@ -1018,10 +983,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>Папка корзины</value>
     <comment>Text in SettingsView.axaml; also the folder picker title</comment>
-  </data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve">
-    <value>Куда кнопка переносит песни, чтобы их можно было просмотреть позже. Выберите папку вне ваших музыкальных папок, иначе следующее сканирование добавит их снова.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve">
     <value>Не задана: корзина системы</value>
@@ -1046,10 +1007,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve">
     <value>Текст на весь экран</value>
     <comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment>
-  </data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve">
-    <value>Кнопка текста скрыта. Выберите «Страница текста» или «Текст на весь экран», чтобы открывать текст из острова, или используйте сочетание клавиш.</value>
-    <comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.IdleQueuePill" xml:space="preserve">
     <value>Капсула очереди в простое</value>
@@ -1203,10 +1160,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Видео по умолчанию</value>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
-  <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>Нет. Песни без своего видео показывают размытую обложку.</value>
-    <comment>Picker: no default clip</comment>
-  </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
     <value>Выбрать видео</value>
     <comment>Picker: pick a file</comment>
@@ -1226,10 +1179,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="LyricsBackground.PromptTitle" xml:space="preserve">
     <value>Пока ни у одной песни или альбома нет своего видео</value>
     <comment>Picker: empty state</comment>
-  </data>
-  <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>Найдите выше любую песню или альбом и выберите для них видео. Всё остальное использует видео по умолчанию.</value>
-    <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
     <value>Видео по умолчанию</value>
@@ -1435,10 +1384,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Матовый фон</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve">
-    <value>Эффекты прозрачности Windows выключены, поэтому рабочий стол не размывается. Включите их в Параметрах Windows &gt; Персонализация &gt; Цвета или увеличьте непрозрачность мини-плеера, чтобы текст оставался читаемым.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>ВОСПРОИЗВЕДЕНИЕ</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1519,10 +1464,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Пропускать тишину</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SkipSilenceHint" xml:space="preserve">
-    <value>Пропускать тишину в начале и конце песен. Ваши файлы не изменяются.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.MissingSongs" xml:space="preserve">
     <value>Отсутствующие песни</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1594,10 +1535,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.OutputDeviceDisconnected" xml:space="preserve">
     <value>не подключено</value>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
-  </data>
-  <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>Выбранное устройство сейчас не подключено. Пока оно не вернётся, воспроизведение идёт на системное устройство по умолчанию.</value>
-    <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
     <value>Монопольный режим</value>
@@ -1763,20 +1700,12 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Если телефон пишет, что ссылка небезопасна, нажмите «Продолжить».</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.OPENPHONE" xml:space="preserve">
-    <value>ОТКРОЙТЕ НА ТЕЛЕФОНЕ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve">
     <value>Скопировать полную ссылку вместе с ключом доступа</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Copy" xml:space="preserve">
     <value>Копировать</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>Ожидание телефона. Нажмите на код, чтобы увеличить его.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1789,14 +1718,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Settings.LocalApiDesc" xml:space="preserve">
     <value>Позволяет приложениям на этом ПК, например Stream Deck или OBS, видеть, что играет, и управлять Noctis.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve">
-    <value>АДРЕС</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiToken" xml:space="preserve">
-    <value>ТОКЕН</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve">
@@ -1814,10 +1735,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve">
     <value>Создать новый токен. Приложения со старым токеном перестанут работать, пока вы не передадите им новый.</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>Любое приложение с этим токеном может управлять Noctis и читать вашу медиатеку. Давайте его только приложениям, которым доверяете.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
     <value>Приложения также могут взять его из файла local-api.json в папке данных Noctis.</value>
@@ -1883,10 +1800,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Оставьте пустым, чтобы использовать ListenBrainz. Свой сервер, например Koito? Вставьте сюда его адрес ListenBrainz.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve">
-    <value>СЕРВЕР</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve">
     <value>Введите корректный URL http:// или https://.</value>
     <comment>ListenBrainz Connect error in SettingsViewModel</comment>
@@ -1919,29 +1832,13 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>СЕРВЕР</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve">
-    <value>ТИП СЕРВЕРА</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve">
-    <value>АДРЕС СЕРВЕРА</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve">
     <value>https://music.example.com</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.USERNAME" xml:space="preserve">
-    <value>ИМЯ ПОЛЬЗОВАТЕЛЯ</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.UsernameWatermark" xml:space="preserve">
     <value>Имя пользователя</value>
     <comment>Watermark in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PASSWORD" xml:space="preserve">
-    <value>ПАРОЛЬ</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PasswordWatermark" xml:space="preserve">
     <value>Пароль</value>
@@ -2177,10 +2074,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Settings.KeyboardShortcuts" xml:space="preserve">
     <value>Сочетания клавиш</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>Нажмите на клавишу, чтобы изменить её. Esc — отмена, Backspace — снять назначение. Мультимедийные клавиши работают всегда.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetAll" xml:space="preserve">
@@ -2579,10 +2472,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Играть следующим</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>В избранное</value>
-    <comment>Header in AlbumDetailView.axaml</comment>
-  </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
     <value>Удалить из избранного</value>
     <comment>Header in AlbumDetailView.axaml</comment>
@@ -2623,10 +2512,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve">
     <value>Добавить в плейлист</value>
-    <comment>Header in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>В избранное</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2781,26 +2666,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>ЖАНР</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>Релизы</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>Песни</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>Общая длительность</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>Чаще всего</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>В медиатеке с</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>Нет в вашей медиатеке</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2815,14 +2680,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve">
     <value>Похожие исполнители не найдены.</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>Поиск сведений об исполнителе…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>Биография этого исполнителя пока не найдена.</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
@@ -3122,10 +2979,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>СЕЙЧАС ИГРАЕТ</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>ДАЛЕЕ</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>Ничего не играет</value>
     <comment>Text in CoverFlowView.axaml</comment>
@@ -3418,10 +3271,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Без папки</value>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
-  <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>Выберите существующую папку или введите новое имя, чтобы сгруппировать плейлисты на боковой панели.</value>
-    <comment>Text in EditPlaylistDialog.axaml</comment>
-  </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
     <value>Звезда — закрепить вверху боковой панели</value>
     <comment>Content in EditPlaylistDialog.axaml</comment>
@@ -3504,10 +3353,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>Скрыть или показать этот раздел</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>Самое прослушиваемое</value>
     <comment>Home chart header</comment>
@@ -3536,21 +3381,9 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Топ исполнителей</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>Альбомы</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve">
-    <value>Новое в медиатеке</value>
-    <comment>Home section header: newest albums by date added (GitHub #159)</comment>
-  </data>
   <data name="Home.ShowCount" xml:space="preserve">
     <value>Показать</value>
     <comment>Home album row size pill, followed by the number ("Show 10")</comment>
-  </data>
-  <data name="Home.AlbumCountTip" xml:space="preserve">
-    <value>Сколько альбомов показывает этот ряд</value>
-    <comment>Home album row size pill tooltip / accessible name</comment>
   </data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>Слушать</value>
@@ -3572,14 +3405,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Снова звучит после долгого перерыва</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>песен</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>Параметры</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>Продолжить прослушивание</value>
     <comment>Home hero kicker above the last played track</comment>
@@ -3596,17 +3421,9 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Слушать альбом</value>
     <comment>Home hero secondary button</comment>
   </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>Осталось {0}</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
-  </data>
   <data name="Home.LibraryEmpty" xml:space="preserve">
     <value>Ваша медиатека пуста</value>
     <comment>Home empty-library state title</comment>
-  </data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve">
-    <value>Noctis воспроизводит музыку из папок на этом компьютере. Добавьте папку, чтобы начать.</value>
-    <comment>Home empty-library state body</comment>
   </data>
   <data name="Home.AddMusicFolder" xml:space="preserve">
     <value>Добавить папку с музыкой</value>
@@ -3673,10 +3490,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Добавить в плейлист</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>В избранное</value>
-    <comment>Header in LibraryAlbumsView.axaml</comment>
-  </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
     <value>Удалить из избранного</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
@@ -3718,10 +3531,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment>
   </data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>В избранное</value>
-    <comment>Header in LibraryArtistsView.axaml</comment>
-  </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
     <value>Удалить из избранного</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
@@ -3827,10 +3636,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Скрыта из медиатеки</value>
     <comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment>
   </data>
-  <data name="Inbox.Subtitle" xml:space="preserve">
-    <value>Новые песни из ваших папок с музыкой. Проверьте их, затем добавьте в медиатеку или удалите.</value>
-    <comment>InboxView.axaml header</comment>
-  </data>
   <data name="Inbox.SongCountOne" xml:space="preserve">
     <value>1 песня</value>
     <comment>InboxView.axaml header count</comment>
@@ -3850,10 +3655,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Inbox.Delete" xml:space="preserve">
     <value>Удалить…</value>
     <comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment>
-  </data>
-  <data name="Inbox.Empty" xml:space="preserve">
-    <value>Пока ничего нет. Новые песни из папок с музыкой появятся здесь.</value>
-    <comment>InboxView.axaml empty state</comment>
   </data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
@@ -4017,10 +3818,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve">
     <value>Очистить метку времени</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
-  </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>Отмена</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
   </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>Сохранить</value>
@@ -4269,18 +4066,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Градиенты</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>Размытая обложка альбома</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>Меняется вместе с обложкой песни. Движение фона настраивается в настройках, в разделе «Тексты песен».</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>Включено фоновое видео, и оно показывается поверх этого фона.</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Lyrics.SearchLyrics" xml:space="preserve">
     <value>Найти текст</value>
     <comment>Text in LyricsView.axaml</comment>
@@ -4452,10 +4237,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve">
     <value>текст внутри аудиофайла</value>
     <comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment>
-  </data>
-  <data name="Lyrics.Saved" xml:space="preserve">
-    <value>Текст сохранён</value>
-    <comment>Lyrics page status after Save Lyrics to File</comment>
   </data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve">
     <value>Сохранено · старый файл текста остался, его не удалось переместить в корзину</value>
@@ -4773,9 +4554,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="QuickPlaylist.Title" xml:space="preserve">
     <value>Плейлист по жанру или исполнителю</value>
   </data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve">
-    <value>Все его песни или микс похожих песен из вашей медиатеки. Собирается на этом ПК, ничего никуда не отправляется.</value>
-  </data>
   <data name="QuickPlaylist.Genres" xml:space="preserve">
     <value>Жанры</value>
   </data>
@@ -4880,14 +4658,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Main.FilterTip" xml:space="preserve">
     <value>Фильтр</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
-  </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>Переключиться на Cover Flow</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>Переключиться на медиатеку</value>
-    <comment>Top-right view-mode icon tooltip</comment>
   </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve">
     <value>Переключиться на список</value>
@@ -5045,10 +4815,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="MetadataFinder.FindMetadata" xml:space="preserve">
     <value>Поиск метаданных</value>
     <comment>Title in MetadataFinderDialog.axaml</comment>
-  </data>
-  <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>Исправьте отсутствующие или неверные теги. Проверьте перед применением.</value>
-    <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
     <value>Определить все</value>
@@ -5547,20 +5313,12 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Значение</value>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>Здесь показаны теги, которых нет на других вкладках. Добавляйте свои пары «ключ — значение», чтобы хранить любые метаданные.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Artwork" xml:space="preserve">
     <value>Обложка</value>
     <comment>Header in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve">
     <value>Выбрать обложку</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>Из Apple Music</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Standard" xml:space="preserve">
@@ -5755,10 +5513,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Найти текст</value>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>Синхронизированного текста пока нет. Добавьте его через «Найти текст».</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
     <value>Метки времени</value>
     <comment>Header in MetadataWindow.axaml</comment>
@@ -5794,10 +5548,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Metadata.MoveEveryLineSTip2" xml:space="preserve">
     <value>Сдвинуть метки времени всех строк позже на столько секунд</value>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>Синхронизированного текста пока нет. Добавьте его через «Найти текст» на вкладке «Синхронизированный текст».</value>
-    <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
     <value>Введите метку времени (мм:сс.хх); пустое значение очищает её</value>
@@ -6361,10 +6111,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Добавить в плейлист</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>В избранное</value>
-    <comment>Header in MoreByArtistView.axaml</comment>
-  </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
     <value>Удалить из избранного</value>
     <comment>Header in MoreByArtistView.axaml</comment>
@@ -6635,10 +6381,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Добавить в плейлист</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>В избранное</value>
-    <comment>Header in PlaybackBarView.axaml</comment>
-  </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
     <value>Удалить из избранного</value>
     <comment>Header in PlaybackBarView.axaml</comment>
@@ -6842,10 +6584,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Показать описание плейлиста</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>Добавить описание…</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
     <value>Слушать</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
@@ -6946,16 +6684,8 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Отмена</value>
     <comment>Text in BadgeNameDialog.axaml</comment>
   </data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve">
-    <value>ИСПОЛНИТЕЛИ В ПЛЕЙЛИСТЕ</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.Text2" xml:space="preserve">
     <value>&#xE76C;</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve">
-    <value>РЕКОМЕНДАЦИИ</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve">
@@ -6993,10 +6723,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Playlist.Text4" xml:space="preserve">
     <value>&#xE784;</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>ПЛЕЙЛИСТ</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>Играть отсюда</value>
@@ -7053,10 +6779,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Playlist.Remove" xml:space="preserve">
     <value>Удалить</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>Снять выделение</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.Text5" xml:space="preserve">
     <value>✕</value>
@@ -7282,10 +7004,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Сервер не подключён</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
-  <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>Подключите сервер Jellyfin или совместимый с Subsonic (Navidrome, Airsonic, Gonic…) в «Настройки → Интеграции», чтобы слушать его музыку здесь.</value>
-    <comment>Text in ServerView.axaml</comment>
-  </data>
   <data name="Server.Loading" xml:space="preserve">
     <value>Загрузка…</value>
     <comment>Text in ServerView.axaml</comment>
@@ -7502,10 +7220,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve">
     <value>По умолчанию</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>Готово</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve">
@@ -7960,10 +7674,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Редактор тем</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>Отмена</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>Сохранить</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -8014,10 +7724,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>Плейлисты</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>Предпросмотр</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8270,9 +7976,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Plugins.CommunityTitle" xml:space="preserve">
     <value>Плагины сообщества</value>
-  </data>
-  <data name="Plugins.CommunityLine" xml:space="preserve">
-    <value>Разрешает запуск плагинов от других людей. Официальные плагины работают в любом случае.</value>
   </data>
   <data name="Plugins.CustomTitle" xml:space="preserve">
     <value>Своя категория</value>
@@ -8545,14 +8248,8 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Plugins.Make.Title" xml:space="preserve">
     <value>Создайте свой плагин</value>
   </data>
-  <data name="Plugins.Make.Line" xml:space="preserve">
-    <value>Сделайте что-нибудь для Noctis и поделитесь этим. Если плагин пройдёт нашу проверку, он появится в плагинах сообщества с вашим именем.</value>
-  </data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve">
     <value>Создайте</value>
-  </data>
-  <data name="Plugins.Make.Step1" xml:space="preserve">
-    <value>Следуйте руководству. Нужны бесплатный .NET SDK и редактор кода.</value>
   </data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve">
     <value>Отправьте</value>
@@ -8749,9 +8446,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Server.ApiKeyFor" xml:space="preserve">
     <value>API-ключ для</value>
   </data>
-  <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>Скопируйте его сейчас. Больше вы его не увидите.</value>
-  </data>
   <data name="Server.Done" xml:space="preserve">
     <value>Готово</value>
   </data>
@@ -8771,10 +8465,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.TidalDescription" xml:space="preserve">
     <value>Войдите, чтобы импортировать плейлисты TIDAL по ссылке.</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>Выкл.</value>
-    <comment>Flowing-background picker row</comment>
   </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>Дрейф</value>
@@ -9234,10 +8924,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Объёмный звук в наушниках</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>Превращает файлы 5.1 и 7.1 в пространственный звук для наушников вместо плоского стереомикса. Стереозаписи не меняются.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
     <value>Перезапустите Noctis, чтобы применить изменение.</value>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
@@ -9266,10 +8952,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Создайте аккаунт</value>
     <comment>No-account state title</comment>
   </data>
-  <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>Ваш телефон будет входить под этим аккаунтом. Пароль никогда не покидает этот ПК.</value>
-    <comment>No-account state help</comment>
-  </data>
   <data name="AccountSync.Name" xml:space="preserve">
     <value>Имя</value>
     <comment>Create form watermark</comment>
@@ -9281,10 +8963,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="AccountSync.Create" xml:space="preserve">
     <value>Создать</value>
     <comment>Create form button</comment>
-  </data>
-  <data name="AccountSync.Since" xml:space="preserve">
-    <value>Создан: {0}</value>
-    <comment>Under the profile name: when the account was made; {0} = month and year</comment>
   </data>
   <data name="AccountSync.PairDevice" xml:space="preserve">
     <value>Подключить телефон</value>
@@ -9346,10 +9024,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Новый код через {0}</value>
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
-  <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>Любой, кто отсканирует этот код, сможет войти в ваш аккаунт, поэтому показывайте его только своему телефону. Код работает один раз и меняется каждые две минуты.</value>
-    <comment>Under the sign-in QR code: who can use it and for how long</comment>
-  </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
     <value>QR-код для входа</value>
     <comment>Screen-reader name of the sign-in QR code image</comment>
@@ -9398,14 +9072,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Новый код</value>
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
-  <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>Сейчас QR-код показать нельзя. Создайте аккаунт выше или выберите «Ввести вручную».</value>
-    <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve">
-    <value>ВАШИ ТЕЛЕФОНЫ</value>
-    <comment>Account card list label</comment>
-  </data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve">
     <value>Телефоны пока не подключены.</value>
     <comment>Account card list empty state</comment>
@@ -9413,10 +9079,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Sync.Title" xml:space="preserve">
     <value>Синхронизация с телефоном</value>
     <comment>Sync card title</comment>
-  </data>
-  <data name="Sync.Description" xml:space="preserve">
-    <value>Избранное, оценки, счётчики прослушиваний и плейлисты этого ПК одинаковы на телефоне и на этом ПК. Плейлисты, созданные на телефоне, остаются на телефоне.</value>
-    <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
     <value>Имя этого ПК</value>
@@ -9526,10 +9188,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Студия текстов</value>
     <comment>Dialog title</comment>
   </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve">
-    <value>Синхронизирует текст с записью. Для песен без текста вставьте его сами.</value>
-    <comment>Dialog subtitle</comment>
-  </data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>Модель</value>
     <comment>Footer label</comment>
@@ -9594,10 +9252,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Остановить</value>
     <comment>Footer button</comment>
   </data>
-  <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>Для декодирования аудио нужен ffmpeg. Укажите путь к нему в «Настройки › Дополнительно › Вспомогательные программы».</value>
-    <comment>Banner</comment>
-  </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
     <value>Фоны страницы текста</value>
     <comment>Header disclosure in LyricsStudioView.axaml</comment>
@@ -9654,10 +9308,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Найдите песню или альбом</value>
     <comment>Picker empty state</comment>
   </data>
-  <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>У всех локальных песен уже есть этот формат. Альбом добавляет все свои песни; метка у песни показывает, что у неё есть сейчас.</value>
-    <comment>Picker empty state (also shown when nothing is missing)</comment>
-  </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
     <value>Добавить в Студию</value>
     <comment>Picker confirm button</comment>
@@ -9708,10 +9358,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="LyricsStudio.ReviewEmptyTitle" xml:space="preserve">
     <value>Пока нечего проверять</value>
-    <comment>Review pane empty state</comment>
-  </data>
-  <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>Выберите песню в списке. Песни с текстом синхронизируются, когда вы нажмёте «Начать»; для песен без текста откроется поле, куда его можно вставить.</value>
     <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
@@ -9825,10 +9471,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve">
     <value>Проверьте текст ниже — по одной строке на каждую спетую строку, — затем нажмите «Выровнять текст».</value>
     <comment>Lyrics box hint when text is present</comment>
-  </data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve">
-    <value>Экспериментальная расшифровка. Пение часто распознаётся плохо, поэтому исправьте слова ниже, затем нажмите «Выровнять текст», чтобы расставить тайминг.</value>
-    <comment>Lyrics box banner after a transcription</comment>
   </data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve">
     <value>Вставьте сюда текст, по одной строке на каждую спетую строку…</value>
@@ -10290,18 +9932,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>В активной ротации</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
-    <value>Недавно прослушанные альбомы</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
-    <value>Новое в медиатеке</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
-    <value>Сначала «Новое в медиатеке»</value>
-    <comment>Appearance › Home toggle</comment>
-  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>Панель задач</value>
     <comment>Settings section label</comment>
@@ -10349,10 +9979,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.LyricsPreferredType" xml:space="preserve">
     <value>Предпочтительный тип текста</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve">
-    <value>Улучшать обычные тексты</value>
-    <comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve">
     <value>Искать тексты для новых песен</value>
@@ -10408,10 +10034,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Settings.Section.Tools" xml:space="preserve">
     <value>Инструменты</value>
-    <comment>Settings section label</comment>
-  </data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>Скрытые треки</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -10497,10 +10119,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.RemovePictureTip" xml:space="preserve">
     <value>Удалить фото</value>
     <comment>Profile avatar X tooltip</comment>
-  </data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>Выберите три цвета. Предпросмотр обновляется сразу.</value>
-    <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">
     <value>Общие</value>
@@ -10946,10 +10564,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Найти данные об исполнителе</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
-  <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>Выберите нужного исполнителя. Фото, поклонники и раздел «Об исполнителе» следуют вашему выбору.</value>
-    <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
-  </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
     <value>Поиск…</value>
     <comment>Status in ArtistInfoSearchDialog.axaml</comment>
@@ -11072,10 +10686,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   </data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve">
     <value>Не действует в монопольном режиме: он воспроизводит файлы без изменений.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve">
-    <value>Недоступно для текущего вывода звука. Перезапустите Noctis, чтобы вернуть.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve">
@@ -11218,10 +10828,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Больше места</value>
     <comment>Albums view menu: wider spacing between albums (Settings toggle)</comment>
   </data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve">
-    <value>Cover Flow: сейчас играет</value>
-    <comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment>
-  </data>
   <data name="Main.ViewList" xml:space="preserve">
     <value>Список</value>
     <comment>Artists view menu: list rows</comment>
@@ -11241,10 +10847,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Main.CarouselCassette" xml:space="preserve">
     <value>Кассета</value>
     <comment>Albums view menu: carousel case style</comment>
-  </data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve">
-    <value>Стиль карусели (только в виде «Карусель»)</value>
-    <comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment>
   </data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve">
     <value>Показать каруселью</value>
@@ -11297,10 +10899,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.PlayCountImport.Title" xml:space="preserve">
     <value>Импорт числа прослушиваний</value>
     <comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment>
-  </data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve">
-    <value>Нажмите «Импорт», чтобы перенести прослушивания из вашей истории в счётчики Noctis. Ничего не отправляется обратно.</value>
-    <comment>Settings › Integrations: what Import Play Counts does</comment>
   </data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve">
     <value>Импорт</value>
@@ -11571,10 +11169,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>На компьютере откройте Noctis › Настройки › Аккаунт и устройства</value>
     <comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment>
   </data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve">
-    <value>Включите «Noctis на телефоне» и нажмите «Подключить телефон»</value>
-    <comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment>
-  </data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve">
     <value>Нажмите «Сканировать QR-код» и наведите камеру на код</value>
     <comment>Sign-in step 3 (QR)</comment>
@@ -11586,10 +11180,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve">
     <value>Ввести вручную</value>
     <comment>Account page section header</comment>
-  </data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve">
-    <value>На компьютере нажмите «Подключить телефон», затем «Ввести вручную»</value>
-    <comment>Manual sign-in step 1</comment>
   </data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve">
     <value>Введите показанный адрес, свой email и пароль</value>
@@ -14084,10 +13674,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>{0} занят, попробуйте позже</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve">
-    <value>Искать под другим именем исполнителя. Теги не меняются.</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
-  </data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve">
     <value>Искать {0} как</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
@@ -14155,10 +13741,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="Settings.HideSmallArtists" xml:space="preserve">
     <value>Скрывать малых исполнителей</value>
     <comment>Settings &gt; Library &gt; Artists toggle (GitHub #233)</comment>
-  </data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve">
-    <value>Скрывает со страницы «Исполнители» тех, у кого всего несколько песен. Поиск по-прежнему их находит.</value>
-    <comment>Description under Hide small artists</comment>
   </data>
   <data name="Settings.HideArtistsFewerThan" xml:space="preserve">
     <value>Скрывать исполнителей, у которых меньше</value>
@@ -14788,10 +14370,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
     <value>Миксы и рекомендации</value>
     <comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment>
   </data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve">
-    <value>На главной: миксы из ваших песен и исполнители для знакомства по вашим чартам Last.fm. Ничего не отправляется.</value>
-    <comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment>
-  </data>
   <data name="Mobile.LastFm.Title" xml:space="preserve">
     <value>Из вашего Last.fm</value>
     <comment>Home section title (GitHub #177)</comment>
@@ -15056,10 +14634,6 @@ Deezer и TIDAL: вставьте ссылку.</value>
   <data name="MoveToAlbum.AlbumArtist" xml:space="preserve">
     <value>Исполнитель альбома</value>
     <comment>Field label</comment>
-  </data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve">
-    <value>Альбомы берутся из тегов песен, поэтому альбом появится вместе с песнями, которые вы в него переместите.</value>
-    <comment>Hint under the new album fields</comment>
   </data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve">
     <value>Выберите альбом или создайте новый.</value>
