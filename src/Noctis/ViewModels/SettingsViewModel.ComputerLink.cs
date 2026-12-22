@@ -210,7 +210,7 @@ public partial class SettingsViewModel
         if (ComputerLink is not { IsLinked: true } link || IsComputerLinkBusy) return;
         ComputerLinkError = string.Empty;
         IsComputerLinkBusy = true;
-        try { await link.SyncNowAsync(); }
+        try { await link.SyncNowAsync(byHand: true); }
         catch (Exception ex) { ShowComputerLinkError(ComputerLinkErrorText(ex)); }
         finally
         {

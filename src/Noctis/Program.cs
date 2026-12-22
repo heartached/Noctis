@@ -662,7 +662,10 @@ internal class Program
                     sp.GetRequiredService<IPlayHistoryService>(),
                     () => App.Services?.GetService<MainWindowViewModel>()?.Sidebar.LoadPlaylistsAsync() ?? Task.CompletedTask,
                     marshal: work => Avalonia.Threading.Dispatcher.UIThread.CheckAccess() ? work() : Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(work)),
-                Mobile.Services.Account.NoctisHandlers.Sockets));
+                Mobile.Services.Account.NoctisHandlers.Sockets)
+            {
+                OwnAddresses = () => Services.Server.LanAddresses.ForPairing(null),
+            });
         }
 
         // Bulk lyrics (fetch / remove) and Lyrics Studio share one writer so every path

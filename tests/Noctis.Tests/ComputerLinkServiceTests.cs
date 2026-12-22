@@ -196,6 +196,133 @@ public class ComputerLinkServiceTests : IAsyncLifetime
 
     private static Task Tick() => Task.Delay(30); // the next change gets a later stamp
 
+    // ── The other computer at a new address (Discord 12-21, Mistery) ─────
+
+    /// <summary>The link as it is after the other computer's address changed: signed in at
+    /// <paramref name="address"/>, where nothing answers any more.</summary>
+    private async Task<ComputerLinkService> LinkedAtAsync(string address, Func<ComputerLinkAccount, ComputerLinkAccount>? change = null)
+    {
+        var link = await LinkedAsync();
+        var account = link.Account! with { ServerUrl = address };
+        if (change is not null) account = change(account);
+        File.WriteAllText(LinkFile(_b), System.Text.Json.JsonSerializer.Serialize(account));
+        return Link(_b); // the app started again
+    }
+
+    private static string LinkFile(Pc pc) =>
+        Path.Combine(pc.Persistence.DataDirectory, "sync", $"computer-link-{pc.Protector.ComputerId}.json");
+
+    /// <summary>The router gave the other computer a new address: the link kept the one it was made
+    /// with for good, and every sync said "didn't answer" until someone signed out and in again.
+    /// It looks at the rest of that network, as the phone does, syncs, and keeps the new address.</summary>
+    [Fact]
+    public async Task Sync_WhenTheOtherComputerHasANewAddress_FindsIt_AndKeepsIt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        await _a.EditAsync("One", t => t.IsFavorite = true);
+        var link = await LinkedAtAsync($"http://127.0.0.2:{_server.Port}");
+
+        await link.SyncNowAsync(ct);
+
+        Assert.True(_b.Song("One").IsFavorite);
+        Assert.Equal(_url, link.Account!.ServerUrl);
+        Assert.NotNull(link.Account.LastSyncUtc);
+        Assert.Equal(_url, Link(_b).Account!.ServerUrl); // and after a restart
+    }
+
+    /// <summary>B's link after a restart, counting the connections it opens; probes are given up on after a second.</summary>
+    private ComputerLinkService CountingLink(Func<IReadOnlyList<string>> own, Action opened) =>
+        new(_b.Library, _b.Persistence, _b.Ledger, _b.Adapter,
+            accept => { opened(); return NoctisHandlers.Sockets(accept); }, _b.Protector)
+        { OwnAddresses = own, NearbyProbeTimeout = TimeSpan.FromSeconds(1) };
+
+    /// <summary>Both computers moved to another network (Mistery's laptop): Sync Now asks the network
+    /// this computer is on now too. An automatic sync does not: it would ask every address of any
+    /// network a laptop joins. And it looks at the old one once an hour at most.</summary>
+    [Fact]
+    public async Task Sync_OnAnotherNetwork_ByHandFindsIt_AutomaticAsksOnlyTheOldNetwork_AndSeldom()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        var old = $"http://127.77.0.2:{_server.Port}"; // nothing answers on 127.77.0.x
+        await LinkedAtAsync(old);
+        int asked = 0, opened = 0;
+        var link = CountingLink(() => { asked++; return new[] { "127.0.0.9" }; }, () => System.Threading.Interlocked.Increment(ref opened));
+
+        var ex = await Assert.ThrowsAsync<NoctisServerException>(() => link.SyncNowAsync(ct));
+        Assert.Equal(NoctisErrorKind.Unreachable, ex.Kind);
+        Assert.Equal(0, asked);
+        Assert.InRange(opened, 253, 260);     // the old network, once
+        Assert.Equal(old, link.Account!.ServerUrl);
+
+        opened = 0;
+        await Assert.ThrowsAsync<NoctisServerException>(() => link.SyncNowAsync(ct));
+        Assert.InRange(opened, 1, 3);         // the next automatic sync: only the saved address
+
+        await link.SyncNowAsync(ct, byHand: true);
+        Assert.Equal(1, asked);
+        Assert.Equal(_url, link.Account!.ServerUrl);
+        Assert.NotNull(link.Account.LastSyncUtc);
+    }
+
+    /// <summary>Only the computer whose security code was confirmed counts: another Noctis on the
+    /// network (its own certificate) is passed over, and alone it is never signed in to.</summary>
+    [Fact]
+    public async Task Sync_LookingForTheComputer_NeverTakesAnotherNoctis()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "macOS answers on 127.0.0.1 only");
+        var ct = TestContext.Current.CancellationToken;
+        await _a.AddSongsAsync("One");
+        await _b.AddSongsAsync("One");
+        using var mine = ServerCertificate.Create();
+        using var others = ServerCertificate.Create();
+        await _server.StopAsync();
+        await _server.StartAsync(0, mine, ct, System.Net.IPAddress.Loopback);
+        var port = _server.Port;
+        _url = $"https://127.0.0.1:{port}";
+        var link = await LinkedAsync();
+        Assert.Equal(ServerCertificate.Fingerprint(mine), link.Account!.Fingerprint);
+
+        var otherUsers = new ServerUserStore(Path.Combine(_root, "other-users.db"));
+        otherUsers.Create("alice", "correct horse", isAdmin: true);
+        var other = new NoctisServer(_a.Adapter, otherUsers, "test", _a.Ledger) { PrivateClientsOnly = true };
+        await other.StartAsync(port, others, ct, System.Net.IPAddress.Parse("127.0.0.3"));
+        try
+        {
+            // Another Noctis has the old address now: the right one is found elsewhere.
+            File.WriteAllText(LinkFile(_b), System.Text.Json.JsonSerializer.Serialize(link.Account with { ServerUrl = $"https://127.0.0.3:{port}" }));
+            var moved = CountingLink(() => Array.Empty<string>(), () => { });
+            await moved.SyncNowAsync(ct);
+            Assert.Equal(_url, moved.Account!.ServerUrl);
+
+            // The right one is off: the other one is not taken, and the link stays as it is.
+            await _server.StopAsync();
+            var alone = CountingLink(() => Array.Empty<string>(), () => { });
+            var ex = await Assert.ThrowsAsync<NoctisServerException>(() => alone.SyncNowAsync(ct, byHand: true));
+            Assert.Equal(NoctisErrorKind.Unreachable, ex.Kind);
+            Assert.Equal(_url, alone.Account!.ServerUrl);
+        }
+        finally { await other.StopAsync(); }
+    }
+
+    /// <summary>The addresses asked around this computer: its /24 on the link's port, itself left out;
+    /// nothing around a public address or IPv6.</summary>
+    [Fact]
+    public void SearchAddresses_AroundThisComputer()
+    {
+        var all = NoctisNearbySearch.Addresses(new[] { "https://192.168.1.20:4747" }, new[] { "192.168.0.7", "8.8.8.8", "fe80::1" }).ToList();
+        Assert.Equal(253 + 253, all.Count);
+        Assert.Contains("https://192.168.0.8:4747", all);
+        Assert.DoesNotContain("https://192.168.0.7:4747", all);
+        Assert.DoesNotContain("https://192.168.1.20:4747", all);
+        // A link made by name: only the network this computer is on.
+        Assert.Equal(253, NoctisNearbySearch.Addresses(new[] { "https://studio-pc.lan:4747" }, new[] { "192.168.0.7" }).Count());
+        Assert.Empty(NoctisNearbySearch.Addresses(new[] { "https://studio-pc.lan:4747" }));
+    }
+
     // ── The basics ───────────────────────────────────────────────────────
 
     [Fact]

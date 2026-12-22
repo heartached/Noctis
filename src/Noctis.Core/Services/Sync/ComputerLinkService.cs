@@ -79,6 +79,8 @@ internal sealed record ComputerLinkResult(int Paired, int Received, int Sent, bo
 /// <item>Every sync reads the other computer's whole ledger again, so a sync that fails half way
 /// loses nothing and a song this computer gets later pairs up on the next sync.</item>
 /// <item>Offline: changes wait in each computer's ledger until the next sync that reaches the other one.</item>
+/// <item>The other computer at a new address (its router gave it another one): it is looked for on
+/// the same network and the link moves there (<see cref="FindAgainAsync"/>).</item>
 /// </list>
 /// </summary>
 internal sealed class ComputerLinkService
@@ -212,7 +214,9 @@ internal sealed class ComputerLinkService
     // ── Sync ─────────────────────────────────────────────────────────────
 
     /// <summary>One full sync (see the class rules). One runs at a time; a second call waits for it.</summary>
-    public async Task<ComputerLinkResult> SyncNowAsync(CancellationToken ct = default)
+    /// <param name="byHand">Sync Now was pressed: a computer that does not answer is looked for on the
+    /// network this computer is on now too, not only where it was (<see cref="FindAgainAsync"/>).</param>
+    public async Task<ComputerLinkResult> SyncNowAsync(CancellationToken ct = default, bool byHand = false)
     {
         await _syncGate.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -220,11 +224,21 @@ internal sealed class ComputerLinkService
             var account = Account ?? throw new InvalidOperationException("Not signed in to another computer.");
             IsSyncing = true;
             RaiseStateChanged();
-            using var client = Client(account);
             ComputerLinkResult result;
             try
             {
-                result = await SyncCoreAsync(client, account, ct).ConfigureAwait(false);
+                try
+                {
+                    using var client = Client(account);
+                    result = await SyncCoreAsync(client, account, ct).ConfigureAwait(false);
+                }
+                // Nothing at the saved address, or another Noctis there now.
+                catch (NoctisServerException ex) when (ex.Kind is NoctisErrorKind.Unreachable or NoctisErrorKind.CertificateChanged)
+                {
+                    if (await FindAgainAsync(account, byHand, ct).ConfigureAwait(false) is not { } moved) throw;
+                    using var client = Client(moved);
+                    result = await SyncCoreAsync(client, moved, ct).ConfigureAwait(false);
+                }
             }
             catch (NoctisServerException ex) when (ex.Kind == NoctisErrorKind.SignedOut)
             {
@@ -256,6 +270,60 @@ internal sealed class ComputerLinkService
             _syncGate.Release();
             RaiseStateChanged();
         }
+    }
+
+    /// <summary>How long one address may take to answer while looking for the other computer. Tests shorten it.</summary>
+    internal TimeSpan NearbyProbeTimeout { get; init; } = TimeSpan.FromSeconds(2);
+    private const int NearbyProbesAtOnce = 64;
+
+    /// <summary>An automatic sync looks for the other computer at most this often: it is mostly just
+    /// switched off, and a whole network's worth of pings every ten minutes is too many.</summary>
+    internal TimeSpan AutoSearchInterval { get; init; } = TimeSpan.FromHours(1);
+    private long _lastAutoSearch = long.MinValue;
+
+    /// <summary>This computer's own addresses on networks with a router, for a search by hand.</summary>
+    internal Func<IReadOnlyList<string>> OwnAddresses { get; init; } = () => Array.Empty<string>();
+
+    /// <summary>
+    /// The other computer stopped answering at the address the link was made with (Discord 12-21,
+    /// Mistery): the rest of that address's network is asked for it (<see cref="NoctisNearbySearch"/>,
+    /// only the pinned certificate counts), and the link moves to where it answers. Before, the only
+    /// way back was to sign out and in again. With <paramref name="byHand"/> the network this computer
+    /// is on now is asked too (both moved to another one); an automatic sync never does that: it would
+    /// ask every address of any network a laptop joins, every ten minutes. Null when it was not found,
+    /// or still answers where it was (the sync broke off for another reason).
+    /// </summary>
+    private async Task<ComputerLinkAccount?> FindAgainAsync(ComputerLinkAccount account, bool byHand, CancellationToken ct)
+    {
+        if (await NoctisNearbySearch.AnswersAsync(_handlers, account.ServerUrl, account.Fingerprint, NearbyProbeTimeout, ct).ConfigureAwait(false))
+            return null;
+        ct.ThrowIfCancellationRequested();
+        var candidates = NoctisNearbySearch.Addresses(new[] { account.ServerUrl }, byHand ? OwnAddresses() : null).ToList();
+        if (candidates.Count == 0) return null;
+        if (!byHand)
+        {
+            var now = Environment.TickCount64;
+            if (_lastAutoSearch != long.MinValue && now - _lastAutoSearch < AutoSearchInterval.TotalMilliseconds) return null;
+            _lastAutoSearch = now;
+        }
+        DebugLog.Write("ComputerLink", $"no answer at the saved address; asking {candidates.Count} nearby addresses");
+        var url = await NoctisNearbySearch.FindAsync(_handlers, candidates, account.Fingerprint, NearbyProbeTimeout, NearbyProbesAtOnce, ct).ConfigureAwait(false);
+        if (url is null)
+        {
+            DebugLog.Write("ComputerLink", "the other computer is not at any nearby address");
+            return null;
+        }
+        ComputerLinkAccount moved;
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_account, account)) return null; // signed out or in meanwhile
+            moved = account with { ServerUrl = url };
+            Save(moved);
+            _account = moved;
+        }
+        DebugLog.Write("ComputerLink", "found the other computer at a new address; the link moved there");
+        RaiseStateChanged();
+        return moved;
     }
 
     private async Task<ComputerLinkResult> SyncCoreAsync(NoctisServerClient client, ComputerLinkAccount account, CancellationToken ct)
