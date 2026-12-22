@@ -593,7 +593,7 @@
                         IsVisible="{Binding ShowColumnHeaders}">
                     <Border.Styles>
                         <Style Selector="TextBlock.added-cell">
-                            <Setter Property="Width" Value="70" />
+                            <Setter Property="Width" Value="78" />
                         </Style>
                         <Style Selector="Grid.narrow TextBlock.added-cell">
                             <Setter Property="Width" Value="0" />
@@ -624,7 +624,7 @@
                                    FontSize="12" FontWeight="SemiBold" Opacity="0.6"
                                    TextAlignment="Center" VerticalAlignment="Center"
                                    IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowAddedColumn, FallbackValue=True}" />
-                        <TextBlock Grid.Column="5" Text="{loc:T Playlist.Favorite}" Width="64"
+                        <TextBlock Grid.Column="5" Text="{loc:T Playlist.Favorite}" Width="76"
                                    FontSize="12" FontWeight="SemiBold" Opacity="0.6"
                                    TextAlignment="Center" VerticalAlignment="Center"
                                    IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowFavoriteColumn, FallbackValue=True}" />
@@ -757,7 +757,7 @@
                             </Style>
                             <!-- Added: folds on a narrow page (code-behind sets .narrow on the list). -->
                             <Style Selector="TextBlock.added-cell">
-                                <Setter Property="Width" Value="70" />
+                                <Setter Property="Width" Value="78" />
                             </Style>
                             <Style Selector="ListBox.narrow TextBlock.added-cell">
                                 <Setter Property="Width" Value="0" />
@@ -1083,7 +1083,7 @@
                                     </TextBlock>
 
                                     <!-- Favorite heart toggle: red when favorited, faint otherwise (click toggles this track only) -->
-                                    <Panel Grid.Column="5" Width="64"
+                                    <Panel Grid.Column="5" Width="76"
                                            IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowFavoriteColumn, FallbackValue=True}">
                                     <Button Classes="heart-btn"
                                             Background="Transparent"
@@ -1233,7 +1233,7 @@
                                             </MultiBinding>
                                         </TextBlock.Text>
                                     </TextBlock>
-                                    <Panel Grid.Column="5" Width="64"
+                                    <Panel Grid.Column="5" Width="76"
                                            IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowFavoriteColumn, FallbackValue=True}">
                                         <controls:HeartIcon Size="13"
                                                             OffBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
@@ -1260,7 +1260,7 @@
                         <Border.Styles>
                             <!-- The rows' Added column: folds on a narrow page (code-behind sets .narrow here too). -->
                             <Style Selector="TextBlock.added-cell">
-                                <Setter Property="Width" Value="70" />
+                                <Setter Property="Width" Value="78" />
                             </Style>
                             <Style Selector="Border.narrow TextBlock.added-cell">
                                 <Setter Property="Width" Value="0" />
@@ -1365,7 +1365,7 @@
                                         </MultiBinding>
                                     </TextBlock.Text>
                                 </TextBlock>
-                                <Panel Grid.Column="5" Width="64"
+                                <Panel Grid.Column="5" Width="76"
                                        IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.PlaylistShowFavoriteColumn, FallbackValue=True}">
                                     <controls:HeartIcon Size="13"
                                                         OffBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
