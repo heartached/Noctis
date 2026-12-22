@@ -136,7 +136,7 @@
         <!-- Pill button style -->
         <Style Selector="Button.pill-btn">
             <Setter Property="Background" Value="{DynamicResource LyricsBtnBgRes}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{Binding LyricsPrimaryFg}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="16,8"/>
             <Setter Property="CornerRadius" Value="18"/>
@@ -1031,7 +1031,8 @@
             <!-- Search Lyrics Button (when no lyrics) — frosted pill so it sits
                  naturally on the blurred-artwork backdrop like the other
                  lyrics-page pills. -->
-            <StackPanel HorizontalAlignment="Center"
+            <StackPanel x:Name="SearchLyricsState"
+                        HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Margin="-50,0,0,0"
                         Spacing="14"
@@ -1052,7 +1053,7 @@
                     <TextBlock Text="{loc:T Lyrics.SearchLyrics}"
                                FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="White"
+                               Foreground="{Binding LyricsPrimaryFg}"
                                VerticalAlignment="Center"/>
                 </Button>
                 <!-- GitHub #212: or type / paste them (Edit Info opened on the lyrics). -->
@@ -1066,7 +1067,7 @@
                     <TextBlock Text="{loc:T Lyrics.AddLyrics}"
                                FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="White"
+                               Foreground="{Binding LyricsPrimaryFg}"
                                VerticalAlignment="Center"/>
                 </Button>
             </StackPanel>
@@ -1092,7 +1093,7 @@
                     <TextBlock Text="{loc:T Lyrics.UndoNoLyrics}"
                                FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="White"
+                               Foreground="{Binding LyricsPrimaryFg}"
                                VerticalAlignment="Center"/>
                 </Button>
             </StackPanel>
