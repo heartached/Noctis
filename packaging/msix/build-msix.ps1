@@ -1,7 +1,7 @@
 <#
   Builds the Microsoft Store package (MSIX) from a published Windows payload.
 
-    pwsh packaging/msix/build-msix.ps1 -PayloadDir publish/win-x64 -Version 1.8.0 `
+    pwsh packaging/msix/build-msix.ps1 -PayloadDir publish/win-x64 -Version 1.8.1 `
       -IdentityName <Package/Identity/Name> -Publisher <Package/Identity/Publisher> `
       -PublisherDisplayName <Package/Properties/PublisherDisplayName>
 
