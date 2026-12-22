@@ -17,6 +17,9 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
+            <!-- The Backups row: the most of its width its two buttons take. -->
+            <conv:FractionOfWidthConverter x:Key="FractionOfWidth" />
+            <x:Double x:Key="BackupButtonsShare">0.65</x:Double>
             <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometry" />
             <!-- Account card glyphs Icons.axaml has no shape for (24-grid). -->
             <StreamGeometry x:Key="AccountKeyIcon">M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z</StreamGeometry>
@@ -8750,27 +8753,38 @@
             </Border>
             <Border Classes="setting-row">
                 <StackPanel>
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="{loc:T Settings.Backups}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{loc:T Settings.BackupsHint}"
-                                   FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <!-- Two long labels: on their own line, wrapping on a narrow Settings pane. -->
-                    <WrapPanel Margin="0,10,0,0" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8"
-                               IsEnabled="{Binding CanStartBackup}">
-                        <Button AutomationProperties.Name="{loc:T Settings.BackupNow}"
-                                Command="{Binding BackUpNowCommand}"
-                                Classes="pill-action">
-                            <TextBlock Text="{loc:T Settings.BackupNow}"
-                                       VerticalAlignment="Center"/>
-                        </Button>
-                        <Button AutomationProperties.Name="{loc:T Settings.BackupRestore}"
-                                Command="{Binding RestoreBackupCommand}"
-                                Classes="pill-action">
-                            <TextBlock Text="{loc:T Settings.BackupRestore}"
-                                       VerticalAlignment="Center"/>
-                        </Button>
-                    </WrapPanel>
+                    <Grid x:Name="BackupsRow" ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Settings.Backups}" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:T Settings.BackupsHint}"
+                                       FontSize="12" Opacity="0.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <!-- At the right, as Settings File's. Two long labels: on a narrow page (or in a long
+                             language) they stack there, so the text keeps a third of the row. -->
+                        <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8"
+                                   ItemsAlignment="End"
+                                   VerticalAlignment="Center"
+                                   IsEnabled="{Binding CanStartBackup}">
+                            <WrapPanel.MaxWidth>
+                                <MultiBinding Converter="{StaticResource FractionOfWidth}">
+                                    <Binding Source="{StaticResource BackupButtonsShare}"/>
+                                    <Binding Path="#BackupsRow.Bounds.Width"/>
+                                </MultiBinding>
+                            </WrapPanel.MaxWidth>
+                            <Button AutomationProperties.Name="{loc:T Settings.BackupNow}"
+                                    Command="{Binding BackUpNowCommand}"
+                                    Classes="pill-action">
+                                <TextBlock Text="{loc:T Settings.BackupNow}"
+                                           VerticalAlignment="Center"/>
+                            </Button>
+                            <Button AutomationProperties.Name="{loc:T Settings.BackupRestore}"
+                                    Command="{Binding RestoreBackupCommand}"
+                                    Classes="pill-action">
+                                <TextBlock Text="{loc:T Settings.BackupRestore}"
+                                           VerticalAlignment="Center"/>
+                            </Button>
+                        </WrapPanel>
+                    </Grid>
                     <!-- Restore asks first, as Reset Everything does. -->
                     <controls:CollapsibleContent IsOpen="{Binding IsBackupRestoreConfirmVisible}" Lift="10" Motion="Glide">
                     <StackPanel Margin="0,12,0,0" Spacing="8">
