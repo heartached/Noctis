@@ -1,10 +1,11 @@
 # Self-hosting Noctis
 
 `noctis-server` is Noctis without the window: the same library scanner, the same
-OpenSubsonic API the desktop app exposes under Settings → Integrations, and the same
+OpenSubsonic API the desktop app serves to its phone app, and the same
 device sync, packaged as a console program for a NAS, a VPS or a Docker host. Any
 Subsonic-compatible client (Symfonium, substreamer, Feishin, Amperfy, DSub, …) can
-browse, search, stream, star and scrobble against it.
+browse, search, stream, star and scrobble against it. Token sign-in is not supported: a
+client signs in with an API key, or sends the password itself (use HTTPS for that).
 
 It reads and writes the exact data directory layout the desktop app uses
 (`library.json`, `library.db`, `artwork/`, `playlists.json`, `server/users.db`,
@@ -43,7 +44,7 @@ Download `noctis-server-linux-x64.tar.gz` or `noctis-server-linux-arm64.tar.gz`
 from a release, unpack, and:
 
 ```sh
-./noctis-server user add alice --admin
+./noctis-server user add alice --admin --data /var/lib/noctis
 ./noctis-server serve --data /var/lib/noctis --music /srv/music --port 4747
 ```
 
@@ -53,7 +54,7 @@ Options fall back to environment variables when absent:
 |---|---|---|
 | `--data DIR` | `NOCTIS_DATA_DIR` | `~/.config/Noctis` (Linux), `%APPDATA%\Noctis` (Windows) |
 | `--music DIR[;DIR]` | `NOCTIS_MUSIC` | the music folders saved in `settings.json` |
-| `--port N` | `NOCTIS_PORT` | `4747` |
+| `--port N` | `NOCTIS_PORT` | the port saved in `settings.json`, else `4747` |
 | `--no-tls` | `NOCTIS_TLS=0` | self-signed TLS on |
 | `--rescan-minutes N` | `NOCTIS_RESCAN_MINUTES` | `60` |
 | `--no-scan` | | scan on start and periodically |
@@ -63,6 +64,11 @@ Options fall back to environment variables when absent:
 `NOCTIS_PASSWORD` for scripts. `user apikey NAME` prints a fresh API key for clients
 that prefer one over a password. Passwords are stored as PBKDF2-SHA256 hashes and
 never leave the server.
+
+A guest account is for a friend: it browses and plays the library, nothing else
+(`user add NAME --guest`, plus `--downloads` to let them download). `user list` and
+`user remove NAME` manage the accounts. A server started with `--data` keeps its users in
+that folder, so give every `user` command the same `--data`.
 
 ## What clients get
 
