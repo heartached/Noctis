@@ -276,9 +276,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>کلاژ کاورها</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>جستجو در {0}</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -447,10 +444,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>ذخیرهٔ گروه‌بندی در فایل‌ها</value>
     <comment>Text in SettingsView.axaml (GitHub #190)</comment>
   </data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve">
-    <value>گروه‌بندی را در فایل‌ها ذخیره می‌کند تا پخش‌کننده‌های دیگر هم یک آلبوم نشان دهند. این کار فایل‌های شما را تغییر می‌دهد.</value>
-    <comment>Text in SettingsView.axaml (GitHub #190)</comment>
-  </data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve">
     <value>در حال گروه‌بندی آلبوم‌ها…</value>
     <comment>Settings status line (GitHub #193/#190)</comment>
@@ -491,10 +484,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>ذخیره در فایل‌ها، همین حالا</value>
     <comment>Button in SettingsView.axaml (GitHub #201)</comment>
   </data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve">
-    <value>آلبوم‌هایی را که قبلاً گروه‌بندی کرده‌اید یک بار در فایل‌هایشان می‌نویسد تا پخش‌کننده‌های دیگر هم آن‌ها را یک آلبوم نشان دهند.</value>
-    <comment>Text in SettingsView.axaml (GitHub #201)</comment>
-  </data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve">
     <value>آلبوم همهٔ فایل‌های گروه‌بندی‌شده از قبل ذخیره شده است.</value>
     <comment>Settings status line (GitHub #201)</comment>
@@ -505,10 +494,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>نمایش هنرمندان همان‌طور که در تگ‌ها نوشته شده‌اند</value>
-    <comment>Text in SettingsView.axaml (GitHub #187)</comment>
-  </data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve">
-    <value>هنرمندان را دقیقاً همان‌طور که در تگ‌ها نوشته شده‌اند نشان می‌دهد، مثل «Kraak &amp; Smaak» یا «A feat. B».</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
@@ -541,10 +526,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Settings.ArtistTagSeparators" xml:space="preserve">
     <value>جداکننده‌های تگ هنرمند</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>یک تگ هنرمند را به چند هنرمند تقسیم می‌کند. برای اینکه نام‌هایی مثل «Simon &amp; Garfunkel» یکپارچه بمانند، جداکنندهٔ مربوط را بردارید.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -619,14 +600,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>به‌روزرسانی خودکار</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve">
-    <value>به‌روزرسانی‌ها را در پس‌زمینه دانلود می‌کند و دفعهٔ بعد که Noctis را باز می‌کنید نصب می‌کند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve">
-    <value>به‌روزرسانی‌ها را در پس‌زمینه دانلود می‌کند. هر وقت آماده بودید، روی «نصب و راه‌اندازی دوباره» کلیک کنید.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Postpone" xml:space="preserve">
     <value>بعداً</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -674,10 +647,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>دیدن انتشارهای اخیر</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>برای اختصاص یک ویدیوی جداگانه به آهنگ یا آلبوم، روی آن راست‌کلیک کنید.</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>مکث ویدیو همراه با پخش</value>
@@ -1019,16 +988,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>زمان پخش</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.PlaybackTimeInTrackBox" xml:space="preserve">
-    <value>زمان سپری‌شده و باقی‌مانده را نشان می‌دهد. برای دیدن مدت کل، روی زمان کلیک کنید.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.InlineVolumeSlider" xml:space="preserve">
     <value>نمایش همیشگی لغزندهٔ بلندی صدا</value>
-    <comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment>
-  </data>
-  <data name="Settings.InlineVolumeSliderHint" xml:space="preserve">
-    <value>لغزندهٔ بلندی صدا کنار دکمهٔ بلندی صدا می‌ماند. برای بی‌صدا کردن روی دکمه کلیک کنید.</value>
     <comment>Text in SettingsView.axaml (Player Island buttons: the volume slider always on the island)</comment>
   </data>
   <data name="Settings.WaveformSeekBar" xml:space="preserve">
@@ -1083,10 +1044,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>انتقال به سطل زباله</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve">
-    <value>دکمه‌ای اضافه می‌کند که آهنگ در حال پخش را به پوشهٔ سطل زباله‌ای که در پایین تعیین می‌کنید یا به سطل بازیافت می‌فرستد.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.TrashButtonHintMac" xml:space="preserve">
     <value>دکمه‌ای اضافه می‌کند که آهنگ در حال پخش را به پوشهٔ سطل زباله‌ای که در پایین تعیین می‌کنید یا به سطل زبالهٔ macOS می‌فرستد.</value>
     <comment>macOS wording of Settings.TrashButtonHint (Loc.Platform)</comment>
@@ -1110,10 +1067,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>پوشهٔ سطل زباله</value>
     <comment>Text in SettingsView.axaml; also the folder picker title</comment>
-  </data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve">
-    <value>پوشه‌ای بیرون از پوشه‌های موسیقی‌تان انتخاب کنید، وگرنه اسکن بعدی آهنگ‌ها را دوباره اضافه می‌کند.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve">
     <value>تنظیم نشده: سطل بازیافت / سطل زباله</value>
@@ -1142,10 +1095,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve">
     <value>متن آهنگ تمام‌صفحه</value>
     <comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment>
-  </data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve">
-    <value>دکمهٔ متن آهنگ پنهان است. برای باز کردن متن آهنگ از اینجا، «صفحهٔ متن آهنگ» یا «متن آهنگ تمام‌صفحه» را انتخاب کنید.</value>
-    <comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.IdleQueuePill" xml:space="preserve">
     <value>نشان صف پخش در حالت بیکار</value>
@@ -1307,10 +1256,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>ویدیوی پیش‌فرض</value>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
-  <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>هیچ. آهنگ‌هایی که ویدیوی خودشان را ندارند، کاور محو را نشان می‌دهند.</value>
-    <comment>Picker: no default clip</comment>
-  </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
     <value>انتخاب ویدیو</value>
     <comment>Picker: pick a file</comment>
@@ -1330,10 +1275,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="LyricsBackground.PromptTitle" xml:space="preserve">
     <value>هنوز هیچ آهنگ یا آلبومی ویدیوی اختصاصی ندارد</value>
     <comment>Picker: empty state</comment>
-  </data>
-  <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>در کادر بالا جستجو کنید و برای هر آهنگ یا آلبومی ویدیو انتخاب کنید. بقیه، ویدیوی پیش‌فرض را پخش می‌کنند.</value>
-    <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
     <value>از ویدیوی پیش‌فرض استفاده می‌کند</value>
@@ -1483,10 +1424,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>نمایشگر متن آهنگ</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsRendererHint" xml:space="preserve">
-    <value>اجازه می‌دهد یک افزونه خطوط متن آهنگ را رسم کند. اسکرول و زمان‌بندی تغییری نمی‌کند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsRendererBuiltIn" xml:space="preserve">
     <value>Noctis</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1579,10 +1516,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پس‌زمینهٔ مات</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve">
-    <value>جلوه‌های شفافیت Windows خاموش است، پس دسکتاپ محو نمی‌شود. آن را در Windows Settings &gt; Personalization &gt; Colors روشن کنید، یا کدری پخش‌کنندهٔ کوچک را بیشتر کنید تا متن خوانا بماند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>پخش</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1661,10 +1594,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Settings.SkipSilence" xml:space="preserve">
     <value>رد کردن سکوت</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SkipSilenceHint" xml:space="preserve">
-    <value>سکوت ابتدا و انتهای آهنگ‌ها را رد می‌کند. فایل‌های شما تغییر نمی‌کنند.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SilenceLevel" xml:space="preserve">
@@ -1774,10 +1703,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.OutputDeviceDisconnected" xml:space="preserve">
     <value>وصل نیست</value>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
-  </data>
-  <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>این دستگاه وصل نیست. تا وقتی دوباره وصل شود، Noctis از پیش‌فرض سیستم استفاده می‌کند.</value>
-    <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
     <value>حالت انحصاری</value>
@@ -1943,20 +1868,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>اگر گوشی‌تان گفت لینک امن نیست، روی «ادامه» ضربه بزنید.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.OPENPHONE" xml:space="preserve">
-    <value>روی گوشی خود باز کنید</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve">
     <value>کپی لینک کامل، همراه با کلید دسترسی</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Copy" xml:space="preserve">
     <value>کپی</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>در انتظار گوشی. برای بزرگ‌تر شدن کد، رویش ضربه بزنید.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1969,14 +1886,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Settings.LocalApiDesc" xml:space="preserve">
     <value>به برنامه‌های این رایانه، مثل Stream Deck یا OBS، اجازه می‌دهد Noctis را کنترل کنند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve">
-    <value>نشانی</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiToken" xml:space="preserve">
-    <value>توکن</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve">
@@ -1994,10 +1903,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve">
     <value>یک توکن جدید می‌سازد. برنامه‌هایی که از توکن قبلی استفاده می‌کنند دیگر کار نمی‌کنند.</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>هر برنامه‌ای که این توکن را داشته باشد می‌تواند Noctis را کنترل کند. آن را فقط با برنامه‌های مورد اعتماد به اشتراک بگذارید.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
     <value>برنامه‌ها می‌توانند آن را از فایل local-api.json در پوشهٔ داده‌های Noctis هم بخوانند.</value>
@@ -2067,10 +1972,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>برای ListenBrainz خالی بگذارید، یا نشانی سرور خودتان را بچسبانید.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve">
-    <value>سرور</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve">
     <value>یک URL معتبر با http:// یا https:// وارد کنید.</value>
     <comment>ListenBrainz Connect error in SettingsViewModel</comment>
@@ -2103,29 +2004,13 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>سرور</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve">
-    <value>نوع سرور</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve">
-    <value>نشانی سرور</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve">
     <value>https://music.example.com</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.USERNAME" xml:space="preserve">
-    <value>نام کاربری</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.UsernameWatermark" xml:space="preserve">
     <value>نام کاربری</value>
     <comment>Watermark in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PASSWORD" xml:space="preserve">
-    <value>رمز عبور</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PasswordWatermark" xml:space="preserve">
     <value>رمز عبور</value>
@@ -2379,20 +2264,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پاک کردن حافظهٔ پنهان کاورها</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.NoteRemovesAllArtwork" xml:space="preserve">
-    <value>توجه: عکس‌های هنرمندانی که خودتان انتخاب کرده‌اید و کاورهایی که فقط در Noctis هستند، از دست می‌روند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ClearCache" xml:space="preserve">
     <value>پاک کردن حافظهٔ پنهان</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.KeyboardShortcuts" xml:space="preserve">
     <value>میان‌برهای صفحه‌کلید</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>برای تغییر یک کلید، روی آن کلیک کنید. Esc لغو می‌کند و Backspace آن را پاک می‌کند.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ClickKeyChangePressMac" xml:space="preserve">
@@ -2855,10 +2732,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پخش به‌عنوان بعدی</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>علاقه‌مندی‌ها</value>
-    <comment>Header in AlbumDetailView.axaml</comment>
-  </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
     <value>برداشتن از علاقه‌مندی‌ها</value>
     <comment>Header in AlbumDetailView.axaml</comment>
@@ -2907,10 +2780,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve">
     <value>افزودن به لیست پخش</value>
-    <comment>Header in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>علاقه‌مندی‌ها</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -3069,26 +2938,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>ژانر</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>انتشارها</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>آهنگ‌ها</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>مدت کل</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>پرپخش‌ترین</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>در کتابخانه از</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>در کتابخانهٔ شما نیست</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -3103,14 +2952,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve">
     <value>هیچ هنرمند مشابهی پیدا نشد.</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>در حال جستجوی اطلاعات هنرمند…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>هنوز زندگی‌نامه‌ای برای این هنرمند پیدا نشده است.</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
@@ -3410,10 +3251,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>در حال پخش</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>بعدی‌ها</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>چیزی پخش نمی‌شود</value>
     <comment>Text in CoverFlowView.axaml</comment>
@@ -3710,10 +3547,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>بدون پوشه</value>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
-  <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>برای گروه‌بندی لیست‌های پخش در نوار کناری، یک پوشهٔ موجود را انتخاب کنید یا نام پوشهٔ جدیدی بنویسید.</value>
-    <comment>Text in EditPlaylistDialog.axaml</comment>
-  </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
     <value>ستاره‌دار: همیشه بالای نوار کناری بماند</value>
     <comment>Content in EditPlaylistDialog.axaml</comment>
@@ -3796,10 +3629,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>پنهان یا نمایش دادن این بخش</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>پرپخش‌ترین‌ها</value>
     <comment>Home chart header</comment>
@@ -3828,21 +3657,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>هنرمندان برتر</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>آلبوم‌ها</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve">
-    <value>تازه در کتابخانه</value>
-    <comment>Home section header: newest albums by date added (GitHub #159)</comment>
-  </data>
   <data name="Home.ShowCount" xml:space="preserve">
     <value>نمایش</value>
     <comment>Home album row size pill, followed by the number ("Show 10")</comment>
-  </data>
-  <data name="Home.AlbumCountTip" xml:space="preserve">
-    <value>تعداد آلبوم‌هایی که این ردیف نشان می‌دهد</value>
-    <comment>Home album row size pill tooltip / accessible name</comment>
   </data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>پخش</value>
@@ -3864,14 +3681,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پس از مدتی طولانی، دوباره در گوش شما</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>آهنگ</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>گزینه‌ها</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>ادامهٔ گوش دادن</value>
     <comment>Home hero kicker above the last played track</comment>
@@ -3888,17 +3697,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پخش آلبوم</value>
     <comment>Home hero secondary button</comment>
   </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>{0} مانده</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
-  </data>
   <data name="Home.LibraryEmpty" xml:space="preserve">
     <value>کتابخانهٔ شما خالی است</value>
     <comment>Home empty-library state title</comment>
-  </data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve">
-    <value>Noctis موسیقی را از پوشه‌های این رایانه پخش می‌کند. برای شروع، یک پوشه اضافه کنید.</value>
-    <comment>Home empty-library state body</comment>
   </data>
   <data name="Home.AddMusicFolder" xml:space="preserve">
     <value>افزودن پوشهٔ موسیقی</value>
@@ -3965,10 +3766,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>افزودن به لیست پخش</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>علاقه‌مندی‌ها</value>
-    <comment>Header in LibraryAlbumsView.axaml</comment>
-  </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
     <value>برداشتن از علاقه‌مندی‌ها</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
@@ -4010,10 +3807,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment>
   </data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>افزودن به علاقه‌مندی‌ها</value>
-    <comment>Header in LibraryArtistsView.axaml</comment>
-  </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
     <value>برداشتن از علاقه‌مندی‌ها</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
@@ -4123,10 +3916,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پنهان از کتابخانه</value>
     <comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment>
   </data>
-  <data name="Inbox.Subtitle" xml:space="preserve">
-    <value>آهنگ‌های تازه‌ای که در پوشه‌های موسیقی شما پیدا شده‌اند. آن‌ها را بررسی کنید، سپس به کتابخانه اضافه یا حذفشان کنید.</value>
-    <comment>InboxView.axaml header</comment>
-  </data>
   <data name="Inbox.SongCountOne" xml:space="preserve">
     <value>1 آهنگ</value>
     <comment>InboxView.axaml header count</comment>
@@ -4146,10 +3935,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Inbox.Delete" xml:space="preserve">
     <value>حذف…</value>
     <comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment>
-  </data>
-  <data name="Inbox.Empty" xml:space="preserve">
-    <value>چیزی در انتظار نیست. آهنگ‌های تازه‌ای که در پوشه‌های موسیقی شما پیدا شوند، اینجا نمایش داده می‌شوند.</value>
-    <comment>InboxView.axaml empty state</comment>
   </data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
@@ -4313,10 +4098,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve">
     <value>پاک کردن برچسب زمانی</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
-  </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>لغو</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
   </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>ذخیره</value>
@@ -4565,18 +4346,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>گرادیان‌ها</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>کاور محو آلبوم</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>از کاور هر آهنگ پیروی می‌کند. حرکت آن را در تنظیمات، بخش متن آهنگ، تعیین کنید.</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>یک ویدیوی پس‌زمینه روشن است و روی این پس‌زمینه نمایش داده می‌شود.</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Lyrics.SearchLyrics" xml:space="preserve">
     <value>جستجوی متن آهنگ</value>
     <comment>Text in LyricsView.axaml</comment>
@@ -4748,10 +4517,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve">
     <value>متن آهنگ درون فایل صوتی</value>
     <comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment>
-  </data>
-  <data name="Lyrics.Saved" xml:space="preserve">
-    <value>متن آهنگ ذخیره شد</value>
-    <comment>Lyrics page status after Save Lyrics to File</comment>
   </data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve">
     <value>ذخیره شد · یک فایل متن قدیمی نگه داشته شد، چون انتقال آن به سطل بازیافت ممکن نبود</value>
@@ -5073,9 +4838,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="QuickPlaylist.Title" xml:space="preserve">
     <value>لیست پخش از یک ژانر یا هنرمند</value>
   </data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve">
-    <value>همهٔ آهنگ‌های آن، یا میکسی از آهنگ‌های مشابه در کتابخانهٔ شما. روی همین رایانه ساخته می‌شود و چیزی به جایی فرستاده نمی‌شود.</value>
-  </data>
   <data name="QuickPlaylist.Genres" xml:space="preserve">
     <value>ژانرها</value>
   </data>
@@ -5180,14 +4942,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Main.FilterTip" xml:space="preserve">
     <value>فیلتر</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
-  </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>رفتن به Cover Flow</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>رفتن به کتابخانه</value>
-    <comment>Top-right view-mode icon tooltip</comment>
   </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve">
     <value>رفتن به نمای فهرستی</value>
@@ -5345,10 +5099,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="MetadataFinder.FindMetadata" xml:space="preserve">
     <value>یافتن متادیتا</value>
     <comment>Title in MetadataFinderDialog.axaml</comment>
-  </data>
-  <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>تگ‌های ناقص یا اشتباه را اصلاح کنید. پیش از اعمال، آن‌ها را بررسی کنید.</value>
-    <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
     <value>شناسایی همه</value>
@@ -5855,20 +5605,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>مقدار</value>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>تگ‌هایی که در زبانه‌های دیگر نیستند اینجا نمایش داده می‌شوند. برای ذخیرهٔ هر نوع متادیتا، جفت‌های کلید و مقدار سفارشی اضافه کنید.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Artwork" xml:space="preserve">
     <value>کاور</value>
     <comment>Header in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve">
     <value>انتخاب کاور</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>از Apple Music</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Standard" xml:space="preserve">
@@ -6087,10 +5829,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>جستجوی متن آهنگ</value>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>هنوز متن همگامی نیست. برای افزودن آن از «جستجوی متن آهنگ» استفاده کنید.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
     <value>زمان‌گذاری متن آهنگ</value>
     <comment>Header in MetadataWindow.axaml</comment>
@@ -6126,10 +5864,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Metadata.MoveEveryLineSTip2" xml:space="preserve">
     <value>برچسب زمانی همهٔ خط‌ها به این تعداد ثانیه دیرتر شود</value>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>هنوز متن همگامی نیست. برای افزودن آن، در زبانهٔ «متن همگام» از «جستجوی متن آهنگ» استفاده کنید.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
     <value>یک برچسب زمانی (mm:ss.xx) بنویسید؛ خالی گذاشتن آن را پاک می‌کند</value>
@@ -6785,10 +6519,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>افزودن به لیست پخش</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>علاقه‌مندی‌ها</value>
-    <comment>Header in MoreByArtistView.axaml</comment>
-  </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
     <value>برداشتن از علاقه‌مندی‌ها</value>
     <comment>Header in MoreByArtistView.axaml</comment>
@@ -7063,10 +6793,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>افزودن به لیست پخش</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>علاقه‌مندی‌ها</value>
-    <comment>Header in PlaybackBarView.axaml</comment>
-  </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
     <value>برداشتن از علاقه‌مندی‌ها</value>
     <comment>Header in PlaybackBarView.axaml</comment>
@@ -7278,10 +7004,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>مشاهدهٔ توضیحات لیست پخش</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>افزودن توضیحات…</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
     <value>پخش</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
@@ -7382,16 +7104,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>لغو</value>
     <comment>Text in BadgeNameDialog.axaml</comment>
   </data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve">
-    <value>هنرمندان حاضر</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.Text2" xml:space="preserve">
     <value></value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve">
-    <value>پیشنهادی</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve">
@@ -7429,10 +7143,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Playlist.Text4" xml:space="preserve">
     <value></value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>لیست پخش</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>پخش از اینجا</value>
@@ -7489,10 +7199,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Playlist.Remove" xml:space="preserve">
     <value>برداشتن</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>لغو انتخاب</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="SelectionBar.AddToFavorites" xml:space="preserve">
     <value>افزودن به علاقه‌مندی‌ها</value>
@@ -7738,10 +7444,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>هیچ سروری متصل نیست</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
-  <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>برای پخش آنلاین موسیقی یک سرور Jellyfin یا سازگار با Subsonic (Navidrome، Airsonic، Gonic…) در اینجا، آن را در تنظیمات › یکپارچه‌سازی‌ها متصل کنید.</value>
-    <comment>Text in ServerView.axaml</comment>
-  </data>
   <data name="Server.Loading" xml:space="preserve">
     <value>در حال بارگذاری…</value>
     <comment>Text in ServerView.axaml</comment>
@@ -7970,10 +7672,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve">
     <value>بازگردانی پیش‌فرض‌ها</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>تمام</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve">
@@ -8572,10 +8270,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>ویرایشگر پوسته</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>لغو</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>ذخیره</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -8624,10 +8318,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>منوها، کارت‌ها و پنل‌های کناری</value>
     <comment>Hint under Menus and cards</comment>
   </data>
-  <data name="ThemeEditor.AccentHint" xml:space="preserve">
-    <value>دکمه‌ها، لغزنده‌ها و صفحهٔ انتخاب‌شده</value>
-    <comment>Hint under Accent</comment>
-  </data>
   <data name="ThemeEditor.NewTitle" xml:space="preserve">
     <value>پوستهٔ سفارشی جدید</value>
     <comment>Dialog title, new theme</comment>
@@ -8650,10 +8340,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>لیست‌های پخش</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>پیش‌نمایش</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8971,9 +8657,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Plugins.CommunityTitle" xml:space="preserve">
     <value>افزونه‌های جامعه</value>
   </data>
-  <data name="Plugins.CommunityLine" xml:space="preserve">
-    <value>اجازه می‌دهد افزونه‌هایی که دیگران ساخته‌اند اجرا شوند. افزونه‌های رسمی در هر حال کار می‌کنند.</value>
-  </data>
   <data name="Plugins.CustomTitle" xml:space="preserve">
     <value>دستهٔ سفارشی</value>
   </data>
@@ -9245,14 +8928,8 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Plugins.Make.Title" xml:space="preserve">
     <value>افزونهٔ خودتان را بسازید</value>
   </data>
-  <data name="Plugins.Make.Line" xml:space="preserve">
-    <value>افزونه‌ای بسازید و آن را به اشتراک بگذارید. اگر در بررسی تأیید شود، در بخش جامعه نمایش داده می‌شود.</value>
-  </data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve">
     <value>ساختن</value>
-  </data>
-  <data name="Plugins.Make.Step1" xml:space="preserve">
-    <value>راهنما را دنبال کنید. به .NET SDK رایگان و یک ویرایشگر کد نیاز دارید.</value>
   </data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve">
     <value>ارسال</value>
@@ -9358,9 +9035,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Plugins.Detail.RestrictedLine" xml:space="preserve">
     <value>برای استفاده از آن، افزونه‌های جامعه را روشن کنید.</value>
-  </data>
-  <data name="Plugins.Detail.LocalCopyRestrictedLine" xml:space="preserve">
-    <value>این نسخه تأیید نشده است، پس تا وقتی افزونه‌های جامعه خاموش‌اند، خاموش می‌ماند. برای استفاده، آن را با نسخهٔ رسمی جایگزین کنید.</value>
   </data>
   <data name="Plugins.Detail.Files" xml:space="preserve">
     <value>فایل‌های افزونه</value>
@@ -9479,9 +9153,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Server.ApiKeyFor" xml:space="preserve">
     <value>کلید API برای</value>
   </data>
-  <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>همین حالا آن را کپی کنید. دیگر آن را نخواهید دید.</value>
-  </data>
   <data name="Server.Done" xml:space="preserve">
     <value>تمام</value>
   </data>
@@ -9501,10 +9172,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.TidalDescription" xml:space="preserve">
     <value>برای وارد کردن لیست‌های پخش TIDAL با پیوند، وارد حساب شوید.</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>خاموش</value>
-    <comment>Flowing-background picker row</comment>
   </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>شناور</value>
@@ -9964,10 +9631,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>صدای فراگیر هدفون</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>فایل‌های 5.1 و 7.1 را در هدفون به‌صورت فراگیر پخش می‌کند. آهنگ‌های استریو تغییری نمی‌کنند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
     <value>برای اعمال این تغییر، Noctis را دوباره راه‌اندازی کنید.</value>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
@@ -9996,10 +9659,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>حساب خود را بسازید</value>
     <comment>No-account state title</comment>
   </data>
-  <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>گوشی شما با این حساب وارد می‌شود. گذرواژهٔ شما هرگز از این رایانه خارج نمی‌شود.</value>
-    <comment>No-account state help</comment>
-  </data>
   <data name="AccountSync.Name" xml:space="preserve">
     <value>نام</value>
     <comment>Create form watermark</comment>
@@ -10011,10 +9670,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="AccountSync.Create" xml:space="preserve">
     <value>ساختن</value>
     <comment>Create form button</comment>
-  </data>
-  <data name="AccountSync.Since" xml:space="preserve">
-    <value>عضو از {0}</value>
-    <comment>Under the profile name: when the account was made; {0} = month and year</comment>
   </data>
   <data name="AccountSync.PairDevice" xml:space="preserve">
     <value>اتصال گوشی</value>
@@ -10076,10 +9731,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>کد جدید تا {0} دیگر</value>
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
-  <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>هر کسی این کد را اسکن کند می‌تواند وارد حساب شما شود. آن را فقط به گوشی خودتان نشان دهید.</value>
-    <comment>Under the sign-in QR code: who can use it and for how long</comment>
-  </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
     <value>کد QR ورود</value>
     <comment>Screen-reader name of the sign-in QR code image</comment>
@@ -10128,14 +9779,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>کد جدید</value>
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
-  <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>در حال حاضر نمی‌توان کد QR را نشان داد. حساب خود را بسازید یا از «وارد کردن دستی» استفاده کنید.</value>
-    <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve">
-    <value>گوشی‌های شما</value>
-    <comment>Account card list label</comment>
-  </data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve">
     <value>هنوز هیچ گوشی‌ای متصل نشده است.</value>
     <comment>Account card list empty state</comment>
@@ -10143,10 +9786,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Sync.Title" xml:space="preserve">
     <value>همگام‌سازی با گوشی</value>
     <comment>Sync card title</comment>
-  </data>
-  <data name="Sync.Description" xml:space="preserve">
-    <value>علاقه‌مندی‌ها، امتیازها، دفعات پخش و لیست‌های پخش در گوشی و رایانهٔ شما یکسان می‌مانند.</value>
-    <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
     <value>نام این رایانه</value>
@@ -10212,10 +9851,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>یک فایل .ttml هم کنار آهنگ می‌نویسد، برای پخش‌کننده‌هایی که TTML را می‌خوانند اما زمان‌بندی کلمه‌ای ELRC را نه.</value>
     <comment>Toggle help</comment>
   </data>
-  <data name="LyricsStudioSettings.LyricsFiles" xml:space="preserve">
-    <value>فایل‌های متن آهنگ</value>
-    <comment>Lyrics Studio settings</comment>
-  </data>
   <data name="LyricsStudioSettings.LyricsFilesHint" xml:space="preserve">
     <value>ذخیره با زمان‌بندی کلمه‌ای کدام فایل‌ها را بنویسد. ELRC زمان‌بندی کلمه‌ها را نگه می‌دارد؛ LRC در پخش‌کننده‌هایی که ELRC را نمی‌خوانند کار می‌کند.</value>
     <comment>Lyrics Studio settings</comment>
@@ -10275,10 +9910,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="LyricsStudio.Title" xml:space="preserve">
     <value>استودیوی متن آهنگ</value>
     <comment>Dialog title</comment>
-  </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve">
-    <value>متن آهنگ را با صدای ضبط‌شده زمان‌بندی می‌کند. برای آهنگ‌هایی که متن ندارند، متن را جای‌گذاری کنید.</value>
-    <comment>Dialog subtitle</comment>
   </data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>مدل</value>
@@ -10348,10 +9979,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>توقف</value>
     <comment>Footer button</comment>
   </data>
-  <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>برای رمزگشایی صدا به ffmpeg نیاز است. مسیر آن را در تنظیمات › پیشرفته › برنامه‌های کمکی تعیین کنید.</value>
-    <comment>Banner</comment>
-  </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
     <value>پس‌زمینه‌های صفحهٔ متن آهنگ</value>
     <comment>Header disclosure in LyricsStudioView.axaml</comment>
@@ -10407,10 +10034,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="LyricsStudioPicker.PromptTitle" xml:space="preserve">
     <value>یک آهنگ یا آلبوم را جستجو کنید</value>
     <comment>Picker empty state</comment>
-  </data>
-  <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>همهٔ آهنگ‌های محلی از قبل این قالب را دارند. افزودن یک آلبوم همهٔ آهنگ‌هایش را اضافه می‌کند؛ برچسب کنار هر آهنگ نشان می‌دهد الان چه دارد.</value>
-    <comment>Picker empty state (also shown when nothing is missing)</comment>
   </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
     <value>افزودن به استودیو</value>
@@ -10471,10 +10094,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="LyricsStudio.TagWriteFailed" xml:space="preserve">
     <value>نوشتن متن آهنگ در تگ‌های «{0}» ممکن نشد.</value>
     <comment>Studio notice and song status when writing lyrics into the audio file's tags failed; {0} = song title</comment>
-  </data>
-  <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>آهنگی را از فهرست انتخاب کنید. آهنگ‌های دارای متن با زدن «شروع» زمان‌بندی می‌شوند؛ برای آهنگ‌های بدون متن کادری باز می‌شود تا متن را جای‌گذاری کنید.</value>
-    <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
     <value>زمان‌بندی همهٔ کلمه‌ها</value>
@@ -10591,10 +10210,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve">
     <value>متن زیر را بررسی کنید، هر خط برای یک خط آواز، سپس «هم‌ترازی متن آهنگ» را بزنید.</value>
     <comment>Lyrics box hint when text is present</comment>
-  </data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve">
-    <value>رونوشت آزمایشی. آوازها اغلب ضعیف رونویسی می‌شوند، پس کلمه‌های زیر را اصلاح کنید و سپس برای زمان‌بندی، «هم‌ترازی متن آهنگ» را بزنید.</value>
-    <comment>Lyrics box banner after a transcription</comment>
   </data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve">
     <value>متن آهنگ را اینجا جای‌گذاری کنید، هر خط برای یک خط آواز…</value>
@@ -11056,18 +10671,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>پرتکرارها</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
-    <value>آلبوم‌های اخیراً پخش‌شده</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
-    <value>تازه در کتابخانه</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
-    <value>اول «تازه در کتابخانه»</value>
-    <comment>Appearance › Home toggle</comment>
-  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>نوار وظیفه</value>
     <comment>Settings section label</comment>
@@ -11112,28 +10715,12 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>دانلود خودکار متن آهنگ</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsAutoDownloadHint" xml:space="preserve">
-    <value>برای آهنگ‌هایی که متن ندارند متن ذخیره می‌کند. هرگز متن موجود را جایگزین نمی‌کند.</value>
-    <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsPreferredType" xml:space="preserve">
     <value>نوع ترجیحی متن آهنگ</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
   </data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve">
-    <value>ارتقای متن‌های ساده</value>
-    <comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsUpgradePlainHint" xml:space="preserve">
-    <value>وقتی آهنگی فقط متن ساده دارد، به‌دنبال متن همگام می‌گردد. اگر چیزی پیدا نشود، متن ساده حفظ می‌شود.</value>
-    <comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment>
-  </data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve">
     <value>یافتن متن برای آهنگ‌های جدید</value>
-    <comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsAutoFindNewHint" xml:space="preserve">
-    <value>برای آهنگ‌هایی که اضافه می‌کنید متن پیدا می‌کند. آهنگ‌های دارای متن همگام رد می‌شوند.</value>
     <comment>Settings ▸ Lyrics (GitHub #195), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsAutoFindLibrary" xml:space="preserve">
@@ -11210,10 +10797,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Settings.Section.Tools" xml:space="preserve">
     <value>ابزارها</value>
-    <comment>Settings section label</comment>
-  </data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>آهنگ‌های پنهان</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -11307,10 +10890,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.RemovePictureTip" xml:space="preserve">
     <value>برداشتن تصویر</value>
     <comment>Profile avatar X tooltip</comment>
-  </data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>سه رنگ انتخاب کنید. پیش‌نمایش همزمان به‌روز می‌شود.</value>
-    <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.General" xml:space="preserve">
     <value>عمومی</value>
@@ -11608,10 +11187,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>واردشده با نام {0}</value>
     <comment>Account card on a computer signed in to another computer; {0} = the account's name there</comment>
   </data>
-  <data name="PcSync.AccountHelp" xml:space="preserve">
-    <value>حساب شما روی {0} است و این رایانه با آن همگام می‌شود. حساب را همان‌جا تغییر دهید.</value>
-    <comment>Account card on a computer signed in to another computer; {0} = the other computer's name</comment>
-  </data>
   <data name="Phone.NeedsAccount" xml:space="preserve">
     <value>ابتدا حساب خود را در بالا بسازید.</value>
     <comment>Phone app card, shown when there is no account</comment>
@@ -11904,10 +11479,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>جستجوی اطلاعات هنرمند</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
-  <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>هنرمند درست را انتخاب کنید. تصویر، طرفداران و بخش «درباره» از انتخاب شما پیروی می‌کنند.</value>
-    <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
-  </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
     <value>در حال جستجو…</value>
     <comment>Status in ArtistInfoSearchDialog.axaml</comment>
@@ -12030,10 +11601,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   </data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve">
     <value>وقتی حالت انحصاری روشن است، خاموش است؛ آن حالت فایل‌ها را بیت‌به‌بیت دقیق پخش می‌کند.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve">
-    <value>در خروجی صوتی فعلی در دسترس نیست. برای برگرداندن آن، Noctis را دوباره راه‌اندازی کنید.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve">
@@ -12176,10 +11743,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>فاصلهٔ بیشتر</value>
     <comment>Albums view menu: wider spacing between albums (Settings toggle)</comment>
   </data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve">
-    <value>Cover Flow در حال پخش</value>
-    <comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment>
-  </data>
   <data name="Main.ViewList" xml:space="preserve">
     <value>فهرستی</value>
     <comment>Artists view menu: list rows</comment>
@@ -12199,10 +11762,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Main.CarouselCassette" xml:space="preserve">
     <value>کاست</value>
     <comment>Albums view menu: carousel case style</comment>
-  </data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve">
-    <value>سبک نمای چرخان (فقط در نمای چرخان)</value>
-    <comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment>
   </data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve">
     <value>نمایش در نمای چرخان</value>
@@ -12259,10 +11818,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.PlayCountImport.Title" xml:space="preserve">
     <value>وارد کردن دفعات پخش</value>
     <comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment>
-  </data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve">
-    <value>تاریخچهٔ گوش دادن شما را به دفعات پخش Noctis می‌آورد. چیزی به آنجا فرستاده نمی‌شود.</value>
-    <comment>Settings › Integrations: what Import Play Counts does</comment>
   </data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve">
     <value>وارد کردن</value>
@@ -12553,10 +12108,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>در رایانهٔ خود، Noctis › تنظیمات › حساب و دستگاه‌ها را باز کنید</value>
     <comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment>
   </data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve">
-    <value>«Noctis روی گوشی شما» را روشن کنید و روی «اتصال گوشی» کلیک کنید</value>
-    <comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment>
-  </data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve">
     <value>روی «اسکن کد QR» بزنید و دوربین را به سمت کد بگیرید</value>
     <comment>Sign-in step 3 (QR)</comment>
@@ -12568,10 +12119,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Mobile.Account.ManualHeader" xml:space="preserve">
     <value>وارد کردن دستی</value>
     <comment>Account page section header</comment>
-  </data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve">
-    <value>در رایانهٔ خود، روی «اتصال گوشی» و سپس «وارد کردن دستی» کلیک کنید</value>
-    <comment>Manual sign-in step 1</comment>
   </data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve">
     <value>نشانی نمایش‌داده‌شده، ایمیل و گذرواژهٔ خود را بنویسید</value>
@@ -15386,10 +14933,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>{0} مشغول است، بعداً دوباره تلاش کنید</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve">
-    <value>جستجو با نام دیگری برای هنرمند. تگ‌های شما تغییر نمی‌کنند.</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
-  </data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve">
     <value>جستجوی {0} با نام</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
@@ -15461,10 +15004,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.HideSmallArtists" xml:space="preserve">
     <value>پنهان کردن هنرمندان کم‌آهنگ</value>
     <comment>Settings &gt; Library &gt; Artists toggle (GitHub #233)</comment>
-  </data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve">
-    <value>هنرمندانی را که فقط چند آهنگ دارند از صفحهٔ هنرمندان پنهان می‌کند. جستجو همچنان آن‌ها را پیدا می‌کند.</value>
-    <comment>Description under Hide small artists</comment>
   </data>
   <data name="Settings.ShowStarRatings" xml:space="preserve">
     <value>نمایش امتیاز ستاره‌ای</value>
@@ -15729,10 +15268,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="Settings.RemoveFolderBody" xml:space="preserve">
     <value>{0} از «{1}» از کتابخانهٔ شما خارج می‌شود. فایل‌ها سر جای خود می‌مانند.</value>
     <comment>Remove-folder confirm. {0} = song count (Count.Songs), {1} = folder</comment>
-  </data>
-  <data name="Settings.RemoveFolderNote" xml:space="preserve">
-    <value>برای بازگرداندن آن‌ها همراه با دفعات پخش، امتیازها و علاقه‌مندی‌هایشان، پوشه را دوباره اضافه کنید.</value>
-    <comment>Remove-folder confirm note</comment>
   </data>
   <data name="Settings.ScanningLibrary" xml:space="preserve">
     <value>در حال اسکن کتابخانه</value>
@@ -16254,10 +15789,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>میکس‌ها و پیشنهادها</value>
     <comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment>
   </data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve">
-    <value>میکس‌ها و هنرمندانی برای کشف را بر اساس Last.fm شما در خانه نشان می‌دهد. هیچ چیزی ارسال نمی‌شود.</value>
-    <comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment>
-  </data>
   <data name="Mobile.LastFm.Title" xml:space="preserve">
     <value>از Last.fm شما</value>
     <comment>Home section title (GitHub #177)</comment>
@@ -16641,10 +16172,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>هنرمند آلبوم</value>
     <comment>Field label</comment>
   </data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve">
-    <value>آلبوم‌ها از تگ‌های آهنگ‌ها ساخته می‌شوند، بنابراین آلبوم با آهنگ‌هایی که به آن منتقل می‌کنید شروع می‌شود.</value>
-    <comment>Hint under the new album fields</comment>
-  </data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve">
     <value>یک آلبوم انتخاب کنید یا آلبوم جدیدی بسازید.</value>
     <comment>Footer line before an album is picked</comment>
@@ -16878,10 +16405,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>استفاده از این سرور</value>
     <comment>Music Server (GitHub #268)</comment>
   </data>
-  <data name="Settings.Server.NameLabel" xml:space="preserve">
-    <value>نام (اختیاری)</value>
-    <comment>Music Server (GitHub #268)</comment>
-  </data>
   <data name="Settings.Server.NameWatermark" xml:space="preserve">
     <value>سرور خانگی</value>
     <comment>Music Server (GitHub #268)</comment>
@@ -16934,17 +16457,9 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
     <value>در حال حاضر فقط ویدیوهای ذخیره‌شده پخش می‌شوند. برای دیدن این ویدیو، آن را ذخیره کنید.</value>
     <comment>Music Video from YouTube dialog status: a video was picked while Only play saved videos is on</comment>
   </data>
-  <data name="MusicVideo.SaveVideo" xml:space="preserve">
-    <value>ذخیرهٔ این ویدیو</value>
-    <comment>Music Video from YouTube dialog / lyrics page round button: save the song's YouTube video as a file</comment>
-  </data>
   <data name="MusicVideo.SaveVideoTip" xml:space="preserve">
     <value>این ویدیو را روی رایانهٔ شما نگه می‌دارد و از همان‌جا، هماهنگ با آهنگ و بدون پخش آنلاین، پخش می‌کند.</value>
     <comment>Tooltip of Save this video</comment>
-  </data>
-  <data name="MusicVideo.RemoveSaved" xml:space="preserve">
-    <value>حذف ویدیوی ذخیره‌شده</value>
-    <comment>Music Video from YouTube dialog: delete the saved copy, stream again</comment>
   </data>
   <data name="MusicVideo.Saving" xml:space="preserve">
     <value>در حال ذخیرهٔ ویدیو…</value>
@@ -17017,10 +16532,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="MusicVideo.Use" xml:space="preserve">
     <value>استفاده</value>
     <comment>Music video dialog: use this search result</comment>
-  </data>
-  <data name="MusicVideo.Current" xml:space="preserve">
-    <value>فعلی</value>
-    <comment>Music video dialog: badge on the video the song plays now</comment>
   </data>
   <data name="MusicVideo.NoVideo" xml:space="preserve">
     <value>برای این آهنگ از ویدیو استفاده نشود</value>
@@ -17133,10 +16644,6 @@ Deezer و TIDAL: لینک را بچسبانید.</value>
   <data name="ArtistDetail.HeroPictureTip" xml:space="preserve">
     <value>نمایش تصویر هنرمند</value>
     <comment>Tooltip and accessible name of the Picture segment on the artist page header</comment>
-  </data>
-  <data name="ArtistDetail.ReadMore" xml:space="preserve">
-    <value>بیشتر بخوانید</value>
-    <comment>Read more under the short biography on the artist page; opens the About pop-up</comment>
   </data>
   <data name="ArtistDetail.BORN" xml:space="preserve">
     <value>تولد</value>
