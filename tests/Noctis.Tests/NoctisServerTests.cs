@@ -423,6 +423,39 @@ public class NoctisServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MissingPassword_And_TokenAuthProbes_DoNotConsumeThrottleBudget()
+    {
+        for (var i = 0; i < LoginThrottle.MaxFailures + 2; i++)
+        {
+            var missingPw = await _http.GetAsync("rest/getLicense.view?f=json&u=alice", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, missingPw.StatusCode);
+            Assert.Equal(41, JsonDocument.Parse(await missingPw.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+                .RootElement.GetProperty("subsonic-response").GetProperty("error").GetProperty("code").GetInt32());
+
+            var tokenAuth = await _http.GetAsync("rest/getLicense.view?f=json&u=alice&t=deadbeef&s=salt", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, tokenAuth.StatusCode);
+            Assert.Equal(41, JsonDocument.Parse(await tokenAuth.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+                .RootElement.GetProperty("subsonic-response").GetProperty("error").GetProperty("code").GetInt32());
+        }
+
+        // Valid password still succeeds after repeated missing-p and token-auth probes.
+        Assert.Equal("ok", (await GetJson("rest/getLicense.view?f=json&u=alice&p=correct%20horse")).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task RealWrongPasswordAttempts_StillLockOutAfterInvalidProbes()
+    {
+        for (var i = 0; i < LoginThrottle.MaxFailures; i++)
+            await _http.GetAsync("rest/getLicense.view?f=json&u=alice&t=deadbeef&s=salt", TestContext.Current.CancellationToken);
+
+        for (var i = 0; i < LoginThrottle.MaxFailures; i++)
+            await _http.GetStringAsync("rest/getLicense.view?f=json&u=alice&p=wrong", TestContext.Current.CancellationToken);
+
+        var locked = await _http.GetAsync("rest/getLicense.view?f=json&u=alice&p=correct%20horse", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.TooManyRequests, locked.StatusCode);
+    }
+
+    [Fact]
     public void UserStore_HashesPasswords_AndApiKeysAreOneWay()
     {
         var store = new ServerUserStore(Path.Combine(_dir, "users2.db"));
