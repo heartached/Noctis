@@ -337,6 +337,10 @@ public partial class LyricsView : UserControl
                 TrackInfoStack.Margin = default;
                 TrackInfoStack.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
                 SetHeaderAlignment(Avalonia.Layout.HorizontalAlignment.Left);
+
+                SearchLyricsState.Margin = default;
+                MarkedNoLyricsState.Margin = default;
+                SearchingIndicator.Margin = default;
             }
             else
             {
@@ -362,6 +366,10 @@ public partial class LyricsView : UserControl
                 TrackInfoStack.Margin = new Thickness(0, 24, 0, 0);
                 TrackInfoStack.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
                 SetHeaderAlignment(Avalonia.Layout.HorizontalAlignment.Center);
+
+                SearchLyricsState.Margin = new Thickness(-50, 0, 0, 0);
+                MarkedNoLyricsState.Margin = new Thickness(-50, 0, 0, 0);
+                SearchingIndicator.Margin = new Thickness(-50, 0, 0, 0);
             }
 
             // The block above put LeftPanel back in its column: centre it again (or drop

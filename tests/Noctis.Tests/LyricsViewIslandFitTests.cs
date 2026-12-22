@@ -268,4 +268,71 @@ public class LyricsViewIslandFitTests
             win.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task EmptyStatePillButtons_UseLyricsPrimaryFg()
+    {
+        var (vm, _) = MakeViewModel();
+        var view = new Noctis.Views.LyricsView { DataContext = vm };
+        var win = new Window { Width = 1366, Height = 768, Content = view };
+        try
+        {
+            win.Show();
+            await SettleAsync(vm);
+            var darkInk = Avalonia.Media.Brushes.Black;
+            vm.LyricsPrimaryFg = darkInk;
+            await PumpAsync(100);
+
+            var searchState = view.FindControl<StackPanel>("SearchLyricsState")!;
+            var markedState = view.FindControl<StackPanel>("MarkedNoLyricsState")!;
+            var pills = searchState.GetVisualDescendants().OfType<Button>()
+                .Concat(markedState.GetVisualDescendants().OfType<Button>())
+                .ToList();
+
+            Assert.NotEmpty(pills);
+            foreach (var btn in pills)
+            {
+                Assert.Equal(darkInk, btn.Foreground);
+                var label = Assert.IsType<TextBlock>(btn.Content);
+                Assert.Equal(darkInk, label.Foreground);
+            }
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task EmptyStatePanels_AreCenteredInNarrowMode_AndOffsetInWideMode()
+    {
+        var (vm, _) = MakeViewModel();
+        var view = new Noctis.Views.LyricsView { DataContext = vm };
+        var win = new Window { Width = 1366, Height = 768, Content = view };
+        try
+        {
+            win.Show();
+            await SettleAsync(vm);
+
+            var searchState = view.FindControl<StackPanel>("SearchLyricsState")!;
+            var markedState = view.FindControl<StackPanel>("MarkedNoLyricsState")!;
+            var searching = view.FindControl<StackPanel>("SearchingIndicator")!;
+
+            // Wide mode keeps the -50 left offset.
+            Assert.Equal(new Thickness(-50, 0, 0, 0), searchState.Margin);
+            Assert.Equal(new Thickness(-50, 0, 0, 0), markedState.Margin);
+            Assert.Equal(new Thickness(-50, 0, 0, 0), searching.Margin);
+
+            // Narrow/stacked mode drops the offset so panels stay centered.
+            win.Width = 600;
+            await PumpAsync(200);
+            Assert.Equal(default, searchState.Margin);
+            Assert.Equal(default, markedState.Margin);
+            Assert.Equal(default, searching.Margin);
+        }
+        finally
+        {
+            win.Close();
+        }
+    }
 }
