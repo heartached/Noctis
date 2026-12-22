@@ -276,9 +276,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="TopBar.CoverFlow" xml:space="preserve">
     <value>Cover Flow</value>
   </data>
-  <data name="TopBar.CoverCollage" xml:space="preserve">
-    <value>Collage de portadas</value>
-  </data>
   <data name="TopBar.SearchIn" xml:space="preserve">
     <value>Buscar en {0}</value>
     <comment>Search box watermark; {0} = section or artist name</comment>
@@ -415,10 +412,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Guardar la agrupación en los archivos</value>
     <comment>Text in SettingsView.axaml (GitHub #190)</comment>
   </data>
-  <data name="Settings.AlbumGroupingWriteTagsHint" xml:space="preserve">
-    <value>Guarda la agrupación en los archivos para que otros reproductores también muestren un solo álbum. Esto modifica tus archivos.</value>
-    <comment>Text in SettingsView.axaml (GitHub #190)</comment>
-  </data>
   <data name="Settings.AlbumGroupingGrouping" xml:space="preserve">
     <value>Agrupando álbumes…</value>
     <comment>Settings status line (GitHub #193/#190)</comment>
@@ -459,10 +452,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Guardar en los archivos ahora</value>
     <comment>Button in SettingsView.axaml (GitHub #201)</comment>
   </data>
-  <data name="Settings.AlbumGroupingSaveNowHint" xml:space="preserve">
-    <value>Escribe una vez en sus archivos los álbumes que agrupaste antes, para que otros reproductores también los muestren como un solo álbum.</value>
-    <comment>Text in SettingsView.axaml (GitHub #201)</comment>
-  </data>
   <data name="Settings.AlbumGroupingFilesUpToDate" xml:space="preserve">
     <value>Todos los archivos agrupados ya tienen su álbum guardado.</value>
     <comment>Settings status line (GitHub #201)</comment>
@@ -473,10 +462,6 @@ Deezer y TIDAL: pega el enlace.</value>
   </data>
   <data name="Settings.ShowArtistsAsTagged" xml:space="preserve">
     <value>Mostrar los artistas tal como están en las etiquetas</value>
-    <comment>Text in SettingsView.axaml (GitHub #187)</comment>
-  </data>
-  <data name="Settings.ShowArtistsAsTaggedHint" xml:space="preserve">
-    <value>Muestra los artistas exactamente como están escritos en las etiquetas, como «Kraak &amp; Smaak» o «A feat. B».</value>
     <comment>Text in SettingsView.axaml (GitHub #187)</comment>
   </data>
   <data name="Settings.GroupArtistsBy" xml:space="preserve">
@@ -509,10 +494,6 @@ Deezer y TIDAL: pega el enlace.</value>
   </data>
   <data name="Settings.ArtistTagSeparators" xml:space="preserve">
     <value>Separadores de la etiqueta de artista</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.TextSplitsOneArtist" xml:space="preserve">
-    <value>Divide una etiqueta de artista en varios. Quita uno para mantener enteros nombres como «Simon &amp; Garfunkel».</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Reset" xml:space="preserve">
@@ -587,14 +568,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Actualizar automáticamente</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.AutoInstallUpdatesCaption" xml:space="preserve">
-    <value>Descarga las actualizaciones en segundo plano y las instala la próxima vez que abras Noctis.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.AutoDownloadUpdatesCaption" xml:space="preserve">
-    <value>Descarga las actualizaciones en segundo plano. Haz clic en Instalar y reiniciar cuando quieras.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.Postpone" xml:space="preserve">
     <value>Posponer</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -606,10 +579,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="Settings.ShowRecentReleasesOnly" xml:space="preserve">
     <value>Ver lanzamientos recientes</value>
     <comment>Advanced: collapses the release history</comment>
-  </data>
-  <data name="Settings.LyricsBackgroundPerSongHint" xml:space="preserve">
-    <value>Haz clic derecho en una canción o un álbum para darle su propio vídeo.</value>
-    <comment>Appearance: under Lyrics Background Video</comment>
   </data>
   <data name="Settings.PauseVideoWithPlayback" xml:space="preserve">
     <value>Pausar vídeo con reproducción</value>
@@ -991,10 +960,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Mover a la papelera</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.TrashButtonHint" xml:space="preserve">
-    <value>Añade un botón que envía la canción en reproducción a la carpeta Papelera de abajo o a la Papelera de reciclaje.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ChaptersButton" xml:space="preserve">
     <value>Capítulos</value>
     <comment>Text in SettingsView.axaml: the island Chapters button toggle (Discord)</comment>
@@ -1014,10 +979,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="Settings.TrashFolder" xml:space="preserve">
     <value>Carpeta Papelera</value>
     <comment>Text in SettingsView.axaml; also the folder picker title</comment>
-  </data>
-  <data name="Settings.TrashFolderHint" xml:space="preserve">
-    <value>Elige una carpeta fuera de tus carpetas de música; si no, el próximo escaneo volverá a añadir las canciones.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.TrashFolderNotSet" xml:space="preserve">
     <value>Sin definir: la Papelera de reciclaje / Papelera</value>
@@ -1042,10 +1003,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="Settings.ArtworkClick.FullScreenLyrics" xml:space="preserve">
     <value>Letras en pantalla completa</value>
     <comment>Clicking the artwork choice: lyrics page with the window in full screen (GitHub #183, SettingsViewModel)</comment>
-  </data>
-  <data name="Settings.ArtworkClickLyricsHiddenHint" xml:space="preserve">
-    <value>El botón de letras está oculto. Elige Página de letras o Letras en pantalla completa para abrir las letras desde aquí.</value>
-    <comment>Shown when the lyrics button is off and the artwork opens the mini player (SettingsView.axaml)</comment>
   </data>
   <data name="Settings.IdleQueuePill" xml:space="preserve">
     <value>Píldora de cola en reposo</value>
@@ -1195,10 +1152,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Vídeo por defecto</value>
     <comment>Picker: the clip every song without its own uses</comment>
   </data>
-  <data name="LyricsBackground.NoDefaultVideo" xml:space="preserve">
-    <value>Ninguno. Las canciones sin vídeo propio muestran la portada difuminada.</value>
-    <comment>Picker: no default clip</comment>
-  </data>
   <data name="LyricsBackground.ChooseVideo" xml:space="preserve">
     <value>Elegir vídeo</value>
     <comment>Picker: pick a file</comment>
@@ -1218,10 +1171,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="LyricsBackground.PromptTitle" xml:space="preserve">
     <value>Ninguna canción ni álbum tiene aún su propio vídeo</value>
     <comment>Picker: empty state</comment>
-  </data>
-  <data name="LyricsBackground.PromptBody" xml:space="preserve">
-    <value>Busca arriba y elige un vídeo para cualquier canción o álbum. Todo lo demás usa el vídeo predeterminado.</value>
-    <comment>Picker: empty state body</comment>
   </data>
   <data name="LyricsBackground.UsesDefault" xml:space="preserve">
     <value>Usa el vídeo predeterminado</value>
@@ -1431,10 +1380,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Fondo esmerilado</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.MiniPlayerFrostNeedsTransparency" xml:space="preserve">
-    <value>Los efectos de transparencia de Windows están desactivados, así que el escritorio no se desenfoca. Actívalos en Configuración de Windows &gt; Personalización &gt; Colores, o sube la opacidad del minirreproductor para que el texto siga siendo legible.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.PLAYBACK" xml:space="preserve">
     <value>REPRODUCCIÓN</value>
     <comment>Text in SettingsView.axaml</comment>
@@ -1578,10 +1523,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="Settings.OutputDeviceDisconnected" xml:space="preserve">
     <value>no conectado</value>
     <comment>Suffix for a disconnected endpoint in the picker</comment>
-  </data>
-  <data name="Settings.OutputDeviceMissingHint" xml:space="preserve">
-    <value>Este dispositivo no está conectado. Noctis usa el predeterminado del sistema hasta que vuelva.</value>
-    <comment>Shown under Output Device when the pin is missing</comment>
   </data>
   <data name="Settings.ExclusiveMode" xml:space="preserve">
     <value>Modo exclusivo</value>
@@ -1747,20 +1688,12 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Si tu teléfono dice que el enlace no es seguro, toca Continuar.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.OPENPHONE" xml:space="preserve">
-    <value>ABRIR EN TU TELÉFONO</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.CopyFullLinkIncludingTip" xml:space="preserve">
     <value>Copiar el enlace completo, incluida la clave de acceso</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
   </data>
   <data name="Settings.Copy" xml:space="preserve">
     <value>Copiar</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.WaitingPhoneScanCode" xml:space="preserve">
-    <value>Esperando un teléfono. Toca el código para verlo más grande.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PhoneConnected" xml:space="preserve">
@@ -1773,10 +1706,6 @@ Deezer y TIDAL: pega el enlace.</value>
   </data>
   <data name="Settings.LocalApiDesc" xml:space="preserve">
     <value>Permite que las aplicaciones de este PC, como Stream Deck u OBS, controlen Noctis.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiAddress" xml:space="preserve">
-    <value>DIRECCIÓN</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiShowToken" xml:space="preserve">
@@ -1794,10 +1723,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="Settings.LocalApiRegenerateTip" xml:space="preserve">
     <value>Crea un token nuevo. Las aplicaciones que usan el anterior dejarán de funcionar.</value>
     <comment>ToolTip.Tip in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LocalApiWarning" xml:space="preserve">
-    <value>Cualquier aplicación con este token puede controlar Noctis. Compártelo solo con aplicaciones de confianza.</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.LocalApiDiscovery" xml:space="preserve">
     <value>Las aplicaciones también pueden leerlo en local-api.json, dentro de la carpeta de datos de Noctis.</value>
@@ -1863,10 +1788,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Déjalo vacío para usar ListenBrainz, o pega la dirección de tu propio servidor.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.ListenBrainzServer" xml:space="preserve">
-    <value>SERVIDOR</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.ListenBrainzUrlInvalid" xml:space="preserve">
     <value>Escribe una URL http:// o https:// válida.</value>
     <comment>ListenBrainz Connect error in SettingsViewModel</comment>
@@ -1899,29 +1820,13 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>SERVIDOR</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.SERVERTYPE" xml:space="preserve">
-    <value>TIPO DE SERVIDOR</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.SERVERADDRESS" xml:space="preserve">
-    <value>DIRECCIÓN DEL SERVIDOR</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HttpsMusicExampleCom" xml:space="preserve">
     <value>https://musica.ejemplo.com</value>
     <comment>Watermark in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.USERNAME" xml:space="preserve">
-    <value>NOMBRE DE USUARIO</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.UsernameWatermark" xml:space="preserve">
     <value>Usuario</value>
     <comment>Watermark in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.PASSWORD" xml:space="preserve">
-    <value>CONTRASEÑA</value>
-    <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.PasswordWatermark" xml:space="preserve">
     <value>Contraseña</value>
@@ -2145,10 +2050,6 @@ Deezer y TIDAL: pega el enlace.</value>
   </data>
   <data name="Settings.KeyboardShortcuts" xml:space="preserve">
     <value>Atajos de teclado</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ClickKeyChangePress" xml:space="preserve">
-    <value>Haz clic en una tecla para cambiarla. Esc cancela y Retroceso la borra.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.ResetAll" xml:space="preserve">
@@ -2547,10 +2448,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Reproducir a continuación</value>
     <comment>Header in AlbumDetailView.axaml</comment>
   </data>
-  <data name="AlbumDetail.Favorites" xml:space="preserve">
-    <value>Favoritos</value>
-    <comment>Header in AlbumDetailView.axaml</comment>
-  </data>
   <data name="AlbumDetail.RemoveFromFavorites" xml:space="preserve">
     <value>Quitar de favoritos</value>
     <comment>Header in AlbumDetailView.axaml</comment>
@@ -2599,10 +2496,6 @@ Deezer y TIDAL: pega el enlace.</value>
   </data>
   <data name="ArtistDetail.AddPlaylist" xml:space="preserve">
     <value>Añadir a una lista</value>
-    <comment>Header in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.Favorites" xml:space="preserve">
-    <value>Favoritos</value>
     <comment>Header in ArtistDetailView.axaml</comment>
   </data>
   <data name="ArtistDetail.RemoveFromFavorites" xml:space="preserve">
@@ -2757,26 +2650,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>GÉNERO</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
-  <data name="ArtistDetail.ReleasesTile" xml:space="preserve">
-    <value>Lanzamientos</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SongsTile" xml:space="preserve">
-    <value>Canciones</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.TotalLengthTile" xml:space="preserve">
-    <value>Duración total</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.MostPlayedTile" xml:space="preserve">
-    <value>Más escuchada</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.SinceTile" xml:space="preserve">
-    <value>En la biblioteca desde</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
   <data name="ArtistDetail.NotInLibrary" xml:space="preserve">
     <value>No está en tu biblioteca</value>
     <comment>Text in ArtistDetailView.axaml</comment>
@@ -2791,14 +2664,6 @@ Deezer y TIDAL: pega el enlace.</value>
   </data>
   <data name="ArtistDetail.NoSimilar" xml:space="preserve">
     <value>No se han encontrado artistas similares.</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.LookingUp" xml:space="preserve">
-    <value>Buscando al artista…</value>
-    <comment>Text in ArtistDetailView.axaml</comment>
-  </data>
-  <data name="ArtistDetail.NoBiographyFoundArtist" xml:space="preserve">
-    <value>Aún no se ha encontrado biografía para este artista.</value>
     <comment>Text in ArtistDetailView.axaml</comment>
   </data>
   <!-- AudioCdView.axaml (auto-migrated) -->
@@ -3098,10 +2963,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>REPRODUCIENDO AHORA</value>
     <comment>Text in CoverFlowView.axaml</comment>
   </data>
-  <data name="CoverFlow.UPNEXT" xml:space="preserve">
-    <value>A CONTINUACIÓN</value>
-    <comment>Text in CoverFlowView.axaml</comment>
-  </data>
   <data name="CoverFlow.NothingPlaying" xml:space="preserve">
     <value>No se está reproduciendo nada</value>
     <comment>Text in CoverFlowView.axaml</comment>
@@ -3394,10 +3255,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Sin carpeta</value>
     <comment>Watermark in EditPlaylistDialog.axaml</comment>
   </data>
-  <data name="EditPlaylist.PickExistingFolderType" xml:space="preserve">
-    <value>Elige una carpeta existente o escribe un nombre nuevo para agrupar listas en la barra lateral.</value>
-    <comment>Text in EditPlaylistDialog.axaml</comment>
-  </data>
   <data name="EditPlaylist.StarKeepAtTop" xml:space="preserve">
     <value>Estrella: mantener en la parte superior de la barra lateral</value>
     <comment>Content in EditPlaylistDialog.axaml</comment>
@@ -3480,10 +3337,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <comment>Text in FavoritesView.axaml</comment>
   </data>
   <!-- HomeView.axaml (auto-migrated) -->
-  <data name="Home.HideShowSectionTip" xml:space="preserve">
-    <value>Ocultar o mostrar esta sección</value>
-    <comment>ToolTip.Tip in HomeView.axaml</comment>
-  </data>
   <data name="Home.MostPlayed" xml:space="preserve">
     <value>Más escuchadas</value>
     <comment>Home chart header</comment>
@@ -3512,21 +3365,9 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Artistas más escuchados</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Albums" xml:space="preserve">
-    <value>Álbumes</value>
-    <comment>Home right-hand rail header (last played album)</comment>
-  </data>
-  <data name="Home.NewInLibrary" xml:space="preserve">
-    <value>Novedades en la biblioteca</value>
-    <comment>Home section header: newest albums by date added (GitHub #159)</comment>
-  </data>
   <data name="Home.ShowCount" xml:space="preserve">
     <value>Mostrar</value>
     <comment>Home album row size pill, followed by the number ("Show 10")</comment>
-  </data>
-  <data name="Home.AlbumCountTip" xml:space="preserve">
-    <value>Cuántos álbumes muestra esta fila</value>
-    <comment>Home album row size pill tooltip / accessible name</comment>
   </data>
   <data name="Home.PlayTip" xml:space="preserve">
     <value>Reproducir</value>
@@ -3548,14 +3389,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>De vuelta a tus oídos tras un largo descanso</value>
     <comment>Text in HomeView.axaml</comment>
   </data>
-  <data name="Home.Songs" xml:space="preserve">
-    <value>canciones</value>
-    <comment>Recently Played rail card: "2017 | 9 songs"</comment>
-  </data>
-  <data name="Home.OptionsTip" xml:space="preserve">
-    <value>Opciones</value>
-    <comment>Most Listened To row dots button</comment>
-  </data>
   <data name="Home.ContinueListening" xml:space="preserve">
     <value>Continuar escuchando</value>
     <comment>Home hero kicker above the last played track</comment>
@@ -3572,17 +3405,9 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Reproducir álbum</value>
     <comment>Home hero secondary button</comment>
   </data>
-  <data name="Home.TimeLeft" xml:space="preserve">
-    <value>{0} restante</value>
-    <comment>Home hero: remaining time of the last played track, e.g. "1:06 left"</comment>
-  </data>
   <data name="Home.LibraryEmpty" xml:space="preserve">
     <value>Tu biblioteca está vacía</value>
     <comment>Home empty-library state title</comment>
-  </data>
-  <data name="Home.LibraryEmptyBody" xml:space="preserve">
-    <value>Noctis reproduce música de carpetas de este ordenador. Añade una carpeta para empezar.</value>
-    <comment>Home empty-library state body</comment>
   </data>
   <data name="Home.AddMusicFolder" xml:space="preserve">
     <value>Añadir carpeta de música</value>
@@ -3649,10 +3474,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Añadir a una lista</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
   </data>
-  <data name="LibraryAlbums.Favorites" xml:space="preserve">
-    <value>Favoritos</value>
-    <comment>Header in LibraryAlbumsView.axaml</comment>
-  </data>
   <data name="LibraryAlbums.RemoveFromFavorites" xml:space="preserve">
     <value>Quitar de favoritos</value>
     <comment>Header in LibraryAlbumsView.axaml</comment>
@@ -3694,10 +3515,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <comment>Albums page empty state hint while a search or a Type / Quality filter is on</comment>
   </data>
   <!-- LibraryArtistsView.axaml (auto-migrated) -->
-  <data name="LibraryArtists.SetAsFavorite" xml:space="preserve">
-    <value>Marcar como favorito</value>
-    <comment>Header in LibraryArtistsView.axaml</comment>
-  </data>
   <data name="LibraryArtists.RemoveFromFavorites" xml:space="preserve">
     <value>Quitar de favoritos</value>
     <comment>Header in LibraryArtistsView.axaml</comment>
@@ -3803,10 +3620,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Oculta de la biblioteca</value>
     <comment>Header note for a hidden folder in LibraryFoldersView.axaml</comment>
   </data>
-  <data name="Inbox.Subtitle" xml:space="preserve">
-    <value>Canciones nuevas encontradas en tus carpetas de música. Revísalas y luego añádelas a tu biblioteca o elimínalas.</value>
-    <comment>InboxView.axaml header</comment>
-  </data>
   <data name="Inbox.SongCountOne" xml:space="preserve">
     <value>1 canción</value>
     <comment>InboxView.axaml header count</comment>
@@ -3826,10 +3639,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="Inbox.Delete" xml:space="preserve">
     <value>Eliminar…</value>
     <comment>InboxView.axaml button and menu item: remove the selected songs (Keep Files / Recycle Bin)</comment>
-  </data>
-  <data name="Inbox.Empty" xml:space="preserve">
-    <value>No hay nada pendiente. Las canciones nuevas encontradas en tus carpetas de música aparecerán aquí.</value>
-    <comment>InboxView.axaml empty state</comment>
   </data>
   <!-- LibraryPlaylistsView.axaml (auto-migrated) -->
   <data name="LibraryPlaylists.Play" xml:space="preserve">
@@ -3993,10 +3802,6 @@ Deezer y TIDAL: pega el enlace.</value>
   <data name="LrcEditor.ClearTimestampTip" xml:space="preserve">
     <value>Borrar marca de tiempo</value>
     <comment>ToolTip.Tip in LrcEditorDialog.axaml</comment>
-  </data>
-  <data name="LrcEditor.Cancel" xml:space="preserve">
-    <value>Cancelar</value>
-    <comment>Content in LrcEditorDialog.axaml</comment>
   </data>
   <data name="LrcEditor.Save" xml:space="preserve">
     <value>Guardar</value>
@@ -4245,18 +4050,6 @@ Deezer y TIDAL: pega el enlace.</value>
     <value>Degradados</value>
     <comment>Label above the gradient swatches in LyricsBackgroundColorDialog.axaml</comment>
   </data>
-  <data name="LyricsColor.ArtworkTitle" xml:space="preserve">
-    <value>Portada desenfocada</value>
-    <comment>Artwork mode heading in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.ArtworkHint" xml:space="preserve">
-    <value>Sigue la portada de cada canción. Su movimiento se ajusta en Ajustes, en Letras.</value>
-    <comment>Artwork mode text in LyricsBackgroundColorDialog.axaml</comment>
-  </data>
-  <data name="LyricsColor.VideoNote" xml:space="preserve">
-    <value>Hay un vídeo de fondo activado y se muestra sobre este fondo.</value>
-    <comment>Note in LyricsBackgroundColorDialog.axaml while a lyrics background video plays</comment>
-  </data>
   <data name="Lyrics.SearchLyrics" xml:space="preserve">
     <value>Buscar letras</value>
     <comment>Text in LyricsView.axaml</comment>
@@ -4424,10 +4217,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Lyrics.SaveReplaceTags" xml:space="preserve">
     <value>la letra dentro del archivo de audio</value>
     <comment>Save Lyrics to File prompt: joined into {1} of Lyrics.SaveReplaceOne/Many when the save replaces lyrics in the audio file's tags (GitHub #135)</comment>
-  </data>
-  <data name="Lyrics.Saved" xml:space="preserve">
-    <value>Letra guardada</value>
-    <comment>Lyrics page status after Save Lyrics to File</comment>
   </data>
   <data name="Lyrics.SaveKeptOld" xml:space="preserve">
     <value>Guardada · se conservó un archivo de letra antiguo, no se pudo mover a la Papelera de reciclaje</value>
@@ -4745,9 +4534,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="QuickPlaylist.Title" xml:space="preserve">
     <value>Playlist de un género o artista</value>
   </data>
-  <data name="QuickPlaylist.Subtitle" xml:space="preserve">
-    <value>Todas sus canciones, o un mix de canciones similares de tu biblioteca. Se crea en este PC, no se envía nada a ninguna parte.</value>
-  </data>
   <data name="QuickPlaylist.Genres" xml:space="preserve">
     <value>Géneros</value>
   </data>
@@ -4849,14 +4635,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Main.FilterTip" xml:space="preserve">
     <value>Filtro</value>
     <comment>Top-right corner filter icon tooltip prefix</comment>
-  </data>
-  <data name="Main.SwitchToCoverFlow" xml:space="preserve">
-    <value>Cambiar a Cover Flow</value>
-    <comment>Top-right view-mode icon tooltip</comment>
-  </data>
-  <data name="Main.SwitchToLibrary" xml:space="preserve">
-    <value>Cambiar a biblioteca</value>
-    <comment>Top-right view-mode icon tooltip</comment>
   </data>
   <data name="Main.SwitchToArtistList" xml:space="preserve">
     <value>Cambiar a lista</value>
@@ -5014,10 +4792,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="MetadataFinder.FindMetadata" xml:space="preserve">
     <value>Buscar metadatos</value>
     <comment>Title in MetadataFinderDialog.axaml</comment>
-  </data>
-  <data name="MetadataFinder.IdentifyPoorlyTaggedTracks" xml:space="preserve">
-    <value>Corrige etiquetas que faltan o son erróneas. Revisa antes de aplicar.</value>
-    <comment>Text in MetadataFinderDialog.axaml</comment>
   </data>
   <data name="MetadataFinder.IdentifyAll" xml:space="preserve">
     <value>Identificar todas</value>
@@ -5516,20 +5290,12 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>Valor</value>
     <comment>Watermark in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.TagsNotCoveredBy" xml:space="preserve">
-    <value>Aquí se muestran las etiquetas que no cubren las otras pestañas. Añade pares clave-valor personalizados para guardar cualquier metadato.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.Artwork" xml:space="preserve">
     <value>Portada</value>
     <comment>Header in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.ChooseArtwork" xml:space="preserve">
     <value>Elegir portada</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.FromAppleMusic" xml:space="preserve">
-    <value>De Apple Music</value>
     <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.Standard" xml:space="preserve">
@@ -5724,10 +5490,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>Buscar letras</value>
     <comment>Content in MetadataWindow.axaml</comment>
   </data>
-  <data name="Metadata.NoSyncedLyricsYet" xml:space="preserve">
-    <value>Aún no hay letras sincronizadas. Usa «Buscar letras» para añadirlas.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
-  </data>
   <data name="Metadata.TimestampLyrics" xml:space="preserve">
     <value>Marcar tiempos de las letras</value>
     <comment>Header in MetadataWindow.axaml</comment>
@@ -5763,10 +5525,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Metadata.MoveEveryLineSTip2" xml:space="preserve">
     <value>Retrasa la marca de tiempo de cada línea esta cantidad de segundos</value>
     <comment>ToolTip.Tip in MetadataWindow.axaml</comment>
-  </data>
-  <data name="Metadata.NoSyncedLyricsYet2" xml:space="preserve">
-    <value>Aún no hay letras sincronizadas. Usa «Buscar letras» en la pestaña Letras sincronizadas para añadirlas.</value>
-    <comment>Text in MetadataWindow.axaml</comment>
   </data>
   <data name="Metadata.TypeTimestampMmSsTip" xml:space="preserve">
     <value>Escribe una marca de tiempo (mm:ss.xx); en blanco la borra</value>
@@ -6318,10 +6076,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>Añadir a una lista</value>
     <comment>Header in MoreByArtistView.axaml</comment>
   </data>
-  <data name="MoreByArtist.Favorites" xml:space="preserve">
-    <value>Favoritos</value>
-    <comment>Header in MoreByArtistView.axaml</comment>
-  </data>
   <data name="MoreByArtist.RemoveFromFavorites" xml:space="preserve">
     <value>Quitar de favoritos</value>
     <comment>Header in MoreByArtistView.axaml</comment>
@@ -6592,10 +6346,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>Añadir a una lista</value>
     <comment>Header in PlaybackBarView.axaml</comment>
   </data>
-  <data name="PlaybackBar.Favorites" xml:space="preserve">
-    <value>Favoritos</value>
-    <comment>Header in PlaybackBarView.axaml</comment>
-  </data>
   <data name="PlaybackBar.RemoveFromFavorites" xml:space="preserve">
     <value>Quitar de favoritos</value>
     <comment>Header in PlaybackBarView.axaml</comment>
@@ -6799,10 +6549,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>Ver la descripción de la lista</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
-  <data name="Playlist.AddDescription" xml:space="preserve">
-    <value>Añade una descripción…</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.PlayTip" xml:space="preserve">
     <value>Reproducir</value>
     <comment>ToolTip.Tip in PlaylistView.axaml</comment>
@@ -6903,16 +6649,8 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>Cancelar</value>
     <comment>Text in BadgeNameDialog.axaml</comment>
   </data>
-  <data name="Playlist.FEATUREDARTISTS" xml:space="preserve">
-    <value>ARTISTAS DESTACADOS</value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
   <data name="Playlist.Text2" xml:space="preserve">
     <value></value>
-    <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.SUGGESTED" xml:space="preserve">
-    <value>SUGERENCIAS</value>
     <comment>Text in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.FromLibraryBasedArtistsTip" xml:space="preserve">
@@ -6950,10 +6688,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Playlist.Text4" xml:space="preserve">
     <value></value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.Kicker" xml:space="preserve">
-    <value>LISTA DE JUEGO</value>
-    <comment>Hero kicker in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.PlayFromHereTip" xml:space="preserve">
     <value>Reproducir desde aquí</value>
@@ -7010,10 +6744,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
   <data name="Playlist.Remove" xml:space="preserve">
     <value>Quitar</value>
     <comment>Text in PlaylistView.axaml</comment>
-  </data>
-  <data name="Playlist.ClearSelectionTip" xml:space="preserve">
-    <value>Limpiar selección</value>
-    <comment>ToolTip.Tip in PlaylistView.axaml</comment>
   </data>
   <data name="Playlist.Text5" xml:space="preserve">
     <value>✕</value>
@@ -7239,10 +6969,6 @@ Al guardar se reemplazan por la letra en pantalla. Un archivo de letra que no es
     <value>No hay ningún servidor conectado</value>
     <comment>Text in ServerView.axaml</comment>
   </data>
-  <data name="Server.ConnectJellyfinSubsonicCompatible" xml:space="preserve">
-    <value>Conecta un servidor Jellyfin o compatible con Subsonic (Navidrome, Airsonic, Gonic…) en Ajustes → Integraciones para transmitir su música aquí.</value>
-    <comment>Text in ServerView.axaml</comment>
-  </data>
   <data name="Server.Loading" xml:space="preserve">
     <value>Cargando…</value>
     <comment>Text in ServerView.axaml</comment>
@@ -7459,10 +7185,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="SongsViewOptions.RestoreDefaults" xml:space="preserve">
     <value>Restaurar valores predeterminados</value>
-    <comment>Content in SongsViewOptionsDialog.axaml</comment>
-  </data>
-  <data name="SongsViewOptions.Done" xml:space="preserve">
-    <value>Hecho</value>
     <comment>Content in SongsViewOptionsDialog.axaml</comment>
   </data>
   <data name="ViewOptions.Subtitle" xml:space="preserve">
@@ -7913,10 +7635,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Editor de temas</value>
     <comment>Title in ThemeEditorDialog.axaml</comment>
   </data>
-  <data name="ThemeEditor.Cancel" xml:space="preserve">
-    <value>Cancelar</value>
-    <comment>Content in ThemeEditorDialog.axaml</comment>
-  </data>
   <data name="ThemeEditor.Save" xml:space="preserve">
     <value>Guardar</value>
     <comment>Content in ThemeEditorDialog.axaml</comment>
@@ -7967,10 +7685,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="ThemeEditor.Playlists" xml:space="preserve">
     <value>Listas de reproducción</value>
-    <comment>Text in ThemeEditorDialog.axaml</comment>
-  </data>
-  <data name="ThemeEditor.Preview" xml:space="preserve">
-    <value>Vista previa</value>
     <comment>Text in ThemeEditorDialog.axaml</comment>
   </data>
   <data name="ThemeEditor.Play" xml:space="preserve">
@@ -8219,9 +7933,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="Plugins.CommunityTitle" xml:space="preserve">
     <value>Complementos de la comunidad</value>
-  </data>
-  <data name="Plugins.CommunityLine" xml:space="preserve">
-    <value>Permite ejecutar complementos creados por otras personas. Los complementos oficiales funcionan en cualquier caso.</value>
   </data>
   <data name="Plugins.CustomTitle" xml:space="preserve">
     <value>Categoría personalizada</value>
@@ -8491,14 +8202,8 @@ Años: year:1990-1999, year:&gt;2000</value>
   <data name="Plugins.Make.Title" xml:space="preserve">
     <value>Crea tu propio complemento</value>
   </data>
-  <data name="Plugins.Make.Line" xml:space="preserve">
-    <value>Crea un complemento y compártelo. Si supera la revisión, aparecerá en Comunidad.</value>
-  </data>
   <data name="Plugins.Make.Step1Title" xml:space="preserve">
     <value>Créalo</value>
-  </data>
-  <data name="Plugins.Make.Step1" xml:space="preserve">
-    <value>Sigue la guía. Necesitas el SDK de .NET (gratuito) y un editor de código.</value>
   </data>
   <data name="Plugins.Make.Step2Title" xml:space="preserve">
     <value>Envíalo</value>
@@ -8695,9 +8400,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   <data name="Server.ApiKeyFor" xml:space="preserve">
     <value>Clave API para</value>
   </data>
-  <data name="Server.ApiKeyOnce" xml:space="preserve">
-    <value>Cópiala ahora. No volverás a verla.</value>
-  </data>
   <data name="Server.Done" xml:space="preserve">
     <value>Hecho</value>
   </data>
@@ -8717,10 +8419,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   <data name="Settings.TidalDescription" xml:space="preserve">
     <value>Inicia sesión para importar playlists TIDAL por enlace.</value>
     <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.FlowingOff" xml:space="preserve">
-    <value>Desactivado</value>
-    <comment>Flowing-background picker row</comment>
   </data>
   <data name="Settings.FlowingDrift" xml:space="preserve">
     <value>Deriva</value>
@@ -9176,10 +8874,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Envolvente para auriculares</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
-  <data name="Settings.HeadphoneSurroundDesc" xml:space="preserve">
-    <value>Hace que los archivos 5.1 y 7.1 suenen envolventes con auriculares. Las canciones estéreo no cambian.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
   <data name="Settings.HeadphoneSurroundRestart" xml:space="preserve">
     <value>Reinicia Noctis para aplicar este cambio.</value>
     <comment>Shown under Headphone Surround after a change, in SettingsView.axaml</comment>
@@ -9208,10 +8902,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Crea tu cuenta</value>
     <comment>No-account state title</comment>
   </data>
-  <data name="AccountSync.CreateHelp" xml:space="preserve">
-    <value>Con esta cuenta inicias sesión en tu teléfono. Tu contraseña nunca sale de este equipo.</value>
-    <comment>No-account state help</comment>
-  </data>
   <data name="AccountSync.Name" xml:space="preserve">
     <value>Nombre</value>
     <comment>Create form watermark</comment>
@@ -9223,10 +8913,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   <data name="AccountSync.Create" xml:space="preserve">
     <value>Crear</value>
     <comment>Create form button</comment>
-  </data>
-  <data name="AccountSync.Since" xml:space="preserve">
-    <value>Desde {0}</value>
-    <comment>Under the profile name: when the account was made; {0} = month and year</comment>
   </data>
   <data name="AccountSync.PairDevice" xml:space="preserve">
     <value>Conectar un teléfono</value>
@@ -9288,10 +8974,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Nuevo código en {0}</value>
     <comment>Under the sign-in QR code; {0} = minutes:seconds until a new code replaces it, e.g. 1:42</comment>
   </data>
-  <data name="AccountSync.PairQrWarning" xml:space="preserve">
-    <value>Cualquiera que escanee este código puede iniciar sesión en tu cuenta. Muéstralo solo a tu propio teléfono.</value>
-    <comment>Under the sign-in QR code: who can use it and for how long</comment>
-  </data>
   <data name="AccountSync.PairQrName" xml:space="preserve">
     <value>Código QR de inicio de sesión</value>
     <comment>Screen-reader name of the sign-in QR code image</comment>
@@ -9340,14 +9022,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Nuevo código</value>
     <comment>Small link under the QR code: replace it with a new one now</comment>
   </data>
-  <data name="Pair.QrUnavailable" xml:space="preserve">
-    <value>Ahora no se puede mostrar el código QR. Crea tu cuenta o usa Introducir a mano.</value>
-    <comment>Connect a phone, QR way, when no code can be shown</comment>
-  </data>
-  <data name="AccountSync.SignedInDevices" xml:space="preserve">
-    <value>TUS TELÉFONOS</value>
-    <comment>Account card list label</comment>
-  </data>
   <data name="AccountSync.NoSignedInDevices" xml:space="preserve">
     <value>Aún no hay ningún teléfono conectado.</value>
     <comment>Account card list empty state</comment>
@@ -9355,10 +9029,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   <data name="Sync.Title" xml:space="preserve">
     <value>Sincronizar con tu teléfono</value>
     <comment>Sync card title</comment>
-  </data>
-  <data name="Sync.Description" xml:space="preserve">
-    <value>Los favoritos, las valoraciones, las reproducciones y las playlists son iguales en tu teléfono y en tu PC.</value>
-    <comment>Sync card description</comment>
   </data>
   <data name="Sync.DeviceName" xml:space="preserve">
     <value>Nombre de este equipo</value>
@@ -9468,10 +9138,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Estudio de letras</value>
     <comment>Dialog title</comment>
   </data>
-  <data name="LyricsStudio.Subtitle" xml:space="preserve">
-    <value>Sincroniza las letras con la grabación. Pega la letra de las canciones que no tienen.</value>
-    <comment>Dialog subtitle</comment>
-  </data>
   <data name="LyricsStudio.Model" xml:space="preserve">
     <value>Modelo</value>
     <comment>Footer label</comment>
@@ -9536,10 +9202,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Detener</value>
     <comment>Footer button</comment>
   </data>
-  <data name="LyricsStudio.NeedsFfmpeg" xml:space="preserve">
-    <value>Se necesita ffmpeg para decodificar el audio. Indica su ruta en Ajustes › Avanzado › Programas auxiliares.</value>
-    <comment>Banner</comment>
-  </data>
   <data name="LyricsStudio.Backdrops" xml:space="preserve">
     <value>Fondos de la página de letras</value>
     <comment>Header disclosure in LyricsStudioView.axaml</comment>
@@ -9596,10 +9258,6 @@ Años: year:1990-1999, year:&gt;2000</value>
     <value>Buscar una canción o un álbum</value>
     <comment>Picker empty state</comment>
   </data>
-  <data name="LyricsStudioPicker.PromptBody" xml:space="preserve">
-    <value>Cada canción local ya tiene este formato. Un álbum añade todas las canciones; la píldora de una canción muestra lo que tiene ahora.</value>
-    <comment>Picker empty state (also shown when nothing is missing)</comment>
-  </data>
   <data name="LyricsStudioPicker.Add" xml:space="preserve">
     <value>Añadir al Estudio</value>
     <comment>Picker confirm button</comment>
@@ -9650,10 +9308,6 @@ Años: year:1990-1999, year:&gt;2000</value>
   </data>
   <data name="LyricsStudio.ReviewEmptyTitle" xml:space="preserve">
     <value>Nada que revisar aún</value>
-    <comment>Review pane empty state</comment>
-  </data>
-  <data name="LyricsStudio.ReviewEmptyBody" xml:space="preserve">
-    <value>Elige una canción de la lista. Las canciones con letra se sincronizan al pulsar Iniciar; las que no la tienen abren un cuadro para pegarla.</value>
     <comment>Review pane empty state</comment>
   </data>
   <data name="LyricsStudio.Upgrade" xml:space="preserve">
@@ -9767,10 +9421,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="LyricsStudio.ComposeCheck" xml:space="preserve">
     <value>Revisa la letra de abajo, una línea por cada verso cantado, y pulsa Alinear letras.</value>
     <comment>Lyrics box hint when text is present</comment>
-  </data>
-  <data name="LyricsStudio.TranscriptBanner" xml:space="preserve">
-    <value>Transcripción experimental. Las voces cantadas suelen transcribirse mal, así que corrige las palabras de abajo y pulsa Alinear letras para sincronizarlas.</value>
-    <comment>Lyrics box banner after a transcription</comment>
   </data>
   <data name="LyricsStudio.PasteWatermark" xml:space="preserve">
     <value>Pega aquí la letra, una línea por cada verso cantado…</value>
@@ -10228,18 +9878,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>En bucle</value>
     <comment>Appearance › Home toggle</comment>
   </data>
-  <data name="Settings.HomeRecentAlbumsCount" xml:space="preserve">
-    <value>Álbumes reproducidos recientemente</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsCount" xml:space="preserve">
-    <value>Novedades en la biblioteca</value>
-    <comment>Appearance › Home picker</comment>
-  </data>
-  <data name="Settings.HomeNewAlbumsFirst" xml:space="preserve">
-    <value>Novedades en la biblioteca primero</value>
-    <comment>Appearance › Home toggle</comment>
-  </data>
   <data name="Settings.Section.Taskbar" xml:space="preserve">
     <value>Barra de tareas</value>
     <comment>Settings section label</comment>
@@ -10287,10 +9925,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.LyricsPreferredType" xml:space="preserve">
     <value>Tipo de letra preferido</value>
     <comment>Settings ▸ Lyrics (GitHub #135), SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.LyricsUpgradePlain" xml:space="preserve">
-    <value>Mejorar letras sin sincronizar</value>
-    <comment>Settings ▸ Lyrics (GitHub #194), SettingsView.axaml</comment>
   </data>
   <data name="Settings.LyricsAutoFindNew" xml:space="preserve">
     <value>Buscar letras para canciones nuevas</value>
@@ -10346,10 +9980,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   </data>
   <data name="Settings.Section.Tools" xml:space="preserve">
     <value>Herramientas</value>
-    <comment>Settings section label</comment>
-  </data>
-  <data name="Settings.Section.HiddenTracks" xml:space="preserve">
-    <value>Pistas ocultas</value>
     <comment>Settings section label</comment>
   </data>
   <data name="Settings.Section.Storage" xml:space="preserve">
@@ -10435,10 +10065,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.RemovePictureTip" xml:space="preserve">
     <value>Quitar imagen</value>
     <comment>Profile avatar X tooltip</comment>
-  </data>
-  <data name="ThemeEditor.Subtitle" xml:space="preserve">
-    <value>Escoge tres colores. La vista previa se actualiza en vivo.</value>
-    <comment>Dialog subtitle</comment>
   </data>
   <data name="Settings.Tab.Appearance" xml:space="preserve">
     <value>Apariencia</value>
@@ -10876,10 +10502,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>Buscar información del artista</value>
     <comment>ArtistInfoSearchDialog.axaml title</comment>
   </data>
-  <data name="ArtistInfoSearch.Subtitle" xml:space="preserve">
-    <value>Elige el artista correcto. La imagen, los fans y la información siguen tu elección.</value>
-    <comment>ArtistInfoSearchDialog.axaml subtitle</comment>
-  </data>
   <data name="ArtistInfoSearch.Searching" xml:space="preserve">
     <value>Buscando…</value>
     <comment>Status in ArtistInfoSearchDialog.axaml</comment>
@@ -10990,10 +10612,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   </data>
   <data name="Settings.ChannelMixExclusiveNote" xml:space="preserve">
     <value>Desactivado mientras el modo exclusivo esté activado, ya que reproduce los archivos bit a bit.</value>
-    <comment>Text in SettingsView.axaml</comment>
-  </data>
-  <data name="Settings.ChannelMixUnavailableNote" xml:space="preserve">
-    <value>No disponible en la salida de audio actual. Reinicia Noctis para recuperarlo.</value>
     <comment>Text in SettingsView.axaml</comment>
   </data>
   <data name="Settings.SleepTimerFadeOut" xml:space="preserve">
@@ -11124,10 +10742,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>Más espacio</value>
     <comment>Albums view menu: wider spacing between albums (Settings toggle)</comment>
   </data>
-  <data name="Main.NowPlayingCoverFlow" xml:space="preserve">
-    <value>Cover Flow de Reproduciendo ahora</value>
-    <comment>Albums view menu: opens the queue-driven Cover Flow page (GitHub #164)</comment>
-  </data>
   <data name="Main.ViewList" xml:space="preserve">
     <value>Lista</value>
     <comment>Artists view menu: list rows</comment>
@@ -11147,10 +10761,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Main.CarouselCassette" xml:space="preserve">
     <value>Casete</value>
     <comment>Albums view menu: carousel case style</comment>
-  </data>
-  <data name="Main.CarouselStyleCarouselOnly" xml:space="preserve">
-    <value>Estilo de carrusel (solo en la vista Carrusel)</value>
-    <comment>Albums view menu: tooltip on the greyed carousel case styles while the grid is shown (GitHub #176)</comment>
   </data>
   <data name="ArtistDetail.ShowCarousel" xml:space="preserve">
     <value>Mostrar como carrusel</value>
@@ -11203,10 +10813,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.PlayCountImport.Title" xml:space="preserve">
     <value>Importar reproducciones</value>
     <comment>Settings › Integrations, under Last.fm / ListenBrainz (GitHub #160)</comment>
-  </data>
-  <data name="Settings.PlayCountImport.Line" xml:space="preserve">
-    <value>Incorpora tu historial de escucha a los recuentos de reproducción de Noctis. No se envía nada de vuelta.</value>
-    <comment>Settings › Integrations: what Import Play Counts does</comment>
   </data>
   <data name="Settings.PlayCountImport.Button" xml:space="preserve">
     <value>Importar</value>
@@ -11481,10 +11087,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>En tu equipo, abre Noctis › Ajustes › Cuenta y dispositivos</value>
     <comment>Sign-in step 1 (QR). "Settings › Account &amp; Devices" names the desktop page</comment>
   </data>
-  <data name="Mobile.Account.QrStep2" xml:space="preserve">
-    <value>Activa Noctis en tu teléfono y haz clic en Conectar un teléfono</value>
-    <comment>Sign-in step 2 (QR). "Noctis on your phone" and "Connect a phone" are desktop labels</comment>
-  </data>
   <data name="Mobile.Account.QrStep3" xml:space="preserve">
     <value>Toca Escanear código QR y apunta la cámara al código</value>
     <comment>Sign-in step 3 (QR)</comment>
@@ -11496,10 +11098,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Mobile.Account.ManualHeader" xml:space="preserve">
     <value>Introducir a mano</value>
     <comment>Account page section header</comment>
-  </data>
-  <data name="Mobile.Account.ManualStep1" xml:space="preserve">
-    <value>En tu equipo, haz clic en Conectar un teléfono y luego en Introducir a mano</value>
-    <comment>Manual sign-in step 1</comment>
   </data>
   <data name="Mobile.Account.ManualStep2" xml:space="preserve">
     <value>Escribe la dirección que aparece, tu correo y tu contraseña</value>
@@ -13918,10 +13516,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>{0} ocupado, inténtalo más tarde</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
   </data>
-  <data name="BulkLyrics.SearchAsHeader" xml:space="preserve">
-    <value>Busca con otro nombre de artista. Tus etiquetas no cambian.</value>
-    <comment>Fetch / remove lyrics in bulk dialog</comment>
-  </data>
   <data name="BulkLyrics.SearchAsFor" xml:space="preserve">
     <value>Buscar {0} como</value>
     <comment>Fetch / remove lyrics in bulk dialog</comment>
@@ -13989,10 +13583,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="Settings.HideSmallArtists" xml:space="preserve">
     <value>Ocultar artistas pequeños</value>
     <comment>Settings &gt; Library &gt; Artists toggle (GitHub #233)</comment>
-  </data>
-  <data name="Settings.HideSmallArtistsHint" xml:space="preserve">
-    <value>Oculta de la página Artistas a los artistas con pocas canciones. La búsqueda los sigue encontrando.</value>
-    <comment>Description under Hide small artists</comment>
   </data>
   <data name="Settings.HideArtistsFewerThan" xml:space="preserve">
     <value>Ocultar artistas con menos de</value>
@@ -14622,10 +14212,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
     <value>Mixes y recomendaciones</value>
     <comment>Settings › Integrations › Last.fm toggle (GitHub #177)</comment>
   </data>
-  <data name="Settings.LastFmTaste.Line" xml:space="preserve">
-    <value>Muestra en Inicio mixes y artistas por descubrir a partir de tu Last.fm. No se envía nada de vuelta.</value>
-    <comment>Settings › Integrations › Last.fm: what the mixes toggle does</comment>
-  </data>
   <data name="Mobile.LastFm.Title" xml:space="preserve">
     <value>De tu Last.fm</value>
     <comment>Home section title (GitHub #177)</comment>
@@ -14948,10 +14534,6 @@ Se descartan las líneas y sus tiempos y se abre un cuadro de letras vacío para
   <data name="MoveToAlbum.AlbumArtist" xml:space="preserve">
     <value>Artista del álbum</value>
     <comment>Field label</comment>
-  </data>
-  <data name="MoveToAlbum.NewExplain" xml:space="preserve">
-    <value>Los álbumes salen de las etiquetas de las canciones, así que el álbum empieza con las canciones que muevas a él.</value>
-    <comment>Hint under the new album fields</comment>
   </data>
   <data name="MoveToAlbum.PickHint" xml:space="preserve">
     <value>Elige un álbum o crea uno nuevo.</value>
