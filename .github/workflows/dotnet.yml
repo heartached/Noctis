@@ -41,21 +41,18 @@ jobs:
             runs-on: windows-latest
             rid: win-x64
             artifact: Noctis-windows-x64
-            run-tests: true
             audit: true
 
           - name: macos-arm64
             runs-on: macos-15
             rid: osx-arm64
             artifact: Noctis-macos-arm64
-            run-tests: true
             audit: true
 
           - name: macos-x64
             runs-on: macos-15
             rid: osx-x64
             artifact: Noctis-macos-x64
-            run-tests: false
             audit: false
 
           # 22.04, not ubuntu-latest: the AppImage bundles libvlc and its dependency
@@ -64,14 +61,12 @@ jobs:
             runs-on: ubuntu-22.04
             rid: linux-x64
             artifact: Noctis-linux-x64
-            run-tests: true
             audit: true
 
           - name: linux-arm64
             runs-on: ubuntu-latest
             rid: linux-arm64
             artifact: Noctis-linux-arm64
-            run-tests: false
             audit: false
 
     steps:
@@ -109,61 +104,6 @@ jobs:
 
       - name: Build
         run: dotnet build src/Noctis/Noctis.csproj -c Release -r ${{ matrix.rid }} --no-restore
-
-      # The headless UI suite is authored and kept green on Windows. The macOS and
-      # Linux headless harnesses lay out and time the same views differently, so their
-      # results are informational until those tests are made platform-neutral: the
-      # step still runs and reports, but only the Windows leg gates the build.
-      # Wall-clock UI tests share one headless UI thread and a 2-4 core runner, so every
-      # full run fails a different 1-4 of ~9,300 (v1.6.8: four runs, no test failed twice).
-      # A failed run retries ONLY the failed tests, up to twice; a test that fails three times
-      # in a row still fails the step. One retry was not enough for v1.8.0: three Windows runs
-      # in a row each had a different timing test fail twice, 75 minutes a run.
-      - name: Run tests
-        if: matrix.run-tests
-        continue-on-error: ${{ matrix.rid != 'win-x64' }}
-        # A hung test host held the macOS leg for six hours (the job limit) and no installer
-        # was built. The legs that do not gate stop at 100 minutes and go on to packaging.
-        timeout-minutes: ${{ matrix.rid == 'win-x64' && 240 || 100 }}
-        shell: bash
-        run: |
-          # --blame-hang: a test with no progress for 20 minutes ends the run and is named in
-          # the log (no dump), instead of a silent wait for the step limit.
-          run_tests() {
-            dotnet test tests/Noctis.Tests/Noctis.Tests.csproj -c Release -v minimal \
-              --blame-hang --blame-hang-timeout 20m --blame-hang-dump-type none \
-              --logger "trx;LogFileName=$1.trx" --results-directory test-results "${@:2}"
-          }
-          failed_in() {
-            grep -o '<UnitTestResult [^>]*outcome="Failed"' "test-results/$1.trx" | grep -o 'testName="[^"]*"' | sed -e 's/^testName="//' -e 's/"$//' -e 's/(.*//' | sort -u
-          }
-          if run_tests run1; then
-            exit 0
-          fi
-          failed=$(failed_in run1 || true)
-          if [ -z "$failed" ]; then
-            echo "::error::Tests failed but no failed test was found in the TRX (crash, hang or build error)."
-            exit 1
-          fi
-          count=$(echo "$failed" | wc -l)
-          if [ "$count" -gt 10 ]; then
-            echo "::error::$count tests failed; not retrying."
-            exit 1
-          fi
-          for attempt in 2 3; do
-            echo "Retry $((attempt - 1)) of 2 for $(echo "$failed" | wc -l) failed test(s):"; echo "$failed"
-            filter=$(echo "$failed" | sed 's/^/FullyQualifiedName~/' | paste -sd'|' -)
-            if run_tests "run$attempt" --no-build --filter "$filter"; then
-              exit 0
-            fi
-            failed=$(failed_in "run$attempt" || true)
-            if [ -z "$failed" ]; then
-              echo "::error::The retry failed but no failed test was found in the TRX (crash or hang)."
-              exit 1
-            fi
-          done
-          echo "::error::Still failing after two retries:"; echo "$failed"
-          exit 1
 
       - name: Publish self-contained
         run: >
@@ -619,6 +559,100 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The suite (~18,000 tests) runs in parts by the first letter of the test class, each on a
+  # machine of its own. In one process it grew past 11 GB on a 16 GB runner: the Linux runner
+  # died before anything was packaged, a run took three hours, and every run failed other
+  # timing tests (v1.8.1). In parts it peaks near 6 GB and ends in about 20 minutes.
+  # Windows gates the installer: the headless UI suite is authored and kept green there.
+  # A class name starting with a new letter needs that letter in a part.
+  tests:
+    name: tests-windows (${{ matrix.part }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: A
+            filter: 'FullyQualifiedName~Noctis.Tests.A'
+          - part: B-D
+            filter: 'FullyQualifiedName~Noctis.Tests.B|FullyQualifiedName~Noctis.Tests.C|FullyQualifiedName~Noctis.Tests.D'
+          - part: E-H
+            filter: 'FullyQualifiedName~Noctis.Tests.E|FullyQualifiedName~Noctis.Tests.F|FullyQualifiedName~Noctis.Tests.G|FullyQualifiedName~Noctis.Tests.H'
+          - part: I-L
+            filter: 'FullyQualifiedName~Noctis.Tests.I|FullyQualifiedName~Noctis.Tests.J|FullyQualifiedName~Noctis.Tests.K|FullyQualifiedName~Noctis.Tests.L'
+          - part: Mobile A-L
+            filter: 'FullyQualifiedName~Noctis.Tests.MobileA|FullyQualifiedName~Noctis.Tests.MobileB|FullyQualifiedName~Noctis.Tests.MobileC|FullyQualifiedName~Noctis.Tests.MobileD|FullyQualifiedName~Noctis.Tests.MobileE|FullyQualifiedName~Noctis.Tests.MobileF|FullyQualifiedName~Noctis.Tests.MobileG|FullyQualifiedName~Noctis.Tests.MobileH|FullyQualifiedName~Noctis.Tests.MobileI|FullyQualifiedName~Noctis.Tests.MobileJ|FullyQualifiedName~Noctis.Tests.MobileK|FullyQualifiedName~Noctis.Tests.MobileL'
+          - part: Mobile M-Z
+            filter: 'FullyQualifiedName~Noctis.Tests.MobileM|FullyQualifiedName~Noctis.Tests.MobileN|FullyQualifiedName~Noctis.Tests.MobileO|FullyQualifiedName~Noctis.Tests.MobileP|FullyQualifiedName~Noctis.Tests.MobileQ|FullyQualifiedName~Noctis.Tests.MobileR|FullyQualifiedName~Noctis.Tests.MobileS|FullyQualifiedName~Noctis.Tests.MobileT|FullyQualifiedName~Noctis.Tests.MobileU|FullyQualifiedName~Noctis.Tests.MobileV|FullyQualifiedName~Noctis.Tests.MobileW|FullyQualifiedName~Noctis.Tests.MobileX|FullyQualifiedName~Noctis.Tests.MobileY|FullyQualifiedName~Noctis.Tests.MobileZ'
+          - part: M
+            filter: 'FullyQualifiedName~Noctis.Tests.M&FullyQualifiedName!~Noctis.Tests.Mobile'
+          - part: N-R
+            filter: 'FullyQualifiedName~Noctis.Tests.N|FullyQualifiedName~Noctis.Tests.O|FullyQualifiedName~Noctis.Tests.P|FullyQualifiedName~Noctis.Tests.Q|FullyQualifiedName~Noctis.Tests.R'
+          - part: S
+            filter: 'FullyQualifiedName~Noctis.Tests.S'
+          - part: T-Z
+            filter: 'FullyQualifiedName~Noctis.Tests.T|FullyQualifiedName~Noctis.Tests.U|FullyQualifiedName~Noctis.Tests.V|FullyQualifiedName~Noctis.Tests.W|FullyQualifiedName~Noctis.Tests.X|FullyQualifiedName~Noctis.Tests.Y|FullyQualifiedName~Noctis.Tests.Z'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run tests
+        timeout-minutes: 90
+        shell: bash
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: bash .github/scripts/run-tests.sh "$FILTER"
+
+  # Informational: the Linux and macOS harnesses lay out and time the same views differently,
+  # and some rules exist on Windows only. Apart from the build, so they never hold a package up.
+  tests-other:
+    name: tests-${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux A
+            runs-on: ubuntu-22.04
+            filter: 'FullyQualifiedName~Noctis.Tests.A'
+          - name: linux B-G
+            runs-on: ubuntu-22.04
+            filter: 'FullyQualifiedName~Noctis.Tests.B|FullyQualifiedName~Noctis.Tests.C|FullyQualifiedName~Noctis.Tests.D|FullyQualifiedName~Noctis.Tests.E|FullyQualifiedName~Noctis.Tests.F|FullyQualifiedName~Noctis.Tests.G'
+          - name: linux H-L
+            runs-on: ubuntu-22.04
+            filter: 'FullyQualifiedName~Noctis.Tests.H|FullyQualifiedName~Noctis.Tests.I|FullyQualifiedName~Noctis.Tests.J|FullyQualifiedName~Noctis.Tests.K|FullyQualifiedName~Noctis.Tests.L'
+          - name: linux M
+            runs-on: ubuntu-22.04
+            filter: 'FullyQualifiedName~Noctis.Tests.M'
+          - name: linux N-R
+            runs-on: ubuntu-22.04
+            filter: 'FullyQualifiedName~Noctis.Tests.N|FullyQualifiedName~Noctis.Tests.O|FullyQualifiedName~Noctis.Tests.P|FullyQualifiedName~Noctis.Tests.Q|FullyQualifiedName~Noctis.Tests.R'
+          - name: linux S-Z
+            runs-on: ubuntu-22.04
+            filter: 'FullyQualifiedName~Noctis.Tests.S|FullyQualifiedName~Noctis.Tests.T|FullyQualifiedName~Noctis.Tests.U|FullyQualifiedName~Noctis.Tests.V|FullyQualifiedName~Noctis.Tests.W|FullyQualifiedName~Noctis.Tests.X|FullyQualifiedName~Noctis.Tests.Y|FullyQualifiedName~Noctis.Tests.Z'
+          - name: macos
+            runs-on: macos-15
+            filter: 'FullyQualifiedName~Noctis.Tests.'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run tests
+        timeout-minutes: 100
+        shell: bash
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: bash .github/scripts/run-tests.sh "$FILTER"
+
   # Windows installer + portable zip, built from the SAME payload the windows-x64 job
   # just published (ffmpeg included), so the Setup.exe can never drift from CI.
   #
@@ -635,7 +669,7 @@ jobs:
   windows-installer:
     name: windows-installer
     runs-on: windows-latest
-    needs: build
+    needs: [build, tests]
     permissions:
       contents: read
       actions: read
