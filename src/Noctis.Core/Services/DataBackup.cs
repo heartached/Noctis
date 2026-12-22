@@ -12,7 +12,7 @@ namespace Noctis.Services;
 /// GitHub #323 (Arshen0): "an auto backup option which backs up our settings, preferences,
 /// playlists etc., with the option to select a folder". A backup is ONE zip,
 /// <c>Noctis-Backup-yyyy-MM-dd-HHmm.zip</c>, holding the data files nothing can rebuild
-/// (<see cref="DataFiles"/>, <see cref="DataFolders"/>) and a manifest (<see cref="ManifestName"/>).
+/// (<see cref="DataFiles"/>, <see cref="DataFolders"/>, <see cref="ArtistPick"/>) and a manifest (<see cref="ManifestName"/>).
 /// No music, no caches (covers, lyric lookups, artist pages), no logs, no downloads (speech
 /// models, tools, plugins), nothing that belongs to this computer's servers (phone pairing).
 ///
@@ -81,6 +81,8 @@ public static class DataBackup
         "favorite_artists.json", "wishlist.json",
         // Choices made by hand: each song's music video, albums and artists not to fetch for.
         "music_video_choices.json", "animated_artwork_no_autofetch.json", "artist_video_no_autofetch.json",
+        // The artists whose page shows the picture, not the video (the page's own switch).
+        "artist_video_picture.json",
         // Which files next to the music Noctis wrote (so they can still be cleaned up).
         "app_written_sidecars.json",
         // Tidal's sign-in, protected as on disk (the other services' are in settings.json).
@@ -105,6 +107,42 @@ public static class DataBackup
         LibraryService.LinkedReleaseCoverFolder, // kept releases' covers: no file can give them back
         "plugin-data",           // what plugins saved (their settings are in settings.json)
     };
+
+    /// <summary>
+    /// What the user chose for one artist, kept by artist id among the photos and facts the app
+    /// fetched itself: their own photo (.custom and the .jpg), "no photo" (.removed), a Deezer
+    /// account (.deezer and its .jpg), and Search Artist Info's pick (.mbid). No lookup gives these
+    /// back, so they go in one by one; the fetched files around them stay out.
+    /// </summary>
+    private static readonly Regex ArtistPick = new(
+        @"^(?:(?<key>artwork/artists/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(?:custom|removed|deezer|jpg)"
+        + @"|(?<key>artist_info/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.mbid)\z",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>The files that say what an artist shows. A restored pick replaces them all: a fetched
+    /// photo's marks (.src, .apple) or the facts of another artist beside it would undo the pick.</summary>
+    private static readonly string[] ArtistPhotoFiles = { ".jpg", ".custom", ".removed", ".deezer", ".src", ".apple" };
+    private static readonly string[] ArtistInfoFiles = { ".mbid", ".json" };
+
+    /// <summary>The <see cref="ArtistPick"/> files in <paramref name="dataDirectory"/>, as backup entries.</summary>
+    private static IEnumerable<string> ArtistPicksIn(string dataDirectory)
+    {
+        foreach (var dir in new[] { "artist_info", "artwork/artists" })
+        {
+            var root = Path.Combine(dataDirectory, ToLocal(dir));
+            if (!Directory.Exists(root)) continue;
+            foreach (var file in Directory.EnumerateFiles(root))
+            {
+                var rel = dir + "/" + Path.GetFileName(file);
+                if (!ArtistPick.IsMatch(rel)) continue;
+                // A photo only with the mark that says the user chose it.
+                if (rel.EndsWith(".jpg", StringComparison.Ordinal)
+                    && !File.Exists(Path.ChangeExtension(file, ".custom")) && !File.Exists(Path.ChangeExtension(file, ".deezer")))
+                    continue;
+                yield return rel;
+            }
+        }
+    }
 
     /// <summary>Put aside with library.db when a restore replaces it: a stale WAL beside
     /// another database would damage it. Never in a backup (the snapshot is whole).</summary>
@@ -194,6 +232,16 @@ public static class DataBackup
                             catch (FileNotFoundException) { /* deleted while listed */ }
                             catch (DirectoryNotFoundException) { }
                         }
+                    }
+                    foreach (var rel in ArtistPicksIn(dataDirectory))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        try
+                        {
+                            var bytes = AddFile(zip, rel, Path.Combine(dataDirectory, ToLocal(rel)));
+                            files.Add(new JsonObject { ["path"] = rel, ["bytes"] = bytes });
+                        }
+                        catch (FileNotFoundException) { /* picked anew while listed */ }
                     }
                     var manifest = new JsonObject
                     {
@@ -479,8 +527,8 @@ public static class DataBackup
     }
 
     /// <summary>
-    /// An entry a backup may hold: one of <see cref="DataFiles"/> / <see cref="NestedFiles"/>, or
-    /// a file below one of <see cref="DataFolders"/>. Plain relative names only: no rooted path,
+    /// An entry a backup may hold: one of <see cref="DataFiles"/> / <see cref="NestedFiles"/>, a
+    /// file below one of <see cref="DataFolders"/>, or an <see cref="ArtistPick"/>. Plain relative names only: no rooted path,
     /// no "." or "..", no backslash or drive, so nothing can land outside the data folder.
     /// </summary>
     internal static bool IsAllowedEntry(string name)
@@ -491,14 +539,19 @@ public static class DataBackup
         var parts = name.Split('/');
         if (parts.Any(p => p.Length == 0 || p == "." || p == ".." || p.Trim().Length == 0)) return false;
         if (parts.Length == 1) return DataFiles.Contains(name, StringComparer.Ordinal);
-        if (NestedFiles.Contains(name, StringComparer.Ordinal)) return true;
+        if (NestedFiles.Contains(name, StringComparer.Ordinal) || ArtistPick.IsMatch(name)) return true;
         return DataFolders.Contains(parts[0], StringComparer.Ordinal);
     }
 
     /// <summary>The top-level data entries a restore manages: every one is replaced by the
-    /// backup's, or put aside when the backup has none.</summary>
-    private static IEnumerable<string> ManagedPaths() =>
-        DataFiles.Concat(NestedFiles).Concat(DataFolders).Concat(ReplacedWithLibraryDb);
+    /// backup's, or put aside when the backup has none. Of the artists' files only those of the
+    /// artists the backup holds a pick for; every other artist keeps what they show now.</summary>
+    private static IEnumerable<string> ManagedPaths(IEnumerable<string> inBackup) =>
+        DataFiles.Concat(NestedFiles).Concat(DataFolders).Concat(ReplacedWithLibraryDb)
+            .Concat(inBackup.Select(rel => ArtistPick.Match(rel)).Where(m => m.Success)
+                .Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+                .SelectMany(key => (key.StartsWith("artist_info/", StringComparison.Ordinal) ? ArtistInfoFiles : ArtistPhotoFiles)
+                    .Select(ext => key + ext)));
 
     /// <summary>
     /// Unpacks <paramref name="zipPath"/> into the data folder's <see cref="RestoreFolderName"/>,
@@ -572,7 +625,7 @@ public static class DataBackup
 
     // The managed name an entry falls under: the file itself, or its folder.
     private static string TopLevelManaged(string entryName) =>
-        NestedFiles.Contains(entryName, StringComparer.Ordinal) || !entryName.Contains('/')
+        NestedFiles.Contains(entryName, StringComparer.Ordinal) || ArtistPick.IsMatch(entryName) || !entryName.Contains('/')
             ? entryName
             : entryName[..entryName.IndexOf('/')];
 
@@ -661,7 +714,7 @@ public static class DataBackup
         {
             try
             {
-                foreach (var rel in ManagedPaths())
+                foreach (var rel in ManagedPaths(inBackup))
                 {
                     var live = Path.Combine(dataDirectory, ToLocal(rel));
                     var asidePath = Path.Combine(aside, ToLocal(rel));
@@ -715,7 +768,7 @@ public static class DataBackup
 
     private static void RollBack(string dataDirectory, string staged, string aside, HashSet<string> inBackup)
     {
-        foreach (var rel in ManagedPaths())
+        foreach (var rel in ManagedPaths(inBackup))
         {
             var live = Path.Combine(dataDirectory, ToLocal(rel));
             var asidePath = Path.Combine(aside, ToLocal(rel));

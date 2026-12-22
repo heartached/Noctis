@@ -211,6 +211,134 @@ public class DataBackup323Tests : IDisposable
         return (now, backup);
     }
 
+    // Artist picks (ids as the app names the files).
+    private const string Photo = "11111111-aaaa-4bbb-8ccc-000000000001", Gone = "22222222-aaaa-4bbb-8ccc-000000000002",
+        Deezer = "33333333-aaaa-4bbb-8ccc-000000000003", Fetched = "44444444-aaaa-4bbb-8ccc-000000000004",
+        Info = "55555555-aaaa-4bbb-8ccc-000000000005", Later = "66666666-aaaa-4bbb-8ccc-000000000006";
+
+    private void SeedArtistPicks()
+    {
+        Put("artist_video_picture.json", $"[\"{Photo}\"]");          // the page's Video | Picture switch
+        Put($"artist_info/{Info}.mbid", "the-pinned-id");            // Search Artist Info's pick
+        Put($"artist_info/{Info}.json", "facts");
+        Put($"artwork/artists/{Photo}.jpg", "my photo");              // a photo the user chose
+        Put($"artwork/artists/{Photo}.custom", "");
+        Put($"artwork/artists/{Gone}.removed", "");                   // "no photo"
+        Put($"artwork/artists/{Deezer}.jpg", "deezer photo");         // a Deezer account the user chose
+        Put($"artwork/artists/{Deezer}.deezer", "27");
+        Put($"artwork/artists/{Fetched}.jpg", "fetched photo");       // the app's own finds: not in a backup
+        Put($"artwork/artists/{Fetched}.apple", "url");
+        Put($"artwork/artists/{Fetched}.fans", "9");
+    }
+
+    /// <summary>What the user chose for an artist lives among caches, and no lookup gives it back:
+    /// it goes in, the photos and facts the app fetched itself stay out.</summary>
+    [Fact]
+    public void Backup_HoldsTheUsersArtistPicks_NotTheFetchedPhotosOrFacts()
+    {
+        SeedArtistPicks();
+        Put("artwork/artists/notes.custom", "");                      // not one of the app's names
+        var zip = DataBackup.Create(Data, Folder, DataBackup.BackupPrefix, automatic: false, "1.8.0", "me", Now);
+        Assert.Equal(new[]
+        {
+            $"artist_info/{Info}.mbid", "artist_video_picture.json",
+            $"artwork/artists/{Photo}.custom", $"artwork/artists/{Photo}.jpg", $"artwork/artists/{Gone}.removed",
+            $"artwork/artists/{Deezer}.deezer", $"artwork/artists/{Deezer}.jpg", "noctis-backup.json",
+        }, Entries(zip));
+        Assert.Equal(DataBackup.CheckOutcome.Ok, DataBackup.Check(zip, "1.8.0").Outcome);
+    }
+
+    /// <summary>Every pick comes back as it was, with nothing left of what replaced it (a fetched photo's
+    /// source mark, another artist's facts); a pick made later for another artist and the fetched photos stay.</summary>
+    [Fact]
+    public void Restore_BringsTheArtistPicksBack_AndLeavesOtherArtistsAlone()
+    {
+        SeedArtistPicks();
+        var zip = DataBackup.Create(Data, Folder, DataBackup.BackupPrefix, automatic: false, "1.8.0", "me", Now);
+
+        File.Delete(Path.Combine(Data, "artwork", "artists", $"{Photo}.custom"));
+        Put($"artwork/artists/{Photo}.jpg", "fetched since");
+        Put($"artwork/artists/{Photo}.apple", "url");
+        Put($"artwork/artists/{Photo}.src", "url");
+        File.Delete(Path.Combine(Data, "artwork", "artists", $"{Gone}.removed"));
+        Put($"artwork/artists/{Gone}.jpg", "fetched since");
+        File.Delete(Path.Combine(Data, "artist_info", $"{Info}.mbid"));
+        Put($"artist_info/{Info}.json", "facts of a namesake");
+        File.Delete(Path.Combine(Data, "artist_video_picture.json"));
+        Put($"artwork/artists/{Later}.jpg", "picked since");
+        Put($"artwork/artists/{Later}.custom", "");
+
+        DataBackup.StageRestore(zip, Data, "1.8.0", "me");
+        Assert.True(DataBackup.ApplyPendingRestore(Data)!.Restored);
+
+        Assert.Equal("my photo", Read($"artwork/artists/{Photo}.jpg"));
+        Assert.True(Has($"artwork/artists/{Photo}.custom"));
+        Assert.False(Has($"artwork/artists/{Photo}.apple"));
+        Assert.False(Has($"artwork/artists/{Photo}.src"));
+        Assert.True(Has($"artwork/artists/{Gone}.removed"));
+        Assert.False(Has($"artwork/artists/{Gone}.jpg"));
+        Assert.Equal("27", Read($"artwork/artists/{Deezer}.deezer"));
+        Assert.Equal("the-pinned-id", Read($"artist_info/{Info}.mbid"));
+        Assert.False(Has($"artist_info/{Info}.json"));                // asked for again, for the pinned artist
+        Assert.Equal($"[\"{Photo}\"]", Read("artist_video_picture.json"));
+        Assert.Equal("fetched photo", Read($"artwork/artists/{Fetched}.jpg"));
+        Assert.Equal("picked since", Read($"artwork/artists/{Later}.jpg"));
+        Assert.True(Has($"artwork/artists/{Later}.custom"));
+        Assert.False(Directory.Exists(Path.Combine(Data, DataBackup.RestoreFolderName)));
+    }
+
+    /// <summary>A restore cut off or failing at every one of its steps, the artist picks' included:
+    /// a crash is finished by the next launch, a failure puts the data back as it was.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EveryStep_WithArtistPicks_CrashFinishes_FailurePutsBack(bool crash)
+    {
+        for (var at = 1; ; at++)
+        {
+            if (Directory.Exists(Data)) Directory.Delete(Data, true);
+            Directory.CreateDirectory(Data);
+            Put("settings.json", "{\"v\":\"backup\"}");
+            Put($"artwork/artists/{Photo}.jpg", "my photo");
+            Put($"artwork/artists/{Photo}.custom", "");
+            Put($"artist_info/{Info}.mbid", "the-pinned-id");
+            var zip = DataBackup.Create(Data, Folder, DataBackup.BackupPrefix, automatic: false, "1.8.0", "me", Now);
+            var backup = Snapshot();
+            Put("settings.json", "{\"v\":\"now\"}");
+            Put($"artwork/artists/{Photo}.jpg", "fetched since");
+            File.Delete(Path.Combine(Data, "artwork", "artists", $"{Photo}.custom"));
+            Put($"artwork/artists/{Photo}.apple", "url");
+            Put($"artist_info/{Info}.json", "facts of a namesake");
+            var now = Snapshot();
+            DataBackup.StageRestore(zip, Data, "1.8.0", "me");
+
+            var step = 0;
+            var hit = false;
+            DataBackup.BeforeSwapStep = _ =>
+            {
+                if (++step != at) return;
+                hit = true;
+                throw crash ? new DataBackup.SimulatedCrash() : new IOException("disk said no");
+            };
+            if (crash)
+            {
+                try { DataBackup.ApplyPendingRestore(Data); } catch (DataBackup.SimulatedCrash) { }
+                DataBackup.BeforeSwapStep = null;
+                DataBackup.ApplyPendingRestore(Data);
+                Assert.Equal(backup, Snapshot());
+            }
+            else
+            {
+                var result = DataBackup.ApplyPendingRestore(Data)!;
+                DataBackup.BeforeSwapStep = null;
+                Assert.Equal(!hit, result.Restored);
+                Assert.Equal(hit ? now : backup, Snapshot());
+            }
+            Assert.False(Directory.Exists(Path.Combine(Data, DataBackup.RestoreFolderName)));
+            if (!hit) { Assert.True(at > 5, $"only {at - 1} steps"); return; }
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -383,7 +511,11 @@ public class DataBackup323Tests : IDisposable
     [InlineData("/etc/evil")]
     [InlineData("C:/evil.txt")]
     [InlineData("lyrics_store\\..\\..\\evil.txt")]
-    [InlineData("artwork/a.jpg")]          // a cache: never in a backup
+    [InlineData("artwork/a.jpg")]
+    [InlineData("artwork/artists/a.jpg")]
+    [InlineData("artwork/artists/11111111-aaaa-4bbb-8ccc-000000000001.exe")]
+    [InlineData("artist_info/11111111-aaaa-4bbb-8ccc-000000000001.json")]
+    [InlineData("artist_info/x/11111111-aaaa-4bbb-8ccc-000000000001.mbid")]          // a cache: never in a backup
     [InlineData("evil.dll")]
     [InlineData("Settings.json")]          // another name for settings.json on Windows
     public void ZipSlip_AndForeignEntries_AreRefused_AndNothingIsWritten(string entry)
