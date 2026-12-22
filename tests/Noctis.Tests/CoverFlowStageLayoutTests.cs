@@ -102,5 +102,28 @@ public class CoverFlowStageLayoutTests
 
         Assert.Equal(1, Grid.GetColumn(info));
         Assert.Equal(HorizontalAlignment.Left, view.FindControl<Control>("ArtistLink")!.HorizontalAlignment);
+        Assert.Equal(0, info.Margin.Bottom);
+    }
+
+    [AvaloniaFact]
+    public void NarrowWindow_GivesInfoStackBottomClearanceForPlaybackBar()
+    {
+        var view = new CoverFlowView();
+        var info = view.FindControl<StackPanel>("InfoStack")!;
+
+        view.ApplyStageLayout(800);
+
+        Assert.Equal(140, info.Margin.Bottom);
+    }
+
+    [AvaloniaFact]
+    public void WideWindow_KeepsInfoStackBottomMarginAtZero()
+    {
+        var view = new CoverFlowView();
+        var info = view.FindControl<StackPanel>("InfoStack")!;
+
+        view.ApplyStageLayout(1400);
+
+        Assert.Equal(0, info.Margin.Bottom);
     }
 }
