@@ -87,8 +87,11 @@ public static class AppIconService
             if (!s_open.Contains(w)) s_open.Add(w);
             ApplyTo(w);
         }, RoutingStrategies.Direct, handledEventsToo: true);
-        Window.WindowClosedEvent.AddClassHandler<Window>((w, _) => s_open.Remove(w),
-            RoutingStrategies.Direct, handledEventsToo: true);
+        Window.WindowClosedEvent.AddClassHandler<Window>((w, _) =>
+        {
+            s_open.Remove(w);
+            PinnedShortcutIcon.ReleaseWindowIcon(w);
+        }, RoutingStrategies.Direct, handledEventsToo: true);
     }
 
     /// <summary>Selects an icon and repaints every open window with it.</summary>
@@ -102,39 +105,53 @@ public static class AppIconService
         }
         var changed = next != CurrentId;
         CurrentId = next;
+
+        byte[]? bytes = null;
+        string? iconPath = null;
+        if (s_attached && OperatingSystem.IsWindows() && next != DefaultId)
+        {
+            bytes = ReadIconBytes(next);
+            if (bytes != null)
+            {
+                var (path, _) = PinnedShortcutIcon.EnsureIconFile(next, bytes);
+                if (path.Length > 0) iconPath = path;
+            }
+        }
+
         IEnumerable<Window> windows = s_open.ToArray();
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             windows = windows.Union(desktop.Windows.ToArray());
         foreach (var w in windows)
-            ApplyTo(w);
+            ApplyTo(w, iconPath);
         if (changed) Changed?.Invoke(null, EventArgs.Empty);
-        if (s_attached) SyncPinnedShortcut(next);
+        if (s_attached) SyncPinnedShortcut(next, bytes, forceNotify: changed || next != DefaultId);
     }
 
-    /// <summary>A pinned taskbar button ignores the window icon; repoint its shortcut too.</summary>
-    private static void SyncPinnedShortcut(string id)
+    private static byte[]? ReadIconBytes(string id)
+    {
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri(IconUri(id)));
+            using var ms = new System.IO.MemoryStream();
+            stream.CopyTo(ms);
+            return ms.ToArray();
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Error(DebugLogger.Category.UI, "AppIcon.Pinned", $"{id}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>A pinned taskbar button ignores the window icon; repoint matching shortcuts too.</summary>
+    private static void SyncPinnedShortcut(string id, byte[]? bytes, bool forceNotify)
     {
         if (!OperatingSystem.IsWindows()) return;
-        byte[]? bytes = null;
-        if (id != DefaultId)
-        {
-            try
-            {
-                using var stream = AssetLoader.Open(new Uri(IconUri(id)));
-                using var ms = new System.IO.MemoryStream();
-                stream.CopyTo(ms);
-                bytes = ms.ToArray();
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Error(DebugLogger.Category.UI, "AppIcon.Pinned", $"{id}: {ex.Message}");
-                return;
-            }
-        }
-        PinnedShortcutIcon.Sync(id, bytes);
+        if (id != DefaultId && bytes == null) return;
+        PinnedShortcutIcon.Sync(id, bytes, forceNotify);
     }
 
-    internal static void ApplyTo(Window w)
+    internal static void ApplyTo(Window w, string? iconPath = null)
     {
         // A window of another UI thread (the tests run several headless apps in one process)
         // cannot be touched from here; it picks the icon up when it next opens.
@@ -142,5 +159,12 @@ public static class AppIconService
         var icon = CurrentIcon;
         if (icon != null && !ReferenceEquals(w.Icon, icon))
             w.Icon = icon;
+        if (OperatingSystem.IsWindows() && s_attached)
+        {
+            var resolved = iconPath;
+            if (resolved == null && CurrentId != DefaultId)
+                resolved = PinnedShortcutIcon.IconFile(CurrentId);
+            PinnedShortcutIcon.ApplyWindowIcon(w, CurrentId, resolved);
+        }
     }
 }
