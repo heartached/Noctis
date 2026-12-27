@@ -204,7 +204,7 @@ public static class PinnedShortcutIcon
             else
             {
                 pv.vt = VT_LPWSTR;
-                pv.ptr = Marshal.StringToCoTaskMemUni(iconResource);
+                pv.ptr1 = Marshal.StringToCoTaskMemUni(iconResource);
             }
             store.SetValue(ref key, ref pv);
             store.Commit();
@@ -215,7 +215,7 @@ public static class PinnedShortcutIcon
         }
         finally
         {
-            if (pv.vt == VT_LPWSTR && pv.ptr != IntPtr.Zero)
+            if (pv.vt == VT_LPWSTR && pv.ptr1 != IntPtr.Zero)
                 PropVariantClear(ref pv);
             if (store != null)
                 Marshal.ReleaseComObject(store);
@@ -395,11 +395,15 @@ public static class PinnedShortcutIcon
         public PropertyKey(Guid fmtid, uint pid) { this.fmtid = fmtid; this.pid = pid; }
     }
 
-    [StructLayout(LayoutKind.Explicit)]
-    private struct PropVariant
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct PropVariant
     {
-        [FieldOffset(0)] public ushort vt;
-        [FieldOffset(8)] public IntPtr ptr;
+        public ushort vt;
+        public ushort wReserved1;
+        public ushort wReserved2;
+        public ushort wReserved3;
+        public IntPtr ptr1;
+        public IntPtr ptr2;
     }
 
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]

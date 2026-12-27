@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using Noctis.Services;
 using Xunit;
 
@@ -53,4 +55,8 @@ public class PinnedShortcutIconTests
     [InlineData(" \"C:\\Noctis\\Noctis.exe\" ", 0, @"C:\Noctis\Noctis.exe,0")]
     public void Formats_icon_resource_for_window_property_store(string? path, int index, string expected) =>
         Assert.Equal(expected, PinnedShortcutIcon.FormatIconResource(path, index));
+
+    [Fact]
+    public void PropVariant_matches_native_size() =>
+        Assert.Equal(IntPtr.Size == 8 ? 24 : 16, Marshal.SizeOf<PinnedShortcutIcon.PropVariant>());
 }
