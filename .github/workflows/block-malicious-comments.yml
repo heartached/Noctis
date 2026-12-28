@@ -1,0 +1,80 @@
+name: Block malicious comments
+
+# Removes comments and issues that tell people to paste a command which downloads code and runs it.
+# Bots post these as fake fixes on bug reports (seen here on #343 and #345).
+#
+# Based on a workflow by AnonymousWP (https://github.com/AnonymousWP), who also reported the attack.
+#
+# Security: the text is only ever read as data inside the script, never through ${{ }}, and the
+# repository is not checked out. The log names the author but does not repeat the command.
+
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  filter:
+    # People who already contributed may quote a command to warn others. An edit by the owner is
+    # skipped so a text that was removed by mistake can be put back.
+    if: >-
+      github.event.sender.login != github.repository_owner
+      && !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR"]'),
+      github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write # comments on pull requests
+    steps:
+      - name: Remove download-and-run commands
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { comment, issue } = context.payload;
+
+            // One of each anywhere in the text: something that runs code, something that downloads.
+            const runs = /\b(iex|invoke-expression|scriptblock\]?::create)\b/i;
+            const downloads = /\b(irm|iwr|invoke-restmethod|invoke-webrequest|downloadstring|downloaddata|downloadfile|net\.webclient|curl|wget)\b/i;
+
+            // Suspicious on their own.
+            const commands = [
+              /\b(irm|invoke-restmethod|iwr|invoke-webrequest)\s*\(\s*["'][^"']*\{\d+\}[^"']*["']\s*-f\b/i,
+              /\b(powershell|pwsh)(\.exe)?\s[^\n]*-(enc|encodedcommand)\b/i,
+              /\b(powershell|pwsh)(\.exe)?\s[^\n]*-(e|ec)\s+["']?[A-Za-z0-9+\/=]{16,}/i,
+              /\bmshta(\.exe)?\s+["']?https?:/i,
+              /\b(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z)?sh\b/i,
+            ];
+
+            const isMalicious = (text) => {
+              // Escape characters and invisible spaces are used to split the words up.
+              const plain = (text ?? '').replace(/[`^\u200B-\u200D\u2060\uFEFF]/g, '');
+              return (runs.test(plain) && downloads.test(plain)) || commands.some((c) => c.test(plain));
+            };
+
+            if (comment) {
+              if (!isMalicious(comment.body)) return;
+              core.warning(`Deleting comment ${comment.id} by ${comment.user.login} on #${issue.number}.`);
+              try {
+                await github.rest.issues.deleteComment({ ...context.repo, comment_id: comment.id });
+              } catch (error) {
+                if (error.status !== 404) throw error; // already gone
+              }
+              return;
+            }
+
+            const badTitle = isMalicious(issue.title);
+            if (!badTitle && !isMalicious(issue.body)) return;
+            core.warning(`Closing issue #${issue.number} by ${issue.user.login}.`);
+            await github.rest.issues.update({
+              ...context.repo,
+              issue_number: issue.number,
+              title: badTitle ? 'Removed' : issue.title,
+              body: 'This text was removed automatically because it had a command that downloads and runs code. '
+                + 'If that was a mistake, please open the issue again without the command.',
+              state: 'closed',
+              state_reason: 'not_planned',
+            });
