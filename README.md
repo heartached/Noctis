@@ -275,16 +275,7 @@ No telemetry. No analytics. No crash reporting. No ads. No account needed.
 
 Noctis only goes online for the features that need it: checking GitHub for a new version, fetching lyrics, artwork and metadata for your music, and talking to the services you connect yourself (Last.fm, ListenBrainz, Discord, your own media server). Your library and your listening history stay on your computer.
 
----
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). The application is in review, so current releases are not signed yet.
-
-- Committers and reviewers: [heartached](https://github.com/heartached)
-- Approvers: [heartached](https://github.com/heartached)
-
-Signed files are built from this repository by GitHub Actions, and every release is approved by hand. See [Privacy](#privacy) for what the app sends over the network.
+The full list is in the [privacy policy](https://noctisapp.cc/privacy/).
 
 ---
 
