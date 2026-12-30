@@ -38,13 +38,21 @@ public static class AtomicFileWriter
 
     /// <summary>As <see cref="WriteAllBytes(string, byte[])"/>, with <paramref name="writeTemp"/> writing the new
     /// content to the path it is given (a file that does not exist yet, beside <paramref name="path"/>).</summary>
-    public static void Write(string path, Action<string> writeTemp)
+    public static void Write(string path, Action<string> writeTemp) =>
+        StageAndCommit(path, writeTemp, replaceExisting: false);
+
+    /// <summary>Replace an existing file while readers that allow delete sharing
+    /// keep their original handles. The destination must already exist.</summary>
+    public static void ReplaceExisting(string path, byte[] bytes) =>
+        StageAndCommit(path, temp => File.WriteAllBytes(temp, bytes), replaceExisting: true);
+
+    private static void StageAndCommit(string path, Action<string> writeTemp, bool replaceExisting)
     {
         var temp = TempBeside(path);
         try
         {
             writeTemp(temp);
-            MoveIntoPlace(temp, path);
+            MoveIntoPlace(temp, path, replaceExisting);
         }
         finally
         {
@@ -82,13 +90,18 @@ public static class AtomicFileWriter
         catch { /* best effort */ }
     }
 
-    private static void MoveIntoPlace(string temp, string path)
+    private static void MoveIntoPlace(string temp, string path, bool replaceExisting = false)
     {
         for (var attempt = 0; ; attempt++)
         {
             try
             {
-                File.Move(temp, path, overwrite: true);
+                // Windows may deny overwrite by rename even when an open reader
+                // explicitly permits replacement through FileShare.Delete.
+                if (replaceExisting)
+                    File.Replace(temp, path, destinationBackupFileName: null);
+                else
+                    File.Move(temp, path, overwrite: true);
                 return;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException

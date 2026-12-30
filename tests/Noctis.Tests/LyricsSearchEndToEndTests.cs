@@ -366,6 +366,30 @@ public class LyricsSearchEndToEndTests
     // ── "Try alternate" sidecar replacement rules ──
 
     [AvaloniaFact]
+    public async Task SwitchToAlternate_ReplacesAppSidecarWhileReaderKeepsOriginalOpen()
+    {
+        var primary = new StubLrcLib { GetImpl = _ => FromResult(Result(synced: "[00:01.00]primary lyrics")) };
+        var alternate = new StubNetEase { Impl = () => FromResult(Result(synced: "[00:02.00]alternate lyrics")) };
+        var (vm, _, track) = Mount(primary, alternate);
+        var path = Path.ChangeExtension(track.FilePath, ".lrc");
+        try
+        {
+            vm.SearchLyricsForTrack(track);
+            await PumpUntilAsync(() => vm.HasAlternateLyrics && AppWrittenSidecarRegistry.Default.Contains(path));
+            Assert.True(vm.HasAlternateLyrics);
+            Assert.True(AppWrittenSidecarRegistry.Default.Contains(path));
+            // The reader permits replacement but never an in-place write to its open file.
+            using var handle = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using var reader = new StreamReader(handle);
+            vm.SwitchToAlternateLyricsCommand.Execute(null);
+            await PumpUntilAsync(() => SafeRead(path).Contains("alternate lyrics"));
+            Assert.Contains("alternate lyrics", SafeRead(path));
+            Assert.Contains("primary lyrics", reader.ReadToEnd());
+        }
+        finally { Cleanup(track.FilePath); }
+    }
+
+    [AvaloniaFact]
     public async Task SwitchToAlternate_OverwritesAppWrittenSidecar()
     {
         var lrcLib = new StubLrcLib { GetImpl = _ => FromResult(Result(synced: "[00:01.00]primary lyrics")) };
