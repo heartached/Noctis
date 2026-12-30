@@ -49,6 +49,26 @@ public class SharedTrackCoversTests : IDisposable
     // ── One song's cover file, shared ──
 
     [Fact]
+    public void LinkOver_SharesCoverEvenWhenBothPathsExceedMaxPath()
+    {
+        SkipUnlessWindows();
+        var folder = _dir;
+        while (folder.Length < 260)
+            folder = Path.Combine(folder, "nested-album");
+        Directory.CreateDirectory(folder);
+        var first = Path.Combine(folder, "first.mp4");
+        var second = Path.Combine(folder, "second.mp4");
+        var bytes = Picture(42);
+        File.WriteAllBytes(first, bytes);
+        File.WriteAllBytes(second, bytes);
+
+        Assert.True(SharedTrackCovers.LinkOver(first, second));
+        Assert.True(HardLinks.SameFile(first, second));
+        Assert.Equal(bytes, File.ReadAllBytes(second));
+        Assert.Empty(Directory.EnumerateFiles(folder, ".*.sharing"));
+    }
+
+    [Fact]
     public void ASharedFile_SurvivesRemovingOneSongsCover_AndGoesWithTheLast()
     {
         SkipUnlessWindows();
