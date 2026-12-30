@@ -22,6 +22,26 @@ namespace Noctis.Tests;
 public class LocalizationTests
 {
     [AvaloniaFact]
+    public void SystemLanguage_AfterExplicitSelection_UsesTheSameCultureAsThePicker()
+    {
+        var previous = Loc.SystemCultureOverride;
+        try
+        {
+            Loc.SystemCultureOverride = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+            Loc.Instance.SetCulture("en");
+            Assert.Equal("Home", Loc.T("Nav.Home"));
+            Loc.Instance.SetCulture(Loc.SystemLanguage);
+            Assert.Equal("de", Loc.Resolve(Loc.SystemLanguage));
+            Assert.Equal("de-DE", Loc.Instance.Culture.Name);
+        }
+        finally
+        {
+            Loc.SystemCultureOverride = previous;
+            Loc.Instance.SetCulture(Loc.SystemLanguage);
+        }
+    }
+
+    [AvaloniaFact]
     public void English_IsTheDefault_AndMissingKeysShowTheKey()
     {
         Loc.Instance.SetCulture("en");

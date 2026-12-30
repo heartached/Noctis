@@ -21,6 +21,11 @@ public sealed class Loc : INotifyPropertyChanged
     /// <summary>Setting value meaning "follow the OS language".</summary>
     public const string SystemLanguage = "";
 
+    // A headless test host can supply a deterministic OS language. The desktop
+    // and mobile apps keep using the installed UI culture.
+    internal static CultureInfo? SystemCultureOverride { get; set; }
+    private static CultureInfo SystemCulture => SystemCultureOverride ?? CultureInfo.InstalledUICulture;
+
     /// <summary>
     /// Cultures that ship a translation, English first — discovered from the satellite
     /// assemblies next to the app (<c>&lt;culture&gt;/Noctis.resources.dll</c>), so a translation
@@ -311,12 +316,12 @@ public sealed class Loc : INotifyPropertyChanged
         CultureInfo culture;
         if (string.IsNullOrWhiteSpace(languageCode))
         {
-            culture = CultureInfo.InstalledUICulture;
+            culture = SystemCulture;
         }
         else
         {
             try { culture = CultureInfo.GetCultureInfo(languageCode.Trim()); }
-            catch (CultureNotFoundException) { culture = CultureInfo.InstalledUICulture; }
+            catch (CultureNotFoundException) { culture = SystemCulture; }
         }
 
         if (culture.Name == _culture.Name) return;
@@ -334,7 +339,7 @@ public sealed class Loc : INotifyPropertyChanged
     /// </summary>
     public static string Resolve(string? setting)
     {
-        var name = string.IsNullOrWhiteSpace(setting) ? CultureInfo.InstalledUICulture.Name : setting.Trim();
+        var name = string.IsNullOrWhiteSpace(setting) ? SystemCulture.Name : setting.Trim();
         CultureInfo culture;
         try { culture = CultureInfo.GetCultureInfo(name); }
         catch (CultureNotFoundException) { return Supported[0]; }
