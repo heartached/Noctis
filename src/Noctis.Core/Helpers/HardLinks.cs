@@ -44,8 +44,21 @@ public static class HardLinks
     public static bool TryCreate(string newName, string existing)
     {
         if (!Enabled || !OperatingSystem.IsWindows()) return false;
-        try { return CreateHardLink(Path.GetFullPath(newName), Path.GetFullPath(existing), IntPtr.Zero); }
+        try { return CreateHardLink(NativePath(newName), NativePath(existing), IntPtr.Zero); }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or ArgumentException) { return false; }
+    }
+
+    // Unlike managed File APIs, CreateHardLinkW can still enforce MAX_PATH.
+    // The staging name for an animated cover may cross it before the final name does.
+    private static string NativePath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (full.Length < 260 || full.StartsWith(@"\\?\", StringComparison.Ordinal)
+            || full.StartsWith(@"\\.\", StringComparison.Ordinal))
+            return full;
+        return full.StartsWith(@"\\", StringComparison.Ordinal)
+            ? @"\\?\UNC\" + full[2..]
+            : @"\\?\" + full;
     }
 
     /// <summary>The file a name points at (volume serial and file index) and how many names it
