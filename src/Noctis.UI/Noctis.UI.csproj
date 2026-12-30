@@ -11,6 +11,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Noctis</RootNamespace>
     <AssemblyName>Noctis.UI</AssemblyName>
+    <!-- SignPath only signs files whose product name is the project name. -->
+    <Product>Noctis</Product>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <NoWarn>CS0067;MVVMTK0039;CA1416</NoWarn>
   </PropertyGroup>

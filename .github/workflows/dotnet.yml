@@ -681,6 +681,10 @@ jobs:
       actions: read
     env:
       SIGN: ${{ github.event_name == 'workflow_dispatch' && inputs.sign && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      # SignPath's test certificate is self-signed, so Windows reports UnknownError or
+      # NotTrusted for it. Only the test policy may pass with those; a missing signature
+      # or a changed file (NotSigned, HashMismatch) fails under every policy.
+      ACCEPTED_SIGNATURES: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG == 'test-signing' && 'Valid,UnknownError,NotTrusted' || 'Valid' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -730,8 +734,11 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item signed-payload/* publish/win-x64 -Recurse -Force
-          $sig = Get-AuthenticodeSignature publish/win-x64/Noctis.exe
-          if ($sig.Status -ne 'Valid') { throw "Noctis.exe signature is $($sig.Status)" }
+          foreach ($name in 'Noctis.exe', 'Noctis.dll', 'Noctis.Core.dll', 'Noctis.Core.Server.dll', 'Noctis.UI.dll', 'Noctis.Plugins.Abstractions.dll') {
+            $sig = Get-AuthenticodeSignature "publish/win-x64/$name"
+            if (-not $sig.SignerCertificate -or "$($sig.Status)" -notin ($env:ACCEPTED_SIGNATURES -split ',')) { throw "$name signature is $($sig.Status)" }
+            "$name`: $($sig.Status), $($sig.SignerCertificate.Subject)"
+          }
 
       - name: Build installer (Inno Setup)
         shell: pwsh
@@ -776,7 +783,9 @@ jobs:
           $setup = "Noctis-v${{ steps.ver.outputs.version }}-Setup.exe"
           Copy-Item "signed-installer/$setup" "installer-output/$setup" -Force
           $sig = Get-AuthenticodeSignature "installer-output/$setup"
-          if ($sig.Status -ne 'Valid') { throw "$setup signature is $($sig.Status)" }
+          if (-not $sig.SignerCertificate -or "$($sig.Status)" -notin ($env:ACCEPTED_SIGNATURES -split ',')) { throw "$setup signature is $($sig.Status)" }
+          "$setup`: $($sig.Status), $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { "::warning::Signed with the SignPath TEST certificate. Do not publish these files." }
 
       # Flat zip (Noctis.exe at the root): the Scoop manifest and the updater expect it.
       - name: Package
