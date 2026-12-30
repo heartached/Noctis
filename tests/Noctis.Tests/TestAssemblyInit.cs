@@ -28,6 +28,10 @@ internal static class TestAssemblyInit
         // The env var too, so anything that re-resolves the root lands in the same folder.
         Environment.SetEnvironmentVariable("NOCTIS_DATA_DIR", root);
         AppPaths.OverrideDataRoot(root);
+        // UI fixtures assert English labels even on non-English Windows hosts.
+        // Localization tests can still switch languages explicitly.
+        Noctis.Localization.Loc.SystemCultureOverride = System.Globalization.CultureInfo.GetCultureInfo("en");
+        Noctis.Localization.Loc.Instance.SetCulture(Noctis.Localization.Loc.SystemLanguage);
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try { Directory.Delete(root, recursive: true); } catch { }
