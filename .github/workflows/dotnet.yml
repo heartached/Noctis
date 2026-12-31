@@ -170,11 +170,12 @@ jobs:
           # BtbN's GitHub-hosted static build, pinned to a dated autobuild tag
           # (the "latest" tag is rewritten daily). johnvansickle.com was dropped
           # after going unreachable during the v1.2.6 release.
-          # NOTE: BtbN prunes dated autobuild releases after ~2 weeks, so this
-          # pin rots — when the download 404s (curl saves an HTML page and the
-          # checksum fails), re-pin to the newest autobuild + fresh hashes.
-          curl -sSL https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-N-129980-g60a52807d7-linux64-gpl.tar.xz -o ffmpeg.tar.xz
-          echo "3feb3aa28724fea2ddf200dd51e578606d8d453b5585129cf59fc78fabbd3854  ffmpeg.tar.xz" | sha256sum -c -
+          # NOTE: BtbN prunes daily autobuilds after ~2 weeks but keeps the last
+          # one of each month for over a year, so pin ONLY a month-end tag. When
+          # the download 404s (curl saves an HTML page and the checksum fails),
+          # re-pin to the newest month-end autobuild + fresh hashes.
+          curl -sSL https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-N-129410-g7deb6639f9-linux64-gpl.tar.xz -o ffmpeg.tar.xz
+          echo "d6f0959892078e58b7e1c7f90c00a8385c69bbcbfbce7a26f53892523ab972d7  ffmpeg.tar.xz" | sha256sum -c -
           tar -xf ffmpeg.tar.xz
           cp ffmpeg-*-linux64-gpl/bin/ffmpeg "publish/${{ matrix.rid }}/ffmpeg"
           chmod +x "publish/${{ matrix.rid }}/ffmpeg"
@@ -185,8 +186,8 @@ jobs:
         run: |
           set -euo pipefail
           # Same pinned BtbN autobuild as linux-x64 (arm64 asset).
-          curl -sSL https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-14-12-45/ffmpeg-N-129980-g60a52807d7-linuxarm64-gpl.tar.xz -o ffmpeg.tar.xz
-          echo "9156eb6d9d7fc749bdc3deb9e9db5b7434c5beee5fee8bd7b9c8a06c951c815c  ffmpeg.tar.xz" | sha256sum -c -
+          curl -sSL https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-N-129410-g7deb6639f9-linuxarm64-gpl.tar.xz -o ffmpeg.tar.xz
+          echo "6845ae01fb79bd25224c27d63a201eff24888c7c59e7e533c6e4ce07da3fa8ea  ffmpeg.tar.xz" | sha256sum -c -
           tar -xf ffmpeg.tar.xz
           cp ffmpeg-*-linuxarm64-gpl/bin/ffmpeg "publish/${{ matrix.rid }}/ffmpeg"
           chmod +x "publish/${{ matrix.rid }}/ffmpeg"
