@@ -2578,7 +2578,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                 }
 
                 LyricsSidecarLocator.EnsureDirectory(lrcPath);
-                File.WriteAllText(lrcPath, NormalizeLyricsForLrc(lrcText!), new UTF8Encoding(false));
+                WriteOnlineSidecar(lrcPath, lrcText!, replaceAppSidecar);
                 SidecarRegistry.Add(lrcPath);
 
                 // The .elrc is only touched where the .lrc could be written: it outranks the
@@ -2590,7 +2590,7 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
                     if (!elrcExists || (allowReplaceAppSidecar && elrcIsOurs))
                     {
                         LyricsSidecarLocator.EnsureDirectory(elrcPath);
-                        File.WriteAllText(elrcPath, NormalizeLyricsForLrc(synced!), new UTF8Encoding(false));
+                        WriteOnlineSidecar(elrcPath, synced!, elrcIsOurs);
                         SidecarRegistry.Add(elrcPath);
                     }
                 }
@@ -2655,6 +2655,22 @@ public partial class LyricsViewModel : ViewModelBase, IDisposable
     // app's own auto-written sidecar looked user-owned, Remove skipped it, and the
     // probe resurrected the removed lyrics on the next play.
     private static AppWrittenSidecarRegistry SidecarRegistry => AppWrittenSidecarRegistry.Default;
+
+    private static void WriteOnlineSidecar(string path, string lyrics, bool replaceOwned)
+    {
+        var bytes = Encoding.UTF8.GetBytes(NormalizeLyricsForLrc(lyrics));
+        if (replaceOwned)
+        {
+            // Readers can still hold the primary file during an explicit source switch.
+            // Replace it atomically and retry transient sharing violations on the writer lane.
+            AtomicFileWriter.ReplaceExisting(path, bytes);
+            return;
+        }
+
+        // A user file may have appeared since the probe. Never truncate it.
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        stream.Write(bytes);
+    }
 
     // ── Lyric-file writer lane ──
     //
