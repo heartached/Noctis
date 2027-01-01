@@ -160,7 +160,7 @@ public class MobileLocalizationTests
     public void PluralForm_FollowsTheLanguagesRules(string language, long n, int form) =>
         Assert.Equal(form, Loc.PluralForm(language, n));
 
-    /// <summary>11-05 (full suite): "ferlin · 14208 scrobbles". The count keeps the language's digit
+    /// <summary>11-05 (full suite): "listener · 14208 scrobbles". The count keeps the language's digit
     /// grouping whatever the form writes ({0} or {0:N0}).</summary>
     [AvaloniaFact]
     public void Plural_GroupsTheCountsDigits()

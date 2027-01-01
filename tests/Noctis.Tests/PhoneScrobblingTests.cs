@@ -84,7 +84,7 @@ public sealed class PhoneScrobblingTests : IDisposable
             }
             if (url.Contains("method=auth.getToken", StringComparison.Ordinal)) return Json(HttpStatusCode.OK, "{\"token\":\"tok123\"}");
             if (url.Contains("method=auth.getSession", StringComparison.Ordinal))
-                return Json(HttpStatusCode.OK, "{\"session\":{\"name\":\"ferlin\",\"key\":\"sess-key\"}}");
+                return Json(HttpStatusCode.OK, "{\"session\":{\"name\":\"listener\",\"key\":\"sess-key\"}}");
             if (url.Contains("method=user.getinfo", StringComparison.Ordinal)) return Json(HttpStatusCode.OK, "{\"user\":{\"playcount\":\"14208\"}}");
             return Json(HttpStatusCode.NotFound, "{}");
         }
@@ -112,7 +112,7 @@ public sealed class PhoneScrobblingTests : IDisposable
             s.MobileScrobbleFromPhone = fromPhone;
             s.LastFmScrobblingEnabled = lastFm;
             s.LastFmSessionKey = lastFm ? "sk" : "";
-            s.LastFmUsername = lastFm ? "ferlin" : "";
+            s.LastFmUsername = lastFm ? "listener" : "";
             s.ListenBrainzScrobblingEnabled = listenBrainz;
             s.ListenBrainzToken = listenBrainz ? "lbtoken" : "";
             s.ListenBrainzUsername = listenBrainz ? "ben" : "";
@@ -607,7 +607,7 @@ public sealed class PhoneScrobblingTests : IDisposable
         Assert.EndsWith("&token=tok123", url);
         Assert.True(await s.CompleteLastFmAuthAsync());
         Assert.True(s.LastFmConnected);
-        Assert.Equal("ferlin", s.LastFmUser);
+        Assert.Equal("listener", s.LastFmUser);
         var saved = await NewPersistence().LoadSettingsAsync();
         Assert.Equal("sess-key", saved.LastFmSessionKey);
         Assert.True(saved.LastFmScrobblingEnabled);
@@ -882,6 +882,6 @@ public sealed class PhoneScrobblingTests : IDisposable
         Assert.True(scrobbler.LastFmConnected);
         Assert.Equal("Connected", vm.LastFmStatus);
         await Task.Delay(100);
-        Assert.Equal("ferlin · 14,208 scrobbles", vm.LastFmSubtitle.Replace(' ', ' '));
+        Assert.Equal("listener · 14,208 scrobbles", vm.LastFmSubtitle.Replace(' ', ' '));
     }
 }

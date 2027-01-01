@@ -112,7 +112,7 @@ public sealed class MobileLastFmHomeTests : IDisposable
         {
             s.LastFmScrobblingEnabled = connected;
             s.LastFmSessionKey = connected ? "sk" : "";
-            s.LastFmUsername = connected ? "ferlin" : "";
+            s.LastFmUsername = connected ? "listener" : "";
             s.LastFmTasteEnabled = tasteOn;
         }));
         _rigs.Add(rig);

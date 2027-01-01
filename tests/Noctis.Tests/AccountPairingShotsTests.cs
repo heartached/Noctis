@@ -91,8 +91,8 @@ public class AccountPairingShotsTests
         var root = Path.Combine(Path.GetTempPath(), "NoctisTests", Guid.NewGuid().ToString("N"));
         var persistence = new PersistenceService(root);
         var users = new ServerUserStore(Path.Combine(persistence.DataDirectory, "server", "users.db"));
-        users.Create("ferlin@example.com", "correct horse", isAdmin: true);
-        users.IssueDeviceKey("ferlin@example.com", "phone-0001", "samsung SM-S911U1");
+        users.Create("listener@example.com", "correct horse", isAdmin: true);
+        users.IssueDeviceKey("listener@example.com", "phone-0001", "samsung SM-S911U1");
         await persistence.SaveSettingsAsync(new AppSettings { NoctisServerEnabled = true, NoctisServerPort = FreePort(), SyncEnabled = true });
         var vm = new SettingsViewModel(persistence, new FakeLibraryService(), new NoOpHistory());
         try

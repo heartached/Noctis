@@ -67,9 +67,9 @@ public class MobileGroupedPagesShotsTests
                 using var rig = MobileFixtures.MakeRig();
                 var account = new MobileAccountTests.FakeAccount
                 {
-                    Account = MobileAccountTests.FakeAccount.SignedInAs("ferlin@example.com") with
+                    Account = MobileAccountTests.FakeAccount.SignedInAs("listener@example.com") with
                     {
-                        DisplayName = "Ferlin Mejia",
+                        DisplayName = "Noctis Listener",
                         LastSyncUtc = DateTime.UtcNow.AddMinutes(-5),
                     },
                 };
@@ -144,7 +144,7 @@ public class MobileGroupedPagesShotsTests
                     Save(outWindow, Path.Combine(dir, $"account-out-{name}.png"));
 
                     form.ServerAddress = "http://192.168.1.20";
-                    form.UserName = "ferlin@example.com";
+                    form.UserName = "listener@example.com";
                     form.CheckAddress();
                     Pump(200);
                     Save(outWindow, Path.Combine(dir, $"account-out-invalid-{name}.png"));
